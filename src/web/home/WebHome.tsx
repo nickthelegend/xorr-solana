@@ -45,6 +45,7 @@ import {
   type Column,
 } from '../kit';
 import { LineChart } from '../LineChart';
+import { WebChecklist } from './WebChecklist';
 import { marketHref, perpBase, tradeHref, type MarketRef } from '../routes';
 import { useWatchlist, watchKey } from '@/watch/watchlist';
 import { useWatchPrices } from '@/watch/useWatchPrices';
@@ -61,6 +62,7 @@ export function WebHome() {
   return (
     <Page>
       <Ticker />
+      <WebChecklist />
       <View style={{ flexDirection: 'row', gap: wspace.x4 }}>
         <BalanceCard />
         <ValueChart />

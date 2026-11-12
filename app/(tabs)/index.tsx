@@ -38,6 +38,8 @@ import {
 import { todayChange } from '@/nav/home';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebHome } from '@/web/home/WebHome';
+import { GettingStarted } from '@/home/GettingStarted';
+import { useChecklist } from '@/home/useChecklist';
 
 export default function Home() {
   const desktop = useDesktop();
@@ -61,11 +63,13 @@ function SimpleHome() {
   useFreshOnReturn(history);
   const change =
     !history.loading && !history.error ? todayChange(history.data?.points, new Date()) : null;
+  const checklist = useChecklist();
+  // While the getting-started list is up it carries funding and the agent's limits; the suggestions do not repeat them.
   const suggestions = [
-    ...(balance.data?.cash === 0
+    ...(balance.data?.cash === 0 && !checklist.open
       ? [{ label: 'Add funds to start trading', href: '/deposit', icon: 'plus' as const }]
       : []),
-    ...(agent.data?.standing === 'none'
+    ...(agent.data?.standing === 'none' && !checklist.open
       ? [{ label: 'Set your agent’s limits', href: '/delegate', icon: 'shield' as const }]
       : []),
     ...(agent.data?.stopped?.stopped
@@ -154,6 +158,7 @@ function SimpleHome() {
           <QuickAction icon="send" label="Send" onPress={() => router.push('/send')} />
           <QuickAction icon="sparkle" label="Agent" onPress={() => router.push('/agent-home')} />
         </View>
+        <GettingStarted list={checklist} />
         <AgentStatus state={agent} />
         {suggestions.length ? (
           <View style={{ gap: space.s8 }}>
