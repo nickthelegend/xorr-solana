@@ -67,6 +67,45 @@ export function validateVoice(text: string): { ok: true } | { ok: false; violati
   return violations.length === 0 ? { ok: true } : { ok: false, violations };
 }
 
+/**
+ * The sentences of a rejected reply that pass the gate on their own, when at least one does (2026-11-13).
+ *
+ * A model asked "what would you buy today" wrote two good sentences and a third with "the one to watch", and the whole
+ * answer was thrown away after three tries. Keeping only the sentences that pass loses the offending one and keeps
+ * the answer. The gate does not loosen: what comes back passes `validateVoice` whole, or nothing comes back.
+ */
+export function salvage(text: string): string | null {
+  const sentences = text.match(/[^.?]+[.?]+|[^.?]+$/g) ?? [];
+  const kept = sentences.map((x) => x.trim()).filter((x) => x && validateVoice(x).ok);
+  if (kept.length === 0) return null;
+  const joined = kept.join(' ');
+  // A lone fragment is not an answer: keep it only when it reads as a sentence of some length.
+  if (joined.split(/\s+/).length < 4) return null;
+  return validateVoice(joined).ok ? joined : null;
+}
+
+/** One earlier turn of the conversation: what the person asked, or what this agent answered. */
+export type Turn = { role: 'user' | 'agent'; text: string };
+
+/**
+ * The conversation as alternating turns that start and end with the person, which both APIs require.
+ *
+ * Consecutive turns by the same side are joined, and anything before the person's first question is dropped.
+ */
+export function conversation(history: readonly Turn[], latest: string): { role: 'user' | 'assistant'; content: string }[] {
+  const out: { role: 'user' | 'assistant'; content: string }[] = [];
+  for (const t of [...history, { role: 'user' as const, text: latest }]) {
+    const role = t.role === 'user' ? 'user' : 'assistant';
+    const text = t.text.trim();
+    if (!text) continue;
+    if (out.length === 0 && role !== 'user') continue;
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.content = `${last.content}\n\n${text}`;
+    else out.push({ role, content: text });
+  }
+  return out;
+}
+
 /** Strip the things a model adds by reflex, before validating. */
 function tidy(text: string): string {
   return text
@@ -109,6 +148,7 @@ const VENUE: Venue = ON_SOLANA
       chain: 'Solana',
       router: 'Jupiter',
       instruments: "tokenized US stocks (Backed's xStocks) and pre-IPO company tokens (Tessera)",
+      alsoInApp: 'perpetual futures on the majors such as SOL, BTC and ETH, Solana memecoins and prediction markets',
       tradable: tradableSymbols(),
     }
   : {
@@ -121,6 +161,8 @@ export async function speak(params: {
   toneInstruction: string;
   /** What actually happened, in words with no figures — the model narrates, it does not compute. */
   situation: string;
+  /** Earlier turns of this conversation, oldest first, so a follow-up question means something. */
+  history?: readonly Turn[];
   timeoutMs?: number;
   /** Internal: the repair pass sets this false so a failure cannot recurse. */
   allowRepair?: boolean;
@@ -153,7 +195,7 @@ export async function speak(params: {
             max_tokens: 400,
             thinking: { type: 'disabled' },
             system: systemPrompt(persona, params.toneInstruction, VENUE),
-            messages: [{ role: 'user', content: params.situation }],
+            messages: conversation(params.history ?? [], params.situation),
           }),
         })
       : await fetch(ENDPOINT, {
@@ -170,7 +212,7 @@ export async function speak(params: {
         temperature: 0.7,
         messages: [
           { role: 'system', content: systemPrompt(persona, params.toneInstruction, VENUE) },
-          { role: 'user', content: params.situation },
+          ...conversation(params.history ?? [], params.situation),
         ],
       }),
     });
@@ -192,17 +234,23 @@ export async function speak(params: {
     if (check.ok) return { ok: true, text, model: key ? MODEL : ANTHROPIC_MODEL };
 
     const left = params.repairsLeft ?? 2;
+    const model = key ? MODEL : ANTHROPIC_MODEL;
+    const kept = salvage(text);
     if (params.allowRepair === false || left <= 0) {
-      return { ok: false, reason: 'rejected', detail: check.violations.join(',') };
+      return kept
+        ? { ok: true, text: kept, model }
+        : { ok: false, reason: 'rejected', detail: check.violations.join(',') };
     }
 
+    // Shown its own answer, so it can fix the one word rather than write a new reply that trips another rule.
     const hints = check.violations.map((v) => REPAIR_HINT[v]).join(' ');
     const repaired = await speak({
       ...params,
       repairsLeft: left - 1,
-      situation: `${params.situation}\n\nYour previous answer broke the rules and was discarded. ${hints} Rewrite it.`,
+      situation: `${params.situation}\n\nYour previous answer was: "${text.slice(0, 400)}". It broke the rules and was discarded. ${hints} Rewrite it with the same meaning.`,
     });
     if (repaired.ok) return repaired;
+    if (kept) return { ok: true, text: kept, model };
     return { ok: false, reason: 'rejected', detail: check.violations.join(',') };
   } catch (e) {
     return { ok: false, reason: 'error', detail: e instanceof Error ? e.message : String(e) };

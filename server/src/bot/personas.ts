@@ -127,6 +127,12 @@ export type Venue = {
   router?: string;
   /** What those symbols are, in words, when they are not crypto (2026-09-25: the Solana agents called themselves ETH traders). */
   instruments?: string;
+  /**
+   * What else the app lets the person trade themselves, which the agent may talk about but never places (2026-11-13).
+   * XORR v2 lists perps, memecoins and prediction markets beside the stocks, and an agent told never to mention a coin
+   * answered "what is SOL doing" with a refusal about a market the person was looking at.
+   */
+  alsoInApp?: string;
 };
 
 export function systemPrompt(
@@ -141,12 +147,20 @@ export function systemPrompt(
           '',
           `WHERE YOU ARE: xorr trades on-chain on ${venue.chain}, routing through ${venue.router ?? '1inch'}. Spot only.`,
           ...(venue.instruments
-            ? [`You trade ${venue.instruments}. You do not trade crypto: never mention ETH, BTC, SOL or any coin.`]
+            ? [
+                venue.alsoInApp
+                  ? `You trade ${venue.instruments}. The person can also trade ${venue.alsoInApp} themselves in the app: you may talk about those from today's feed, but you never place those trades and never say you hold them.`
+                  : `You trade ${venue.instruments}. You do not trade crypto: never mention ETH, BTC, SOL or any coin.`,
+              ]
             : []),
           `The ONLY instruments you can trade are: ${venue.tradable.join(', ')}.`,
-          'You have no access to foreign exchange, futures, options or any other venue. Never',
-          'describe watching or trading a market that is not in that list — if you are asked about',
-          'one, say plainly that you do not trade it.',
+          ...(venue.alsoInApp
+            ? ['Never describe a market that is neither in that list nor in what the app offers.']
+            : [
+                'You have no access to foreign exchange, futures, options or any other venue. Never',
+                'describe watching or trading a market that is not in that list — if you are asked about',
+                'one, say plainly that you do not trade it.',
+              ]),
         ]
       : []),
     '',

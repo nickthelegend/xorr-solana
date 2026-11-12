@@ -11,6 +11,7 @@ import { COINGECKO_IDS } from '../market/ids.js';
 import { leaderboard } from '../agents/leaderboard.js';
 import { PERSONAS } from '../bot/personas.js';
 import { speak } from '../bot/llm.js';
+import { marketTape, mentionsIn } from '../bot/tape.js';
 import { xStockCatalog } from '../venues/xstocks-catalog.js';
 import { TONE_INSTRUCTIONS, type ToneId } from '../bot/tone.js';
 import { briefing } from '../news/feed.js';
@@ -579,16 +580,26 @@ extra.post('/bot/say', async (c) => {
       persona: z.enum(['momentum-scout', 'earnings-desk', 'yield-keeper', 'drawdown-guard']),
       situation: z.string().min(3).max(600),
       tone: z.enum(['dry', 'sharp', 'flat']).default('dry'),
+      /** Earlier turns of this conversation, oldest first (2026-11-13): a follow-up like "and the second one?" needs them. */
+      history: z
+        .array(z.object({ role: z.enum(['user', 'agent']), text: z.string().max(600) }))
+        .max(12)
+        .default([]),
     })
     .parse(await c.req.json());
 
+  // On Solana the reply names instruments the app can open; the tape lists them and finds them again in the answer.
+  const tape = ON_SOLANA ? await marketTape() : { prompt: await solanaTape(), known: [] };
   const out = await speak({
     persona: body.persona,
     toneInstruction: TONE_INSTRUCTIONS[body.tone as ToneId],
-    situation: body.situation + (await solanaTape()),
+    situation: body.situation + tape.prompt,
+    history: body.history.slice(-8),
   });
 
-  if (out.ok) return c.json({ text: out.text, model: out.model, source: 'model' });
+  if (out.ok) {
+    return c.json({ text: out.text, model: out.model, source: 'model', mentions: mentionsIn(out.text, tape.known) });
+  }
   /*
    * No model, no text. `null`, not a written-in-advance line.
    *
