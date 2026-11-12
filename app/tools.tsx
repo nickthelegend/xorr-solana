@@ -31,6 +31,7 @@ export default function Tools() {
             backgroundColor: colors.inputBg,
             borderRadius: radius.tile,
             padding: space.s12,
+            minHeight: space.s44,
             marginVertical: space.s16,
           },
         ]}

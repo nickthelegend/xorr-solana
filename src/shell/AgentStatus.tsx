@@ -46,6 +46,7 @@ export function AgentStatus({
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: space.s12,

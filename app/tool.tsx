@@ -38,6 +38,7 @@ export default function OpenTool() {
                       backgroundColor: colors.inputBg,
                       borderRadius: radius.tile,
                       padding: space.s12,
+                      minHeight: space.s44,
                     },
                   ]}
                 />

@@ -18,8 +18,6 @@ import {
   Price,
   Row,
   Screen,
-  Text,
-  colors,
   money,
   space,
 } from '@/ui';
@@ -64,6 +62,7 @@ function SimpleHome() {
           <Press
             accessibilityRole="button"
             accessibilityLabel="Total balance. Open portfolio"
+            style={{ minHeight: space.s44, justifyContent: 'center' }}
             onPress={() => router.push('/portfolio')}
           >
             <Eyebrow>Total balance</Eyebrow>
@@ -71,6 +70,7 @@ function SimpleHome() {
           <Press
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+            style={{ minHeight: space.s44, justifyContent: 'center' }}
             onPress={() => {
               selectionTick();
               toggle();
@@ -82,7 +82,7 @@ function SimpleHome() {
             {balance.loading ? (
               <Placeholder height={space.s44} />
             ) : (
-              <Price variant="heroBalance">
+              <Price variant="heroBalance" numberOfLines={1} adjustsFontSizeToFit>
                 {!balance.loading && !balance.error && balance.data
                   ? money(balance.data.total)
                   : '—'}

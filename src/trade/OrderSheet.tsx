@@ -27,6 +27,7 @@ import {
   border,
   radius,
   typeScale,
+  useReducedMotion,
 } from '@/ui';
 import {
   amountUnit,
@@ -48,6 +49,7 @@ export const tradeInputStyle = [
     backgroundColor: colors.inputBg,
     borderRadius: radius.tile,
     padding: space.s12,
+    minHeight: space.s44,
   },
 ];
 const reason = (e: unknown) =>
@@ -96,6 +98,7 @@ function SheetSession({
   onDone?: () => void;
   signer: ReturnType<typeof useSolanaSigner>;
 }) {
+  const reduced = useReducedMotion();
   const [venue, setVenue] = useState(original.venue),
     asset = { ...original, venue };
   const [amount, setAmount] = useState(initialAmount ?? (asset.kind === 'memes' ? '0.1' : '25'));
@@ -297,7 +300,7 @@ function SheetSession({
     <Modal
       visible
       transparent
-      animationType="slide"
+      animationType={reduced ? 'none' : 'slide'}
       onRequestClose={() => {
         if (!busy) onClose();
       }}
@@ -327,6 +330,7 @@ function SheetSession({
               <PillRow>
                 {([25, 50, 100] as const).map((v) => (
                   <Pill
+                    style={{ height: space.s44, minWidth: space.s44 }}
                     key={v}
                     label={`${v}%`}
                     selected={percent === v}
@@ -350,10 +354,17 @@ function SheetSession({
                       ? ['1', '5', '10']
                       : ['25', '50', '100']
                   ).map((v, i) => (
-                    <Pill key={i} label={v} disabled={busy} onPress={() => setAmount(v)} />
+                    <Pill
+                      style={{ height: space.s44, minWidth: space.s44 }}
+                      key={i}
+                      label={v}
+                      disabled={busy}
+                      onPress={() => setAmount(v)}
+                    />
                   ))}
                   {asset.kind === 'memes' ? (
                     <Pill
+                      style={{ height: space.s44, minWidth: space.s44 }}
                       label="Edit"
                       disabled={busy || !prefs.ready}
                       onPress={() => {
@@ -461,6 +472,7 @@ function SheetSession({
                     <PillRow>
                       {comparison.data.alternatives.map((v) => (
                         <Pill
+                          style={{ height: space.s44, minWidth: space.s44 }}
                           key={v.venue}
                           label={`${venueName(v.venue)}${v.ok ? '' : ' · unavailable'}`}
                           selected={venue === v.venue}

@@ -55,6 +55,7 @@ export default function AssetPage() {
     percent?: 25 | 50 | 100;
   }>();
   const [problem, setProblem] = useState('');
+  const [chartWidth, setChartWidth] = useState(0);
   const back = useGoBack(),
     prefs = useMemePreferences();
   const valid = ['stocks', 'perps', 'predict', 'memes'].includes(kind) && !!market;
@@ -176,8 +177,13 @@ export default function AssetPage() {
             ) : history.loading ? (
               <LoadingRows count={2} />
             ) : (history.data?.length ?? 0) > 1 ? (
-              <View accessibilityLabel="Observed price history">
-                <Sparkline data={history.data!} width={320} height={160} />
+              <View
+                accessibilityLabel="Observed price history"
+                onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
+              >
+                {chartWidth > 0 ? (
+                  <Sparkline data={history.data!} width={chartWidth} height={160} />
+                ) : null}
                 <Text variant="secondarySm">
                   {kind === 'stocks'
                     ? 'Observed prices · past 24 hours'
@@ -216,6 +222,7 @@ export default function AssetPage() {
                 <PillRow>
                   {prefs.presets.map((v, i) => (
                     <Pill
+                      style={{ height: space.s44, minWidth: space.s44 }}
                       key={i}
                       label={`${v} SOL`}
                       onPress={() => setOrder({ action: 'buy', amount: v })}
@@ -226,6 +233,7 @@ export default function AssetPage() {
                 <PillRow>
                   {([25, 50, 100] as const).map((p) => (
                     <Pill
+                      style={{ height: space.s44, minWidth: space.s44 }}
                       key={p}
                       label={`Sell ${p}%`}
                       onPress={() => setOrder({ action: 'sell', percent: p })}

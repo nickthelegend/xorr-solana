@@ -87,6 +87,7 @@ export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
         {rows.map((p) => (
           <Press
             key={p.key}
+            style={{ minHeight: space.s44, justifyContent: 'center' }}
             accessibilityRole="button"
             accessibilityLabel={`${p.title}. ${p.detail}`}
             onPress={() => router.push(p.href as never)}

@@ -49,6 +49,7 @@ export default function Trade() {
   return (
     <Screen tabBar>
       <Segmented
+        height={space.s44}
         options={KINDS}
         value={kind}
         onChange={(k) => {
@@ -156,6 +157,7 @@ function MemeList({ search }: { search: string }) {
   return (
     <View style={{ flex: 1, gap: space.s12 }}>
       <Segmented
+        height={space.s44}
         options={[
           { value: 'trending', label: 'Trending' },
           { value: 'new', label: 'New' },
@@ -196,6 +198,7 @@ function MemeList({ search }: { search: string }) {
                     <PillRow>
                       {prefs.presets.map((v, i) => (
                         <Pill
+                          style={{ height: space.s44, minWidth: space.s44 }}
                           key={i}
                           label={`${v} SOL`}
                           onPress={() => setOrder({ asset, amount: v })}
@@ -397,6 +400,7 @@ function Predict({ search }: { search: string }) {
     <ScrollView contentContainerStyle={{ gap: space.s16 }}>
       <TradePositions kind="predict" source={source} accepted={accepted} />
       <Segmented
+        height={space.s44}
         options={[
           { value: 'pmamm', label: 'pm-AMM' },
           { value: 'jupiter', label: 'Jupiter events' },
@@ -407,6 +411,7 @@ function Predict({ search }: { search: string }) {
       <PillRow>
         {CATEGORIES.map((c) => (
           <Pill
+            style={{ height: space.s44, minWidth: space.s44 }}
             key={c}
             label={c.charAt(0).toUpperCase() + c.slice(1)}
             selected={source === 'jupiter' && category === c}

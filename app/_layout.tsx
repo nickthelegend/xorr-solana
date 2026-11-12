@@ -13,7 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppPrivyProvider } from '@/auth/PrivyProvider';
-import { PhoneFrame, colors } from '@/ui';
+import { PhoneFrame, colors, useReducedMotion } from '@/ui';
 import { DesktopShell } from '@/desktop/DesktopShell';
 import { useDesktop } from '@/desktop/useDesktop';
 import { useRegisterDevice } from '@/notifications/useRegisterDevice';
@@ -217,13 +217,14 @@ function Frame({ children, overlay }: { children: React.ReactNode; overlay: Reac
 
 /** The navigator itself, so a hidden route can render nothing while the guard navigates away. */
 function AppRoutes() {
+  const reduced = useReducedMotion();
   return (
         <Stack
           screenLayout={hiddenScreenLayout}
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colors.bg },
-            animation: 'default',
+            animation: reduced ? 'none' : 'default',
           }}
         >
           <Stack.Screen name="(onboarding)" />
