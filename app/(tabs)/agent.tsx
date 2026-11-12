@@ -14,6 +14,7 @@ import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { usePoll } from '@/data/usePoll';
 import { Icon } from '@/design/Icon';
 import { useChatDrawer } from '@/chat/chatDrawer';
+import { DEFAULT_AGENT } from '@/chat/agents';
 import { crewApi, since, youIn, type CrewSummary } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { useAgentStatus } from '@/shell/AgentStatus';
@@ -45,6 +46,7 @@ import {
 export default function Chats() {
   const router = useRouter();
   const showChat = useChatDrawer((s) => s.show);
+  const askAgent = useChatDrawer((s) => s.ask);
   const status = useAgentStatus();
   const now = useNow();
   const runs = usePoll(() => system.runs(5), 20_000);
@@ -120,13 +122,20 @@ export default function Chats() {
               <Icon name="chevron" size={16} color={colors.ink45} />
             </Press>
           </Press>
-          <View style={{ flexDirection: 'row', gap: space.s8 }}>
-            {['What moved today?', 'Size a SOL long', 'Hedge my perps'].map((t) => (
+          {/* Each one opens the conversation with the question written in, for the person to send: never sent for them. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -space.s14 }}
+            contentContainerStyle={{ gap: space.s8, paddingHorizontal: space.s14 }}
+          >
+            {['What moved today?', 'How is SOL trading?', 'What are you watching?'].map((t) => (
               <Press
                 key={t}
                 accessibilityRole="button"
                 accessibilityLabel={`Ask: ${t}`}
-                onPress={() => showChat(null)}
+                hitHeight={size.hit}
+                onPress={() => (signedOut ? showChat(null) : askAgent(DEFAULT_AGENT.name, t))}
                 style={{
                   paddingHorizontal: space.s10,
                   height: 30,
@@ -140,7 +149,7 @@ export default function Chats() {
                 </Text>
               </Press>
             ))}
-          </View>
+          </ScrollView>
         </SheetCard>
 
         <View>
