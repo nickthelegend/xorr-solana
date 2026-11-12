@@ -125,8 +125,21 @@ export function renderSegments(segments: readonly Segment[]): string {
 
 export type MessageBase = { id: string; at: number; author: 'bot' | 'user' | 'system' };
 
+/**
+ * An instrument a reply named that the app lists, so the thread can put its live quote under the sentence (2026-11-13).
+ * The figures on that card come from the app's own feeds; the model only named it.
+ */
+export type Mention = {
+  symbol: string;
+  kind: 'stocks' | 'perps' | 'memes';
+  /** The stock symbol, the meme's mint, or a perp's base ticker. */
+  market: string;
+  venue: string;
+  image?: string | null;
+};
+
 export type ThreadMessage =
-  | (MessageBase & { type: 'prose'; agent: string; segments: Segment[] })
+  | (MessageBase & { type: 'prose'; agent: string; segments: Segment[]; mentions?: Mention[] })
   | (MessageBase & {
       type: 'proposal';
       proposalId: string;

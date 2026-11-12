@@ -91,6 +91,8 @@ export interface BotRepository {
     tone: 'dry' | 'sharp' | 'flat';
     /** An agent someone made answers in `agentId`'s voice under its own name and mandate. */
     as?: { name: string; role: string };
+    /** Earlier turns of this conversation, oldest first, so a follow-up question means something. */
+    history?: { role: 'user' | 'agent'; text: string }[];
     /** `text` is `null` when no model answered — the caller must say so, never invent one. */
   }): Promise<{
     text: string | null;
@@ -100,6 +102,8 @@ export interface BotRepository {
      * nothing usable came back), `unreachable` (the request never arrived).
      */
     reason?: string;
+    /** Instruments the reply named that the app lists, for live quote cards under it. */
+    mentions?: import('../bot/message').Mention[];
   }>;
 }
 

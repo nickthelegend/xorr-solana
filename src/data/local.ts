@@ -317,12 +317,18 @@ export const LocalRepositories: Repositories = {
       // Same reasoning as backtest: a leaderboard is a performance claim.
       return api.get<Agent[]>('/agents/leaderboard');
     },
-    async ask({ agentId, question, tone, as }) {
+    async ask({ agentId, question, tone, as, history }) {
       const res = await api
-        .post<{ text: string | null; source: 'model' | 'none'; reason?: string }>('/bot/say', {
+        .post<{
+          text: string | null;
+          source: 'model' | 'none';
+          reason?: string;
+          mentions?: import('../bot/message').Mention[];
+        }>('/bot/say', {
           persona: agentId,
           situation: `${as ? `You are ${as.name}, an agent the user made to ${as.role.toLowerCase()}. ` : ''}The user asks: "${question}". Answer in one or two sentences, without naming any figure.`,
           tone,
+          ...(history?.length ? { history } : {}),
         })
         .catch(() => undefined);
       /*

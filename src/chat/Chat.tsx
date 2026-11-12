@@ -38,6 +38,7 @@ import { mmss } from '@/format';
 import { repos } from '@/data';
 import { executorSentence, renderSegments, voice, type ThreadMessage } from '@/bot/message';
 import { ApiError, apiReason } from '@/data/apiError';
+import { MentionCards } from './MentionCards';
 import {
   botProse,
   decisionMessage,
@@ -213,6 +214,7 @@ export function Chat({
           agentId: agent.persona ?? agent.id,
           question: text,
           tone,
+          history: historyOf(conversation),
           ...(agent.persona ? { as: { name: agent.name, role: agent.role } } : {}),
         })
         /*
@@ -229,10 +231,12 @@ export function Chat({
         .then((reply) => {
           // Told by the reply itself, so an executor too old to publish it on /health still gets the screens offered.
           if (reply.reason === 'no_key') voiceRefused();
+          const answered = reply.source === 'model' && reply.text;
+          const said = botProse(agentName, [voice(answered ? reply.text! : unanswered(reply))]);
           append(
-            botProse(agentName, [
-              voice(reply.source === 'model' && reply.text ? reply.text : unanswered(reply)),
-            ]),
+            answered && reply.mentions?.length && said.type === 'prose'
+              ? { ...said, mentions: reply.mentions }
+              : said,
           );
         })
         .catch(() =>
@@ -242,7 +246,7 @@ export function Chat({
         )
         .finally(() => setThinking(false));
     },
-    [draft, thinking, listening, stopListening, append, agent, agentName, tone, voiceRefused],
+    [draft, thinking, listening, stopListening, append, agent, agentName, tone, voiceRefused, conversation],
   );
 
   return (
@@ -385,7 +389,7 @@ export function Chat({
                   </Text>
                 )
               ) : (
-                <Turn key={item.id} message={item} />
+                <Turn key={item.id} message={item} onOpen={onOpenScreen} />
               ),
             )
           ) : (
@@ -524,6 +528,19 @@ function lowerFirst(s: string): string {
   return s.length > 0 ? s[0]!.toLowerCase() + s.slice(1) : s;
 }
 
+/**
+ * The last few turns of this conversation, as the server's `history`: what was asked and what this agent answered in
+ * words. Cards (proposals, fills) are left out; their facts are the app's, not the conversation's.
+ */
+function historyOf(messages: readonly ThreadMessage[]): { role: 'user' | 'agent'; text: string }[] {
+  const out: { role: 'user' | 'agent'; text: string }[] = [];
+  for (const m of messages) {
+    if (m.type === 'user') out.push({ role: 'user', text: m.text.slice(0, 600) });
+    else if (m.type === 'prose') out.push({ role: 'agent', text: renderSegments(m.segments).slice(0, 600) });
+  }
+  return out.slice(-8);
+}
+
 /** The agent's most recent plain line — the room's subtitle until the conversation starts. */
 function latestProse(messages: readonly ThreadMessage[]): string | undefined {
   for (let i = messages.length - 1; i >= 0; i--) {
@@ -554,7 +571,7 @@ function unanswered(reply: { text: string | null; reason?: string }): string {
  * as one column of cards and who said what came down to an orb. With one agent per conversation its name is the header's,
  * so no turn repeats it; a system line, an expiry, carries xorr's mark instead of the orb.
  */
-function Turn({ message }: { message: ThreadMessage }) {
+function Turn({ message, onOpen }: { message: ThreadMessage; onOpen?: (href: Href) => void }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(message.type === 'fill' ? 0.96 : 1);
 
@@ -592,10 +609,15 @@ function Turn({ message }: { message: ThreadMessage }) {
     <Animated.View style={[{ alignSelf: 'stretch' }, anim]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s8 }}>
         {who ? <AgentAvatar name={who} size={AVATAR} /> : <XorrMark size={AVATAR} />}
-        <View style={[card(), { flexShrink: 1, maxWidth: BOT_MAX, borderBottomLeftRadius: 6 }]}>
-          <Text color={color} style={chatType.message}>
-            {renderSegments(segments)}
-          </Text>
+        <View style={{ flexShrink: 1, maxWidth: BOT_MAX, gap: space.s6 }}>
+          <View style={[card(), { borderBottomLeftRadius: 6 }]}>
+            <Text color={color} style={chatType.message}>
+              {renderSegments(segments)}
+            </Text>
+          </View>
+          {message.type === 'prose' && message.mentions?.length ? (
+            <MentionCards mentions={message.mentions} onOpen={onOpen} />
+          ) : null}
         </View>
       </View>
     </Animated.View>
