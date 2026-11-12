@@ -8,7 +8,7 @@
  * address (`/trade?kind=perps&market=SOL&venue=phoenix`), so a link or a reload opens the same one.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, View, useWindowDimensions } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
@@ -78,15 +78,34 @@ export function WebTrade() {
     [router],
   );
 
+  // Below 1200px the markets list folds away behind a Markets button, so the chart keeps its width.
+  const { width } = useWindowDimensions();
+  const listDocked = width >= 1200;
+  const [listOpen, setListOpen] = useState(false);
+  const list = <MarketList kind={listKind} onKind={setListKind} selected={market} onSelect={(m) => {
+    setListOpen(false);
+    select(m);
+  }} />;
+
   // The phone keeps predictions as a Trade segment; the desktop gives them their own page.
   if (params.kind === 'predict') return <Redirect href="/predict" />;
   return (
     <View style={{ flex: 1, flexDirection: 'row', gap: wspace.x2, padding: wspace.x2, minHeight: 0 }}>
-      <Panel flush style={{ width: 304 }}>
-        <MarketList kind={listKind} onKind={setListKind} selected={market} onSelect={select} />
-      </Panel>
+      {listDocked ? (
+        <Panel flush style={{ width: 272 }}>
+          {list}
+        </Panel>
+      ) : null}
+      {!listDocked && listOpen ? (
+        <>
+          <Hoverable accessibilityRole="button" accessibilityLabel="Close markets" onPress={() => setListOpen(false)} hoverStyle={null} style={{ position: 'absolute', inset: 0, zIndex: 40, backgroundColor: wcolor.scrim } as never} />
+          <Panel flush style={{ position: 'absolute', left: wspace.x2, top: wspace.x2, bottom: wspace.x2, width: 300, zIndex: 41 }}>
+            {list}
+          </Panel>
+        </>
+      ) : null}
       {market ? (
-        <Terminal key={`${kind}:${market}:${venue}`} kind={kind} market={market} venue={venue} />
+        <Terminal key={`${kind}:${market}:${venue}`} kind={kind} market={market} venue={venue} onMarkets={listDocked ? undefined : () => setListOpen(true)} />
       ) : (
         <Panel style={{ flex: 1 }}>
           <SkeletonRows count={10} height={40} />
@@ -96,7 +115,7 @@ export function WebTrade() {
   );
 }
 
-function Terminal({ kind, market, venue }: { kind: ListKind; market: string; venue: string }) {
+function Terminal({ kind, market, venue, onMarkets }: { kind: ListKind; market: string; venue: string; onMarkets?: () => void }) {
   const snap = useCachedAsync(snapshotKey(kind, venue, market), () => loadSnapshot(kind, venue, market, undefined, false), []);
   const s = snap.data;
   const asset: Asset = s?.asset ?? { kind, market, name: kind === 'memes' ? `${market.slice(0, 4)}…` : market, venue };
@@ -111,7 +130,7 @@ function Terminal({ kind, market, venue }: { kind: ListKind; market: string; ven
   return (
     <>
       <View style={{ flex: 1, minWidth: 0, gap: wspace.x2 }}>
-        <MarketHeader kind={kind} asset={asset} snapState={snap} />
+        <MarketHeader kind={kind} asset={asset} snapState={snap} onMarkets={onMarkets} />
         <Panel flush style={{ flex: 1, minHeight: 280 }}>
           {chartSymbol ? (
             <WebChart
@@ -133,7 +152,7 @@ function Terminal({ kind, market, venue }: { kind: ListKind; market: string; ven
         </Panel>
         <AccountTabs kind={kind} onAct={openTicket} />
       </View>
-      <Panel flush style={{ width: 360 }}>
+      <Panel flush style={{ width: 324 }}>
         <View style={{ padding: wspace.x3, gap: wspace.x2 + 2, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
           {ticket.action === 'close' || ticket.action === 'tpsl' || ticket.action === 'claim' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
@@ -178,8 +197,11 @@ function Terminal({ kind, market, venue }: { kind: ListKind; market: string; ven
   );
 }
 
-/** Name, price and the stats the venue reports; the star keeps it on Home's watchlist; Ask opens the agent on it. */
-function MarketHeader({ kind, asset, snapState }: { kind: ListKind; asset: Asset; snapState: AsyncState<Snapshot> }) {
+/**
+ * Name and badges on the first line, the price with the venue's stats under it; the star keeps the market on Home's
+ * watchlist and Ask opens the agent with a question about it drafted.
+ */
+function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; asset: Asset; snapState: AsyncState<Snapshot>; onMarkets?: () => void }) {
   const s = snapState.data;
   const base = kind === 'perps' ? perpBase(asset.market) : asset.name;
   const logos = useLogos(kind === 'memes' ? [] : [base]);
@@ -189,67 +211,58 @@ function MarketHeader({ kind, asset, snapState }: { kind: ListKind; asset: Asset
   const ask = useChatDrawer((st) => st.ask);
   const mark = kind === 'perps' ? perpLogoProps(logos, base) : kind === 'stocks' ? logoProps(logos, base) : { uri: null, pending: false };
   return (
-    <Panel style={{}} bodyStyle={{ paddingVertical: wspace.x3 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3, minWidth: 0, flexShrink: 1 }}>
-          <AssetMark gradient={assetGradient(base)} {...mark} size={36} />
-          <View style={{ minWidth: 0, flexShrink: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
-              <WText role="title" numberOfLines={1}>
-                {asset.name}
-              </WText>
-              <Badge label={kind === 'perps' ? 'Perp' : kind === 'stocks' ? 'xStock' : 'Meme'} tone="neutral" />
-              {kind === 'perps' ? <Badge label={venueName(asset.venue)} tone="brand" /> : null}
-              {s?.safety ? <Badge label={s.safety.badge} tone={/danger|risk|high|warn|fail/i.test(s.safety.badge) ? 'warn' : 'neutral'} /> : null}
-            </View>
-            <WText role="small" color={colors.ink50} numberOfLines={1}>
-              {s?.stat ?? ' '}
+    <Panel bodyStyle={{ paddingVertical: wspace.x3, gap: wspace.x3 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3 }}>
+        {onMarkets ? <IconBtn icon="grid" label="Markets" onPress={onMarkets} /> : null}
+        <AssetMark gradient={assetGradient(base)} {...mark} size={32} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
+            <WText role="title" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {asset.name}
             </WText>
+            <Badge label={kind === 'perps' ? 'Perp' : kind === 'stocks' ? 'xStock' : 'Meme'} tone="neutral" />
+            {kind === 'perps' ? <Badge label={venueName(asset.venue)} tone="brand" /> : null}
+            {s?.safety ? <Badge label={s.safety.badge} tone={/danger|risk|high|warn|fail/i.test(s.safety.badge) ? 'warn' : 'neutral'} /> : null}
           </View>
+          <WText role="micro" color={colors.ink50} numberOfLines={1}>
+            {s?.stat ?? ' '}
+          </WText>
         </View>
-        <View style={{ paddingLeft: wspace.x4, borderLeftWidth: 1, borderLeftColor: colors.hairline }}>
+        <IconBtn
+          icon={starred ? 'starFilled' : 'star'}
+          label={starred ? 'Remove from watchlist' : 'Add to watchlist'}
+          active={starred}
+          onPress={() => toggleWatch({ kind, market: asset.market, venue: asset.venue, name: asset.name })}
+        />
+        <Btn
+          size="sm"
+          icon="sparkle"
+          label="Ask agent"
+          tooltip="Opens the agent with a question drafted"
+          onPress={() => ask(DEFAULT_AGENT.name, `What do you make of ${kind === 'perps' ? `${base} perps` : asset.name} right now?`)}
+        />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x5 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: wspace.x2 }}>
           <WText role="price" figure="market">
             {s?.price == null ? (snapState.loading ? ' ' : '—') : price(s.price)}
           </WText>
           <WText role="num" figure="market" color={deltaColor(s?.change)}>
-            {s?.change == null ? (kind === 'perps' ? 'Mark price' : ' ') : `${percent(s.change)} 24h`}
+            {s?.change == null ? (kind === 'perps' ? 'mark' : '') : `${percent(s.change)} 24h`}
           </WText>
         </View>
-        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', gap: wspace.x5, overflow: 'hidden' }}>
-          {(s?.rows ?? []).map(([k, v]) => (
-            <View key={k} style={{ gap: 2, flexShrink: 1, minWidth: 0 }}>
-              <WText role="label" color={colors.ink40} numberOfLines={1}>
-                {k}
-              </WText>
-              <WText role="num" figure="market" color={colors.ink70} numberOfLines={1}>
-                {v}
-              </WText>
-            </View>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x1 }}>
-          {kind !== 'memes' || asset.market ? (
-            <IconBtn
-              icon={starred ? 'starFilled' : 'star'}
-              label={starred ? 'Remove from watchlist' : 'Add to watchlist'}
-              active={starred}
-              onPress={() => toggleWatch({ kind, market: asset.market, venue: asset.venue, name: asset.name })}
-            />
-          ) : null}
-          <Btn
-            size="sm"
-            icon="sparkle"
-            label="Ask agent"
-            tooltip="Opens the agent with a question drafted"
-            onPress={() => ask(DEFAULT_AGENT.name, `What do you make of ${kind === 'perps' ? `${base} perps` : asset.name} right now?`)}
-          />
-        </View>
+        {(s?.rows ?? []).map(([k, v]) => (
+          <View key={k} style={{ gap: 1, paddingLeft: wspace.x4, borderLeftWidth: 1, borderLeftColor: colors.hairline, flexShrink: 1, minWidth: 0 }}>
+            <WText role="label" color={colors.ink40} numberOfLines={1}>
+              {k}
+            </WText>
+            <WText role="num" figure="market" color={colors.ink70} numberOfLines={1}>
+              {v}
+            </WText>
+          </View>
+        ))}
       </View>
-      {snapState.error ? (
-        <View style={{ marginTop: wspace.x2 }}>
-          <WError compact error={snapState.error} onRetry={snapState.reload} label="Market" />
-        </View>
-      ) : null}
+      {snapState.error ? <WError compact error={snapState.error} onRetry={snapState.reload} label="Market" /> : null}
     </Panel>
   );
 }
@@ -278,33 +291,43 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
   const name = (r: BookRow) => (r.type === 'perp' ? r.p.asset.name : r.symbol);
   const value = (r: BookRow) => (r.type === 'perp' ? (r.p.pnl ?? null) : r.usd);
   const columns: Column<BookRow>[] = [
-    { key: 'market', label: 'Market', flex: 1.4, sort: (a, b) => name(a).localeCompare(name(b)), render: (r) => <WText role="bodyStrong" numberOfLines={1}>{name(r)}</WText> },
+    {
+      key: 'market',
+      label: 'Market',
+      flex: 1,
+      sort: (a, b) => name(a).localeCompare(name(b)),
+      render: (r) => (
+        <View style={{ minWidth: 0 }}>
+          <WText role="bodyStrong" numberOfLines={1}>{name(r)}</WText>
+          <WText role="micro" color={colors.ink45} numberOfLines={1}>{r.type === 'perp' ? r.p.detail : 'Wallet'}</WText>
+        </View>
+      ),
+    },
     {
       key: 'side',
       label: 'Side',
-      width: 80,
+      width: 64,
       render: (r) =>
         r.type === 'perp' ? <Badge label={(r.p.side ?? '').toUpperCase() || 'OPEN'} tone={/long|buy|yes/i.test(r.p.side ?? '') ? 'up' : /short|sell|no/i.test(r.p.side ?? '') ? 'down' : 'neutral'} /> : <Badge label="SPOT" />,
     },
-    { key: 'size', label: 'Size', width: 120, align: 'right', render: (r) => <WText role="num" figure="units" color={colors.ink70}>{r.type === 'spot' ? r.units.toLocaleString('en-US', { maximumFractionDigits: 6 }) : '—'}</WText> },
+    { key: 'size', label: 'Size', width: 92, align: 'right', render: (r) => <WText role="num" figure="units" color={colors.ink70}>{r.type === 'spot' ? r.units.toLocaleString('en-US', { maximumFractionDigits: 4 }) : '—'}</WText> },
     {
       key: 'value',
       label: 'Value / P&L',
-      width: 130,
+      width: 104,
       align: 'right',
       sort: (a, b) => (value(a) ?? -Infinity) - (value(b) ?? -Infinity),
       render: (r) =>
         r.type === 'perp' ? (
-          r.p.pnl == null ? <WText role="small" color={colors.ink45}>P&L unavailable</WText> : <WText role="num" figure="own" color={deltaColor(r.p.pnl)}>{`${r.p.pnl > 0 ? '+' : ''}${money(r.p.pnl)}`}</WText>
+          r.p.pnl == null ? <WText role="small" color={colors.ink45}>Unavailable</WText> : <WText role="num" figure="own" color={deltaColor(r.p.pnl)}>{`${r.p.pnl > 0 ? '+' : ''}${money(r.p.pnl)}`}</WText>
         ) : (
           <WText role="num" figure="own">{r.usd == null ? '—' : money(r.usd)}</WText>
         ),
     },
-    { key: 'venue', label: 'Venue', width: 110, render: (r) => <WText role="small" color={colors.ink55}>{r.type === 'perp' ? r.p.detail : 'Wallet'}</WText> },
     {
       key: 'act',
       label: '',
-      width: 150,
+      width: 128,
       align: 'right',
       render: (r) =>
         r.type === 'perp' ? (

@@ -9,7 +9,7 @@
  * what xorr is on the left, the phone's own sign-in steps on the right.
  */
 import React, { useEffect, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Icon, type IconName } from '@/design/Icon';
@@ -148,8 +148,15 @@ export function WebShell({ children }: { children: React.ReactNode }) {
 
 function Sidebar({ path }: { path: string }) {
   const router = useRouter();
-  const collapsed = useWebUi((s) => s.sidebarCollapsed);
-  const toggle = useWebUi((s) => s.toggleSidebar);
+  // Folded by choice, or by a window under 1360px where the terminal needs the width; there the expand button opens it
+  // for this visit without changing the saved choice.
+  const chosen = useWebUi((s) => s.sidebarCollapsed);
+  const toggleChosen = useWebUi((s) => s.toggleSidebar);
+  const { width } = useWindowDimensions();
+  const narrow = width < 1360;
+  const [openHere, setOpenHere] = useState(false);
+  const collapsed = narrow ? !openHere : chosen;
+  const toggle = narrow ? () => setOpenHere(!openHere) : toggleChosen;
   const unread = useCrewUnread((s) => s.unread);
   const w = collapsed ? wsize.sidebarCollapsed : wsize.sidebar;
   return (
