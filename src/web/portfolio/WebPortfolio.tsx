@@ -125,7 +125,7 @@ function ValueOverTime() {
         <SkeletonRows count={6} height={40} />
       ) : (
         <LineChart
-          points={points}
+          points={points.some((p) => p.value > 0) ? points : []}
           height={260}
           tone={change != null && change < 0 ? colors.down : colors.up}
           format={(v) => money(v)}
@@ -135,7 +135,11 @@ function ValueOverTime() {
               range === '1D' ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric' },
             )
           }
-          emptyText="Not enough snapshots in this range yet. The value is recorded every 15 minutes while you hold something, and after every trade."
+          emptyText={
+            points.length >= 2
+              ? 'Nothing was held in this range, so there is no line to draw yet. Fund the wallet and the value is recorded every 15 minutes and after every trade.'
+              : 'Not enough snapshots in this range yet. The value is recorded every 15 minutes while you hold something, and after every trade.'
+          }
         />
       )}
       <View style={{ flexDirection: 'row', gap: wspace.x5, marginTop: wspace.x3 }}>

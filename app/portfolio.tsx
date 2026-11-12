@@ -111,7 +111,7 @@ function PhonePortfolio() {
             <ErrorState error={history.error} onRetry={history.reload} />
           ) : history.loading ? (
             <Placeholder height={160} />
-          ) : points.length >= 2 ? (
+          ) : points.length >= 2 && points.some((p) => p.totalUsd > 0) ? (
             <AreaChart
               data={points.map((p) => p.totalUsd)}
               times={points.map((p) => p.at)}
@@ -122,8 +122,9 @@ function PhonePortfolio() {
           ) : (
             <SheetCard padding={space.s16}>
               <Text variant="secondary" color={colors.ink55}>
-                Not enough snapshots in this range yet. The value is recorded every 15 minutes while you hold something,
-                and after every trade.
+                {points.length >= 2
+                  ? 'Nothing was held in this range, so there is no line to draw yet. Fund the wallet and the value is recorded every 15 minutes and after every trade.'
+                  : 'Not enough snapshots in this range yet. The value is recorded every 15 minutes while you hold something, and after every trade.'}
               </Text>
             </SheetCard>
           )}
