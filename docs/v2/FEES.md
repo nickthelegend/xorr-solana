@@ -43,3 +43,25 @@ Buy/sell results and manual/agent audit records carry the shared receipt. Run re
 Phoenix, Jupiter Perps, Jupiter Prediction, pm-AMM and Pump bonding curves are outside step 1. No additional XORR fee or referral collection is implemented for them here. Their actual documented mechanisms must be verified when each adapter is added; the Jupiter swap referral must not be represented as applying to them.
 
 See [TESTING.md](./TESTING.md) for the real verification counts and remaining setup blockers. No transaction is broadcast by tests.
+
+## Step 2: Phoenix and Jupiter Perps
+
+Both adapters return a distinct **0% XORR fee** line. The Jupiter Swap referral
+configuration is not applied to perps. Venue trading fees, borrow/funding,
+network priority fees and any shared Sender tip remain separate.
+
+Phoenix quotes use each live market's standard maker/taker rates and label that
+account discounts are not assumed. FX markets can have different rates. Phoenix
+also documents [referral discounts](https://docs.phoenix.trade/incentive-programs/referral-program.md)
+and a [Flight builder fee](https://docs.phoenix.trade/phoenix/matching-engine/fees.md).
+Flight collection and referral activation are **not configured or implemented**
+in this two-venue port; this is an outstanding monetization item, not a claim
+that Phoenix has no fee mechanism. The onboarding API can co-sign and broadcast,
+so it is not called by this unsigned-only server.
+
+Jupiter Perps fees and borrowing are decoded from mainnet Custody accounts. The
+public [CLI request types](https://github.com/jup-ag/cli/blob/main/src/clients/PerpsClient.ts)
+used for increase/decrease/TP/SL expose no integrator-fee input. No XORR revenue
+is charged or claimed. API quotes and positions use micro-USD; the adapter
+converts displayed monetary values to USD. Anonymous liquidation/fee quotes are
+estimates; owner-specific build quotes come from Jupiter's real simulation.
