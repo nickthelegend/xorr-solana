@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { isPublicPath, PUBLIC_PATHS, PUBLIC_PREFIXES } from './publicPaths';
+import { isPublicPath, PUBLIC_PATHS, PUBLIC_PATTERNS, PUBLIC_PREFIXES } from './publicPaths';
 
 /**
  * This list and the executor's must agree.
@@ -63,5 +63,33 @@ describe('public paths agree with the executor', () => {
     /* `/strategies` is the caller's OWN strategies and must stay gated. */
     expect(isPublicPath('/strategies')).toBe(false);
     expect(isPublicPath('/positions')).toBe(false);
+  });
+});
+
+describe('market reads are public; wallet reads are not', () => {
+  it.each([
+    '/perps/venues',
+    '/perps/quote?market=SOL-PERP&side=long&usd=25&leverage=2',
+    '/perps/phoenix/markets',
+    '/predict/pmamm/markets',
+    '/predict/pmamm/markets/abc123',
+    '/predict/pmamm/compliance',
+    '/memes/feed?kind=trending',
+    '/memes/tokens/So11111111111111111111111111111111111111112',
+    '/memes/pools/pool1/chart',
+  ])('%s is public', (p) => expect(isPublicPath(p)).toBe(true));
+  it.each([
+    '/perps/phoenix/positions?owner=x',
+    '/perps/phoenix/onboarding?owner=x',
+    '/predict/pmamm/positions?owner=x',
+    '/predict/hedge',
+    '/predict/jupiter/events?category=crypto',
+    '/predict/jupiter/markets/abc',
+    '/memes/tokens/abc/balance',
+    '/trade/prepare',
+  ])('%s needs a session', (p) => expect(isPublicPath(p)).toBe(false));
+  it('the server publishes the same patterns', () => {
+    const src = fs.readFileSync(SERVER, 'utf8');
+    for (const r of PUBLIC_PATTERNS) expect(src).toContain(r.source);
   });
 });

@@ -74,6 +74,13 @@ const PUBLIC_PATHS = new Set([
   '/predict/ours',
   '/predict/stats',
   '/predict/resolutions',
+  /** Market reads for browsing Trade signed out: venue lists, market lists, price quotes, meme feeds. No user data. */
+  '/perps/venues',
+  '/perps/markets',
+  '/perps/quote',
+  '/predict/venues',
+  '/predict/categories',
+  '/memes/feed',
 ]);
 
 /**
@@ -91,6 +98,19 @@ const PUBLIC_PREFIXES = [
 ];
 
 /**
+ * Market reads under a venue or token id. Positions, balances, onboarding and every write stay behind a session:
+ * these match only the public, wallet-free read routes.
+ */
+const PUBLIC_PATTERNS: readonly RegExp[] = [
+  /^\/perps\/[a-z0-9-]+\/(markets|mark|funding|quote)$/,
+  // pm-AMM only: Jupiter's events are region-gated by the venue and stay behind a session.
+  /^\/predict\/pmamm\/(markets|markets\/[^/]+|categories|compliance|prices|quote)$/,
+  /^\/memes\/tokens\/[^/]+(\/safety)?$/,
+  /^\/memes\/pools\/[^/]+\/chart$/,
+];
+
+
+/**
  * The public surface, published.
  *
  * The client needs to know which paths it may call without a session — otherwise it fires
@@ -101,6 +121,7 @@ const PUBLIC_PREFIXES = [
 export const publicSurface = {
   paths: [...PUBLIC_PATHS],
   prefixes: [...PUBLIC_PREFIXES],
+  patterns: PUBLIC_PATTERNS.map((r) => r.source),
 };
 
 declare module 'hono' {
@@ -116,7 +137,9 @@ const AGENT_PREFIX = '/agent/';
 
 export async function authMiddleware(c: Context, next: Next) {
   const isPublic =
-    PUBLIC_PATHS.has(c.req.path) || PUBLIC_PREFIXES.some((p) => c.req.path.startsWith(p));
+    PUBLIC_PATHS.has(c.req.path) ||
+    PUBLIC_PREFIXES.some((p) => c.req.path.startsWith(p)) ||
+    PUBLIC_PATTERNS.some((r) => r.test(c.req.path));
   if (isPublic || c.req.method === 'OPTIONS') return next();
 
   /*

@@ -55,6 +55,13 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/predict/ours',
   '/predict/stats',
   '/predict/resolutions',
+  /** Market reads for browsing Trade signed out: venue lists, market lists, price quotes, meme feeds. No user data. */
+  '/perps/venues',
+  '/perps/markets',
+  '/perps/quote',
+  '/predict/venues',
+  '/predict/categories',
+  '/memes/feed',
 ];
 
 export const PUBLIC_PREFIXES: readonly string[] = [
@@ -63,8 +70,24 @@ export const PUBLIC_PREFIXES: readonly string[] = [
   '/predict/resolutions/',
 ];
 
+/**
+ * Market reads under a venue or token id. Positions, balances, onboarding and every write stay behind a session:
+ * these match only the public, wallet-free read routes.
+ */
+export const PUBLIC_PATTERNS: readonly RegExp[] = [
+  /^\/perps\/[a-z0-9-]+\/(markets|mark|funding|quote)$/,
+  // pm-AMM only: Jupiter's events are region-gated by the venue and stay behind a session.
+  /^\/predict\/pmamm\/(markets|markets\/[^/]+|categories|compliance|prices|quote)$/,
+  /^\/memes\/tokens\/[^/]+(\/safety)?$/,
+  /^\/memes\/pools\/[^/]+\/chart$/,
+];
+
 /** Does this path need a session? Query strings are ignored; the server routes on the path. */
 export function isPublicPath(path: string): boolean {
   const bare = path.split('?')[0] ?? path;
-  return PUBLIC_PATHS.includes(bare) || PUBLIC_PREFIXES.some((p) => bare.startsWith(p));
+  return (
+    PUBLIC_PATHS.includes(bare) ||
+    PUBLIC_PREFIXES.some((p) => bare.startsWith(p)) ||
+    PUBLIC_PATTERNS.some((r) => r.test(bare))
+  );
 }
