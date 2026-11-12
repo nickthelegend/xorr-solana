@@ -6,6 +6,7 @@
  * order sheet at the call's side and leverage, and a confirmed transaction is recorded against the call with its
  * signature. Callers (and the owner) get the Call button beside the composer; everyone can chat.
  */
+import { toast } from '@/ui/Toast';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -54,6 +55,8 @@ export default function CrewRoom() {
   const [error, setError] = useState<Error>();
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  /** Bumped on send: a fresh input drops the height a multi-line draft grew to. */
+  const [composerKey, setComposerKey] = useState(0);
   const [composing, setComposing] = useState(false);
   const [copy, setCopy] = useState<CrewMessage>();
   const [joinBusy, setJoinBusy] = useState(false);
@@ -108,6 +111,7 @@ export default function CrewRoom() {
     try {
       const { message } = await crewApi.say(id, text);
       setDraft('');
+      setComposerKey((k) => k + 1);
       last.current = Math.max(last.current, message.id);
       setMessages((prev) => [...prev, message]);
     } catch (e) {
@@ -153,7 +157,9 @@ export default function CrewRoom() {
               {crew?.name ?? ' '}
             </Text>
             <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-              {crew ? `${crew.memberCount} members · ${crew.callCount} calls` : ' '}
+              {crew
+                ? `${crew.memberCount} member${crew.memberCount === 1 ? '' : 's'} · ${crew.callCount} call${crew.callCount === 1 ? '' : 's'}`
+                : ' '}
             </Text>
           </View>
         </Press>
@@ -269,6 +275,7 @@ export default function CrewRoom() {
                   setJoinBusy(true);
                   try {
                     await crewApi.join(id);
+                    toast.success(`Joined ${detail.data?.crew.name ?? 'the crew'}`);
                     detail.reload();
                     void pull();
                   } catch (e) {
@@ -303,6 +310,7 @@ export default function CrewRoom() {
                 </Press>
               ) : null}
               <TextInput
+                key={composerKey}
                 accessibilityLabel="Message"
                 placeholder="Message"
                 placeholderTextColor={colors.ink45}
@@ -356,6 +364,7 @@ export default function CrewRoom() {
           onPost={async (call) => {
             try {
               const { message } = await crewApi.call(id, call);
+              toast.success('Call posted', 'Your crew sees it now.');
               last.current = Math.max(last.current, message.id);
               setMessages((prev) => [...prev, message]);
             } catch (e) {
@@ -389,13 +398,14 @@ export default function CrewRoom() {
                 receipt.signature,
                 sized?.usd && sized.amount > 0 ? sized.amount : null,
               )
-              .then((r) =>
-                setMessages((prev) =>
+              .then((r) => {
+                toast.success('Copy recorded', 'Your crew sees you followed this call.');
+                return setMessages((prev) =>
                   prev.map((m) =>
                     m.id === mid ? { ...m, copyCount: r.copyCount, copiedByMe: true } : m,
                   ),
-                ),
-              )
+                );
+              })
               .catch((e) =>
                 setError(new Error(apiReason(e) ?? 'Copy was sent but not recorded in the crew')),
               );

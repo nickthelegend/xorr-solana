@@ -1,4 +1,5 @@
 /** Discover crews and the callers people copy most. Public crews only; joining is one tap. */
+import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -190,6 +191,7 @@ function CrewCard({ crew, onOpen }: { crew: CrewSummary; onOpen: () => void }) {
                 setProblem('');
                 try {
                   await crewApi.join(crew.id);
+                  toast.success(`Joined ${crew.name}`);
                   router.push(`/crew/${crew.id}`);
                 } catch (e) {
                   setProblem(apiReason(e) ?? 'Could not join');

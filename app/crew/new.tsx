@@ -1,4 +1,5 @@
 /** Start a crew: a name, a handle, one line about it, public or invite-only. You become its owner and first caller. */
+import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -146,6 +147,7 @@ export default function NewCrew() {
                 about: about.trim(),
                 privacy,
               });
+              toast.success(`${d.crew.name} is live`, 'Invite people and post the first call.');
               router.replace(`/crew/${d.crew.id}`);
             } catch (e) {
               setProblem(

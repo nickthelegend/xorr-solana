@@ -1,4 +1,5 @@
 /** Four destinations; legacy URLs remain registered for links and notifications. */
+import { useCrewUnread } from '@/crew/CallWatcher';
 import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
@@ -10,6 +11,7 @@ import { activeTab } from '@/nav/shell';
 
 export default function TabsLayout() {
   const router = useRouter();
+  const unread = useCrewUnread((s) => s.unread);
   const pathname = usePathname();
   const hidden = useChatDrawer((s) => s.raised);
   const hydrate = useThread((s) => s.hydrate);
@@ -27,6 +29,7 @@ export default function TabsLayout() {
             onHome={() => router.navigate('/')}
             onTrade={() => router.navigate('/trade')}
             onAgent={() => router.navigate('/agent')}
+            agentBadge={unread ? String(Math.min(unread, 99)) : undefined}
             onYou={() => router.navigate('/you')}
             hidden={hidden}
           />

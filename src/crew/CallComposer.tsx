@@ -38,6 +38,9 @@ type Option = {
   maxLeverage?: number;
 };
 
+/** What people call most, first. */
+const MAJORS = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'AAPL', 'JUP', 'BONK', 'WIF', 'HYPE'];
+
 function useOptions(kind: CallKind) {
   const perps = useCachedAsync('perps:all', () => shellApi.allPerps(), []);
   const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
@@ -100,8 +103,18 @@ export function CallComposer({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const { state, options } = useOptions(kind);
+  const rank = (o: Option) => {
+    const i = MAJORS.indexOf(
+      o.label
+        .replace(/[-/].*$/, '')
+        .replace(/x$/, '')
+        .toUpperCase(),
+    );
+    return i < 0 ? MAJORS.length : i;
+  };
   const shown = options
     .filter((o) => `${o.label} ${o.detail}`.toLowerCase().includes(q.trim().toLowerCase()))
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, 6);
   const sides: [CallSide, CallSide] = kind === 'perps' ? ['long', 'short'] : ['buy', 'sell'];
 

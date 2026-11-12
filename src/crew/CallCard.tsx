@@ -62,8 +62,8 @@ export function CallCard({
           gap: space.s2,
         }}
       >
-        <Text variant="eyebrowSm" color={buy ? colors.up : colors.down}>
-          {message.author.walletShort} called · {call.kind}
+        <Text variant="secondarySm" color={buy ? colors.up : colors.down} figure="market">
+          {mine ? 'Your call' : `${message.author.walletShort} called`} · {call.kind}
         </Text>
         <Text variant="titleLg" numberOfLines={1}>
           {call.side.toUpperCase()} {call.market}

@@ -81,6 +81,8 @@ export interface TabBarProps {
   onHome: () => void;
   onTrade: () => void;
   onAgent: () => void;
+  /** Unread count on Chats: new calls from your crews. */
+  agentBadge?: string;
   onYou: () => void;
   hidden?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -92,6 +94,7 @@ export function TabBar({
   onHome,
   onTrade,
   onAgent,
+  agentBadge,
   onYou,
   hidden = false,
   style,
@@ -148,7 +151,14 @@ export function TabBar({
         <Item label="Trade" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
           <SwapGlyph color={tint('trade')} />
         </Item>
-        <Item label="Chats" place selected={active === 'agent'} onPress={onAgent} reduced={reduced}>
+        <Item
+          label="Chats"
+          place
+          selected={active === 'agent'}
+          onPress={onAgent}
+          reduced={reduced}
+          badge={agentBadge}
+        >
           <ChatGlyph color={tint('agent')} />
         </Item>
         <Item label="You" place selected={active === 'you'} onPress={onYou} reduced={reduced}>

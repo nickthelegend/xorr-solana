@@ -300,6 +300,42 @@ crewRoutes.get('/crews', async (c) => {
   return c.json({ scope, crews: rows.map(toSummary) });
 });
 
+/**
+ * The calls across every crew you are in, newest first — the inbox and the "new call" pop-up read this. `after` returns
+ * only calls newer than that message id, so a poll costs one indexed range scan.
+ */
+crewRoutes.get('/crews/feed', async (c) => {
+  const after = z.coerce.number().int().min(0).optional().parse(c.req.query('after') ?? undefined);
+  const limit = z.coerce.number().int().min(1).max(50).default(30).parse(c.req.query('limit') ?? undefined);
+  const { userId } = requireUser(c);
+  const rows = await query<MessageRow & { crew_name: string; crew_handle: string }>(
+    `SELECT m.*, cm.role AS author_role, cr.name AS crew_name, cr.handle AS crew_handle,
+            (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
+            EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $1) AS copied_by_me
+       FROM crew_messages m
+       JOIN crew_members mine ON mine.crew_id = m.crew_id AND mine.user_id = $1
+       JOIN crews cr ON cr.id = m.crew_id
+       LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
+      WHERE m.kind = 'call' AND m.author_user_id <> $1 ${after != null ? 'AND m.id > $3' : ''}
+      ORDER BY m.id DESC
+      LIMIT $2`,
+    after != null ? [userId, limit, after] : [userId, limit],
+  );
+  return c.json({
+    calls: rows.map((m) => ({
+      id: Number(m.id),
+      crew: { id: m.crew_id, name: m.crew_name, handle: m.crew_handle },
+      kind: m.kind,
+      text: m.text,
+      call: m.call,
+      author: { userId: m.author_user_id, wallet: m.author_wallet, walletShort: walletShort(m.author_wallet), role: m.author_role },
+      createdAt: m.created_at.toISOString(),
+      copyCount: m.copy_count,
+      copiedByMe: m.copied_by_me,
+    })),
+  });
+});
+
 crewRoutes.get('/crews/leaderboard', async (c) => {
   requireUser(c);
   /*

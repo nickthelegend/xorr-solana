@@ -58,6 +58,7 @@ export type CrewMessage = {
   copyCount: number;
   copiedByMe: boolean;
 };
+export type FeedCall = CrewMessage & { crew: { id: string; name: string; handle: string } };
 export type Leader = {
   rank: number;
   userId: string;
@@ -103,7 +104,15 @@ export const crewApi = {
       sizeUsd,
     }),
   leaderboard: () => api.get<{ leaders: Leader[] }>('/crews/leaderboard'),
+  feed: (after?: number) =>
+    api.get<{ calls: FeedCall[] }>(`/crews/feed?limit=30${after ? `&after=${after}` : ''}`),
 };
+
+/** "LONG SOL 3×" — a call in the fewest words. */
+export function callTitle(call: CrewCall) {
+  const market = call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market;
+  return `${call.side.toUpperCase()} ${market}${call.leverage ? ` ${call.leverage}×` : ''}`;
+}
 
 /** "2m", "3h", "Mon" — the timestamp a chat list shows. */
 export function since(iso: string, now = Date.now()) {

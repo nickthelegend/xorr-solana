@@ -1,4 +1,5 @@
 /** A crew's page: who is in it and their roles, the invite code for the owner, and leaving. */
+import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -24,7 +25,6 @@ import {
   divider,
   space,
 } from '@/ui';
-import { successTap } from '@/ui/haptics';
 
 export default function CrewInfo() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -91,7 +91,7 @@ export default function CrewInfo() {
                     variant="secondary"
                     onPress={async () => {
                       await Clipboard.setStringAsync(d.inviteCode!);
-                      successTap();
+                      toast.success('Invite code copied');
                       setCopied(true);
                     }}
                   />

@@ -365,6 +365,16 @@ describe('lists and the leaderboard', () => {
     expect((await get('bob', '/crews')).body.crews.map((c: { id: string }) => c.id)).toEqual([pub]);
   });
 
+  it('feeds me the calls from my crews, never my own, and pages forward with after', async () => {
+    const bobs = (await get('bob', '/crews/feed')).body.calls as { id: number; crew: { id: string }; author: { userId: string } }[];
+    expect(bobs.length).toBeGreaterThan(0);
+    expect(bobs.every((m) => m.crew.id === pub && m.author.userId !== users.bob)).toBe(true);
+    expect(bobs.map((m) => m.id)).toEqual([...bobs.map((m) => m.id)].sort((a, b) => b - a));
+    expect((await get('bob', `/crews/feed?after=${bobs[0]!.id}`)).body.calls).toEqual([]);
+    // Carol is only in the invite crew, which has no calls from anyone else.
+    expect(((await get('carol', '/crews/feed')).body.calls as { crew: { id: string } }[]).every((m) => m.crew.id !== pub)).toBe(true);
+  });
+
   it('discovers public crews only, biggest first, and searches by handle or name', async () => {
     const res = await get('carol', `/crews?scope=discover&q=${run}`);
     const ids = (res.body.crews as { id: string }[]).map((c) => c.id);

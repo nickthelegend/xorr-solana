@@ -10,6 +10,7 @@ import { useHasHydrated, useStore } from '@/state/store';
 import { selectionTick } from '@/ui/haptics';
 import { AgentStatus, useAgentStatus } from '@/shell/AgentStatus';
 import { PositionsStrip } from '@/shell/PositionsStrip';
+import { useCrewUnread } from '@/crew/CallWatcher';
 import { logoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
 import { Icon } from '@/design/Icon';
@@ -51,6 +52,7 @@ function SimpleHome() {
   const balance = useAsync(() => repos.portfolio.balance(), [wallet?.address]);
   const history = useAsync(() => system.portfolioHistory('1D'), [wallet?.address]);
   const agent = useAgentStatus();
+  const unread = useCrewUnread((s) => s.unread);
   useFreshOnReturn(balance);
   useFreshOnReturn(history);
   const change =
@@ -74,7 +76,9 @@ function SimpleHome() {
         contentContainerStyle={{ gap: space.s26, paddingBottom: space.s26 }}
       >
         <View style={{ gap: space.s4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
             <Press
               accessibilityRole="button"
               accessibilityLabel="Total balance. Open portfolio"
@@ -85,11 +89,26 @@ function SimpleHome() {
             </Press>
             <Press
               accessibilityRole="button"
-              accessibilityLabel="Notifications"
+              accessibilityLabel={unread ? `Inbox, ${unread} new` : 'Inbox'}
               hitHeight={space.s44}
-              onPress={() => router.push('/notifications')}
+              onPress={() => router.push('/inbox')}
             >
               <Icon name="bell" size={21} color={colors.ink65} />
+              {unread ? (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: -2,
+                    right: -2,
+                    width: 9,
+                    height: 9,
+                    borderRadius: 5,
+                    backgroundColor: colors.accent,
+                    borderWidth: 1.5,
+                    borderColor: colors.bg,
+                  }}
+                />
+              ) : null}
             </Press>
           </View>
           <Press
@@ -99,7 +118,9 @@ function SimpleHome() {
             onPress={() => {
               selectionTick();
               toggle();
-              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
+              AccessibilityInfo.announceForAccessibility(
+                hidden ? 'Balance shown' : 'Balance hidden',
+              );
             }}
           >
             {balance.loading ? (
@@ -117,11 +138,17 @@ function SimpleHome() {
           ) : null}
           {balance.error ? <InlineError error={balance.error} onRetry={balance.reload} /> : null}
         </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.s8 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            paddingHorizontal: space.s8,
+          }}
+        >
           <QuickAction icon="plus" label="Deposit" onPress={() => router.push('/deposit')} />
           <QuickAction icon="swap" label="Trade" primary onPress={() => router.push('/trade')} />
           <QuickAction icon="send" label="Send" onPress={() => router.push('/send')} />
-          <QuickAction icon="bot" label="Agent" onPress={() => router.push('/agent')} />
+          <QuickAction icon="sparkle" label="Agent" onPress={() => router.push('/agent-home')} />
         </View>
         <AgentStatus state={agent} />
         {suggestions.length ? (
@@ -133,7 +160,10 @@ function SimpleHome() {
                 accessibilityLabel={s.label}
                 onPress={() => router.push(s.href as never)}
               >
-                <SheetCard padding={space.s16} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+                <SheetCard
+                  padding={space.s16}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+                >
                   <Icon name={s.icon} size={20} color={colors.ink70} />
                   <Text variant="rowPrimary" style={{ flex: 1 }}>
                     {s.label}
@@ -185,7 +215,13 @@ function Movers() {
           <Row
             key={r.address}
             figure="market"
-            left={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={size.mark} />}
+            left={
+              <AssetMark
+                gradient={assetGradient(r.symbol)}
+                {...logoProps(logos, r.symbol)}
+                size={size.mark}
+              />
+            }
             title={r.symbol}
             secondary={r.name.replace(/\s*xStock$/i, '')}
             value={price(r.price!)}
