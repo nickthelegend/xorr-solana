@@ -1,0 +1,67 @@
+import { api } from '@/data/api';
+import type { Order } from './model';
+export type Fee = { display: string; amount?: string | null; mint?: string | null };
+export type Prepared = {
+  tradeId: string;
+  transaction: string;
+  signWith: string;
+  venue: string;
+  fee: Fee;
+  quote?: {
+    fee?: number;
+    openFeeUsd?: number | null;
+    feeRaw?: string;
+    liquidationPrice?: number | null;
+    liquidationBasis?: string;
+    collateralNote?: string;
+    amountOutRaw?: string;
+    minimumOutRaw?: string;
+    outAmount?: string;
+    inAmount?: string;
+    venueFees?: string;
+    order?: { estimatedTotalFeeUsd?: string };
+  } | null;
+  priorityFeeLamports: number;
+  tipLamports: number;
+  requiresClaim?: boolean;
+  message?: string;
+};
+export type Receipt = { signature: string; timeToLandedMs: number; fee: Fee; transport: string };
+export type Compliance = {
+  allowed: boolean;
+  text: string;
+  source: string;
+  terms: string;
+  eligibilitySource?: string;
+};
+export const eligibilityHeaders = (accepted: boolean) =>
+  accepted ? { 'x-xorr-prediction-eligibility': 'accepted' } : undefined;
+export const tradeApi = {
+  prepare: (order: Order, accepted: boolean) =>
+    api.post<Prepared>('/trade/prepare', order, undefined, eligibilityHeaders(accepted)),
+  send: (tradeId: string, transaction: string, accepted: boolean) =>
+    api.post<Receipt>(
+      '/trade/send',
+      { tradeId, transaction },
+      undefined,
+      eligibilityHeaders(accepted),
+    ),
+  status: (signature: string) =>
+    api.get<{ status: 'pending' | 'confirmed' | 'failed'; receipt: Receipt | null }>(
+      `/trade/status/${encodeURIComponent(signature)}`,
+    ),
+  compliance: (venue: string, accepted: boolean) =>
+    api.get<Compliance>(`/predict/${venue}/compliance`, eligibilityHeaders(accepted)),
+};
+export type PerpQuote = {
+  entryPrice: number;
+  fee: number;
+  liquidationPrice: number | null;
+  liquidationBasis: string;
+  platformFee: Fee;
+};
+export type Comparison = {
+  best: { venue: string; quote: PerpQuote } | null;
+  alternatives: { venue: string; ok: boolean; quote: PerpQuote | null; error?: string }[];
+  basis: string;
+};

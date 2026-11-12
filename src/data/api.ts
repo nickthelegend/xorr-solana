@@ -62,7 +62,9 @@ const WRITE_TIMEOUT_MS = 180_000;
  * those eight characters differ from one request to the next. It is a label, not a secret or a token.
  */
 function newRequestId(): string {
-  const random = Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  const random = Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join(
+    '',
+  );
   return `${random}${Date.now().toString(16)}`;
 }
 
@@ -101,7 +103,9 @@ async function withDeadline<T>(
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const timeoutMs = init?.method && init.method !== 'GET' ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS;
   const requestId = newRequestId();
-  return withDeadline(path, timeoutMs, requestId, (signal) => send<T>(path, signal, requestId, init));
+  return withDeadline(path, timeoutMs, requestId, (signal) =>
+    send<T>(path, signal, requestId, init),
+  );
 }
 
 async function send<T>(
@@ -230,19 +234,23 @@ async function send<T>(
 }
 
 export const api = {
-  get: <T,>(path: string) => request<T>(path),
+  get: <T>(path: string, headers?: Record<string, string>) => request<T>(path, { headers }),
   /**
    * `write` carries a money action's `Idempotency-Key` (FEATURES.md #29): the executor runs a keyed write once and answers
    * a repeat of it with what the first did. When a key is made, kept and dropped is `intentKey.ts`.
    */
-  post: <T,>(path: string, body: unknown, write?: Keyed) =>
-    request<T>(path, { method: 'POST', body: JSON.stringify(body), headers: keyHeaders(write) }),
-  patch: <T,>(path: string, body: unknown) =>
+  post: <T>(path: string, body: unknown, write?: Keyed, headers?: Record<string, string>) =>
+    request<T>(path, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { ...keyHeaders(write), ...headers },
+    }),
+  patch: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
   /** For a write that REPLACES a whole resource — a saved order, not a change to one. */
-  put: <T,>(path: string, body: unknown) =>
+  put: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
-  del: <T,>(path: string) => request<T>(path, { method: 'DELETE' }),
+  del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
   async getText(path: string): Promise<string> {
     // Waits for the session as `request` does: on a cold start the answer is briefly unknown, and a file asked for in that
     // window went out without a token and came back 401 — an export that failed for nothing.
@@ -256,7 +264,8 @@ export const api = {
         signal,
         headers: { 'x-request-id': requestId, ...(await authHeaders()) },
       });
-      if (!res.ok) throw new ApiError(res.status, `${res.status} ${res.statusText}`, undefined, requestId);
+      if (!res.ok)
+        throw new ApiError(res.status, `${res.status} ${res.statusText}`, undefined, requestId);
       return res.text();
     });
   },
