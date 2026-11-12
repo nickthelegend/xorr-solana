@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { me, type WatchItem, type WatchKind } from '@/data/me';
 import { NotSignedIn } from '@/data/apiError';
+import { onIdentityChange } from '@/data/cache';
 import { toast } from '@/ui/Toast';
 
 export type { WatchItem, WatchKind };
@@ -94,12 +95,13 @@ export const useWatchlist = create<State>()((set, get) => {
     loading: false,
     async load(owner, force = false) {
       if (!owner) {
-        set({ items: [], owner: undefined, loaded: false, error: undefined });
+        set({ items: [], owner: undefined, loaded: false, loading: false, error: undefined });
         return;
       }
       const s = get();
-      if (s.loading || (!force && s.loaded && s.owner === owner)) return;
-      set({ loading: true, owner });
+      if (s.owner === owner && (s.loading || (!force && s.loaded))) return;
+      // Another account's list is never shown while this one's is read, and its read in flight is ignored when it lands.
+      set(s.owner === owner ? { loading: true } : { items: [], loaded: false, error: undefined, loading: true, owner });
       try {
         let { items } = await me.watchlist();
         // Once per device: after the first read the server's list is the list, so one the person emptied stays empty.
@@ -110,6 +112,7 @@ export const useWatchlist = create<State>()((set, get) => {
         await markCarried();
         if (get().owner === owner) set({ items, loaded: true, loading: false, error: undefined });
       } catch (e) {
+        if (get().owner !== owner) return;
         set({
           loading: false,
           loaded: e instanceof NotSignedIn,
@@ -141,6 +144,11 @@ export const useWatchlist = create<State>()((set, get) => {
       await save(next, prev);
     },
   };
+});
+
+/** A sign-out or another account empties the list at once; the next screen that shows it reads the new account's. */
+onIdentityChange(() => {
+  useWatchlist.setState({ items: [], owner: undefined, loaded: false, loading: false, error: undefined });
 });
 
 /**

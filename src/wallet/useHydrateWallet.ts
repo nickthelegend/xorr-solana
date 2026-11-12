@@ -22,10 +22,11 @@ import { useAuth } from '@/auth/useAuth';
 import { repos } from '@/data';
 import { useStore } from '@/state/store';
 import { setAuthKnowledge } from '@/auth/authState';
+import { setCacheIdentity } from '@/data/cache';
 import { isSolana } from '@/chain';
 
 export function useHydrateWallet(): void {
-  const { ready, authenticated, address, createWallet } = useAuth();
+  const { ready, authenticated, userId, address, createWallet } = useAuth();
 
   /*
    * READ through a ref, never a dependency.
@@ -72,6 +73,17 @@ export function useHydrateWallet(): void {
   useEffect(() => {
     setAuthKnowledge(!ready ? 'unknown' : authenticated ? 'signed-in' : 'signed-out');
   }, [ready, authenticated]);
+
+  /*
+   * Say who it is, so the screen cache drops the last person's crews, inbox and watchlist on a sign-out or an account
+   * switch instead of drawing them under the next person's name (`setCacheIdentity`, data/cache.ts). Nothing is said
+   * until Privy is ready, or while a signed-in session has no user id yet: neither is a change of person.
+   */
+  useEffect(() => {
+    if (!ready) return;
+    if (!authenticated) setCacheIdentity(null);
+    else if (userId) setCacheIdentity(userId);
+  }, [ready, authenticated, userId]);
 
   useEffect(() => {
     if (!ready) return;
