@@ -33,8 +33,12 @@ export const MODEL = process.env.XORR_MODEL ?? 'liquid/lfm-2.5-2.6b:free';
  * publishes this, and the conversation offers the agent's own screens instead.
  */
 export function voiceConfigured(): boolean {
-  return Boolean(process.env.OPENROUTER_API_KEY);
+  return Boolean(process.env.OPENROUTER_API_KEY || process.env.ANTHROPIC_API_KEY);
 }
+
+/** Anthropic directly, when there is no OpenRouter key (2026-11-12). Haiku: fast and cheap for one short line. */
+const ANTHROPIC_MODEL = process.env.XORR_ANTHROPIC_MODEL ?? 'claude-haiku-5-5';
+const ANTHROPIC_ENDPOINT = 'https://api.anthropic.com/v1/messages';
 
 export type LlmResult =
   | { ok: true; text: string; model: string }
@@ -120,10 +124,13 @@ export async function speak(params: {
   timeoutMs?: number;
   /** Internal: the repair pass sets this false so a failure cannot recurse. */
   allowRepair?: boolean;
+  /** Internal: repairs still allowed. Two, because a capable model fixes one rule and trips another about a third of the time. */
+  repairsLeft?: number;
 }): Promise<LlmResult> {
   const key = process.env.OPENROUTER_API_KEY;
-  if (!key) {
-    return { ok: false, reason: 'no_key', detail: 'OPENROUTER_API_KEY is not set.' };
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (!key && !anthropicKey) {
+    return { ok: false, reason: 'no_key', detail: 'Setup required: OPENROUTER_API_KEY or ANTHROPIC_API_KEY.' };
   }
 
   const persona = PERSONAS[params.persona];
@@ -131,7 +138,25 @@ export async function speak(params: {
   const timer = setTimeout(() => ctrl.abort(), params.timeoutMs ?? 30_000);
 
   try {
-    const res = await fetch(ENDPOINT, {
+    const res = !key
+      ? await fetch(ANTHROPIC_ENDPOINT, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: {
+            'x-api-key': anthropicKey!,
+            'anthropic-version': '2023-06-01',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: ANTHROPIC_MODEL,
+            // One short line. Thinking off: with a long system prompt the model otherwise spends the budget thinking.
+            max_tokens: 400,
+            thinking: { type: 'disabled' },
+            system: systemPrompt(persona, params.toneInstruction, VENUE),
+            messages: [{ role: 'user', content: params.situation }],
+          }),
+        })
+      : await fetch(ENDPOINT, {
       method: 'POST',
       signal: ctrl.signal,
       headers: {
@@ -157,20 +182,24 @@ export async function speak(params: {
 
     const json = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
+      content?: { type: string; text?: string }[];
     };
-    const raw = json.choices?.[0]?.message?.content ?? '';
+    const raw = key
+      ? (json.choices?.[0]?.message?.content ?? '')
+      : (json.content?.find((b) => b.type === 'text')?.text ?? '');
     const text = tidy(raw);
     const check = validateVoice(text);
-    if (check.ok) return { ok: true, text, model: MODEL };
+    if (check.ok) return { ok: true, text, model: key ? MODEL : ANTHROPIC_MODEL };
 
-    if (params.allowRepair === false) {
+    const left = params.repairsLeft ?? 2;
+    if (params.allowRepair === false || left <= 0) {
       return { ok: false, reason: 'rejected', detail: check.violations.join(',') };
     }
 
     const hints = check.violations.map((v) => REPAIR_HINT[v]).join(' ');
     const repaired = await speak({
       ...params,
-      allowRepair: false,
+      repairsLeft: left - 1,
       situation: `${params.situation}\n\nYour previous answer broke the rules and was discarded. ${hints} Rewrite it.`,
     });
     if (repaired.ok) return repaired;
