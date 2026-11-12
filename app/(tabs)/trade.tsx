@@ -3,11 +3,9 @@ import React, { useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { api } from '@/data/api';
-import { useAsync } from '@/data/useAsync';
 import { prefetch, useCachedAsync } from '@/data/cache';
 import { loadSnapshot, snapshotKey } from '@/trade/assetData';
 import { prefetchChart } from '@/trade/PriceChart';
-import { useDebounced } from '@/data/useDebounced';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { system } from '@/data/system';
@@ -19,9 +17,11 @@ import { OrderSheet } from '@/trade/OrderSheet';
 import { TradePositions } from '@/trade/Positions';
 import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
-import { tradeApi, eligibilityHeaders, type Comparison } from '@/trade/api';
+import { type Comparison } from '@/trade/api';
 import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
-import { xorrApi } from '@/trade/xorr';
+import { PREDICT_CHIPS, usePredictList, type PredictChip } from '@/trade/predictList';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebTrade } from '@/web/trade/WebTrade';
 import {
   AssetMark,
   Button,
@@ -75,7 +75,12 @@ const age = (iso: string) => {
 const matches = (name: string, query: string) =>
   name.toLowerCase().includes(query.trim().toLowerCase());
 
-export default function Trade() {
+/** A desktop window gets the terminal (`src/web/trade`); a phone, and the web below 1024px, the four segments below. */
+export default function TradeRoute() {
+  return useDesktop() ? <WebTrade /> : <Trade />;
+}
+
+function Trade() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const router = useRouter();
   const kind: Kind = KINDS.some((k) => k.value === params.kind) ? (params.kind as Kind) : 'stocks';
@@ -631,24 +636,10 @@ function PerpRow({
   );
 }
 
-const CHIPS = [
-  { value: 'xorr', label: 'XORR' },
-  { value: 'crypto', label: 'Crypto' },
-  { value: 'sports', label: 'Sports' },
-  { value: 'politics', label: 'Politics' },
-  { value: 'culture', label: 'Culture' },
-  { value: 'pmamm', label: 'pm-AMM' },
-] as const;
-type Chip = (typeof CHIPS)[number]['value'];
+const CHIPS = PREDICT_CHIPS;
+type Chip = PredictChip;
 const cents = (v: number | null) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
-const endsAt = (ts: number) => {
-  const d = new Date(ts * 1000);
-  const hm = d.toISOString().slice(11, 16);
-  return d.toDateString() === new Date().toDateString()
-    ? `${hm} UTC`
-    : `${d.toUTCString().slice(5, 11)} ${hm} UTC`;
-};
 
 function Predict({ search }: { search: string }) {
   const router = useRouter(),
@@ -657,72 +648,14 @@ function Predict({ search }: { search: string }) {
   const [cluster, setCluster] = useState<'devnet' | 'mainnet-beta'>('devnet');
   const [info, setInfo] = useState(false);
   const [picking, setPicking] = useState(false);
-  const source: 'xorr' | 'pmamm' | 'jupiter' =
-    chip === 'xorr' ? 'xorr' : chip === 'pmamm' ? 'pmamm' : 'jupiter';
-  const category = source === 'jupiter' ? chip : 'crypto';
   const { accepted, setAccepted } = usePredictionEligibility();
-  const compliance = useAsync(
-    () => tradeApi.compliance(source === 'xorr' ? 'pmamm' : source, accepted),
-    [source, accepted],
-  );
-  const ours = useCachedAsync(
-    `predict:ours:${source}:${cluster}`,
-    () => (source === 'xorr' ? xorrApi.markets(cluster) : Promise.resolve(null)),
-    [],
-  );
-  const discoveryQuery = useDebounced(source === 'jupiter' ? search : '');
-  const state = useAsync(async () => {
-    if (source === 'xorr') return [];
-    if (source === 'pmamm')
-      return (await shellApi.predictions()).markets.map((r) => ({
-        market: r.market,
-        name: r.name,
-        yes: r.yesCents,
-        no: r.noCents,
-        tradable: r.tradable,
-        meta: 'pm-AMM',
-      }));
-    const events = await api.get<{
-      data: {
-        eventId: string;
-        title?: string;
-        markets?: {
-          marketId: string;
-          title?: string;
-          question?: string;
-          tradable?: boolean;
-          pricing?: { buyYesPriceUsd?: number | null; buyNoPriceUsd?: number | null };
-        }[];
-      }[];
-    }>(
-      `/predict/jupiter/events?category=${category}&start=0&end=10${discoveryQuery.trim() ? `&query=${encodeURIComponent(discoveryQuery.trim())}` : ''}`,
-      eligibilityHeaders(accepted),
-    );
-    return events.data.flatMap((e) =>
-      (e.markets ?? []).map((m) => ({
-        market: m.marketId,
-        name: m.title ?? m.question ?? e.title ?? m.marketId,
-        yes: m.pricing?.buyYesPriceUsd == null ? null : m.pricing.buyYesPriceUsd * 100,
-        no: m.pricing?.buyNoPriceUsd == null ? null : m.pricing.buyNoPriceUsd * 100,
-        tradable: m.tradable === true,
-        meta: e.title && e.title !== (m.title ?? m.question) ? e.title : 'Jupiter',
-      })),
-    );
-  }, [source, category, accepted, discoveryQuery]);
+  const { source, venue, rows, failure, loading, compliance, ours, state } = usePredictList({
+    chip,
+    cluster,
+    search,
+    accepted,
+  });
   useFreshOnReturn(state, ours);
-  const rows =
-    (source === 'xorr'
-      ? ours.data?.markets.map((r) => ({
-          ...r,
-          yes: r.yesCents,
-          no: r.noCents,
-          meta: r.resolved ? 'Resolved' : `Ends ${endsAt(r.endTs)}`,
-        }))
-      : state.data
-    )?.filter((r) => matches(`${r.name} ${r.market}`, search)) ?? [];
-  const venue = source === 'xorr' ? 'pmamm' : source;
-  const failure = source === 'xorr' ? ours.error : state.error;
-  const loading = source === 'xorr' ? ours.loading : state.loading;
   return (
     <ScrollView
       keyboardDismissMode="on-drag"

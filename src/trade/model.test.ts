@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { orderFor, reviewKey, usableReview, amountUnit, type Asset } from './model';
+import { orderFor, reviewKey, usableReview, amountUnit, typedAmount, type Asset } from './model';
 const asset: Asset = {
   kind: 'perps',
   venue: 'phoenix',
@@ -70,5 +70,19 @@ describe('shared order review safety', () => {
     });
     expect(amountUnit(meme, 'buy')).toBe('SOL');
     expect(amountUnit({ ...meme, kind: 'stocks', market: 'NVDAx' }, 'sell')).toBe('NVDAx shares');
+  });
+});
+
+describe('typedAmount, the docked ticket field', () => {
+  it('keeps digits and one point, capped at the decimals', () => {
+    expect(typedAmount('25', 2)).toBe('25');
+    expect(typedAmount('1,000.555', 2)).toBe('1000.55');
+    expect(typedAmount('0.1.2', 9)).toBe('0.12');
+    expect(typedAmount('abc', 2)).toBe('');
+  });
+  it('drops leading zeros but keeps a lone zero before the point', () => {
+    expect(typedAmount('007', 2)).toBe('7');
+    expect(typedAmount('.5', 2)).toBe('0.5');
+    expect(typedAmount('0', 2)).toBe('0');
   });
 });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from '@/ui/Toast';
 import { Linking, ScrollView, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
@@ -42,6 +42,8 @@ import { tradeApi } from '@/trade/api';
 import { useMemePreferences } from '@/trade/storage';
 import { venueName, type Action, type Kind } from '@/trade/model';
 import { xorrApi } from '@/trade/xorr';
+import { useDesktop } from '@/desktop/useDesktop';
+import { marketHref } from '@/web/routes';
 
 const cents = (v: number | null | undefined) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
@@ -55,6 +57,19 @@ export default function AssetRoute() {
     mint?: string;
     cluster?: string;
   }>();
+  const desktop = useDesktop();
+  // The desktop has one page per market (the terminal, or a prediction market's page): every link here lands there.
+  if (desktop && p.kind && (p.market ?? p.mint))
+    return (
+      <Redirect
+        href={marketHref({
+          kind: p.kind as Kind,
+          market: (p.market ?? p.mint)!,
+          venue: p.venue ?? (p.kind === 'perps' ? 'phoenix' : p.kind === 'predict' ? 'pmamm' : 'jupiter'),
+          cluster: p.cluster,
+        })}
+      />
+    );
   return <AssetPage key={`${p.kind}:${p.venue}:${p.market ?? p.mint}:${p.cluster ?? ''}`} />;
 }
 

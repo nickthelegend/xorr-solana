@@ -89,3 +89,15 @@ export function amountUnit(asset: Asset, action: Action) {
         ? 'USD sizing budget'
         : 'USDC';
 }
+
+/**
+ * A typed amount, kept to what the keypad would allow: digits and one point, at most `decimals` places after it, no
+ * leading zeros. The docked ticket's field goes through this so a paste cannot put "1,000.5x" into an order.
+ */
+export function typedAmount(text: string, decimals: number): string {
+  const clean = text.replace(/[^0-9.]/g, '');
+  const [whole = '', ...rest] = clean.split('.');
+  const w = whole.replace(/^0+(?=\d)/, '');
+  if (!rest.length) return w;
+  return `${w || '0'}.${rest.join('').slice(0, decimals)}`;
+}

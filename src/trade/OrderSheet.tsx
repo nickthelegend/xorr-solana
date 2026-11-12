@@ -39,6 +39,7 @@ import {
   orderFor,
   reviewKey,
   usableReview,
+  typedAmount,
   venueName,
   type Action,
   type Asset,
@@ -47,6 +48,7 @@ import { tradeApi, type Comparison, type Prepared, type Receipt, type MessageRes
 import { useMemePreferences } from './storage';
 import { LeverageSlider } from './LeverageSlider';
 import { TicketChips } from './TicketChips';
+import { TicketDock } from './TicketDock';
 export const tradeInputStyle = [
   typeScale.body,
   border.input,
@@ -67,6 +69,7 @@ export function OrderSheet({
   initialPercent,
   initialLeverage,
   accepted = false,
+  docked = false,
   onClose,
   onDone,
 }: {
@@ -77,6 +80,11 @@ export function OrderSheet({
   /** A copied call opens at the caller's leverage, still capped by the venue. */
   initialLeverage?: number;
   accepted?: boolean;
+  /**
+   * Docked in a page (the desktop terminal) rather than raised as a sheet: the same staged flow in a panel, with a typed
+   * amount instead of the phone's keypad. `onClose` then means "start a fresh ticket".
+   */
+  docked?: boolean;
   onClose: () => void;
   /** A confirmed transaction passes its receipt, so a crew copy can record the signature. */
   onDone?: (receipt?: Receipt, sized?: { amount: number; usd: boolean }) => void;
@@ -85,7 +93,7 @@ export function OrderSheet({
   return (
     <SheetSession
       key={`${signer.address}:${asset.kind}:${asset.market}:${action}`}
-      {...{ asset, action, initialAmount, initialPercent, initialLeverage, accepted, onClose, onDone, signer }}
+      {...{ asset, action, initialAmount, initialPercent, initialLeverage, accepted, docked, onClose, onDone, signer }}
     />
   );
 }
@@ -96,6 +104,7 @@ function SheetSession({
   initialPercent,
   initialLeverage,
   accepted,
+  docked,
   onClose,
   onDone,
   signer,
@@ -106,6 +115,7 @@ function SheetSession({
   initialPercent?: 25 | 50 | 100;
   initialLeverage?: number;
   accepted: boolean;
+  docked: boolean;
   onClose: () => void;
   /** A confirmed transaction passes its receipt, so a crew copy can record the signature. */
   onDone?: (receipt?: Receipt, sized?: { amount: number; usd: boolean }) => void;
@@ -137,7 +147,7 @@ function SheetSession({
   const prefs = useMemePreferences();
   const { height } = useWindowDimensions();
   /** A 667pt phone: venue and slippage share a row so the keypad fits above the button. */
-  const short = height < 740;
+  const short = !docked && height < 740;
   const lock = useRef(false),
     alive = useRef(true);
   const pendingKey = `xorr:v2:pending:${signer.address ?? 'none'}`;
@@ -478,7 +488,7 @@ function SheetSession({
     ) : !signer.ready && devSigned ? (
       <Button
         variant="secondary"
-        label="Developer sign-in cannot sign trades"
+        label={docked ? 'Dev session cannot sign trades' : 'Developer sign-in cannot sign trades'}
         disabled
         onPress={() => undefined}
       />
@@ -509,8 +519,12 @@ function SheetSession({
       />
     );
 
+  // One body, two frames: a sheet on the phone, a panel docked in the desktop terminal.
+  const Frame = docked ? TicketDock : Sheet;
+  const amountDecimals =
+    asset.kind === 'memes' ? 9 : asset.kind === 'stocks' && action === 'sell' ? 6 : 2;
   return (
-    <Sheet
+    <Frame
       onClose={onClose}
       dismissable={!busy}
       maxHeight={short ? 0.96 : undefined}
@@ -695,6 +709,55 @@ function SheetSession({
             </View>
           ) : (
             <>
+              {docked ? (
+                <View style={{ gap: space.s6 }}>
+                  <Text variant="secondarySm" color={colors.ink55}>
+                    {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
+                      ? `Amount, ${unit}`
+                      : isPerpOpen
+                        ? 'Size budget, USD'
+                        : 'Amount, USDC'}
+                  </Text>
+                  <View
+                    style={[
+                      border.input,
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        height: 44,
+                        borderRadius: radius.tile,
+                        backgroundColor: colors.inputBg,
+                        paddingHorizontal: space.s12,
+                        gap: space.s8,
+                      },
+                    ]}
+                  >
+                    {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell') ? null : (
+                      <Text variant="rowPrimaryLg" color={colors.ink45}>
+                        $
+                      </Text>
+                    )}
+                    <TextInput
+                      testID="order-amount"
+                      accessibilityLabel={`Order amount in ${shortUnit}`}
+                      value={amount}
+                      editable={!busy}
+                      inputMode="decimal"
+                      keyboardType="decimal-pad"
+                      onChangeText={(t) => setAmount(typedAmount(t, amountDecimals))}
+                      style={[typeScale.rowPrimaryLg, { flex: 1, color: colors.ink, height: 42 }]}
+                    />
+                    <Text variant="secondary" color={colors.ink45}>
+                      {asset.kind === 'memes' ? 'SOL' : asset.kind === 'stocks' && action === 'sell' ? 'shares' : isPerpOpen ? 'USD' : 'USDC'}
+                    </Text>
+                  </View>
+                  {isPerpOpen && /^\d+(\.\d+)?$/.test(amount) ? (
+                    <Text variant="secondarySm" color={colors.ink55}>
+                      {`${price(+amount * leverage)} position at ${leverage}×`}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : (
               <View style={{ alignItems: 'center' }}>
                 <Text
                   variant={height < 740 && isPerpOpen ? 'priceMd' : 'heroAmount'}
@@ -715,6 +778,7 @@ function SheetSession({
                       : 'USDC'}
                 </Text>
               </View>
+              )}
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.s8 }}>
                 {presets.map((v, i) => (
                   <Pill
@@ -865,7 +929,7 @@ function SheetSession({
               </SheetCard>
             ) : null
           ) : null}
-          {!special && !(asset.kind === 'memes' && action === 'sell') ? (
+          {!docked && !special && !(asset.kind === 'memes' && action === 'sell') ? (
             <View pointerEvents={busy ? 'none' : 'auto'}>
               <Keypad
                 rowHeight={height < 740 ? (isPerpOpen ? 42 : 46) : 54}
@@ -953,6 +1017,6 @@ function SheetSession({
           ) : null}
         </InfoSheet>
       ) : null}
-    </Sheet>
+    </Frame>
   );
 }

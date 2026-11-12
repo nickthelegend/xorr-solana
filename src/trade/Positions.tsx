@@ -26,20 +26,21 @@ import { OrderSheet } from './OrderSheet';
 import { venueName, type Asset, type Action } from './model';
 import { eligibilityHeaders } from './api';
 import { Hedge } from './Hedge';
-type Position = { asset: Asset; detail: string; side?: string; pnl?: number | null; claimable?: boolean };
-export function TradePositions({
+export type Position = { asset: Asset; detail: string; side?: string; pnl?: number | null; claimable?: boolean };
+/**
+ * The person's open positions for one kind, read venue by venue so one venue that does not answer never hides another's
+ * book. Shared by the phone's strip of cards and the desktop terminal's positions table.
+ */
+export function usePositionBook({
   kind,
   accepted = false,
   source = 'pmamm',
-  title = 'Positions',
 }: {
   kind: 'perps' | 'predict';
   accepted?: boolean;
   source?: string;
-  title?: string;
 }) {
   const owner = useStore((s) => s.wallet?.address);
-  const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
   const state = useAsync(async () => {
     if (!owner) return null;
     const venues =
@@ -126,6 +127,22 @@ export function TradePositions({
       }),
     );
   }, [owner, kind, source, accepted]);
+  return { owner, state };
+}
+
+export function TradePositions({
+  kind,
+  accepted = false,
+  source = 'pmamm',
+  title = 'Positions',
+}: {
+  kind: 'perps' | 'predict';
+  accepted?: boolean;
+  source?: string;
+  title?: string;
+}) {
+  const { owner, state } = usePositionBook({ kind, accepted, source });
+  const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
   useFreshOnReturn(state);
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
   // A venue that is not set up on this server says so once, on the list below; its positions line would only repeat it.
