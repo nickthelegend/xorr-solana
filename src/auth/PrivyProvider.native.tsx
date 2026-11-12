@@ -19,10 +19,7 @@ const APP_ID = process.env.EXPO_PUBLIC_PRIVY_APP_ID;
 const CLIENT_ID = process.env.EXPO_PUBLIC_PRIVY_CLIENT_ID;
 
 if (!APP_ID) {
-  throw new Error(
-    'EXPO_PUBLIC_PRIVY_APP_ID is required. The app has no offline login path by design — an ' +
-      'unauthenticated build would talk to an executor that rejects it anyway.',
-  );
+  throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
 }
 
 export function AppPrivyProvider({ children }: { children: React.ReactNode }) {

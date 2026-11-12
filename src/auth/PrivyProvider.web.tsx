@@ -19,7 +19,7 @@ const APP_ID = process.env.EXPO_PUBLIC_PRIVY_APP_ID;
 const CLIENT_ID = process.env.EXPO_PUBLIC_PRIVY_CLIENT_ID;
 
 if (!APP_ID) {
-  throw new Error('EXPO_PUBLIC_PRIVY_APP_ID is required — the app has no offline login path.');
+  throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
 }
 
 /**
