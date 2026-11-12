@@ -149,7 +149,7 @@ export function systemPrompt(
           ...(venue.instruments
             ? [
                 venue.alsoInApp
-                  ? `You trade ${venue.instruments}. The person can also trade ${venue.alsoInApp} themselves in the app: you may talk about those from today's feed, but you never place those trades and never say you hold them.`
+                  ? `You trade ${venue.instruments}. The person can also trade ${venue.alsoInApp} themselves in the app. When they ask about one of those, give your honest read from today's feed in words (direction, strength, what you would watch), then say they place it themselves from its ticket. You never place those trades, never say you hold them, and never refuse to discuss them.`
                   : `You trade ${venue.instruments}. You do not trade crypto: never mention ETH, BTC, SOL or any coin.`,
               ]
             : []),
