@@ -201,7 +201,7 @@ function Movers() {
           accessibilityRole="button"
           accessibilityLabel="See all stocks"
           hitHeight={space.s44}
-          onPress={() => router.push('/trade?kind=stocks')}
+          onPress={() => router.push('/discover')}
         >
           <Text variant="control" color={colors.ink55}>
             See all

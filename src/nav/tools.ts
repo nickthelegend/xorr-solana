@@ -2,6 +2,7 @@
 export const TOOLS: readonly { route: string; label: string }[] = [
   { route: '/stats', label: 'Public market activity' },
   { route: '/crew', label: 'Crews' },
+  { route: '/discover', label: 'Discover' },
   { route: '/crew/new', label: 'Create a crew' },
   { route: '/crew/[id]', label: 'Crew room' },
   { route: '/crew/[id]/info', label: 'Crew members' },

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from '@/ui/Toast';
 import { Linking, ScrollView, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
@@ -75,6 +75,7 @@ function AssetPage() {
     venue =
       params.venue ?? (kind === 'predict' ? 'pmamm' : kind === 'perps' ? 'phoenix' : 'jupiter');
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { accepted, setAccepted } = usePredictionEligibility();
   const [order, setOrder] = useState<{
     action: Action;
@@ -148,6 +149,16 @@ function AssetPage() {
                   size={22}
                   color={saved ? colors.rankFirst : colors.ink65}
                 />
+              </Press>
+            ) : null}
+            {kind === 'stocks' ? (
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel="Set a price alert"
+                hitHeight={size.hit}
+                onPress={() => router.push({ pathname: '/alerts/new', params: { symbol: market } })}
+              >
+                <Icon name="bell" size={21} color={colors.ink65} />
               </Press>
             ) : null}
             {kind === 'predict' || kind === 'perps' ? (
