@@ -252,6 +252,21 @@ describe('the watchlist', () => {
     expect((await call('alice', 'GET', '/watchlist/items')).body.items).toEqual([meme, nvda, sol]);
   });
 
+  it('saves two lists sent at once (two devices, or two quick taps) one after the other, never as a failure', async () => {
+    // Each save deletes the list and inserts the new one. Two at once, unserialised, both insert the same markets and
+    // the second hits the primary key: a 500 for a tap on the arrange button.
+    for (let round = 0; round < 5; round++) {
+      const saves = await Promise.all([
+        call('alice', 'PUT', '/watchlist/items', { items: [nvda, sol, meme] }),
+        call('alice', 'PUT', '/watchlist/items', { items: [sol, nvda, meme] }),
+        call('alice', 'PUT', '/watchlist/items', { items: [meme, sol, nvda] }),
+      ]);
+      expect(saves.map((s) => s.status)).toEqual([200, 200, 200]);
+      const items = (await call('alice', 'GET', '/watchlist/items')).body.items;
+      expect(items).toHaveLength(3);
+    }
+  });
+
   it('empties when an empty list is saved', async () => {
     expect((await call('alice', 'PUT', '/watchlist/items', { items: [] })).body.items).toEqual([]);
   });

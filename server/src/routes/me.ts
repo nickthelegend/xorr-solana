@@ -119,6 +119,12 @@ meRoutes.put('/watchlist/items', async (c) => {
     return true;
   });
   await tx(async (client) => {
+    /*
+     * One save per person at a time. Two saves at once (two devices, two quick taps on arrange) each deleted the list
+     * and inserted their own; the second's insert met the first's committed rows on the primary key and failed. Held to
+     * the end of the transaction, so the later save simply replaces the earlier one.
+     */
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('watchlist_items'), hashtext($1))`, [userId]);
     await client.query(`DELETE FROM watchlist_items WHERE user_id = $1`, [userId]);
     for (const [position, i] of items.entries()) {
       await client.query(
