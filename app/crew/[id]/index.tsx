@@ -37,6 +37,7 @@ import { CallCard } from '@/crew/CallCard';
 import { CallComposer } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { RoomIntro } from '@/crew/RoomIntro';
+import { RETRY_MS, turnPause } from '@/crew/pace';
 import {
   BackButton,
   Button,
@@ -58,10 +59,6 @@ import {
 
 /** How long one read is held open waiting for a post. Under the server's cap and the client's read timeout. */
 const WAIT_S = 25;
-/** Pause after a failed read, and between checks while the app is in the background. */
-const RETRY_MS = 3_000;
-/** The shortest gap between two reads, whatever the server does. */
-const MIN_TURN_MS = 1_500;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** One line saying what a message is, for a reply preview or the pinned banner. */
@@ -113,9 +110,12 @@ export default function CrewRoom() {
     return (call: CrewCall) => map.get(`${call.kind}:${call.market}`) ?? null;
   }, [perps.data, stocks.data]);
 
-  /** One read; true when it answered. With `wait`, the server holds it until something newer is posted. */
+  /**
+   * One read: how many messages it brought, or null when it failed. With `wait`, the server holds it until something
+   * newer is posted.
+   */
   const pull = useCallback(
-    async (wait = 0): Promise<boolean> => {
+    async (wait = 0): Promise<number | null> => {
       try {
         const r = await crewApi.messages(id, last.current || undefined, wait);
         if (r.messages.length) {
@@ -127,10 +127,10 @@ export default function CrewRoom() {
         }
         if (r.pinned !== undefined) setPinned(r.pinned);
         setError(undefined);
-        return true;
+        return r.messages.length;
       } catch (e) {
         setError(e instanceof Error ? e : new Error('Messages unavailable'));
-        return false;
+        return null;
       } finally {
         setLoaded(true);
       }
@@ -150,11 +150,11 @@ export default function CrewRoom() {
           continue;
         }
         const t0 = Date.now();
-        const ok = await pull(WAIT_S);
+        const got = await pull(WAIT_S);
         if (!alive) break;
-        if (!ok) await sleep(RETRY_MS);
-        // A server that answers at once instead of holding (an older build, a proxy) must not turn this into a spin.
-        else if (Date.now() - t0 < MIN_TURN_MS) await sleep(MIN_TURN_MS);
+        // Pauses only after a failure or a fast EMPTY answer; a read woken by a post is followed at once (pace.ts).
+        const pause = turnPause(got, Date.now() - t0);
+        if (pause) await sleep(pause);
       }
     })();
     return () => {
