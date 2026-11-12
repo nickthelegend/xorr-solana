@@ -5,12 +5,26 @@ import { api } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useStore } from '@/state/store';
-import { Button, ErrorState, Text, colors, space, price } from '@/ui';
+import {
+  Button,
+  ErrorState,
+  LoadingRows,
+  MiniBadge,
+  Press,
+  Price,
+  Sheet,
+  SheetCard,
+  Text,
+  colors,
+  pnlTone,
+  price,
+  space,
+} from '@/ui';
 import { OrderSheet } from './OrderSheet';
 import { venueName, type Asset, type Action } from './model';
 import { eligibilityHeaders } from './api';
 import { Hedge } from './Hedge';
-type Position = { asset: Asset; detail: string; claimable?: boolean };
+type Position = { asset: Asset; detail: string; side?: string; pnl?: number | null; claimable?: boolean };
 export function TradePositions({
   kind,
   accepted = false,
@@ -56,7 +70,9 @@ export function TradePositions({
                   traderPdaIndex: p.traderPdaIndex,
                   subaccountIndex: p.subaccountIndex,
                 },
-                detail: `${p.side} · ${venueName(venue)} · ${p.unrealizedPnlUsd == null ? 'P&L unavailable' : price(p.unrealizedPnlUsd)}`,
+                detail: venueName(venue),
+                side: p.side,
+                pnl: p.unrealizedPnlUsd,
               });
           } else if (venue === 'pmamm') {
             const r = await api.get<{
@@ -72,6 +88,7 @@ export function TradePositions({
               positions.push({
                 asset: { kind, market: p.market, name: p.name, venue },
                 detail: `YES ${Number(p.yesRaw) / 1e6} · NO ${Number(p.noRaw) / 1e6}`,
+                side: Number(p.yesRaw) >= Number(p.noRaw) ? 'YES' : 'NO',
                 claimable: BigInt(p.claimableUsdcRaw) > 0n,
               });
           } else {
@@ -91,7 +108,8 @@ export function TradePositions({
             for (const p of r.data)
               positions.push({
                 asset: { kind, market: p.marketId, name: p.marketId, venue, position: p.pubkey },
-                detail: `${p.isYes ? 'YES' : 'NO'} · ${Number(p.contractsMicro) / 1e6} contracts`,
+                detail: `${Number(p.contractsMicro) / 1e6} contracts`,
+                side: p.isYes ? 'YES' : 'NO',
                 claimable: p.claimable && !p.claimed,
               });
           }
@@ -108,63 +126,114 @@ export function TradePositions({
   }, [owner, kind, source, accepted]);
   useFreshOnReturn(state);
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
+  const failed = state.loading ? [] : (state.data?.filter((v) => v.error) ?? []);
+  const [open, setOpen] = useState<Position>();
+  // An empty book takes no room: the list below is what the person came for.
+  if (!owner || (!state.loading && !state.error && !rows.length && !failed.length)) return null;
   return (
-    <View style={{ gap: space.s8 }}>
-      <Text variant="cardTitle">{title}</Text>
-      {state.loading ? (
-        <Text variant="secondary">Reading positions…</Text>
-      ) : !owner ? (
-        <Text variant="secondary" color={colors.ink55}>
-          Connect a wallet to see positions.
-        </Text>
-      ) : !state.error && !rows.length && !state.data?.some((v) => v.error) ? (
-        <Text variant="secondary" color={colors.ink55}>
-          No positions reported.
-        </Text>
-      ) : null}
+    <View style={{ gap: space.s10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="cardTitle">{title}</Text>
+        {rows.length ? (
+          <Text variant="secondary" color={colors.ink45}>
+            {rows.length}
+          </Text>
+        ) : null}
+      </View>
+      {state.loading ? <LoadingRows count={1} /> : null}
       {state.error ? <ErrorState error={state.error} onRetry={state.reload} /> : null}
-      {!state.loading
-        ? state.data
-            ?.filter((v) => v.error)
-            .map((v) => (
-              <View key={v.venue}>
-                <Text variant="secondary">{venueName(v.venue)} positions</Text>
-                <ErrorState error={v.error!} onRetry={state.reload} />
-              </View>
-            ))
-        : null}
-      <ScrollView horizontal contentContainerStyle={{ gap: space.s20 }}>
+      {failed.length ? (
+        <ErrorState
+          error={new Error(`${failed.map((v) => venueName(v.venue)).join(', ')} positions unavailable`)}
+          onRetry={state.reload}
+        />
+      ) : null}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s10 }}>
         {rows.map((p, i) => (
-          <View
+          <Press
             key={`${p.asset.venue}:${p.asset.market}:${i}`}
-            style={{ maxWidth: 285, gap: space.s8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.asset.name} ${p.side ?? ''}. ${p.detail}`}
+            onPress={() => setOpen(p)}
           >
-            <Text variant="rowPrimary" numberOfLines={2}>
-              {p.asset.name}
-            </Text>
-            <Text variant="secondarySm">{p.detail}</Text>
-            {kind === 'perps' ? (
-              <>
-                <Button
-                  label="Close position"
-                  variant="ghost"
-                  onPress={() => setOrder({ asset: p.asset, action: 'close' })}
-                />
-                <Button
-                  label="Manage TP / SL"
-                  variant="ghost"
-                  onPress={() => setOrder({ asset: p.asset, action: 'tpsl' })}
-                />
-                <Hedge asset={p.asset} onBuy={(asset, action) => setOrder({ asset, action })} />
-              </>
-            ) : p.claimable ? (
-              <Button label="Claim" onPress={() => setOrder({ asset: p.asset, action: 'claim' })} />
-            ) : (
-              <Text variant="secondarySm">Nothing claimable yet.</Text>
-            )}
-          </View>
+            <SheetCard padding={space.s14} style={{ width: 176, gap: space.s6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                <Text variant="rowPrimary" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {p.asset.name}
+                </Text>
+                {p.side ? <MiniBadge label={p.side.toUpperCase()} /> : null}
+              </View>
+              {p.pnl !== undefined ? (
+                p.pnl === null ? (
+                  <Text variant="secondary" color={colors.ink45}>
+                    P&L unavailable
+                  </Text>
+                ) : (
+                  <Price variant="value" tone={pnlTone(p.pnl)}>
+                    {price(p.pnl)}
+                  </Price>
+                )
+              ) : p.claimable ? (
+                <Text variant="value">Claimable</Text>
+              ) : null}
+              <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
+                {p.detail}
+              </Text>
+            </SheetCard>
+          </Press>
         ))}
       </ScrollView>
+      {open ? (
+        <Sheet
+          title={open.asset.name}
+          subtitle={[open.side?.toUpperCase(), open.detail].filter(Boolean).join(' · ')}
+          onClose={() => setOpen(undefined)}
+        >
+          {kind === 'perps' ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: space.s10 }}>
+                <Button
+                  style={{ flex: 1 }}
+                  label="Close"
+                  variant="secondary"
+                  onPress={() => {
+                    setOpen(undefined);
+                    setOrder({ asset: open.asset, action: 'close' });
+                  }}
+                />
+                <Button
+                  style={{ flex: 1 }}
+                  label="TP / SL"
+                  variant="secondary"
+                  onPress={() => {
+                    setOpen(undefined);
+                    setOrder({ asset: open.asset, action: 'tpsl' });
+                  }}
+                />
+              </View>
+              <Hedge
+                asset={open.asset}
+                onBuy={(asset, action) => {
+                  setOpen(undefined);
+                  setOrder({ asset, action });
+                }}
+              />
+            </>
+          ) : open.claimable ? (
+            <Button
+              label="Claim winnings"
+              onPress={() => {
+                setOpen(undefined);
+                setOrder({ asset: open.asset, action: 'claim' });
+              }}
+            />
+          ) : (
+            <Text variant="body" color={colors.ink55}>
+              Nothing to claim yet. Winnings appear here once the market resolves.
+            </Text>
+          )}
+        </Sheet>
+      ) : null}
       {order ? (
         <OrderSheet
           asset={order.asset}
