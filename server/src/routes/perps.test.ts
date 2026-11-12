@@ -12,7 +12,15 @@ describe('perps HTTP request boundaries without external mocks', () => {
     expect(r.status).toBe(200);
     const j = (await r.json()) as { chain: string; venues: { id: string }[] };
     expect(j.chain).toBe('solana');
-    expect(j.venues.map((v: { id: string }) => v.id)).toEqual(['phoenix', 'jupperps']);
+    expect(j.venues.map((v: { id: string }) => v.id)).toEqual([
+      'phoenix',
+      'jupperps',
+      'pacifica',
+      'adrena',
+      'velocity',
+      'bullet',
+      'bulk',
+    ]);
   });
   it('rejects unknown venues without calling an upstream', async () => {
     const r = await perpsRoutes.request('/perps/unknown/markets');

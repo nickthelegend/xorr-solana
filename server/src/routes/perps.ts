@@ -1,7 +1,7 @@
 /** All builders return simulated, unsigned mainnet transactions. App auth middleware guards this router. */
 import { Hono } from 'hono';
 import { z, ZodError } from 'zod';
-import { venueOf, venues, compare } from '../venues/perps/index.js';
+import { venueOf, venues, compare, allMarkets } from '../venues/perps/index.js';
 import * as phoenix from '../venues/perps/phoenix.js';
 
 export const perpsRoutes = new Hono();
@@ -69,12 +69,13 @@ perpsRoutes.get('/perps/venues', (c) =>
     venues: Object.entries(venues).map(([id, v]) => ({
       id,
       label: v.label,
-      signing: 'external',
+      signing: 'signing' in v ? v.signing : 'external',
       tpsl: true,
       gated: id === 'phoenix',
     })),
   }),
 );
+perpsRoutes.get('/perps/markets', async (c) => c.json(await allMarkets()));
 perpsRoutes.get('/perps/quote', async (c) => c.json(await compare(order.parse(c.req.query()))));
 perpsRoutes.get('/perps/:venue/markets', async (c) =>
   c.json({

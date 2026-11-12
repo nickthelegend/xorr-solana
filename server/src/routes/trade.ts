@@ -4,7 +4,8 @@ import { z, ZodError } from 'zod';
 import { PublicKey } from '@solana/web3.js';
 import { requireWallet } from './wallet-context.js';
 import { mainnetConnection } from '../venues/perps/shared.js';
-import { venueOf } from '../venues/perps/index.js';
+import { venueOf, venueIds } from '../venues/perps/index.js';
+import { registerMessage, submitMessage, messageStatus } from '../venues/perps/message-orders.js';
 import { jupiter, pmamm } from '../venues/predict/index.js';
 import { gate, verifiedCountry } from '../venues/predict/compliance.js';
 import { rawAmount, PredictionError } from '../venues/predict/shared.js';
@@ -42,7 +43,7 @@ export const orderInput = z
       .object({
         kind: z.literal('perps'),
         ...common,
-        venue: z.enum(['phoenix', 'jupperps']),
+        venue: z.enum(venueIds),
         action: z.enum(['long', 'short', 'close', 'tpsl']),
         amount,
         leverage: z.number().finite().min(1).max(1000),
@@ -187,6 +188,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
               usd: Number(input.amount),
               leverage: input.leverage,
             });
+    if ('signing' in result && result.signing === 'message') return c.json(registerMessage(result));
     prepared = result;
     metadata = { venue: input.venue, quote: 'quote' in result ? result.quote : null };
   } else {
@@ -289,3 +291,21 @@ tradeRoutes.get('/trade/status/:signature', async (c) => {
     receipt: null,
   });
 });
+
+tradeRoutes.post('/trade/message/send', async (c) => {
+  const input = z
+    .object({
+      tradeId: z.string().uuid(),
+      signature: z
+        .string()
+        .min(64)
+        .max(90)
+        .regex(/^[1-9A-HJ-NP-Za-km-z]+$/),
+    })
+    .strict()
+    .parse(await c.req.json());
+  return c.json(await submitMessage(await wallet(c), input.tradeId, input.signature));
+});
+tradeRoutes.get('/trade/message/status/:tradeId', async (c) =>
+  c.json(messageStatus(await wallet(c), z.string().uuid().parse(c.req.param('tradeId')))),
+);

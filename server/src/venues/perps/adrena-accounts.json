@@ -1,0 +1,3466 @@
+{
+  "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet",
+  "metadata": {
+    "name": "adrena",
+    "version": "2.1.0",
+    "spec": "0.1.0",
+    "description": "Adrena",
+    "repository": "https://github.com/AdrenaFoundation/adrena"
+  },
+  "instructions": [
+    {
+      "name": "close_position_long",
+      "discriminator": [50, 66, 35, 214, 218, 31, 152, 68],
+      "accounts": [
+        {
+          "name": "caller",
+          "docs": ["#1"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "docs": ["#2"],
+          "writable": true,
+          "relations": ["receiving_account", "position"]
+        },
+        {
+          "name": "receiving_account",
+          "docs": ["#3"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#4"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#5"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#7"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": ["#8"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "oracle",
+          "docs": ["#9"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_custody",
+          "docs": ["#10"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#11"],
+          "writable": true
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#12"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#13"],
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "docs": ["#14"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#15"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "system_program",
+          "docs": ["#16"],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "ClosePositionLongParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "close_position_short",
+      "discriminator": [158, 216, 38, 16, 140, 37, 15, 131],
+      "accounts": [
+        {
+          "name": "caller",
+          "docs": ["#1"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "owner",
+          "docs": ["#2"],
+          "writable": true,
+          "relations": ["receiving_account", "position"]
+        },
+        {
+          "name": "receiving_account",
+          "docs": ["#3"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#4"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#5"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#7"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": ["#8"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "oracle",
+          "docs": ["#9"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_custody",
+          "docs": ["#10"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#11"],
+          "writable": true
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#12"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#13"],
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "docs": ["#14"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#15"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "system_program",
+          "docs": ["#16"],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "ClosePositionShortParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "increase_position_long",
+      "discriminator": [253, 45, 99, 159, 1, 124, 132, 43],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": [
+            "#1 Must be signer or not depending",
+            "if the caller is the transfer_authority (internal call for limit order) or the owner",
+            ""
+          ],
+          "relations": ["position"]
+        },
+        {
+          "name": "caller",
+          "docs": ["#2"],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": ["#3"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funding_account",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#5"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#7"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#8"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": [
+            "#9",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "collateral_custody",
+          "docs": [
+            "#10",
+            "Collateral custody (stable for synthetic longs, equals `custody` for non-synthetic longs)",
+            "Supports both token custodies (PDA from mint/seed) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "oracle",
+          "docs": ["#11"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#12"],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": ["#13"],
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "docs": ["#14"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#15"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#16"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#17"],
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "IncreasePositionLongParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "increase_position_short",
+      "discriminator": [115, 188, 112, 206, 233, 246, 231, 166],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": [
+            "#1 Must be signer or not depending",
+            "if the caller is the transfer_authority (internal call for limit order) or the owner",
+            ""
+          ],
+          "relations": ["position"]
+        },
+        {
+          "name": "caller",
+          "docs": ["#2"],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": ["#3"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funding_account",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#5"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#7"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#8"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": [
+            "#9",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "oracle",
+          "docs": ["#10"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_custody",
+          "docs": [
+            "#11",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#12"],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": ["#13"],
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "docs": ["#14"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#15"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#16"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#17"],
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "IncreasePositionShortParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_or_increase_position_with_swap_long",
+      "discriminator": [191, 204, 50, 25, 88, 21, 145, 43],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": ["#1"],
+          "signer": true,
+          "relations": ["funding_account", "collateral_account"]
+        },
+        {
+          "name": "payer",
+          "docs": ["#2"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funding_account",
+          "docs": ["#3"],
+          "writable": true
+        },
+        {
+          "name": "collateral_account",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "receiving_custody",
+          "docs": [
+            "#5",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "oracle",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "receiving_custody_token_account",
+          "docs": ["#7"],
+          "writable": true
+        },
+        {
+          "name": "principal_custody",
+          "docs": [
+            "#8",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "principal_custody_token_account",
+          "docs": ["#9"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#10"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#11"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#12"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": ["#13"],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": ["#14"],
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "docs": ["#15"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#16"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#17"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#18"],
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "OpenPositionWithSwapParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_or_increase_position_with_swap_short",
+      "discriminator": [65, 201, 86, 242, 134, 148, 34, 179],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": ["#1"],
+          "signer": true,
+          "relations": ["funding_account", "collateral_account"]
+        },
+        {
+          "name": "payer",
+          "docs": ["#2"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funding_account",
+          "docs": ["#3"],
+          "writable": true
+        },
+        {
+          "name": "collateral_account",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "receiving_custody",
+          "docs": [
+            "#5",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "oracle",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "receiving_custody_token_account",
+          "docs": ["#7"],
+          "writable": true
+        },
+        {
+          "name": "collateral_custody",
+          "docs": [
+            "#8",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#9"],
+          "writable": true
+        },
+        {
+          "name": "principal_custody",
+          "docs": [
+            "#10",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "principal_custody_token_account",
+          "docs": ["#11"]
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#12"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#13"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#14"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": ["#15"],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": ["#16"],
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "docs": ["#17"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#18"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#19"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#20"],
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "OpenPositionWithSwapParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_position_long",
+      "discriminator": [224, 114, 146, 60, 127, 166, 244, 56],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": [
+            "#1 Must be signer or not depending",
+            "if the caller is the transfer_authority (internal call for limit order) or the owner",
+            ""
+          ]
+        },
+        {
+          "name": "caller",
+          "docs": ["#2"],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": ["#3"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funding_account",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#5"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#7"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": ["#8"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": [
+            "#9",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "collateral_custody",
+          "docs": [
+            "#10",
+            "Collateral custody (stable for synthetic longs, equals `custody` for non-synthetic longs)",
+            "Supports both token custodies (PDA from mint/seed) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "oracle",
+          "docs": ["#11"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#12"],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": ["#13"],
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "docs": ["#14"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#15"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#16"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#17"],
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "OpenPositionLongParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_position_short",
+      "discriminator": [196, 212, 161, 82, 250, 39, 201, 102],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": [
+            "#1 Must be signer or not depending",
+            "if the caller is the transfer_authority (internal call for limit order) or the owner",
+            ""
+          ]
+        },
+        {
+          "name": "caller",
+          "docs": ["#2"],
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "docs": ["#3"],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funding_account",
+          "docs": ["#3"],
+          "writable": true
+        },
+        {
+          "name": "transfer_authority",
+          "docs": ["#4"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116, 114, 97, 110, 115, 102, 101, 114, 95, 97, 117, 116, 104, 111, 114, 105, 116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cortex",
+          "docs": ["#5"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#6"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": ["#7"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": [
+            "#8",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "oracle",
+          "docs": ["#9"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 114, 97, 99, 108, 101]
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_custody",
+          "docs": [
+            "#10",
+            "Supports both token custodies (PDA from mint) and synthetic custodies (PDA from seed)"
+          ],
+          "writable": true
+        },
+        {
+          "name": "collateral_custody_token_account",
+          "docs": ["#11"],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": ["#12"],
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program",
+          "docs": ["#13"],
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "adrena_program",
+          "docs": ["#14"],
+          "address": "13gDzEXCdocbj8iAiqrScGo47NiSuYENGsRqi3SEAwet"
+        },
+        {
+          "name": "user_profile",
+          "docs": ["#15"],
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [117, 115, 101, 114, 95, 112, 114, 111, 102, 105, 108, 101]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "referrer_profile",
+          "docs": ["#16"],
+          "writable": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "OpenPositionShortParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_stop_loss_long",
+      "discriminator": [114, 218, 115, 58, 115, 232, 35, 150],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": ["#1"],
+          "writable": true,
+          "signer": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "cortex",
+          "docs": ["#2"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#3"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": ["#5"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "system_program",
+          "docs": ["#6"],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "SetStopLossLongParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_stop_loss_short",
+      "discriminator": [91, 5, 98, 54, 75, 233, 9, 236],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": ["#1"],
+          "writable": true,
+          "signer": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "cortex",
+          "docs": ["#2"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#3"],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": ["#5"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "system_program",
+          "docs": ["#6"],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "SetStopLossShortParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_take_profit_long",
+      "discriminator": [149, 97, 30, 150, 50, 205, 12, 173],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": ["#1"],
+          "writable": true,
+          "signer": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "cortex",
+          "docs": ["#2"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#3"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": ["#5"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "system_program",
+          "docs": ["#6"],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "SetTakeProfitLongParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "set_take_profit_short",
+      "discriminator": [39, 205, 117, 205, 83, 9, 69, 160],
+      "accounts": [
+        {
+          "name": "owner",
+          "docs": ["#1"],
+          "writable": true,
+          "signer": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "cortex",
+          "docs": ["#2"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [99, 111, 114, 116, 101, 120]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": ["#3"],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 111, 111, 108]
+              },
+              {
+                "kind": "account",
+                "path": "pool"
+              }
+            ]
+          },
+          "relations": ["position"]
+        },
+        {
+          "name": "position",
+          "docs": ["#4"],
+          "writable": true
+        },
+        {
+          "name": "custody",
+          "docs": ["#5"],
+          "writable": true,
+          "relations": ["position"]
+        },
+        {
+          "name": "system_program",
+          "docs": ["#6"],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "SetTakeProfitShortParams"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Custody",
+      "discriminator": [1, 184, 48, 81, 93, 131, 63, 145]
+    },
+    {
+      "name": "Oracle",
+      "discriminator": [139, 194, 131, 179, 140, 179, 229, 244]
+    },
+    {
+      "name": "Pool",
+      "discriminator": [241, 154, 109, 4, 17, 177, 109, 188]
+    },
+    {
+      "name": "Position",
+      "discriminator": [170, 188, 143, 228, 122, 64, 247, 208]
+    },
+    {
+      "name": "UserProfile",
+      "discriminator": [32, 37, 119, 205, 179, 180, 13, 194]
+    }
+  ],
+  "types": [
+    {
+      "name": "Assets",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "owned",
+            "type": "u64"
+          },
+          {
+            "name": "locked",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BatchPrices",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "prices",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "PriceData"
+                }
+              }
+            }
+          },
+          {
+            "name": "signature",
+            "type": {
+              "array": ["u8", 64]
+            }
+          },
+          {
+            "name": "recovery_id",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BatchPricesWithProvider",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "provider",
+            "type": "u8"
+          },
+          {
+            "name": "batch",
+            "type": {
+              "defined": {
+                "name": "BatchPrices"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "BorrowRateParams",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_hourly_borrow_interest_rate",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BorrowRateState",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "current_rate",
+            "type": "u64"
+          },
+          {
+            "name": "last_update",
+            "type": "i64"
+          },
+          {
+            "name": "cumulative_interest",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClosePositionLongParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "percentage",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClosePositionShortParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": {
+              "option": "u64"
+            }
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "percentage",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Custody",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "token_account_bump",
+            "type": "u8"
+          },
+          {
+            "name": "allow_trade",
+            "type": "u8"
+          },
+          {
+            "name": "allow_swap",
+            "type": "u8"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "is_stable",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 2]
+            }
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle",
+            "type": {
+              "defined": {
+                "name": "LimitedString"
+              }
+            }
+          },
+          {
+            "name": "trade_oracle",
+            "type": {
+              "defined": {
+                "name": "LimitedString"
+              }
+            }
+          },
+          {
+            "name": "pricing",
+            "type": {
+              "defined": {
+                "name": "PricingParams"
+              }
+            }
+          },
+          {
+            "name": "fees",
+            "type": {
+              "defined": {
+                "name": "Fees"
+              }
+            }
+          },
+          {
+            "name": "borrow_rate",
+            "type": {
+              "defined": {
+                "name": "BorrowRateParams"
+              }
+            }
+          },
+          {
+            "name": "collected_fees",
+            "type": {
+              "defined": {
+                "name": "FeesStats"
+              }
+            }
+          },
+          {
+            "name": "volume_stats",
+            "type": {
+              "defined": {
+                "name": "VolumeStats"
+              }
+            }
+          },
+          {
+            "name": "trade_stats",
+            "type": {
+              "defined": {
+                "name": "TradeStats"
+              }
+            }
+          },
+          {
+            "name": "assets",
+            "type": {
+              "defined": {
+                "name": "Assets"
+              }
+            }
+          },
+          {
+            "name": "long_positions",
+            "type": {
+              "defined": {
+                "name": "PositionsAccounting"
+              }
+            }
+          },
+          {
+            "name": "short_positions",
+            "type": {
+              "defined": {
+                "name": "PositionsAccounting"
+              }
+            }
+          },
+          {
+            "name": "borrow_rate_state",
+            "type": {
+              "defined": {
+                "name": "BorrowRateState"
+              }
+            }
+          },
+          {
+            "name": "optimal_utilization_bps",
+            "type": "u64"
+          },
+          {
+            "name": "virtual_funding",
+            "type": {
+              "defined": {
+                "name": "VirtualFundingParams"
+              }
+            }
+          },
+          {
+            "name": "virtual_funding_state",
+            "type": {
+              "defined": {
+                "name": "VirtualFundingState"
+              }
+            }
+          },
+          {
+            "name": "is_synthetic",
+            "type": "u8"
+          },
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "oracle_feed_id",
+            "type": "u8"
+          },
+          {
+            "name": "trade_oracle_feed_id",
+            "type": "u8"
+          },
+          {
+            "name": "seed",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "_padding_autonom0",
+            "type": {
+              "array": ["u8", 4]
+            }
+          },
+          {
+            "name": "_padding_autonom1",
+            "type": {
+              "array": ["u8", 24]
+            }
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                {
+                  "array": ["u8", 32]
+                },
+                6
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Fees",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "swap_in",
+            "type": "u16"
+          },
+          {
+            "name": "swap_out",
+            "type": "u16"
+          },
+          {
+            "name": "stable_swap_in",
+            "type": "u16"
+          },
+          {
+            "name": "stable_swap_out",
+            "type": "u16"
+          },
+          {
+            "name": "add_liquidity",
+            "type": "u16"
+          },
+          {
+            "name": "remove_liquidity",
+            "type": "u16"
+          },
+          {
+            "name": "close_position",
+            "type": "u16"
+          },
+          {
+            "name": "liquidation",
+            "type": "u16"
+          },
+          {
+            "name": "fee_max",
+            "type": "u16"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 6]
+            }
+          },
+          {
+            "name": "_padding2",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FeesStats",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "swap_usd",
+            "type": "u64"
+          },
+          {
+            "name": "add_liquidity_usd",
+            "type": "u64"
+          },
+          {
+            "name": "remove_liquidity_usd",
+            "type": "u64"
+          },
+          {
+            "name": "close_position_usd",
+            "type": "u64"
+          },
+          {
+            "name": "liquidation_usd",
+            "type": "u64"
+          },
+          {
+            "name": "borrow_usd",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "IncreasePositionLongParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "leverage",
+            "type": "u32"
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "IncreasePositionShortParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "leverage",
+            "type": "u32"
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "LimitedString",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "value",
+            "type": {
+              "array": ["u8", 31]
+            }
+          },
+          {
+            "name": "length",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MultiBatchPrices",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "batches",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "BatchPricesWithProvider"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MultiOracleConfig",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "providers",
+            "type": {
+              "array": ["u8", 3]
+            }
+          },
+          {
+            "name": "min_agree",
+            "type": "u8"
+          },
+          {
+            "name": "price_diff_threshold_bps",
+            "type": "u16"
+          },
+          {
+            "name": "staleness_seconds",
+            "type": "u16"
+          },
+          {
+            "name": "asymmetric_liquidation",
+            "type": "u8"
+          },
+          {
+            "name": "circuit_breaker_enabled",
+            "type": "u8"
+          },
+          {
+            "name": "circuit_breaker_seconds",
+            "type": "u16"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 68]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OpenPositionLongParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "leverage",
+            "type": "u32"
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OpenPositionShortParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "leverage",
+            "type": "u32"
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OpenPositionWithSwapParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "collateral",
+            "type": "u64"
+          },
+          {
+            "name": "leverage",
+            "type": "u32"
+          },
+          {
+            "name": "oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "BatchPrices"
+                }
+              }
+            }
+          },
+          {
+            "name": "multi_oracle_prices",
+            "type": {
+              "option": {
+                "defined": {
+                  "name": "MultiBatchPrices"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Oracle",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "registered_prices_count",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 5]
+            }
+          },
+          {
+            "name": "updated_at",
+            "type": "i64"
+          },
+          {
+            "name": "prices",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "OraclePrice"
+                  }
+                },
+                50
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OraclePrice",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "confidence",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "exponent",
+            "type": "i32"
+          },
+          {
+            "name": "feed_id",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 3]
+            }
+          },
+          {
+            "name": "name",
+            "type": {
+              "defined": {
+                "name": "LimitedString"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pool",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "lp_token_bump",
+            "type": "u8"
+          },
+          {
+            "name": "nb_stable_custody",
+            "type": "u8"
+          },
+          {
+            "name": "initialized",
+            "type": "u8"
+          },
+          {
+            "name": "allow_trade",
+            "type": "u8"
+          },
+          {
+            "name": "allow_swap",
+            "type": "u8"
+          },
+          {
+            "name": "liquidity_state",
+            "type": "u8"
+          },
+          {
+            "name": "registered_custody_count",
+            "type": "u8"
+          },
+          {
+            "name": "name",
+            "type": {
+              "defined": {
+                "name": "LimitedString"
+              }
+            }
+          },
+          {
+            "name": "custodies",
+            "type": {
+              "array": ["pubkey", 8]
+            }
+          },
+          {
+            "name": "fees_debt_usd",
+            "type": "u64"
+          },
+          {
+            "name": "referrers_fee_debt_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_referrer_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "lp_token_price_usd",
+            "type": "u64"
+          },
+          {
+            "name": "whitelisted_swapper",
+            "type": "pubkey"
+          },
+          {
+            "name": "ratios",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "TokenRatios"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "last_aum_and_lp_token_price_usd_update",
+            "type": "i64"
+          },
+          {
+            "name": "unique_limit_order_id_counter",
+            "type": "u64"
+          },
+          {
+            "name": "aum_usd",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "inception_time",
+            "type": "i64"
+          },
+          {
+            "name": "aum_soft_cap_usd",
+            "type": "u64"
+          },
+          {
+            "name": "position_exit_fee_config",
+            "type": {
+              "defined": {
+                "name": "PositionExitFeeConfig"
+              }
+            }
+          },
+          {
+            "name": "last_lp_deposit_time",
+            "type": "i64"
+          },
+          {
+            "name": "pool_type",
+            "type": "u8"
+          },
+          {
+            "name": "oracle_provider",
+            "type": "u8"
+          },
+          {
+            "name": "registered_synthetic_custody_count",
+            "type": "u8"
+          },
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "_padding1",
+            "type": {
+              "array": ["u8", 4]
+            }
+          },
+          {
+            "name": "market_open_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "market_close_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "market_close_event_timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "market_close_affected_feeds",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "lp_fee_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "lm_fee_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "referrer_fee_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "protocol_fee_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "manager_fee_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "_padding2",
+            "type": {
+              "array": ["u8", 6]
+            }
+          },
+          {
+            "name": "manager_fee_recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "manager_fee_debt_usd",
+            "type": "u64"
+          },
+          {
+            "name": "lm_fee_debt_usd",
+            "type": "u64"
+          },
+          {
+            "name": "protocol_fee_debt_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_protocol_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_lm_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_manager_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_lp_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "multi_oracle_config",
+            "type": {
+              "defined": {
+                "name": "MultiOracleConfig"
+              }
+            }
+          },
+          {
+            "name": "synthetic_custodies",
+            "type": {
+              "array": ["pubkey", 32]
+            }
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": ["u8", 704]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Position",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "take_profit_is_set",
+            "type": "u8"
+          },
+          {
+            "name": "stop_loss_is_set",
+            "type": "u8"
+          },
+          {
+            "name": "_padding_unsafe",
+            "type": {
+              "array": ["u8", 1]
+            }
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 3]
+            }
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "pool",
+            "type": "pubkey"
+          },
+          {
+            "name": "custody",
+            "type": "pubkey"
+          },
+          {
+            "name": "collateral_custody",
+            "type": "pubkey"
+          },
+          {
+            "name": "open_time",
+            "type": "i64"
+          },
+          {
+            "name": "update_time",
+            "type": "i64"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "size_usd",
+            "type": "u64"
+          },
+          {
+            "name": "borrow_size_usd",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_usd",
+            "type": "u64"
+          },
+          {
+            "name": "unrealized_interest_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_interest_snapshot",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "locked_amount",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_amount",
+            "type": "u64"
+          },
+          {
+            "name": "exit_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "liquidation_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "take_profit_limit_price",
+            "type": "u64"
+          },
+          {
+            "name": "paid_interest_usd",
+            "type": "u64"
+          },
+          {
+            "name": "stop_loss_limit_price",
+            "type": "u64"
+          },
+          {
+            "name": "stop_loss_close_position_price",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_long_to_short_snapshot",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "cumulative_short_to_long_snapshot",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "unrealized_funding_paid_usd",
+            "type": "u64"
+          },
+          {
+            "name": "unrealized_funding_received_usd",
+            "type": "u64"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                {
+                  "array": ["u8", 32]
+                },
+                4
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PositionExitFeeConfig",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "enabled",
+            "type": "u8"
+          },
+          {
+            "name": "_padding0",
+            "type": {
+              "array": ["u8", 7]
+            }
+          },
+          {
+            "name": "min_position_open_time_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "min_position_update_time_before_close_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "age_tier_1_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "age_tier_2_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "age_tier_3_seconds",
+            "type": "u64"
+          },
+          {
+            "name": "multiplier_tier_1_bps",
+            "type": "u32"
+          },
+          {
+            "name": "multiplier_tier_2_bps",
+            "type": "u32"
+          },
+          {
+            "name": "multiplier_tier_3_bps",
+            "type": "u32"
+          },
+          {
+            "name": "multiplier_after_tier_3_bps",
+            "type": "u32"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PositionsAccounting",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "open_positions",
+            "type": "u64"
+          },
+          {
+            "name": "size_usd",
+            "type": "u64"
+          },
+          {
+            "name": "borrow_size_usd",
+            "type": "u64"
+          },
+          {
+            "name": "locked_amount",
+            "type": "u64"
+          },
+          {
+            "name": "weighted_price",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "total_quantity",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "cumulative_funding_paid_usd",
+            "type": "u64"
+          },
+          {
+            "name": "collateral_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_interest_snapshot",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "exit_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "stable_locked_amount",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "StableLockedAmountStat"
+                  }
+                },
+                1
+              ]
+            }
+          },
+          {
+            "name": "prepaid_interest_usd",
+            "type": "u64"
+          },
+          {
+            "name": "tmp_offset_end_ts",
+            "type": "u64"
+          },
+          {
+            "name": "tmp_offset",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "unrealized_interest_usd",
+            "type": "u64"
+          },
+          {
+            "name": "cumulative_funding_received_usd",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PriceData",
+      "docs": ["Individual price data within a batch."],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "feed_id",
+            "type": "u8"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PricingParams",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_initial_leverage",
+            "type": "u32"
+          },
+          {
+            "name": "max_leverage",
+            "type": "u32"
+          },
+          {
+            "name": "max_position_locked_usd",
+            "type": "u64"
+          },
+          {
+            "name": "max_cumulative_short_position_size_usd",
+            "type": "u64"
+          },
+          {
+            "name": "max_cumulative_long_position_size_usd",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetStopLossLongParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "stop_loss_limit_price",
+            "type": "u64"
+          },
+          {
+            "name": "close_position_price",
+            "type": {
+              "option": "u64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetStopLossShortParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "stop_loss_limit_price",
+            "type": "u64"
+          },
+          {
+            "name": "close_position_price",
+            "type": {
+              "option": "u64"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetTakeProfitLongParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "take_profit_limit_price",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetTakeProfitShortParams",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "take_profit_limit_price",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StableLockedAmountStat",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "custody",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_amount",
+            "type": "u64"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 8]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TokenRatios",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "target",
+            "type": "u16"
+          },
+          {
+            "name": "min",
+            "type": "u16"
+          },
+          {
+            "name": "max",
+            "type": "u16"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 2]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TradeStats",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "profit_usd",
+            "type": "u64"
+          },
+          {
+            "name": "loss_usd",
+            "type": "u64"
+          },
+          {
+            "name": "oi_long_usd",
+            "type": "u64"
+          },
+          {
+            "name": "oi_short_usd",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "U128Split",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "high",
+            "type": "u64"
+          },
+          {
+            "name": "low",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UserProfile",
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "version",
+            "type": "u8"
+          },
+          {
+            "name": "profile_picture",
+            "type": "u8"
+          },
+          {
+            "name": "wallpaper",
+            "type": "u8"
+          },
+          {
+            "name": "title",
+            "type": "u8"
+          },
+          {
+            "name": "team",
+            "type": "u8"
+          },
+          {
+            "name": "continent",
+            "type": "u8"
+          },
+          {
+            "name": "_padding",
+            "type": "u8"
+          },
+          {
+            "name": "nickname",
+            "type": {
+              "defined": {
+                "name": "LimitedString"
+              }
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "achievements",
+            "type": {
+              "array": ["u8", 256]
+            }
+          },
+          {
+            "name": "referrer_profile",
+            "type": "pubkey"
+          },
+          {
+            "name": "claimable_referral_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "total_referral_fee_usd",
+            "type": "u64"
+          },
+          {
+            "name": "rolling_trade_window_start",
+            "type": "i64"
+          },
+          {
+            "name": "trades_in_window",
+            "type": "u16"
+          },
+          {
+            "name": "_padding2",
+            "type": {
+              "array": ["u8", 6]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VirtualFundingParams",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "max_hourly_funding_rate",
+            "type": "u64"
+          },
+          {
+            "name": "min_total_oi_usd",
+            "type": "u64"
+          },
+          {
+            "name": "imbalance_sensitivity_bps",
+            "type": "u16"
+          },
+          {
+            "name": "_padding",
+            "type": {
+              "array": ["u8", 6]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VirtualFundingState",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "current_rate_long_to_short",
+            "type": "i64"
+          },
+          {
+            "name": "last_update",
+            "type": "i64"
+          },
+          {
+            "name": "cumulative_long_to_short",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          },
+          {
+            "name": "cumulative_short_to_long",
+            "type": {
+              "defined": {
+                "name": "U128Split"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VolumeStats",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "swap_usd",
+            "type": "u64"
+          },
+          {
+            "name": "add_liquidity_usd",
+            "type": "u64"
+          },
+          {
+            "name": "remove_liquidity_usd",
+            "type": "u64"
+          },
+          {
+            "name": "open_position_usd",
+            "type": "u64"
+          },
+          {
+            "name": "close_position_usd",
+            "type": "u64"
+          },
+          {
+            "name": "liquidation_usd",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

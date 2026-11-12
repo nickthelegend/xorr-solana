@@ -279,7 +279,7 @@ describe.skipIf(process.env.LIVE !== '1')(
       );
       const result = (await response.json()) as { best: unknown; alternatives: unknown[] };
       expect(result.best).toBeTruthy();
-      expect(result.alternatives).toHaveLength(2);
+      expect(result.alternatives).toHaveLength(7);
     }, 60000);
   },
 );

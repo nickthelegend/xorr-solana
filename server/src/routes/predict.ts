@@ -4,7 +4,7 @@ import { jupiter, pmamm, venueOf } from '../venues/predict/index.js';
 import { gate, notices, verifiedCountry } from '../venues/predict/compliance.js';
 import { PredictionError, categories } from '../venues/predict/shared.js';
 import * as xorr from '../venues/predict/xorr.js';
-import { venueOf as perpsVenue } from '../venues/perps/index.js';
+import { venueOf as perpsVenue, venueIds as perpsVenueIds } from '../venues/perps/index.js';
 
 export const predictRoutes = new Hono();
 const id = z.string().trim().min(1).max(150);
@@ -85,7 +85,7 @@ predictRoutes.get('/predict/resolutions/:market', async (c) => {
 predictRoutes.get('/predict/hedge', async (c) => {
   const input = z
     .object({
-      venue: z.enum(['phoenix', 'jupperps']),
+      venue: z.enum(perpsVenueIds),
       market: id,
       position: owner.optional(),
       traderPdaIndex: z.coerce.number().int().min(0).max(255).optional(),
@@ -102,19 +102,33 @@ predictRoutes.get('/predict/hedge', async (c) => {
   const adapter = perpsVenue(input.venue);
   const positions = await adapter.positions(wallet.address, {
     traderPdaIndex: input.traderPdaIndex,
+    subaccountIndex: input.subaccountIndex,
   });
   const rows = positions.filter(
     (p) =>
       p.market === input.market &&
       (input.subaccountIndex == null ||
         ('subaccountIndex' in p && p.subaccountIndex === input.subaccountIndex)) &&
-      (!input.position || ('positionPubkey' in p && p.positionPubkey === input.position)),
+      (!input.position ||
+        ('positionPubkey' in p && p.positionPubkey === input.position) ||
+        ('position' in p && p.position === input.position)),
   );
   if (rows.length !== 1) throw new PredictionError('Select one currently open perp position', 409);
   const position = rows[0]!;
-  if (position.entryPrice == null || !(position.entryPrice > 0))
+  if (
+    !('entryPrice' in position) ||
+    position.entryPrice == null ||
+    !(position.entryPrice > 0) ||
+    !['long', 'short'].includes(position.side)
+  )
     throw new PredictionError('Position entry price is unavailable', 409);
-  return c.json(await xorr.hedge({ ...position, entryPrice: position.entryPrice }));
+  return c.json(
+    await xorr.hedge({
+      market: position.market,
+      side: position.side as 'long' | 'short',
+      entryPrice: position.entryPrice,
+    }),
+  );
 });
 predictRoutes.get('/predict/:venue/compliance', (c) => {
   const venue = venueOf(c.req.param('venue')),

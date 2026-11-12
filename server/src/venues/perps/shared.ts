@@ -35,9 +35,20 @@ export function walletKey(value: string | undefined, setup: string): string {
 }
 
 // Only exported public configuration is consumed; no dotenv, wallet providers or key files.
+const connections = new Map<string, { at: number; promise: Promise<Connection> }>();
 export async function mainnetConnection(variable = 'SOLANA_RPC_URL'): Promise<Connection> {
   const endpoint =
     process.env[variable] || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+  const hit = connections.get(endpoint);
+  if (hit && Date.now() - hit.at < 60_000) return hit.promise;
+  const entry = { at: Date.now(), promise: connectMainnet(endpoint) };
+  connections.set(endpoint, entry);
+  void entry.promise.catch(() => {
+    if (connections.get(endpoint) === entry) connections.delete(endpoint);
+  });
+  return entry.promise;
+}
+async function connectMainnet(endpoint: string): Promise<Connection> {
   const c = new Connection(endpoint, {
     commitment: 'confirmed',
     disableRetryOnRateLimit: true,
