@@ -13,6 +13,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { crewApi, type CrewSummary } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { JoinWithCodeRow } from '@/crew/JoinWithCode';
+import { LeaderList } from '@/crew/LeaderList';
 import {
   BackButton,
   Button,
@@ -27,7 +28,6 @@ import {
   Text,
   border,
   colors,
-  divider,
   radius,
   space,
   typeScale,
@@ -122,46 +122,7 @@ export function DiscoverCrews({ initialTab = 'crews' }: { initialTab?: 'crews' |
         ) : leaders.loading ? (
           <LoadingRows count={6} />
         ) : leaders.data?.leaders.length ? (
-          <View>
-            {leaders.data.leaders.map((l) => (
-              <Press
-                key={l.userId}
-                accessibilityRole="button"
-                accessibilityLabel={`Rank ${l.rank}, ${l.walletShort}. Open their profile`}
-                onPress={() => router.push(`/u/${l.wallet}`)}
-                style={[
-                  { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 },
-                  divider,
-                ]}
-              >
-                <Text
-                  variant="cardTitle"
-                  color={l.rank === 1 ? colors.rankFirst : colors.ink45}
-                  style={{ width: 28 }}
-                >
-                  {l.rank}
-                </Text>
-                <CrewAvatar name={l.walletShort} size={36} />
-                <View style={{ flex: 1 }}>
-                  <Text variant="rowPrimary" figure="market">
-                    {l.walletShort}
-                  </Text>
-                  <Text variant="secondarySm" color={colors.ink45}>
-                    {plural(l.calls, 'call')} · {plural(l.crews, 'crew')}
-                  </Text>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <Text variant="value">{l.copies.toLocaleString('en-US')}</Text>
-                  <Text variant="secondarySm" color={colors.ink45}>
-                    copies
-                  </Text>
-                </View>
-              </Press>
-            ))}
-            <Text variant="footnote" color={colors.ink38} style={{ marginTop: space.s12 }}>
-              Ranked by how many times members copied their calls, in public crews.
-            </Text>
-          </View>
+          <LeaderList leaders={leaders.data.leaders} />
         ) : (
           <EmptyState text="No calls copied yet." />
         )}
@@ -184,7 +145,8 @@ function CrewCard({ crew, onOpen }: { crew: CrewSummary; onOpen: () => void }) {
               {crew.name}
             </Text>
             <Text variant="secondarySm" color={colors.ink45}>
-              @{crew.handle} · {plural(crew.memberCount, 'member')} · {plural(crew.callCount, 'call')}
+              @{crew.handle} · {plural(crew.memberCount, 'member')} ·{' '}
+              {plural(crew.callCount, 'call')}
             </Text>
           </View>
           {crew.myRole ? (

@@ -19,6 +19,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useDesktop } from '@/desktop/useDesktop';
 import { useSignedOut } from '@/auth/useSignedOut';
 import { useAsync } from '@/data/useAsync';
+import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { system } from '@/data/system';
 import { useStore } from '@/state/store';
 import { basisFromFills, realisedTotals, unrealised } from '@/portfolio/basis';
@@ -61,6 +62,7 @@ function PhonePortfolio() {
   const [range, setRange] = useState<Range>('1M');
   const history = useAsync(() => system.portfolioHistory(range), [range, address]);
   const alloc = useAllocation();
+  useFreshOnReturn(history, alloc.balance, alloc.fills);
   const fillData = alloc.fills.data;
   const fills = useMemo(() => fillData?.fills ?? [], [fillData]);
   const bases = useMemo(() => basisFromFills(fills), [fills]);
