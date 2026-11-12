@@ -12,7 +12,7 @@ const dir = import.meta.dirname;
  */
 try {
   // Node's own loader — no dependency, and like dotenv it does not override what the shell set.
-  process.loadEnvFile(path.resolve(dir, '.env'));
+  if (process.env.XORR_TEST_NO_ENV_FILE !== '1') process.loadEnvFile(path.resolve(dir, '.env'));
 } catch {
   // No .env is a legitimate state: the unit tests need nothing from it, and the live ones say
   // plainly which variable they were missing.

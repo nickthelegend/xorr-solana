@@ -14,7 +14,7 @@ import path from 'node:path';
  * `loadEnvFile` does not override what the shell already set, so CI keeps its own values.
  */
 try {
-  process.loadEnvFile(path.resolve(import.meta.dirname, '../.env'));
+  if (process.env.XORR_TEST_NO_ENV_FILE !== '1') process.loadEnvFile(path.resolve(import.meta.dirname, '../.env'));
 } catch {
   // No `.env` is legitimate: the unit tests need nothing from it, and anything that does says
   // plainly which variable was missing.

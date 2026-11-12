@@ -36,3 +36,79 @@ The two skipped Jupiter V2 cases remain honestly **BLOCKED**:
 Set `XORR_REFERRAL_ACCOUNT` and, optionally, `XORR_FEE_BPS` to verify actual collection-account readiness and fee acknowledgement once Jupiter credentials are provided. Missing accounts do not become invented revenue. Sender/Jito broadcasts and actual time-to-landed performance are deliberately untested here: tests must never send transactions.
 
 No new screens were introduced. Existing xStocks tickets and run receipts gained fee/timing text using the existing design tokens. Authenticated 375 px captures remain blocked with runtime verification; no screenshots were fabricated from mock quotes or fills.
+
+## Step 2 — Phoenix and Jupiter Perps (2026-11-12)
+
+| Check | Actual result |
+| --- | --- |
+| Root `npm test -- --maxWorkers=4` | **2,879 passed, 4 skipped**; 288 files passed, 1 skipped. |
+| Server `npm test -- --maxWorkers=4` | **1,504 passed, 4 skipped**; 166 files passed, 1 skipped. Subset of root. |
+| Server `npm run typecheck` | **Passed**. |
+| Standalone perps configuration, `LIVE=1` | **16 passed, 6 skipped/BLOCKED** across 4 files: **8 real live checks** and **8 local validation/signing/unit checks**. |
+
+The default-suite counts include eight new local tests. All existing tests and
+features were retained. No new external API mocks were added. Tests never sign,
+broadcast, create a registration, deposit collateral, or create actual orders.
+No new client screen was introduced by this server task; simulator screenshots
+and client UI rollout are outside this diff.
+
+Run without opening any secret files:
+
+```sh
+XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4
+cd server
+XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4
+npm run typecheck
+LIVE=1 ./node_modules/.bin/vitest run --config vitest.perps.config.ts
+```
+
+The new `XORR_TEST_NO_ENV_FILE=1` switch prevents the existing root/server Vitest
+configuration from calling `process.loadEnvFile`; `DOTENV_CONFIG_PATH=/dev/null`
+prevents transitive legacy `dotenv/config` imports from loading local files.
+The standalone perps config imports neither app/auth nor secret-file loaders;
+it uses exported environment only and needs no server process or port.
+
+Successful live verification:
+
+- Phoenix API discovery matches the SDK's complete list: **109 observed markets**.
+- Real SOL long/short book walks, fees and SDK risk/tier liquidation estimates.
+- Actual trader capabilities/onboarding (`gated:true`, `needs_registration` for
+  the public probe) and subaccount position reads.
+- A real Phoenix market-order instruction compiles to unsigned mainnet bytes
+  with the explicit authority as the only signer/payer and Phoenix program ID.
+- Jupiter discovers **SOL/ETH/BTC** with valid program-owned/discriminator-checked
+  Pool and Custody accounts, borrow costs and reserves.
+- Real Jupiter long/short fee and liquidation estimates, and public positions.
+- In-process HTTP routes serialize real markets, marks, funding/borrow, quotes,
+  positions and onboarding; the comparator retains both venue alternatives.
+
+The **six BLOCKED** account-dependent checks are visible skips, not passes:
+
+1. Phoenix open: a real unsigned candidate was simulated on mainnet using
+   `sigVerify:false`; the unregistered public probe returned
+   `{"InstructionError":[1,"InvalidAccountData"]}`. **Setup required:
+   PHOENIX_AUTHORITY**, registered/activated and funded, with SOL for fees.
+2. Phoenix reduce-only close: **Setup required: PHOENIX_AUTHORITY** with an open
+   position in the selected subaccount.
+3. Phoenix TP/SL: same registered trader/open position plus SOL for conditional
+   account rent.
+4. Jupiter open: the real unsigned-build endpoint returned `insufficient_funds`.
+   **Setup required: JUPPERPS_AUTHORITY**, public wallet funded with SOL and USDC.
+5. Jupiter close: **Setup required: JUPPERPS_AUTHORITY** with an open position.
+6. Jupiter TP/SL: same funded owner/open position; API keeper co-sign requirements
+   must also permit direct unsigned simulation.
+
+These variables contain **public keys only**, never private keys. Optional
+`PHOENIX_TRADER_PDA_INDEX` and `PHOENIX_SUBACCOUNT_INDEX` select the actual account;
+gated Phoenix activation only permits PDA index zero. Per-venue RPC overrides
+are `PHOENIX_RPC` / `JUPPERPS_RPC`, then `SOLANA_RPC_URL`, then public mainnet RPC.
+All RPC paths check the mainnet genesis hash. When setup is supplied, the same
+tests must build and successfully simulate the final budgeted bytes; they never
+send them. Successful funded open/close/TP/SL simulation is **not claimed** here.
+
+Research for the additional venues in the amended spec is recorded in
+[VENUES.md](./VENUES.md), including usable APIs still awaiting integration,
+HTTP-403 verification blockers, Flash's official wind-down, and Percolator's
+unconfirmed production mainnet. This two-adapter task does not complete the
+amended all-venue rollout. Phoenix Flight fee collection also remains an
+explicit follow-up in [FEES.md](./FEES.md); no revenue is invented.
