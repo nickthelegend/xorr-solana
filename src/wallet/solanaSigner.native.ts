@@ -5,7 +5,8 @@
  * `Transaction` and hands it back signed. The app broadcasts it to the cluster this build settles on.
  */
 import { useCallback } from 'react';
-import { PublicKey, type Transaction } from '@solana/web3.js';
+import { Buffer } from 'buffer';
+import { PublicKey, type Transaction, VersionedTransaction } from '@solana/web3.js';
 import { useEmbeddedSolanaWallet } from '@privy-io/expo';
 import {
   SIGN_ATTEMPTS,
@@ -26,6 +27,8 @@ export type SolanaSigner = {
   error?: string;
   /** Pass `prepared` for a transaction the executor built and co-signed; see solanaSigner.web.ts. */
   signAndSend: (tx: Transaction, prepared?: Prepared) => Promise<string>;
+  /** Sign the exact simulated v0 message; the shared server sender broadcasts it. */
+  signPrepared: (base64: string) => Promise<string>;
 };
 
 export function useSolanaSigner(): SolanaSigner {
@@ -51,7 +54,17 @@ export function useSolanaSigner(): SolanaSigner {
     [wallet, address],
   );
 
+  const signPrepared = useCallback(async (base64: string) => {
+    if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
+    const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
+    if (tx.message.staticAccountKeys[0]?.toBase58() !== address || tx.message.header.numRequiredSignatures !== 1 || tx.signatures.some((s) => s.some((b) => b !== 0))) throw new Error('Trade signer does not match your wallet.');
+    const provider = await wallet.getProvider();
+    const { signedTransaction } = await provider.request({ method: 'signTransaction', params: { transaction: tx } });
+    return Buffer.from(signedTransaction.serialize()).toString('base64');
+  }, [wallet, address]);
+
   return {
+    signPrepared,
     address,
     ready: solana.status === 'connected' && !!wallet,
     status: solana.status,

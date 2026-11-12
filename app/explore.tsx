@@ -52,6 +52,7 @@ const GROUPS: Group[] = [
       { route: '/movers', title: 'Movers', detail: 'Biggest moves today' },
       { route: '/stocks', title: 'Stocks', detail: isSolana ? 'Priced at the market' : 'Priced by a real buy' },
       { route: '/xstocks', title: 'xStocks', detail: 'Tokenized shares on Solana' },
+      { route: '/memes', title: 'Memes', detail: 'Trending pools and token safety on Solana' },
       { route: '/earnings', title: 'Earnings', detail: 'Filing dates' },
       { route: '/funding', title: 'Funding', detail: 'Perpetual funding rates' },
       { route: '/compare', title: 'Compare', detail: 'Two instruments, one range' },
