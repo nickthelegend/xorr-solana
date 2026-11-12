@@ -285,3 +285,40 @@ node scripts/capture-v2-shell.mjs http://localhost:8730
 ```
 
 The capture script starts a fresh browser without an invented session. A Home authentication redirect is recorded as BLOCKED; authenticated visual verification still requires a real session. The parameterless venue-detail target captures the genuine “choose a market” error state; a funded account/selected-market interaction is not claimed. The script closes its browser in `finally`. The task's Expo listener and its descendants were stopped by PID after verification. Exports and test processes exited. No secret files were opened, printed or committed; no transactions were signed/sent, and no push or deployment occurred.
+
+## Step 6 — Trade hub, shared asset page and order sheet (2026-11-12)
+
+| Check | Actual result |
+| --- | --- |
+| Root `XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4` | **2,919 passed, 4 skipped**; 295 files passed, 1 skipped. |
+| Added tests | **14 passed**: 9 shared-route validation cases, 4 review identity/expiry/account/amount cases, and 1 submission eligibility case. No new external API mocks or invented fills. |
+| `EXPO_NO_DOTENV=1 npm run typecheck` | **Passed**. |
+| Server `EXPO_NO_DOTENV=1 DOTENV_CONFIG_PATH=/dev/null npm run typecheck --prefix server` | **Passed**. |
+| ESLint on the changed frontend surfaces, shared Trade modules and API client | **Passed**, no warnings. |
+| Solana-mainnet Expo web export | **Passed**, `/tmp/xorr-v2-step6-web`. |
+| Solana-mainnet Expo iOS bundle export | **Passed**, `/tmp/xorr-v2-step6-ios`; this is not simulator runtime verification. |
+| Impeccable mechanical detector | **No findings** on the Trade hub, shared asset page, order sheet, positions and leverage slider. |
+| Expo web runtime, localhost:8730, 375 × 812 | **BLOCKED before route mounting**: `Setup required: EXPO_PUBLIC_PRIVY_APP_ID`. One real [setup screenshot](./screens/step6-setup-required-375.png); all **22 intended screen/interaction captures are BLOCKED** in [the manifest](./screens/step6-captures.json). |
+| Signed order review, live transaction simulations through the new authenticated route, wallet signing, claims, fills and landed timing | **BLOCKED** by missing runtime identity configuration and a real signed-in/funded Solana-mainnet wallet. No new live/funded success is claimed; earlier steps' live results are not counted as this run. |
+| iOS simulator runtime | **BLOCKED** by the same configuration/session requirements; no simulator was booted. |
+
+Trade uses the existing design system and Stocks / Perps / Predict / Memes segments plus search. Every discovery row opens `/venue-market`, the same asset page for all four kinds. It draws actual recorded stock history or GeckoTerminal's ascending five-minute candle closes. Perps and predictions have no history endpoint in steps 2–3: they show an explicit unavailable chart state, never a line synthesized from a spot price.
+
+The Perps list merges the supported Phoenix/Jupiter market catalogs. Each displayed market compares a clearly labeled **25-USDC, 2× long** sizing budget through the existing `/perps/quote` endpoint, which ranks entry prices including opening fees and rejects quotes that fail its depth/reserve checks. This is not a best-price claim at every size or a comparison of all future funding, rent, network costs or interchangeable liquidity measures. The order sheet compares again at the entered size/leverage and exposes both venue choices. Failed catalogs/quotes remain visible. Phoenix registration, activation, funding, frozen and reduce-only states come from its real onboarding endpoint. Position close and TP/SL preserve the trader/subaccount indices and Jupiter position public key. TP/SL is a separate review of an existing position, not a promise of atomic protection on a new order; Jupiter keeper co-signature restrictions remain explicit blockers.
+
+Memes has Trending / New / Watchlist, a real safety badge (including Unknown) per row, editable persistent 0.1 / 0.5 / 1 SOL presets, and 25 / 50 / 100% sell entry. The server still reads the spendable associated token balance and computes the percentage in integers. Saved token details are fetched from the real adapter; failed reads are not silently removed or presented as an empty Watchlist. Watchlist/preset updates propagate between the hub, asset and sheet and refresh on navigation.
+
+Predict defaults to mainnet pm-AMM discovery. Crypto / Sports / Politics / Culture chips select Jupiter events; pm-AMM has no category field and is never assigned an invented one. Event cards display reported YES/NO cents or Unavailable. Both providers' positions and actual claim eligibility connect to the same sheet. Provider terms and notices are visible; Jupiter acceptance is session-only and shared across discovery/detail. The server verifies caller region and acceptance at preparation **and submission**. A registered Jupiter order retains this requirement even if another shared-sender endpoint is attempted. No caller-selected country is trusted. Jupiter's 5–250 USDC buy limit is validated before venue access. The keeper, XORR-created mainnet markets, linked hedge-market metadata and chain traction endpoints were not provided by step 3; this change does not label all pm-AMM markets as XORR-created or invent a hedge link.
+
+All Trade actions use **one `OrderSheet` implementation**: keypad, presets, explicit amount unit, fee line, venue, Details/slippage, leverage/liquidation for perps, and the existing accessible hold-to-confirm control/haptics. `/trade/prepare` reuses steps 1–4's existing venue builders, common compute/priority-fee pipeline and final unsigned simulation. Stock buys use the owner's own Jupiter transaction rather than the legacy delegated `/xstocks/buy` action; sells respect the mint's actual scaled-UI conversion. Every successful review reports the builder's applied fee, including `0% fee` when applicable. Receipts show the sender's actual fee and landed time; recovered confirmations explicitly say when that receipt could not be recovered.
+
+Prepared bytes bind the market, side, amount, venue, slippage, leverage, account, triggers and wallet. Edits invalidate the review, and reviews expire after 30 seconds. Signing rechecks expiry, uses the existing wallet signer, and persists the public signature before submission. Pending signatures block another review across navigation/reload and reconcile through a read-only status call. A timeout is not represented as a failed fill. `/trade/send` only accepts the wallet-bound registered message and delegates to step 1's sender; it cannot accept arbitrary replacement bytes. All legacy screens/features/tests retain their existing URLs and remain indexed by All tools.
+
+Reproduce without reading secret files:
+
+```sh
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet CI=1 npx expo start --web --localhost --port 8730
+node scripts/capture-v2-trade.mjs http://localhost:8730
+```
+
+The capture script neither intercepts APIs nor creates a session. It detects the real Expo LogBox setup error as well as browser errors, closes Chromium in `finally`, and obtains selected assets only from actual discovery rows. Successful Trade/asset/order screenshots and native runtime QA remain pending real configuration/session setup. No secret files were opened, printed or committed; no transaction was signed or sent, and nothing was pushed or deployed. The task's listener and descendants were stopped by PID; test/export/capture commands exited.

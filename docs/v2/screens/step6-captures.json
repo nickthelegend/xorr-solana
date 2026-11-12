@@ -1,0 +1,121 @@
+{
+  "width": 375,
+  "height": 812,
+  "results": [
+    {
+      "screen": "setup-required",
+      "status": "CAPTURED",
+      "file": "step6-setup-required-375.png"
+    },
+    {
+      "screen": "stocks-hub",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "stocks-asset",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "stocks-order",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "stocks-details",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "perps-hub",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "perps-asset",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "perps-order",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "perps-details",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "predict-hub",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "predict-asset",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "predict-order",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "predict-details",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "memes-hub",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "memes-asset",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "memes-order",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "memes-details",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; real signed-in Solana session required for order review."
+    },
+    {
+      "screen": "meme-watchlist",
+      "status": "BLOCKED",
+      "reason": "Same root Privy configuration blocker."
+    },
+    {
+      "screen": "meme-sell",
+      "status": "BLOCKED",
+      "reason": "Same root Privy configuration blocker."
+    },
+    {
+      "screen": "perp-positions",
+      "status": "BLOCKED",
+      "reason": "Same root Privy configuration blocker."
+    },
+    {
+      "screen": "perp-tpsl",
+      "status": "BLOCKED",
+      "reason": "Same root Privy configuration blocker."
+    },
+    {
+      "screen": "prediction-claim",
+      "status": "BLOCKED",
+      "reason": "Same root Privy configuration blocker."
+    },
+    {
+      "screen": "prediction-eligibility",
+      "status": "BLOCKED",
+      "reason": "Same root Privy configuration blocker."
+    }
+  ]
+}
