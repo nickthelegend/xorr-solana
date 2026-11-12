@@ -2,21 +2,19 @@ import React, { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api } from '@/data/api';
-import { system } from '@/data/system';
 import { useAsync } from '@/data/useAsync';
+import { useCachedAsync } from '@/data/cache';
+import { PriceChart } from '@/trade/PriceChart';
+import { loadSnapshot, snapshotKey, type Snapshot } from '@/trade/assetData';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
 import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
-import { memes } from '@/memes/api';
-import { shellApi } from '@/shell/api';
 import {
   AssetMark,
   Button,
   DetailRow,
-  EmptyState,
   HeaderBar,
   InfoButton,
   InfoSheet,
@@ -28,10 +26,8 @@ import {
   Screen,
   Sheet,
   SheetCard,
-  Sparkline,
   Text,
   colors,
-  compactMoney,
   percent,
   pnlTone,
   price,
@@ -41,33 +37,23 @@ import {
 } from '@/ui';
 import { OrderSheet } from '@/trade/OrderSheet';
 import { usePredictionEligibility } from '@/trade/eligibility';
-import { tradeApi, eligibilityHeaders } from '@/trade/api';
+import { tradeApi } from '@/trade/api';
 import { useMemePreferences } from '@/trade/storage';
-import { venueName, type Asset, type Action, type Kind } from '@/trade/model';
+import { venueName, type Action, type Kind } from '@/trade/model';
 import { xorrApi } from '@/trade/xorr';
 
-type Snapshot = {
-  asset: Asset;
-  price: number | null;
-  /** 24h move in percent, where the venue reports one. */
-  change?: number | null;
-  stat: string;
-  tradable: boolean;
-  pool?: string;
-  safety?: { badge: string; warning?: string };
-  yes?: number | null;
-  no?: number | null;
-  rows?: [string, string][];
-  resolved?: boolean;
-  oracleNotice?: string;
-};
 const cents = (v: number | null | undefined) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
 const ACTIONS = ['buy', 'sell', 'long', 'short', 'yes', 'no'];
 
-/** Keyed by market: opening another market on the same route starts clean, never with the last one's order open. */
 export default function AssetRoute() {
-  const p = useLocalSearchParams<{ kind?: string; venue?: string; market?: string; mint?: string; cluster?: string }>();
+  const p = useLocalSearchParams<{
+    kind?: string;
+    venue?: string;
+    market?: string;
+    mint?: string;
+    cluster?: string;
+  }>();
   return <AssetPage key={`${p.kind}:${p.venue}:${p.market ?? p.mint}:${p.cluster ?? ''}`} />;
 }
 
@@ -79,172 +65,40 @@ function AssetPage() {
     mint?: string;
     cluster?: string;
     action?: string;
+    seedPrice?: string;
+    seedSub?: string;
+    seedImage?: string;
   }>();
   const kind = params.kind as Kind,
     market = params.market ?? params.mint ?? '',
-    venue = params.venue ?? (kind === 'predict' ? 'pmamm' : kind === 'perps' ? 'phoenix' : 'jupiter');
+    venue =
+      params.venue ?? (kind === 'predict' ? 'pmamm' : kind === 'perps' ? 'phoenix' : 'jupiter');
   const insets = useSafeAreaInsets();
   const { accepted, setAccepted } = usePredictionEligibility();
-  const [order, setOrder] = useState<{ action: Action; amount?: string; percent?: 25 | 50 | 100 }>();
-  const [sheet, setSheet] = useState<'info' | 'evidence'>();
+  const [order, setOrder] = useState<{
+    action: Action;
+    amount?: string;
+    percent?: 25 | 50 | 100;
+  }>();
+  const [sheet, setSheet] = useState<'info' | 'evidence' | 'safety'>();
   const [problem, setProblem] = useState('');
-  const [chartWidth, setChartWidth] = useState(0);
   const [autoOpened, setAutoOpened] = useState(false);
   const back = useGoBack(),
     prefs = useMemePreferences();
-  const valid = ['stocks', 'perps', 'predict', 'memes'].includes(kind) && !!market;
-  const state = useAsync<Snapshot>(async () => {
-    if (!valid) throw new Error('Choose an asset from Trade.');
-    if (kind === 'stocks') {
-      const row = (await system.xstocks()).rows.find((r) => r.symbol === market);
-      if (!row) throw new Error('This stock is not listed.');
-      return {
-        asset: { kind, market, name: row.symbol, venue: 'jupiter' },
-        price: row.price,
-        change: row.change24hPct,
-        stat: row.name.replace(/\s*xStock$/i, ''),
-        tradable: true,
-        rows: [
-          ['Sector', row.sector],
-          ...(row.underlyingPrice == null
-            ? []
-            : ([['Share price', price(row.underlyingPrice)]] as [string, string][])),
-          ['Liquidity', compactMoney(row.liquidityUsd)],
-        ],
-      };
-    }
-    if (kind === 'memes') {
-      const token = await memes.token(market),
-        row = token.market;
-      return {
-        asset: { kind, market, name: row?.symbol ?? market, venue: 'jupiter' },
-        price: row?.priceUsd ?? null,
-        stat: row?.name ?? `${market.slice(0, 4)}…${market.slice(-4)}`,
-        pool: row?.pool ?? undefined,
-        safety: token.safety
-          ? { badge: token.safety.badge, warning: token.safety.warning }
-          : { badge: 'Unknown', warning: 'Safety evidence unavailable.' },
-        tradable: true,
-        rows: [
-          ['Market cap', compactMoney(row?.marketCapUsd)],
-          ['Liquidity', compactMoney(row?.liquidityUsd)],
-          ['Mint', `${market.slice(0, 4)}…${market.slice(-4)}`],
-        ],
-      };
-    }
-    if (kind === 'perps') {
-      const [list, funding] = await Promise.all([
-        shellApi.perps(venue),
-        api
-          .get<{ ratePercent: number | null; annualizedRatePercent: number | null; intervalSeconds: number }>(
-            `/perps/${encodeURIComponent(venue)}/funding?market=${encodeURIComponent(market)}`,
-          )
-          .catch(() => null),
-      ]);
-      const row = list.markets.find((r) => r.market === market);
-      if (!row) throw new Error('This market is not listed at the selected venue.');
-      const fundingRow: [string, string][] =
-        funding?.ratePercent == null
-          ? [['Funding', 'Not reported']]
-          : [
-              [
-                'Funding',
-                `${funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}% / ${funding.intervalSeconds >= 3600 ? `${funding.intervalSeconds / 3600}h` : `${funding.intervalSeconds}s`}`,
-              ],
-              ...(funding.annualizedRatePercent == null
-                ? []
-                : ([['Funding, yearly', `${funding.annualizedRatePercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`]] as [string, string][])),
-            ];
-      return {
-        asset: { kind, market, name: row.market, venue, maxLeverage: row.maxLeverage },
-        price: row.markPrice,
-        stat: `Perpetual · up to ${row.maxLeverage}×`,
-        tradable: true,
-        rows: [['Max leverage', `${row.maxLeverage}×`], ...fundingRow],
-      };
-    }
-    if (venue === 'jupiter') {
-      const r = await api.get<{
-        marketId: string;
-        title?: string;
-        question?: string;
-        status: string;
-        tradable?: boolean;
-        pricing?: { buyYesPriceUsd?: number | null; buyNoPriceUsd?: number | null };
-      }>(`/predict/jupiter/markets/${encodeURIComponent(market)}`, eligibilityHeaders(accepted));
-      const yes = r.pricing?.buyYesPriceUsd,
-        no = r.pricing?.buyNoPriceUsd;
-      return {
-        asset: { kind, market, name: r.title ?? r.question ?? r.marketId, venue },
-        price: yes ?? null,
-        yes: yes == null ? null : yes * 100,
-        no: no == null ? null : no * 100,
-        stat: r.status,
-        tradable: r.tradable === true,
-      };
-    }
-    if (params.cluster) {
-      if (!['devnet', 'mainnet-beta'].includes(params.cluster)) throw new Error('Unknown market cluster.');
-      const cluster = params.cluster as 'devnet' | 'mainnet-beta';
-      const result = await xorrApi.markets(cluster),
-        r = result.markets.find((m) => m.market === market);
-      if (!r) throw new Error('This market is not a verified XORR market.');
-      return {
-        asset: { kind, market, name: r.name, venue, cluster },
-        price: r.yesCents / 100,
-        yes: r.yesCents,
-        no: r.noCents,
-        stat: r.resolved ? 'Resolved' : `Ends ${new Date(r.endTs * 1000).toUTCString().slice(5, 22)} UTC`,
-        tradable: cluster === 'mainnet-beta' && r.tradable,
-        resolved: r.resolved,
-        oracleNotice: result.oracleNotice,
-        rows: [
-          ['Liquidity', `${r.effectiveLiquidityUsdc.toLocaleString('en-US')} ${cluster === 'devnet' ? 'mUSDC' : 'USDC'}`],
-          ['Settles from', 'Pyth price'],
-        ],
-      };
-    }
-    const r = await api.get<{
-      name: string;
-      yesCents: number;
-      noCents: number;
-      tradable: boolean;
-      effectiveLiquidityUsdc: number;
-    }>(`/predict/pmamm/markets/${encodeURIComponent(market)}`);
-    return {
-      asset: { kind, market, name: r.name, venue },
-      price: r.yesCents / 100,
-      yes: r.yesCents,
-      no: r.noCents,
-      stat: 'pm-AMM',
-      tradable: r.tradable,
-      rows: [['Liquidity', `${price(r.effectiveLiquidityUsdc)} USDC`]],
-    };
-  }, [kind, market, venue, accepted, params.cluster]);
+  const state = useCachedAsync<Snapshot>(
+    snapshotKey(kind, venue, market, params.cluster, accepted),
+    () => loadSnapshot(kind, venue, market, params.cluster, accepted),
+    [],
+  );
   const compliance = useAsync(
     () => (kind === 'predict' ? tradeApi.compliance(venue, accepted) : Promise.resolve(null)),
     [kind, venue, accepted],
   );
-  const history = useAsync(async () => {
-    if (!valid) return [];
-    if (kind === 'stocks') return (await system.observed(market, 24)).points.map((p) => p.usd);
-    if (kind === 'memes' && state.data?.pool && !state.loading)
-      return (await memes.chart(state.data.pool)).candles.map((c) => c[4]!).filter(Number.isFinite);
-    if (kind === 'perps') {
-      // The venue has no history endpoint; the spot reference series is real and labelled as spot.
-      const base = market.replace(/[-/].*$/, '').toUpperCase();
-      const r = await api
-        .get<{ rows: number[][] }>(`/market/ohlc?symbol=${encodeURIComponent(base)}&days=30`)
-        .catch(() => null);
-      return (r?.rows ?? []).map((row) => row[4]!).filter(Number.isFinite);
-    }
-    // Prediction adapters expose prices, not historical series. Never synthesize a chart.
-    return [];
-  }, [kind, market, state.data?.pool, state.loading, valid]);
-  useFreshOnReturn(state, history, compliance);
-  const data = state.loading ? undefined : state.data;
+  useFreshOnReturn(state, compliance);
+  const data = state.data;
   const canOrder =
-    !!data?.tradable && (kind !== 'predict' || (!compliance.loading && compliance.data?.allowed === true));
+    !!data?.tradable &&
+    (kind !== 'predict' || (!compliance.loading && compliance.data?.allowed === true));
   const logos = useLogos(kind === 'stocks' && data ? [data.asset.name] : []);
   const base = market.replace(/[-/].*$/, '');
 
@@ -287,7 +141,11 @@ function AssetPage() {
                   }
                 }}
               >
-                <Icon name={saved ? 'starFilled' : 'star'} size={22} color={saved ? colors.rankFirst : colors.ink65} />
+                <Icon
+                  name={saved ? 'starFilled' : 'star'}
+                  size={22}
+                  color={saved ? colors.rankFirst : colors.ink65}
+                />
               </Press>
             ) : null}
             {kind === 'predict' || kind === 'perps' ? (
@@ -296,11 +154,28 @@ function AssetPage() {
           </View>
         }
       />
-      <ScrollView contentContainerStyle={{ gap: space.s20, paddingTop: space.s16, paddingBottom: space.s30 }}>
+      <ScrollView
+        contentContainerStyle={{ gap: space.s20, paddingTop: space.s16, paddingBottom: space.s30 }}
+      >
         {state.error ? (
           <InlineError error={state.error} onRetry={state.reload} />
         ) : state.loading ? (
-          <LoadingRows count={3} />
+          <View style={{ gap: space.s6 }}>
+            <Text variant="secondary" color={colors.ink55}>
+              {params.seedSub ?? ' '}
+            </Text>
+            <Text variant="priceLg" figure="market">
+              {params.seedPrice ? price(+params.seedPrice) : ' '}
+            </Text>
+            <View
+              style={{
+                height: 230,
+                borderRadius: radius.tile,
+                backgroundColor: colors.surface,
+                marginTop: space.s14,
+              }}
+            />
+          </View>
         ) : data ? (
           <>
             {kind === 'predict' ? (
@@ -310,7 +185,9 @@ function AssetPage() {
                   <Text variant="secondary" color={colors.ink55}>
                     {venueName(data.asset.venue)} · {data.stat}
                   </Text>
-                  {data.asset.cluster === 'devnet' ? <MiniBadge label="Devnet" tone="warn" /> : null}
+                  {data.asset.cluster === 'devnet' ? (
+                    <MiniBadge label="Devnet" tone="warn" />
+                  ) : null}
                   {!data.tradable ? <MiniBadge label="Closed" /> : null}
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8 }}>
@@ -331,16 +208,23 @@ function AssetPage() {
                       ? logoProps(logos, data.asset.name)
                       : kind === 'perps'
                         ? perpLogoProps(logos, base)
-                        : {})}
+                        : { uri: params.seedImage ?? null })}
                     size={size.markSm}
                   />
-                  <Text variant="secondary" color={colors.ink55} numberOfLines={1} style={{ flex: 1 }}>
+                  <Text
+                    variant="secondary"
+                    color={colors.ink55}
+                    numberOfLines={1}
+                    style={{ flex: 1 }}
+                  >
                     {data.stat}
                   </Text>
                   {data.safety ? (
                     <MiniBadge
                       label={data.safety.badge}
-                      tone={/danger|risk|high|warn|fail/i.test(data.safety.badge) ? 'warn' : 'neutral'}
+                      tone={
+                        /danger|risk|high|warn|fail/i.test(data.safety.badge) ? 'warn' : 'neutral'
+                      }
                     />
                   ) : null}
                 </View>
@@ -354,48 +238,53 @@ function AssetPage() {
                 ) : null}
               </View>
             )}
-            {kind === 'stocks' || kind === 'memes' || (kind === 'perps' && (history.data?.length ?? 0) > 1) ? (
-              history.error ? (
-                <InlineError error={history.error} onRetry={history.reload} />
-              ) : history.loading ? (
-                <View style={{ height: 180, borderRadius: radius.tile, backgroundColor: colors.surface }} />
-              ) : (history.data?.length ?? 0) > 1 ? (
-                <View
-                  accessibilityLabel="Price history"
-                  onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
-                  style={{ gap: space.s6 }}
-                >
-                  {chartWidth > 0 ? <Sparkline data={history.data!} width={chartWidth} height={180} /> : null}
-                  <Text variant="footnote" color={colors.ink38}>
-                    {kind === 'stocks' ? 'Past 24 hours' : kind === 'perps' ? 'Spot reference · 30 days' : '5-minute closes'}
-                  </Text>
-                </View>
-              ) : (
-                <EmptyState text="No price history yet." />
-              )
-            ) : null}
-            {data.safety?.warning ? (
-              <SheetCard padding={space.s14}>
-                <Text variant="secondary" color={colors.ink70}>
-                  {data.safety.warning}
-                </Text>
-              </SheetCard>
+            {kind !== 'predict' && (kind !== 'memes' || data.pool) ? (
+              <PriceChart
+                kind={kind}
+                symbol={
+                  kind === 'memes' ? data.pool! : kind === 'perps' ? base.toUpperCase() : market
+                }
+                caption={
+                  kind === 'perps'
+                    ? 'Spot reference price'
+                    : kind === 'memes'
+                      ? 'Pool trades · GeckoTerminal'
+                      : undefined
+                }
+              />
             ) : null}
             <View>
+              {data.safety ? (
+                <DetailRow
+                  label="Safety"
+                  value={data.safety.badge}
+                  info={data.safety.warning ? () => setSheet('safety') : undefined}
+                />
+              ) : null}
               {(data.rows ?? []).map(([label, value]) => (
                 <DetailRow key={label} label={label} value={value} />
               ))}
               <DetailRow label="Venue" value={venueName(data.asset.venue)} />
               {data.asset.cluster && data.resolved ? (
-                <DetailRow label="Resolution evidence" value="View" onPress={() => setSheet('evidence')} />
+                <DetailRow
+                  label="Resolution evidence"
+                  value="View"
+                  onPress={() => setSheet('evidence')}
+                />
               ) : null}
             </View>
             {kind === 'predict' && compliance.data && !compliance.data.allowed ? (
               <SheetCard padding={space.s14} style={{ gap: space.s10 }}>
                 <Text variant="rowPrimary">
-                  {venue === 'jupiter' ? 'Confirm you can trade Jupiter events' : 'Not available in your region'}
+                  {venue === 'jupiter'
+                    ? 'Confirm you can trade Jupiter events'
+                    : 'Not available in your region'}
                 </Text>
-                <Button label="Review requirements" variant="secondary" onPress={() => setSheet('info')} />
+                <Button
+                  label="Review requirements"
+                  variant="secondary"
+                  onPress={() => setSheet('info')}
+                />
               </SheetCard>
             ) : null}
             {kind === 'predict' && data.asset.cluster === 'devnet' ? (
@@ -405,7 +294,9 @@ function AssetPage() {
             ) : null}
           </>
         ) : null}
-        {compliance.error ? <InlineError error={compliance.error} onRetry={compliance.reload} /> : null}
+        {compliance.error ? (
+          <InlineError error={compliance.error} onRetry={compliance.reload} />
+        ) : null}
         {prefs.error && kind === 'memes' ? <InlineError error={prefs.error} /> : null}
         {problem ? (
           <Text variant="secondary" color={colors.down}>
@@ -424,23 +315,34 @@ function AssetPage() {
         >
           {kind === 'predict' ? (
             <>
-              <Outcome side="yes" value={data.yes} disabled={!canOrder} onPress={() => {
+              <Outcome
+                side="yes"
+                value={data.yes}
+                disabled={!canOrder}
+                onPress={() => {
                   setAutoOpened(true);
                   setOrder({ action: 'yes' });
-                }} />
-              <Outcome side="no" value={data.no} disabled={!canOrder} onPress={() => setOrder({ action: 'no' })} />
+                }}
+              />
+              <Outcome
+                side="no"
+                value={data.no}
+                disabled={!canOrder}
+                onPress={() => setOrder({ action: 'no' })}
+              />
             </>
           ) : (
             <>
               <Button
                 style={{ flex: 1 }}
+                variant="long"
                 label={kind === 'perps' ? 'Long' : 'Buy'}
                 disabled={!canOrder}
                 onPress={() => setOrder({ action: buy })}
               />
               <Button
                 style={{ flex: 1 }}
-                variant="secondary"
+                variant="short"
                 label={kind === 'perps' ? 'Short' : 'Sell'}
                 disabled={!canOrder}
                 onPress={() => setOrder({ action: sell })}
@@ -481,15 +383,28 @@ function AssetPage() {
           ) : null}
           {kind === 'predict' && venue === 'jupiter' ? (
             <Button
-              label={accepted ? 'Withdraw my eligibility confirmation' : 'I meet Jupiter’s requirements'}
+              label={
+                accepted ? 'Withdraw my eligibility confirmation' : 'I meet Jupiter’s requirements'
+              }
               variant={accepted ? 'ghost' : 'primary'}
               onPress={() => setAccepted(!accepted)}
             />
           ) : null}
         </InfoSheet>
       ) : null}
+      {sheet === 'safety' && data?.safety ? (
+        <InfoSheet
+          title={`Safety · ${data.safety.badge}`}
+          lines={[data.safety.warning]}
+          onClose={() => setSheet(undefined)}
+        />
+      ) : null}
       {sheet === 'evidence' && data?.asset.cluster ? (
-        <ResolutionEvidence market={market} cluster={data.asset.cluster} onClose={() => setSheet(undefined)} />
+        <ResolutionEvidence
+          market={market}
+          cluster={data.asset.cluster}
+          onClose={() => setSheet(undefined)}
+        />
       ) : null}
       {openOrder && data ? (
         <OrderSheet
@@ -554,7 +469,11 @@ function ResolutionEvidence({
 }) {
   const state = useAsync(() => xorrApi.evidence(market, cluster), [market, cluster]);
   return (
-    <Sheet title="Resolution evidence" subtitle="Published proof, including signed Pyth update bytes" onClose={onClose}>
+    <Sheet
+      title="Resolution evidence"
+      subtitle="Published proof, including signed Pyth update bytes"
+      onClose={onClose}
+    >
       {state.error ? (
         <InlineError error={state.error} onRetry={state.reload} />
       ) : state.loading ? (
@@ -564,7 +483,10 @@ function ResolutionEvidence({
           <View key={i} style={{ gap: space.s4 }}>
             <DetailRow label="Outcome" value={e.outcome.toUpperCase()} />
             <DetailRow label="Pyth price" value={`$${e.price} ± ${e.confidence}`} />
-            <DetailRow label="Published" value={new Date(e.publishTime * 1000).toUTCString().slice(5, 25)} />
+            <DetailRow
+              label="Published"
+              value={new Date(e.publishTime * 1000).toUTCString().slice(5, 25)}
+            />
             <DetailRow
               label="Resolution transaction"
               value="Open"
