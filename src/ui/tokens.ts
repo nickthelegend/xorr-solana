@@ -168,6 +168,12 @@ const semantic = {
    * the splash, blue on a control would compete with green-means-profit.
    */
   preAccount: '#29A3F5',
+  /**
+   * The action colour (2026-11-12, owner's direction): every primary action that is not a side of a trade — Review,
+   * Get started, Deposit, Sign in, Send. Cobalt, so it never reads as profit or loss next to a price.
+   */
+  accent: '#3D6BFF',
+  accentInk: '#FFFFFF',
   goldFill: '#F5CE5F',
   goldInk: '#1A1204',
   goldBg: 'rgba(245,206,95,0.14)',
@@ -323,10 +329,13 @@ export const duration = Object.freeze({
    * Outside the 150/180/250 interaction scale on purpose. That scale is for a control the user
    * touched, where anything slower reads as lag. An arrival answers nothing the user did — it is
    * the screen coming in — and at 250 it reads as a flicker rather than a rise.
+   *
+   * 280, not 420, since 2026-11-12: the owner used v2 on a phone and called it slow. A screen that is still
+   * rising half a second after the tap reads as lag no matter how fast its data came.
    */
-  enter: 420,
-  /** A chart line drawing itself left to right, and a figure's digits rolling into place. */
-  draw: 700,
+  enter: 280,
+  /** A chart line drawing itself left to right, and a figure's digits rolling into place. 450 since 2026-11-12. */
+  draw: 450,
   /**
    * The skeleton pulse, and the one other duration outside the 150/180/250 interaction scale.
    *

@@ -117,8 +117,8 @@ describe('motion — animations.md', () => {
   it('interaction is 150 / 180 / 250; arrival is enter and draw; the skeleton pulses; an orb breathes', () => {
     const { pulse, enter, draw, breathe, ...interaction } = duration;
     expect(Object.values(interaction).sort((a, b) => a - b)).toEqual([150, 180, 250]);
-    expect(enter).toBe(420);
-    expect(draw).toBe(700);
+    expect(enter).toBe(280);
+    expect(draw).toBe(450);
     expect(pulse).toBe(900);
     // animations.md sanctions "a slow 3–4s scale breathe" on a working agent's orb, and nothing faster.
     expect(breathe).toBeGreaterThanOrEqual(3000);
@@ -131,7 +131,7 @@ describe('motion — animations.md', () => {
   //   Segmented       thumb background                    150ms
   //   Progress        track width                         250ms  ("reads as progress")
   //   States          skeleton block opacity, looping     900ms  (the only loop in the app)
-  //   Rise            a section fading up into place      420ms  (arrival, 2026-09-12)
+  //   Rise            a section fading up into place      280ms  (arrival, 2026-09-12; 420 → 280 on 2026-11-12)
   //   RollingNumber   digits rising into their slots      420ms  (arrival, 28ms apart — never counting)
   //                  a changed character handed over     180ms  (`roll`, own money only — still never counting)
   //   AreaChart       the line revealed left to right     700ms  (arrival)
