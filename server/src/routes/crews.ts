@@ -422,6 +422,98 @@ crewRoutes.get('/crews/leaderboard', async (c) => {
   });
 });
 
+/**
+ * A trader's public record (2026-11-13): the calls they posted with what the market has done since (the app prices
+ * them live), how often they were copied, and the crews they are in. Read by wallet, because a crew names its members
+ * by wallet.
+ *
+ * Only what the reader could already see in a room: calls and memberships in public crews, plus invite-only crews the
+ * reader is in themselves. A trader who is only in crews the reader cannot open is not found, rather than a profile
+ * that confirms they exist. No outcome is stored or computed here, for the reason the leaderboard gives above.
+ */
+const VISIBLE = `(cr.privacy = 'public' OR EXISTS (SELECT 1 FROM crew_members v WHERE v.crew_id = cr.id AND v.user_id = $2))`;
+
+crewRoutes.get('/traders/:wallet', async (c) => {
+  const { userId } = requireUser(c);
+  const wallet = z
+    .string()
+    .regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/)
+    .parse(c.req.param('wallet'));
+  const calls = await query<MessageRow & { crew_name: string; crew_handle: string; crew_privacy: string }>(
+    `SELECT m.*, cm.role AS author_role, cr.name AS crew_name, cr.handle AS crew_handle, cr.privacy AS crew_privacy,
+            (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
+            EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $2) AS copied_by_me
+       FROM crew_messages m
+       JOIN crews cr ON cr.id = m.crew_id
+       LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
+      WHERE m.kind = 'call' AND m.author_wallet = $1 AND ${VISIBLE}
+      ORDER BY m.id DESC
+      LIMIT 50`,
+    [wallet, userId],
+  );
+  const totals = await one<{ calls: number; copies: number; copiers: number; first_call: Date | null }>(
+    `SELECT count(DISTINCT m.id)::int AS calls, count(x.message_id)::int AS copies,
+            count(DISTINCT x.user_id)::int AS copiers, min(m.created_at) AS first_call
+       FROM crew_messages m
+       JOIN crews cr ON cr.id = m.crew_id
+       LEFT JOIN crew_copies x ON x.message_id = m.id
+      WHERE m.kind = 'call' AND m.author_wallet = $1 AND ${VISIBLE}`,
+    [wallet, userId],
+  );
+  const crews = await query<{
+    id: string;
+    name: string;
+    handle: string;
+    privacy: 'public' | 'invite';
+    role: Role;
+    joined_at: Date;
+    member_count: number;
+    mine: boolean;
+  }>(
+    `SELECT cr.id, cr.name, cr.handle, cr.privacy, cm.role, cm.joined_at,
+            (SELECT count(*) FROM crew_members x WHERE x.crew_id = cr.id)::int AS member_count,
+            EXISTS (SELECT 1 FROM crew_members v WHERE v.crew_id = cr.id AND v.user_id = $2) AS mine
+       FROM crew_members cm
+       JOIN crews cr ON cr.id = cm.crew_id
+      WHERE cm.wallet = $1 AND ${VISIBLE}
+      ORDER BY cm.joined_at`,
+    [wallet, userId],
+  );
+  if (!calls.length && !crews.length) {
+    return c.json({ error: 'not_found', detail: 'No trader with that wallet in any crew you can see.' }, 404);
+  }
+  const me = await one<{ address: string }>(`SELECT address FROM wallets WHERE user_id = $1 AND address = $2 LIMIT 1`, [
+    userId,
+    wallet,
+  ]);
+  return c.json({
+    wallet,
+    walletShort: walletShort(wallet),
+    isMe: Boolean(me),
+    since: (crews[0]?.joined_at ?? totals?.first_call ?? new Date()).toISOString(),
+    stats: {
+      calls: totals?.calls ?? 0,
+      copies: totals?.copies ?? 0,
+      copiers: totals?.copiers ?? 0,
+      crews: crews.length,
+    },
+    calls: calls.map((m) => ({
+      ...toMessage(m),
+      crew: { id: m.crew_id, name: m.crew_name, handle: m.crew_handle, privacy: m.crew_privacy },
+    })),
+    crews: crews.map((r) => ({
+      id: r.id,
+      name: r.name,
+      handle: r.handle,
+      privacy: r.privacy,
+      role: r.role,
+      memberCount: r.member_count,
+      joinedAt: r.joined_at.toISOString(),
+      mine: r.mine,
+    })),
+  });
+});
+
 crewRoutes.post('/crews', async (c) => {
   const body = NewCrew.parse(await c.req.json());
   const { userId } = requireUser(c);

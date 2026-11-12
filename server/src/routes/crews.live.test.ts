@@ -430,6 +430,62 @@ describe('lists and the leaderboard', () => {
   });
 });
 
+describe('a trader’s profile (2026-11-13)', () => {
+  it('shows an outsider only the public calls, their copies and the public crews', async () => {
+    const res = await get('dave', `/traders/${wallets.owner}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      wallet: wallets.owner,
+      walletShort: walletShort(wallets.owner),
+      isMe: false,
+      stats: { calls: 1, copies: 2, copiers: 2, crews: 1 },
+    });
+    expect(res.body.calls).toHaveLength(1);
+    expect(res.body.calls[0]).toMatchObject({
+      kind: 'call',
+      call: { market: 'SOL-PERP', side: 'long', entryPrice: 150 },
+      copyCount: 2,
+      copiedByMe: true,
+      crew: { id: pub, privacy: 'public' },
+    });
+    expect(res.body.crews).toEqual([expect.objectContaining({ id: pub, role: 'owner', mine: false })]);
+  });
+
+  it('adds the invite-only crews the reader is in, with their calls and copies', async () => {
+    const res = await get('carol', `/traders/${wallets.owner}`);
+    expect(res.body.stats).toEqual({ calls: 2, copies: 3, copiers: 3, crews: 2 });
+    expect(res.body.calls.map((m: { crew: { id: string } }) => m.crew.id)).toEqual([inv, pub]);
+    expect(res.body.crews.find((c: { id: string }) => c.id === inv)).toMatchObject({ privacy: 'invite', mine: true });
+  });
+
+  it('knows when the reader is looking at their own profile', async () => {
+    expect((await get('owner', `/traders/${wallets.owner}`)).body.isMe).toBe(true);
+  });
+
+  it('does not confirm a trader who is only in crews the reader cannot open', async () => {
+    const hidden = await get('bob', `/traders/${wallets.carol}`);
+    expect(hidden.status).toBe(404);
+    expect(hidden.body).toMatchObject({ error: 'not_found' });
+    // Dave shares an invite-only crew with carol, so he sees that one and nothing else.
+    const shared = await get('dave', `/traders/${wallets.carol}`);
+    expect(shared.status).toBe(200);
+    expect(shared.body.crews.map((c: { id: string }) => c.id)).not.toContain(inv);
+    expect(shared.body.stats).toMatchObject({ calls: 0, copies: 0 });
+  });
+
+  it('answers 404 for a wallet in no crew and 400 for something that is not a wallet', async () => {
+    expect((await get('dave', `/traders/${Keypair.generate().publicKey.toBase58()}`)).status).toBe(404);
+    expect((await get('dave', '/traders/0xnotsolana')).status).toBe(400);
+  });
+
+  it('needs a session', async () => {
+    const guarded = new Hono();
+    guarded.use('*', authMiddleware);
+    guarded.route('/', crewRoutes);
+    expect((await guarded.request(`/traders/${wallets.owner}`)).status).toBe(401);
+  });
+});
+
 describe('real time, replies and pins (2026-11-13)', () => {
   let room = '';
   beforeAll(async () => {
