@@ -51,7 +51,8 @@ interface Skin {
 }
 
 const SKINS: Readonly<Record<ButtonVariant, Skin>> = Object.freeze({
-  primary: { bg: colors.ink, fg: colors.bg, bordered: false, height: size.button },
+  /** The action colour since 2026-11-12 (owner's direction): every primary action reads as a button, not a label. */
+  primary: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.button },
   secondary: { bg: colors.control, fg: colors.ink, bordered: false, height: size.button },
   ghost: { bg: 'transparent', fg: colors.ink65, bordered: true, height: size.ghost },
   destructive: { bg: colors.candleDown, fg: colors.ink, bordered: false, height: size.buttonLg },
