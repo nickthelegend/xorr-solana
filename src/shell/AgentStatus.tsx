@@ -5,7 +5,8 @@ import { usePoll } from '@/data/usePoll';
 import { system } from '@/data/system';
 import { solanaStandingOnChain } from '@/wallet/solanaStanding';
 import { useStore } from '@/state/store';
-import { Button, ErrorState, HoldButton, Tag, Text, colors, space } from '@/ui';
+import { Icon } from '@/design/Icon';
+import { HoldButton, InlineError, Press, Text, colors, radius, size, space } from '@/ui';
 import type { ChainStandingKind } from '@/state/killSwitch';
 
 export function useAgentStatus() {
@@ -41,26 +42,39 @@ export function AgentStatus({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
+  const running = state.label === 'Running';
+  const dot =
+    state.label === 'Status unavailable' ? colors.warn : running ? colors.up : colors.ink38;
   return (
-    <View style={{ gap: space.s10 }}>
-      <View
+    <View style={{ gap: space.s12 }}>
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel={`Agent ${state.label}. ${controls || running ? 'Open kill switch' : 'Open agent'}`}
+        onPress={() => router.push(controls || running ? '/safety' : '/agent')}
         style={{
           flexDirection: 'row',
-          flexWrap: 'wrap',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: space.s12,
+          gap: space.s10,
+          minHeight: size.hit,
+          paddingHorizontal: space.s14,
+          borderRadius: radius.full,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.cardBorder,
+          alignSelf: controls ? 'stretch' : 'flex-start',
         }}
       >
-        <View accessibilityLiveRegion="polite">
-          <Tag
-            label={`Agent · ${state.label}`}
-            tone={state.label === 'Status unavailable' ? 'warn' : 'neutral'}
-          />
-        </View>
-        <Button label="Kill switch" variant="ghost" onPress={() => router.push('/safety')} />
-      </View>
-      {controls && state.label === 'Running' ? (
+        <View accessibilityLiveRegion="polite" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+        <Text variant="rowPrimary" style={{ flexShrink: 1 }}>
+          Agent {state.label.toLowerCase()}
+        </Text>
+        {controls ? <View style={{ flex: 1 }} /> : null}
+        <Text variant="secondary" color={colors.ink55}>
+          {controls ? 'Kill switch' : running ? 'Stop' : 'Open'}
+        </Text>
+        <Icon name="chevron" size={12} color={colors.ink38} />
+      </Press>
+      {controls && running ? (
         <HoldButton
           label="Hold to pause agent"
           loading={busy}
@@ -78,16 +92,8 @@ export function AgentStatus({
           }}
         />
       ) : null}
-      {controls && state.label === 'Paused' ? (
-        <Button label="Review permissions" variant="ghost" onPress={() => router.push('/safety')} />
-      ) : null}
-      {state.error ? <ErrorState error={state.error} onRetry={() => void state.refresh()} /> : null}
-      {error ? <ErrorState error={error} /> : null}
-      {controls ? (
-        <Text variant="footnote" color={colors.ink55}>
-          Pause stops the agent loop. The kill switch revokes trading permission with your wallet.
-        </Text>
-      ) : null}
+      {state.error ? <InlineError error={state.error} onRetry={() => void state.refresh()} /> : null}
+      {error ? <InlineError error={error} /> : null}
     </View>
   );
 }

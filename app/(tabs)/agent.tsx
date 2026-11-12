@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { system } from '@/data/system';
@@ -11,35 +11,36 @@ import { tradingLine, tradingNow } from '@/state/tradingNow';
 import { AgentStatus, useAgentStatus } from '@/shell/AgentStatus';
 import { agentAllowance, strategySummary } from '@/shell/agentSummary';
 import {
-  Button,
-  CloseButton,
-  ErrorState,
-  LoadingRows,
-  Row,
+  Eyebrow,
+  IconButton,
+  InfoButton,
+  InfoSheet,
+  InlineError,
+  NavRow,
+  Press,
   Screen,
+  Sheet,
   SheetCard,
   Text,
   colors,
   money,
   space,
-  useReducedMotion,
 } from '@/ui';
 
 const ADVANCED = [
-  ['Messages', '/bot'],
-  ['Agents & research', '/tools-home'],
-  ['New agent', '/agent/new'],
-  ['Strategies', '/strategies'],
-  ['Limits', '/limits'],
-  ['Risk', '/agent/risk'],
-  ['Permissions', '/delegation'],
-  ['All tools', '/tools'],
+  ['Messages', '/bot', 'chat'],
+  ['Agents & research', '/tools-home', 'sparkle'],
+  ['New agent', '/agent/new', 'plus'],
+  ['Strategies', '/strategies', 'strategies'],
+  ['Limits', '/limits', 'sort'],
+  ['Risk', '/agent/risk', 'activity'],
+  ['Permissions', '/delegation', 'shield'],
+  ['All tools', '/tools', 'grid'],
 ] as const;
 
 export default function Agent() {
   const router = useRouter();
   const status = useAgentStatus();
-  const reduced = useReducedMotion();
   const now = useNow();
   const [advanced, setAdvanced] = useState(false);
   const runs = usePoll(() => system.runs(20), 15_000);
@@ -53,122 +54,107 @@ export default function Agent() {
     tradingNow(runs.data, { failed: !!runs.error, now }),
     !look.error && look.data?.looked ? look.data : null,
   );
+  const [info, setInfo] = useState(false);
   return (
     <Screen tabBar testID="agent-screen">
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: space.s12,
-        }}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
         <Text variant="screenTitle" style={{ flex: 1 }}>
           Agent
         </Text>
-        <Button label="Advanced" variant="ghost" onPress={() => setAdvanced(true)} />
+        <InfoButton onPress={() => setInfo(true)} accessibilityLabel="How pause and the kill switch work" />
+        <IconButton name="gear" accessibilityLabel="Advanced" onPress={() => setAdvanced(true)} />
       </View>
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
         contentContainerStyle={{ gap: space.s12, paddingTop: space.s16, paddingBottom: space.s26 }}
       >
-        <SheetCard>
-          <Text variant="cardTitle">Now</Text>
-          <Text
-            variant="body"
-            color={colors.ink55}
-            style={{ marginVertical: space.s12 }}
-            accessibilityLiveRegion="polite"
-          >
+        <SheetCard padding={space.s18} style={{ gap: space.s14 }}>
+          <Eyebrow small>Now</Eyebrow>
+          <Text variant="bodyLg" accessibilityLiveRegion="polite" numberOfLines={4}>
             {line}
           </Text>
-          {runs.error ? (
-            <ErrorState error={runs.error} onRetry={() => void runs.refresh()} />
-          ) : null}
-          {look.error ? (
-            <ErrorState error={look.error} onRetry={() => void look.refresh()} />
-          ) : null}
+          {runs.error ? <InlineError error={runs.error} onRetry={() => void runs.refresh()} /> : null}
+          {look.error ? <InlineError error={look.error} onRetry={() => void look.refresh()} /> : null}
           <AgentStatus controls state={status} />
         </SheetCard>
-        <SheetCard>
-          <Text variant="cardTitle">Strategy</Text>
-          {strategies.error ? (
-            <ErrorState error={strategies.error} onRetry={strategies.reload} />
-          ) : strategies.loading ? (
-            <LoadingRows count={1} />
-          ) : (
-            <View style={{ gap: space.s8, marginTop: space.s8 }}>
-              <Text variant="body" numberOfLines={2} figure="own">
-                {summary.label ?? 'No strategy set'}
-              </Text>
-              <Text variant="secondary" color={colors.ink55}>
-                {summary.total
-                  ? `${summary.active} active · ${summary.paused} paused · ${summary.total} total`
-                  : 'Choose a strategy in Advanced.'}
-              </Text>
-              {summary.total ? (
-                <Text variant="footnote" color={colors.ink55}>
-                  Manage all strategies in Advanced.
-                </Text>
-              ) : null}
-            </View>
-          )}
-        </SheetCard>
-        <SheetCard>
-          <Text variant="cardTitle">Limits</Text>
-          {limits.error ? (
-            <ErrorState error={limits.error} onRetry={() => void limits.refresh()} />
-          ) : allowance && limits.data ? (
-            <View style={{ gap: space.s8, marginTop: space.s8 }}>
-              {allowance.permission ? (
-                <Text variant="body">Permission: {allowance.permission}</Text>
-              ) : null}
-              <Text variant="body" color={colors.ink55} figure="own">
-                {money(limits.data.dailyCapUsd)} per day · {money(allowance.left)} left
-              </Text>
-            </View>
-          ) : (
-            <LoadingRows count={1} />
-          )}
-        </SheetCard>
+        <View style={{ flexDirection: 'row', gap: space.s12 }}>
+          <Tile
+            label="Strategy"
+            onPress={() => router.push('/strategies')}
+            value={
+              strategies.error ? 'Unavailable' : strategies.loading ? '…' : (summary.label ?? 'None set')
+            }
+            detail={summary.total ? `${summary.active} active · ${summary.paused} paused` : 'Choose one'}
+          />
+          <Tile
+            label="Daily limit"
+            onPress={() => router.push('/limits')}
+            value={limits.error ? 'Unavailable' : limits.data ? money(limits.data.dailyCapUsd) : '…'}
+            detail={allowance ? `${money(allowance.left)} left today` : ' '}
+          />
+        </View>
+        {strategies.error ? <InlineError error={strategies.error} onRetry={strategies.reload} /> : null}
+        {limits.error ? <InlineError error={limits.error} onRetry={() => void limits.refresh()} /> : null}
+        {allowance?.permission ? (
+          <NavRow icon="shield" title="Permission" detail={allowance.permission} onPress={() => router.push('/delegation')} />
+        ) : null}
       </ScrollView>
-      <Modal
-        visible={advanced}
-        animationType={reduced ? 'none' : 'slide'}
-        onRequestClose={() => setAdvanced(false)}
-        presentationStyle="pageSheet"
-      >
-        <Screen sheet testID="agent-advanced-screen">
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: space.s12,
+      {info ? (
+        <InfoSheet
+          title="Pause and kill switch"
+          lines={[
+            'Pause stops the agent loop. Nothing is signed while it is paused.',
+            'The kill switch revokes the agent’s trading permission on chain, with your wallet. Open positions are left as they are.',
+          ]}
+          onClose={() => setInfo(false)}
+        />
+      ) : null}
+      <Sheet visible={advanced} title="Advanced" onClose={() => setAdvanced(false)} contentStyle={{ gap: 0 }}>
+        {ADVANCED.map(([label, href, icon]) => (
+          <NavRow
+            key={href}
+            icon={icon}
+            title={label}
+            onPress={() => {
+              setAdvanced(false);
+              router.push(href as never);
             }}
-          >
-            <Text variant="screenTitle" style={{ flex: 1 }}>
-              Advanced
-            </Text>
-            <CloseButton accessibilityLabel="Close Advanced" onPress={() => setAdvanced(false)} />
-          </View>
-          <ScrollView
-            style={{ flex: 1, minHeight: 0 }}
-            contentContainerStyle={{ paddingTop: space.s12 }}
-          >
-            {ADVANCED.map(([label, href]) => (
-              <Row
-                key={href}
-                title={label}
-                onPress={() => {
-                  setAdvanced(false);
-                  router.push(href as never);
-                }}
-              />
-            ))}
-          </ScrollView>
-        </Screen>
-      </Modal>
+          />
+        ))}
+      </Sheet>
     </Screen>
+  );
+}
+
+function Tile({
+  label,
+  value,
+  detail,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  onPress: () => void;
+}) {
+  return (
+    <Press
+      style={{ flex: 1 }}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${value}. ${detail}`}
+      onPress={onPress}
+    >
+      <SheetCard padding={space.s16} style={{ gap: space.s6, minHeight: 104 }}>
+        <Text variant="secondary" color={colors.ink55}>
+          {label}
+        </Text>
+        <Text variant="cardTitleLg" numberOfLines={2} figure="own">
+          {value}
+        </Text>
+        <Text variant="secondarySm" color={colors.ink45} numberOfLines={1} figure="own">
+          {detail}
+        </Text>
+      </SheetCard>
+    </Press>
   );
 }

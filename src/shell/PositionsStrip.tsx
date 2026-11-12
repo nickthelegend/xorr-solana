@@ -5,7 +5,7 @@ import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useStore } from '@/state/store';
-import { Button, ErrorState, Press, Price, Text, colors, money, space } from '@/ui';
+import { InlineError, Placeholder, Press, Price, SheetCard, Text, colors, money, space } from '@/ui';
 import { venueName } from '@/trade/model';
 import { shellApi } from './api';
 
@@ -69,55 +69,42 @@ export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
       });
   }
   const failed = results?.some((r) => r.status === 'rejected');
+  // Nothing held and nothing failed: the strip takes no room. Home says what to do next instead.
+  if (!address || (!positions.loading && !positions.error && !failed && rows.length === 0)) return null;
   return (
     <View style={{ gap: space.s10 }}>
       <Text variant="cardTitle">Positions</Text>
-      {positions.loading ? (
-        <Text variant="secondary" color={colors.ink55}>
-          Reading positions…
-        </Text>
+      {positions.loading ? <Placeholder height={86} /> : null}
+      {positions.error ? <InlineError error={positions.error} onRetry={positions.reload} /> : null}
+      {failed ? (
+        <InlineError error={new Error('Some positions could not be read.')} onRetry={positions.reload} />
       ) : null}
-      {positions.error ? <ErrorState error={positions.error} onRetry={positions.reload} /> : null}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s20 }}
-      >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s10 }}>
         {rows.map((p) => (
           <Press
             key={p.key}
-            style={{ minHeight: space.s44, justifyContent: 'center' }}
             accessibilityRole="button"
             accessibilityLabel={`${p.title}. ${p.detail}`}
             onPress={() => router.push(p.href as never)}
           >
-            <Text variant="rowPrimary" numberOfLines={1}>
-              {p.title}
-            </Text>
-            <Text variant="secondarySm" color={colors.ink55}>
-              {p.detail}
-            </Text>
-            {p.value === undefined ? null : <Price variant="secondary">{money(p.value)}</Price>}
+            <SheetCard padding={space.s14} style={{ width: 150, gap: space.s4 }}>
+              <Text variant="rowPrimary" numberOfLines={1}>
+                {p.title}
+              </Text>
+              {p.value === undefined ? (
+                <Text variant="value" color={colors.ink45}>
+                  —
+                </Text>
+              ) : (
+                <Price variant="value">{money(p.value)}</Price>
+              )}
+              <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
+                {p.detail}
+              </Text>
+            </SheetCard>
           </Press>
         ))}
       </ScrollView>
-      {!positions.loading && !positions.error && rows.length === 0 ? (
-        <Text variant="secondary" color={colors.ink55}>
-          {!address
-            ? 'Connect a wallet to see positions.'
-            : failed
-              ? 'Some positions could not be read.'
-              : 'No positions reported.'}
-        </Text>
-      ) : null}
-      {failed ? (
-        <Text variant="secondarySm" color={colors.ink55}>
-          Some positions are unavailable.
-        </Text>
-      ) : null}
-      {failed ? (
-        <Button variant="ghost" label="Retry unavailable positions" onPress={positions.reload} />
-      ) : null}
     </View>
   );
 }

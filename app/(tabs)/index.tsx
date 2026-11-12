@@ -10,15 +10,28 @@ import { useHasHydrated, useStore } from '@/state/store';
 import { selectionTick } from '@/ui/haptics';
 import { AgentStatus, useAgentStatus } from '@/shell/AgentStatus';
 import { PositionsStrip } from '@/shell/PositionsStrip';
+import { logoProps, useLogos } from '@/data/useLogos';
+import { assetGradient } from '@/design/gradients';
+import { Icon } from '@/design/Icon';
 import {
-  ErrorState,
+  AssetMark,
   Eyebrow,
+  InlineError,
+  LoadingRows,
   Placeholder,
   Press,
   Price,
+  QuickAction,
   Row,
   Screen,
+  SheetCard,
+  Text,
+  colors,
   money,
+  percent,
+  pnlTone,
+  price,
+  size,
   space,
 } from '@/ui';
 import { todayChange } from '@/nav/home';
@@ -43,12 +56,14 @@ function SimpleHome() {
   const change =
     !history.loading && !history.error ? todayChange(history.data?.points, new Date()) : null;
   const suggestions = [
-    ...(balance.data?.cash === 0 ? [{ label: 'Add funds to trade', href: '/deposit' }] : []),
+    ...(balance.data?.cash === 0
+      ? [{ label: 'Add funds to start trading', href: '/deposit', icon: 'plus' as const }]
+      : []),
     ...(agent.data?.standing === 'none'
-      ? [{ label: 'Set your agent limits', href: '/delegate' }]
+      ? [{ label: 'Set your agent’s limits', href: '/delegate', icon: 'shield' as const }]
       : []),
     ...(agent.data?.stopped?.stopped
-      ? [{ label: 'Review your paused agent', href: '/agent' }]
+      ? [{ label: 'Review your paused agent', href: '/agent', icon: 'bot' as const }]
       : []),
   ].slice(0, 3);
   if (hydrated && walletChecked && !wallet) return <Redirect href="/welcome" />;
@@ -58,15 +73,25 @@ function SimpleHome() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s26, paddingBottom: space.s26 }}
       >
-        <View style={{ gap: space.s8 }}>
-          <Press
-            accessibilityRole="button"
-            accessibilityLabel="Total balance. Open portfolio"
-            style={{ minHeight: space.s44, justifyContent: 'center' }}
-            onPress={() => router.push('/portfolio')}
-          >
-            <Eyebrow>Total balance</Eyebrow>
-          </Press>
+        <View style={{ gap: space.s4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel="Total balance. Open portfolio"
+              style={{ minHeight: space.s44, justifyContent: 'center' }}
+              onPress={() => router.push('/portfolio')}
+            >
+              <Eyebrow>Balance</Eyebrow>
+            </Press>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel="Notifications"
+              hitHeight={space.s44}
+              onPress={() => router.push('/notifications')}
+            >
+              <Icon name="bell" size={21} color={colors.ink65} />
+            </Press>
+          </View>
           <Press
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
@@ -74,41 +99,107 @@ function SimpleHome() {
             onPress={() => {
               selectionTick();
               toggle();
-              AccessibilityInfo.announceForAccessibility(
-                hidden ? 'Balance shown' : 'Balance hidden',
-              );
+              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
             }}
           >
             {balance.loading ? (
-              <Placeholder height={space.s44} />
+              <Placeholder height={space.s44} width={200} />
             ) : (
               <Price variant="heroBalance" numberOfLines={1} adjustsFontSizeToFit>
-                {!balance.loading && !balance.error && balance.data
-                  ? money(balance.data.total)
-                  : '—'}
+                {!balance.error && balance.data ? money(balance.data.total) : '—'}
               </Price>
             )}
           </Press>
-          <Price
-            variant="secondary"
-            tone={change === null || change === 0 ? 'neutral' : change > 0 ? 'up' : 'down'}
-          >
-            {change === null
-              ? 'Today’s change unavailable'
-              : `${change > 0 ? '+' : ''}${money(change)} balance change today`}
-          </Price>
-          {balance.error ? <ErrorState error={balance.error} onRetry={balance.reload} /> : null}
+          {change !== null ? (
+            <Price variant="secondary" tone={change === 0 ? 'neutral' : change > 0 ? 'up' : 'down'}>
+              {`${change > 0 ? '+' : ''}${money(change)} today`}
+            </Price>
+          ) : null}
+          {balance.error ? <InlineError error={balance.error} onRetry={balance.reload} /> : null}
         </View>
-        <PositionsStrip />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.s8 }}>
+          <QuickAction icon="plus" label="Deposit" onPress={() => router.push('/deposit')} />
+          <QuickAction icon="swap" label="Trade" primary onPress={() => router.push('/trade')} />
+          <QuickAction icon="send" label="Send" onPress={() => router.push('/send')} />
+          <QuickAction icon="bot" label="Agent" onPress={() => router.push('/agent')} />
+        </View>
         <AgentStatus state={agent} />
         {suggestions.length ? (
-          <View>
+          <View style={{ gap: space.s8 }}>
             {suggestions.map((s) => (
-              <Row key={s.href} title={s.label} onPress={() => router.push(s.href as never)} />
+              <Press
+                key={s.href}
+                accessibilityRole="button"
+                accessibilityLabel={s.label}
+                onPress={() => router.push(s.href as never)}
+              >
+                <SheetCard padding={space.s16} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+                  <Icon name={s.icon} size={20} color={colors.ink70} />
+                  <Text variant="rowPrimary" style={{ flex: 1 }}>
+                    {s.label}
+                  </Text>
+                  <Icon name="chevron" size={14} color={colors.ink38} />
+                </SheetCard>
+              </Press>
             ))}
           </View>
         ) : null}
+        <PositionsStrip />
+        <Movers />
       </ScrollView>
     </Screen>
+  );
+}
+
+/** Today's biggest xStock moves, live. A new account's Home has something real to tap. */
+function Movers() {
+  const router = useRouter();
+  const state = useAsync(() => system.xstocks(), []);
+  useFreshOnReturn(state);
+  const rows = (state.data?.rows ?? [])
+    .filter((r) => r.price !== null && r.change24hPct !== null)
+    .sort((a, b) => Math.abs(b.change24hPct!) - Math.abs(a.change24hPct!))
+    .slice(0, 4);
+  const logos = useLogos(rows.map((r) => r.symbol));
+  if (state.error) return <InlineError label="Movers" error={state.error} onRetry={state.reload} />;
+  if (!state.loading && !rows.length) return null;
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text variant="cardTitle">Top movers</Text>
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel="See all stocks"
+          hitHeight={space.s44}
+          onPress={() => router.push('/trade?kind=stocks')}
+        >
+          <Text variant="control" color={colors.ink55}>
+            See all
+          </Text>
+        </Press>
+      </View>
+      {state.loading ? (
+        <LoadingRows count={4} />
+      ) : (
+        rows.map((r) => (
+          <Row
+            key={r.address}
+            figure="market"
+            left={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={size.mark} />}
+            title={r.symbol}
+            secondary={r.name.replace(/\s*xStock$/i, '')}
+            value={price(r.price!)}
+            delta={percent(r.change24hPct!)}
+            deltaTone={pnlTone(r.change24hPct!)}
+            onPress={() =>
+              router.push({
+                pathname: '/venue-market',
+                params: { kind: 'stocks', venue: 'jupiter', market: r.symbol },
+              })
+            }
+          />
+        ))
+      )}
+    </View>
   );
 }
