@@ -1,13 +1,58 @@
-# Step 5 capture evidence
+# XORR v2 screen evidence
 
-`step5-setup-required-375.png` is a real Expo web screenshot at **375 × 812**, taken from localhost:8730. It records the missing `EXPO_PUBLIC_PRIVY_APP_ID` error before the app can mount. It is **not** a screenshot of the completed shell.
+All captures use the real local Expo app at **375 × 812**, device scale 1, on
+localhost:8730. No sessions, accounts, market data, prices or fills were mocked.
 
-`step5-captures.json` records the intended new-screen captures as **BLOCKED** by that root configuration failure. No credentials, account balances, market data or fills were mocked to manufacture screenshots.
+## Step 7 — Agent, You and polish
 
-After runtime setup, run `node scripts/capture-v2-shell.mjs http://localhost:8730` against an already running Expo web server. The script uses a fresh browser, records authentication redirects as blockers, and closes the browser. The venue-detail target intentionally has no fabricated market identifier; it records the real selection-required state. Full interaction/selected-market captures and iOS simulator verification remain pending.
+- [Normal-motion setup failure](./step7-setup-required-375.png)
+- [Reduced-motion setup failure](./step7-setup-required-reduced-375.png)
+- [Complete capture manifest](./step7-captures.json)
+- [Actual test totals](../step7-test-results.json) and [verification report](../TESTING.md)
 
-# Step 6 capture evidence
+**0 app-screen captures; 2 setup-error screenshots; 76 blocked checks**
+(**38 targets × 2 motion preferences**). Both genuine screenshots show
+`Setup required: EXPO_PUBLIC_PRIVY_APP_ID` before the app mounts. They are setup
+failure evidence, not screenshots of the finished Agent, You or Trade UI.
+No no-overflow, 44 px target, reduced-motion or native-runtime pass is claimed.
 
-`step6-setup-required-375.png` is the real **375 × 812** Expo web setup failure from localhost:8730. The root Privy provider raises `Setup required: EXPO_PUBLIC_PRIVY_APP_ID` before Trade can mount. It is not a completed Trade screenshot.
+The manifest lists every target: Home; Agent and Advanced; You and its wallet,
+deposit, withdrawal, activity, notification, settings, Device and legal routes;
+All tools and dynamic tool opening; the four Trade hubs, assets, order sheets
+and Details views; Meme Watchlist/sell; perps positions/TP-SL; prediction
+claim/eligibility. Destinations that predate v2 are included to review the You
+navigation. Source-level fixes are detailed in `TESTING.md`; they do not count
+as screenshots or successful browser measurements.
 
-`step6-captures.json` records **22 BLOCKED** hub, asset, order, Details and segment-specific capture targets. No session, prices, balances, transaction reviews or fills were fabricated. Run `node scripts/capture-v2-trade.mjs http://localhost:8730` after configuring the actual runtime/session. The script selects real discovery rows, captures read/error/setup states, never presses Review or Hold-to-confirm, and closes its browser. Authenticated visual and simulator verification remain pending.
+To repeat with actual runtime configuration already exported (no secret-file
+loading):
+
+```sh
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet CI=1 npx expo start --web --localhost --port 8730
+# Separate terminal:
+node scripts/capture-v2-polish.mjs http://localhost:8730
+```
+
+The runner uses a fresh Chromium context, tries both `no-preference` and `reduce`,
+checks root setup errors and route redirects, and closes its browser. When the
+app mounts it captures direct screens and selects asset rows from actual live
+discovery. It can open order/Details sheets but never reviews, signs or submits
+an order. Each successful capture records visible target sizes, horizontal
+overflow and browser-animation counts. Native/Reanimated behavior and scrolling,
+keyboard/focus, data-dependent layouts and offscreen controls still need review.
+Conditional position/claim/watchlist flows require real account state and manual
+captures; the runner explicitly blocks them. A configured runtime and a real
+session are prerequisites for completing the visual pass. Stop the Expo process
+and its descendants by PID after use.
+
+## Earlier evidence retained
+
+| Step | Real evidence | Outcome |
+| --- | --- | --- |
+| 5 | [Setup screenshot](./step5-setup-required-375.png), [manifest](./step5-captures.json) | Missing Privy configuration before shell mount; intended screens blocked. |
+| 6 | [Setup screenshot](./step6-setup-required-375.png), [manifest](./step6-captures.json) | Same root error; **22** intended Trade/asset/order/interaction captures blocked. |
+
+Earlier reproduction scripts remain available: `scripts/capture-v2-shell.mjs`
+and `scripts/capture-v2-trade.mjs`. Their results are historical, not added to the
+step 7 totals. iOS bundle exports passed; simulator runtime remains blocked by
+runtime identity/session setup. No simulator screenshots were fabricated.

@@ -1,0 +1,292 @@
+{
+  "step": 7,
+  "branch": "xorr-v2",
+  "unit": {
+    "startedAt": "2026-11-12T09:12:56.248Z",
+    "passed": 2927,
+    "skipped": 4,
+    "failed": 0,
+    "total": 2931,
+    "files": {
+      "total": 297,
+      "passed": 296,
+      "skipped": 1,
+      "failed": 0
+    },
+    "skippedFiles": [
+      {
+        "file": "server/src/solana/fork.chain.test.ts",
+        "passed": 0,
+        "skipped": 4,
+        "failed": 0
+      }
+    ]
+  },
+  "live": {
+    "startedAt": "2026-11-12T09:09:52.255Z",
+    "passed": 23,
+    "skipped": 26,
+    "failed": 0,
+    "total": 49,
+    "files": {
+      "total": 5,
+      "passed": 4,
+      "skipped": 1,
+      "failed": 0
+    },
+    "results": [
+      {
+        "file": "src/pad/desk.live.test.ts",
+        "passed": 0,
+        "skipped": 3,
+        "failed": 0,
+        "checks": [
+          {
+            "name": "reads the real authenticated queue",
+            "status": "skipped"
+          },
+          {
+            "name": "receives a real /events WebSocket snapshot",
+            "status": "skipped"
+          },
+          {
+            "name": "exchanges a read-only v1 hello with the real /padlink relay",
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "file": "server/src/trade/pipeline.live.test.ts",
+        "passed": 2,
+        "skipped": 2,
+        "failed": 0,
+        "checks": [
+          {
+            "name": "builds and simulates unsigned bytes with real compute and recent fee readings",
+            "status": "passed"
+          },
+          {
+            "name": "confirms a real existing mainnet signature without sending a transaction",
+            "status": "passed"
+          },
+          {
+            "name": "quotes real USDC → NVDAx via Swap V2 (Setup required: JUPITER_API_KEY)",
+            "status": "skipped"
+          },
+          {
+            "name": "simulates a real unsigned xStock sale (Setup required: JUPITER_API_KEY, XORR_TEST_WALLET)",
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "file": "server/src/venues/perps/perps.live.test.ts",
+        "passed": 8,
+        "skipped": 6,
+        "failed": 0,
+        "checks": [
+          {
+            "name": "Phoenix discovers all live markets, marks, funding, tiers and fees",
+            "status": "passed"
+          },
+          {
+            "name": "Phoenix quotes both sides against real depth with SDK liquidation estimates",
+            "status": "passed"
+          },
+          {
+            "name": "Phoenix reports actual onboarding capabilities and positions across subaccounts",
+            "status": "passed"
+          },
+          {
+            "name": "Phoenix constructs a real unsigned open candidate for an explicit public authority",
+            "status": "passed"
+          },
+          {
+            "name": "Phoenix open simulates on mainnet with sigVerify:false or reports the actual account blocker",
+            "status": "skipped"
+          },
+          {
+            "name": "Phoenix builds an entire-position reduce-only close and simulates it",
+            "status": "skipped"
+          },
+          {
+            "name": "Phoenix TP/SL builds native position conditionals and simulates without submitting",
+            "status": "skipped"
+          },
+          {
+            "name": "Jupiter reads all three markets and on-chain borrow, reserve and fee data",
+            "status": "passed"
+          },
+          {
+            "name": "Jupiter quotes both sides with entry/impact fees and qualified liquidation estimates",
+            "status": "passed"
+          },
+          {
+            "name": "Jupiter returns real positions for an explicit public wallet",
+            "status": "passed"
+          },
+          {
+            "name": "Jupiter builds and simulates an owner-specific unsigned open or reports insufficient funds",
+            "status": "skipped"
+          },
+          {
+            "name": "Jupiter builds an unsigned close only for a position belonging to that owner",
+            "status": "skipped"
+          },
+          {
+            "name": "Jupiter builds and simulates TP/SL for an owned position",
+            "status": "skipped"
+          },
+          {
+            "name": "HTTP routes serialize real quotes, marks, funding, positions and onboarding",
+            "status": "passed"
+          }
+        ]
+      },
+      {
+        "file": "server/src/venues/memes/memes.live.test.ts",
+        "passed": 8,
+        "skipped": 6,
+        "failed": 0,
+        "checks": [
+          {
+            "name": "reads Solana GeckoTerminal trending pools and real HTTP route",
+            "status": "passed"
+          },
+          {
+            "name": "reads Solana GeckoTerminal new pools and real HTTP route",
+            "status": "passed"
+          },
+          {
+            "name": "reads actual token price, market cap and liquidity, leaving unverified cap null",
+            "status": "passed"
+          },
+          {
+            "name": "reads actual pool OHLCV for the token chart",
+            "status": "passed"
+          },
+          {
+            "name": "reads RugCheck holder count, holder distribution, risks and LP reports",
+            "status": "passed"
+          },
+          {
+            "name": "cross-checks mint/freeze authorities and concentration on actual mainnet",
+            "status": "passed"
+          },
+          {
+            "name": "reads on-chain largest-account concentration when the RPC permits it",
+            "status": "skipped"
+          },
+          {
+            "name": "reads the live Pump global, fees and a mainnet curve",
+            "status": "passed"
+          },
+          {
+            "name": "quotes an actual active pre-migration Pump curve",
+            "status": "passed"
+          },
+          {
+            "name": "quotes actual SOL → WIF through Jupiter Swap V2",
+            "status": "skipped"
+          },
+          {
+            "name": "jupiter unsigned buy simulates on mainnet",
+            "status": "skipped"
+          },
+          {
+            "name": "jupiter unsigned sell simulates on mainnet",
+            "status": "skipped"
+          },
+          {
+            "name": "pump unsigned buy simulates on mainnet",
+            "status": "skipped"
+          },
+          {
+            "name": "pump unsigned sell simulates on mainnet",
+            "status": "skipped"
+          }
+        ]
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "passed": 5,
+        "skipped": 9,
+        "failed": 0,
+        "checks": [
+          {
+            "name": "discovers real events/markets across Polymarket, Kalshi and Forecast",
+            "status": "passed"
+          },
+          {
+            "name": "reads real YES/NO prices, rules, event details and wallet positions",
+            "status": "passed"
+          },
+          {
+            "name": "builds real polymarket quotes/unsigned buys and simulates, or reports exact setup blockers",
+            "status": "skipped"
+          },
+          {
+            "name": "builds real kalshi quotes/unsigned buys and simulates, or reports exact setup blockers",
+            "status": "skipped"
+          },
+          {
+            "name": "builds real bisonfi quotes/unsigned buys and simulates, or reports exact setup blockers",
+            "status": "skipped"
+          },
+          {
+            "name": "Jupiter sells only real owned positions and simulates unsigned bytes",
+            "status": "skipped"
+          },
+          {
+            "name": "Jupiter claims a real winning position and simulates unsigned bytes",
+            "status": "skipped"
+          },
+          {
+            "name": "reads actual mainnet USDC pm-AMM markets and spot prices",
+            "status": "passed"
+          },
+          {
+            "name": "reads pm-AMM token positions from the actual wallet",
+            "status": "passed"
+          },
+          {
+            "name": "pm-AMM quotes buys/sells on both sides from live accrued reserves",
+            "status": "skipped"
+          },
+          {
+            "name": "pm-AMM unsigned buy simulates on mainnet",
+            "status": "skipped"
+          },
+          {
+            "name": "pm-AMM unsigned sell simulates on mainnet",
+            "status": "skipped"
+          },
+          {
+            "name": "pm-AMM claim builds and simulates a real winning holding",
+            "status": "skipped"
+          },
+          {
+            "name": "HTTP routes return actual mainnet events, prices and positions",
+            "status": "passed"
+          }
+        ]
+      }
+    ]
+  },
+  "combined": {
+    "passed": 2950,
+    "skipped": 30,
+    "failed": 0,
+    "total": 2980
+  },
+  "visual": {
+    "width": 375,
+    "height": 812,
+    "uniqueTargets": 38,
+    "motionPreferences": 2,
+    "captured": 0,
+    "blocked": 76,
+    "setupErrorScreenshots": 2,
+    "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+  }
+}

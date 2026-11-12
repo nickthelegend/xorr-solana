@@ -322,3 +322,114 @@ node scripts/capture-v2-trade.mjs http://localhost:8730
 ```
 
 The capture script neither intercepts APIs nor creates a session. It detects the real Expo LogBox setup error as well as browser errors, closes Chromium in `finally`, and obtains selected assets only from actual discovery rows. Successful Trade/asset/order screenshots and native runtime QA remain pending real configuration/session setup. No secret files were opened, printed or committed; no transaction was signed or sent, and nothing was pushed or deployed. The task's listener and descendants were stopped by PID; test/export/capture commands exited.
+
+## Step 7 — Agent, You and narrow-screen polish (2026-11-12)
+
+Latest verification for local branch `xorr-v2`. Counts below are **this run**, not
+sums of earlier steps. Portable results are in [step7-test-results.json](./step7-test-results.json).
+
+| Check | Actual result |
+| --- | --- |
+| Root `npm test -- --maxWorkers=4` (env-file loading disabled) | **2,927 passed, 4 skipped, 0 failed**; **296 files passed, 1 skipped**. Includes client and server. |
+| Added Agent overview cases | **8 passed**, included in the root count: empty/paused/mixed strategy states, bounded summary, remaining-cap bounds, and expired/revoked/never-granted permissions. No external API mocks. |
+| Read-only Solana v2 `npm run test:live -- --config vitest.v2-live.config.mts` | **23 passed, 26 skipped/BLOCKED, 0 failed**; 4 files with passing checks and 1 entirely blocked file. **49 checks across 5 files**. |
+| Combined unit + live | **2,950 passed, 30 skipped, 0 failed**; **2,980 checks**. These are separate test selections, with no overlap. |
+| App `EXPO_NO_DOTENV=1 npm run typecheck` | **Passed**. |
+| ESLint on every changed TS/TSX surface and the new summary module/tests | **Passed**, no warnings. |
+| Impeccable mechanical detector on the v2 shell/Trade/Agent/You surfaces | **No findings**. This is source analysis, not visual or runtime accessibility certification. |
+| Final Solana-mainnet Expo web export | **Passed**, `/tmp/xorr-v2-step7-web`. |
+| Final Solana-mainnet Expo iOS export | **Passed**, `/tmp/xorr-v2-step7-ios`. Bundle export is not simulator runtime verification. |
+| Real Expo browser at 375 × 812, normal and reduced motion | **BLOCKED before app mount**: `Setup required: EXPO_PUBLIC_PRIVY_APP_ID`. **38 targets × 2 preferences = 76 blocked checks; 0 app-screen captures; 2 actual setup-error screenshots**. See [capture manifest](./screens/step7-captures.json) and [screen notes](./screens/README.md). |
+| iOS simulator runtime | **BLOCKED** by missing runtime Privy configuration and a real signed-in wallet/session. No simulator was booted; no native runtime pass is claimed. |
+
+### Live breakdown and limits
+
+| Live file | Passed | Skipped / BLOCKED |
+| --- | ---: | ---: |
+| `server/src/trade/pipeline.live.test.ts` | 2 | 2 |
+| `server/src/venues/perps/perps.live.test.ts` | 8 | 6 |
+| `server/src/venues/predict/predict.live.test.ts` | 5 | 9 |
+| `server/src/venues/memes/memes.live.test.ts` | 8 | 6 |
+| `src/pad/desk.live.test.ts` | 0 | 3 |
+| **Total** | **23** | **26** |
+
+These tests hit actual mainnet RPC, venue services and the configured device desk.
+The execution-core unsigned simulation passed with `sigVerify:false`, and the
+other core check confirmed an existing mainnet signature. Venue transaction
+simulation checks remain blocked; an unsigned candidate build is not counted as
+a successful venue simulation. Public reads and quotes are not fills.
+
+The skipped cases cover Jupiter xStock quote/sale setup, Phoenix/Jupiter Perps
+open/close/TP-SL account requirements, prediction provider buys and owned-position
+sell/claim, pm-AMM live-liquid-market/owner requirements, the largest-account RPC
+read, Jupiter meme quote and owner-funded meme simulations, and the device desk.
+The JSON records each individual check's actual status. The JSON reporter does
+not retain console skip reasons, so no newly observed account balance, provider
+error or registration state is asserted here. Setup contracts remain documented
+in the live tests: `JUPITER_API_KEY`, `XORR_TEST_WALLET`, `PHOENIX_AUTHORITY`,
+`JUPPERPS_AUTHORITY`, `PREDICT_TEST_OWNER`, `PMAMM_TEST_OWNER`, `MEMES_RPC`,
+`MEMES_TEST_OWNER`, `MEMES_TEST_CURVE`, `XORRPAD_DESK_URL`, `XORRPAD_PAD_TOKEN`.
+Wallet/authority variables in these tests are **public addresses**, not keys.
+
+The four default-suite skips are the existing Solana fork-chain tests. No test
+or feature was deleted. The v2 live config explicitly selects the five read-only
+Solana files. The unrestricted legacy live selection includes older chain and
+settlement tests that can send transactions, so it was not run under the v2
+no-send/Solana-only hard rules. The normal unit suite still includes all its
+existing tests; no existing mocks were expanded and no new API mocks were added.
+
+### Product and 375 px source pass
+
+Agent now has exactly three main cards: **Now** (recorded work, current permission
+status, existing hold-to-pause and wallet-signed kill-switch entry), **Strategy**
+(a bounded overview, including active/paused/total counts), and **Limits**. Full
+strategy management, messages, agent creation/research, limits, risk, permissions
+and All tools remain in **Advanced** or their existing routes. Limits no longer
+show an expired, revoked or never-granted allowance as spendable. Reads expose
+loading/error/retry states; a failed read never becomes idle or zero.
+
+You retains all **11 destinations**, grouped under Wallet, Updates, App and Legal:
+wallet/profile, deposit, withdraw, activity, notifications, settings, Device,
+All tools, terms, privacy and risk disclosure. Wallet identity comes from the
+existing repository; Device retains `/pad` and its BLE/relay/trade-review flows.
+XORR Pro remains copy only, with no billing.
+
+The source pass covered Home, every Trade segment, asset page, shared order/Details
+sheet, Agent/Advanced, You, All tools and dynamic tool opening. New Trade chips
+and segment controls now render at least 44 px high; chips also have a 44 px
+minimum width. Home actions/position tiles and tool/search inputs have explicit
+44 px minimums. Existing rows are 56 px, close controls 44 px, buttons 46–56 px,
+keypad keys 56 px and tab targets 50 px. Long status rows wrap, balances can fit
+their line, and price charts measure their available width. Horizontal chip and
+position scrollers remain intentional. Root navigation, Agent Advanced and the
+shared order modal respect reduced motion; existing loading/selection/hold
+controls retain their reduced-motion behavior.
+
+**Runtime overflow, target measurement, scrolling/focus, and reduced-motion
+behavior are unverified on all 38 targets because the root provider cannot
+mount.** The source fixes and successful exports do not substitute for that
+pass. The browser runner records visible-control dimensions, horizontal overflow
+and browser animations only when a real screen mounts. Conditional position,
+claim and saved-token screens need real session state and manual verification;
+the runner reports those as blocked instead of inventing it. No authenticated,
+funded, order-review, signing or device-pairing success is claimed.
+
+Reproduce without opening any secret files:
+
+```sh
+XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4
+XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null EXPO_PUBLIC_XORR_CHAIN=solana-mainnet npm run test:live -- --config vitest.v2-live.config.mts
+EXPO_NO_DOTENV=1 npm run typecheck
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet npx expo export --platform web --output-dir /tmp/xorr-v2-step7-web
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet npx expo export --platform ios --output-dir /tmp/xorr-v2-step7-ios
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet CI=1 npx expo start --web --localhost --port 8730
+# In another terminal, against that running server:
+node scripts/capture-v2-polish.mjs http://localhost:8730
+```
+
+Runtime capture uses a fresh browser and requires actual publicly configured
+Privy identity and a real authenticated session for protected flows. It never
+creates a fake session, intercepts APIs, presses Review/Hold-to-confirm, or
+signs/sends a transaction. The runner closes Chromium in `finally`. No secrets or
+`.env` files were opened, printed or committed. All started processes were
+stopped by PID or exited; no push, deployment or xorrpad repository change.
