@@ -7,7 +7,7 @@ Written 2026-11-13 for the 321-person closed beta. Nothing here is deployed yet.
 | [`server/Dockerfile`](../server/Dockerfile) | One image for every role. Multi-stage, `node:24-slim`, runs as `node` (uid 1000), `HEALTHCHECK` on `/livez` |
 | [`server/.dockerignore`](../server/.dockerignore) | Keeps `.env*`, `.keys/`, `*.pem` and host `node_modules` out of the build context |
 | [`infra/prod/docker-compose.yml`](../infra/prod/docker-compose.yml) | Postgres, one-shot `migrate`, `api-1` + `api-2` (`XORR_ROLE=api`), `worker` (`XORR_ROLE=worker`), Caddy |
-| [`infra/prod/Caddyfile`](../infra/prod/Caddyfile) | TLS, round robin, active checks on `/readyz`, passive failover, gzip/zstd, 1 MB body limit, 35 s upstream answers |
+| [`infra/prod/Caddyfile`](../infra/prod/Caddyfile) | TLS, sticky per caller (`lb_policy header Authorization`), active checks on `/readyz`, passive failover, gzip/zstd, 1 MB body limit, 35 s upstream answers |
 | [`infra/prod/.env.example`](../infra/prod/.env.example) | Variable names only |
 | [`docs/LOADTEST.md`](LOADTEST.md) | 321 virtual users against two instances, with the real numbers |
 
@@ -25,7 +25,7 @@ migration). The image itself has not been built: Docker was off-limits on this m
                                        ▼
             ┌──────────────── load balancer ────────────────┐
             │ Caddy (compose)  or  the platform's proxy     │   active check  GET /readyz  every 5 s
-            │ round robin · passive failover · 35 s answers │   (never /health: it calls the RPC)
+            │ sticky per caller · failover · 35 s answers   │   (never /health: it calls the RPC)
             └───────┬─────────────────────────┬─────────────┘
                     ▼                         ▼
             ┌──────────────┐          ┌──────────────┐          ┌──────────────────────┐
@@ -55,7 +55,7 @@ but the limits are N times looser than the code says, and caches are N times col
 
 | Per instance (memory) | Where | Effect with N API copies |
 | --- | --- | --- |
-| Per-identity rate limit: 300 req/window general, 60/window upstream-metered, window 60 s (`RATE_LIMIT_*`) | `http/rate-limit.ts` | Round robin spreads one caller over all copies: the effective limit is about **N × 300** and **N × 60** |
+| Per-identity rate limit: 300 req/window general, 60/window upstream-metered, window 60 s (`RATE_LIMIT_*`) | `http/rate-limit.ts` | A signed-in caller is pinned to one copy (see prepared orders below), so their limit holds as written until that copy fails over |
 | Per-IP limit on `/market/*` and `/yield/supply`, 240/min | `app.ts` | About N × 240. It keys on the first `X-Forwarded-For` entry. Caddy overwrites a client-sent XFF, so behind Caddy that entry is the real address |
 | RPC relay: 60 calls / 10 s per IP | `routes/rpcRelay.ts` | About N × 60 |
 | Crew posting: 20 messages/min per user | `routes/crews.ts` (`posts`) | About N × 20 |
@@ -63,6 +63,7 @@ but the limits are N times looser than the code says, and caches are N times col
 | Upstream HTTP cache, in-flight de-duplication, per-host spacing lanes | `http/get.ts` | Each copy asks upstream on its own. The 1.1 s spacing queue is per copy, so the shared upstream sees N × the rate |
 | Price refresh every 25 s, chart and logo warm-up at boot | `routes/market.ts` (`warmMarketCache`, every role) | N + 1 processes poll the same price URL: about 2.4 req/min each |
 | Pyth marks, logos, funded-by, observations, snapshot throttle | `market/pyth.ts`, `market/logos.ts`, `routes/funded-by.ts`, `market/observed.ts`, `routes/index.ts` | Cold per copy after a deploy. Correct either way |
+| Prepared orders between quote and send, 10 min (`trade/orders.ts`, `venues/perps/message-orders.ts`) | memory | The send must reach the copy that prepared the order, so Caddy pins each caller to one copy by its bearer token (`lb_policy header Authorization`). Round robin failed every other send as "Prepared trade unavailable" |
 | Held crew reads (who is waiting on which crew) | `crew/live.ts` (`waiters`) | Local. The **wake** is shared: `pg_notify` reaches every copy's `LISTEN` |
 | `/health` dependency probe, shared for `HEALTH_CACHE_MS` (10 s) | `routes/ops.ts` | Each copy probes the RPC at most twice per 10 s, however many phones ask: about 0.2 RPC calls/s per copy (Pyth's read is cached separately for 60 s). Before 2026-11-13 every call probed, about 21 RPC calls/s at 321 open phones |
 
@@ -75,8 +76,7 @@ but the limits are N times looser than the code says, and caches are N times col
 | Crew wake-ups (`LISTEN crew_messages` / `pg_notify`) | A post on api-1 wakes a reader held on api-2. The load test measured the post-to-reader time (LOADTEST.md) |
 | Strategy run claims (unique period key) | A period can only be claimed once |
 
-**If the rate limits must be exact** (they are a safety rail today, not a billing boundary), pin each caller to one
-copy (`lb_policy header Authorization` in Caddy), or move the buckets to Postgres. Neither is needed for the beta.
+**Callers are pinned by their bearer token** (`lb_policy header Authorization`), which the prepared orders need. A copy that goes down moves its callers to another; an order prepared on it is gone, and the app asks for a fresh quote.
 
 **Database connections per process:** `PG_POOL_MAX` (default 10) + 1 readiness probe + 1 crew `LISTEN`, + 1 advisory
 lock on the scheduler leader. Two API copies and one worker come to 3 × 12 + 1 = 37 at most, and one `all` instance

@@ -26,7 +26,10 @@
 
 	# The worker serves only its probes and is not listed here. /ops/* stays reachable: it needs OPERATOR_TOKEN.
 	reverse_proxy api-1:8787 api-2:8787 {
-		lb_policy round_robin
+		# Sticky per caller: a prepared order is kept in the memory of the copy that prepared it (server/src/trade/orders.ts,
+		# venues/perps/message-orders.ts), so its send must reach the same copy. Round robin sent every other send to the
+		# copy that had never seen the order. The bearer token names the caller; a request without one is spread at random.
+		lb_policy header Authorization
 
 		# Passive failover: a copy that refuses a connection is skipped, and the request tries the other one
 		# (for up to 5 s, so a deploy's restart window does not surface as errors).
