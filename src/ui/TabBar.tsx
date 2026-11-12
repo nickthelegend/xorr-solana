@@ -1,52 +1,19 @@
-/**
- * TabBar.tsx — Home, Swap and Messages (2026-09-15).
- *
- * Rebuilt to the product owner's reference, a messenger's bar: one floating capsule, three glyphs. It replaced a solid
- * centre circle that opened the chat, between Home and a grid that opened a blank screen. The chat moved to where the
- * grid was, as Messages, and the centre became Swap.
- *
- * Glyphs only (2026-09-16). Three shapes this distinct read at a glance without their names under them, and the names
- * stay where they are needed — in each item's accessibility label.
- *
- * Home is the one place, and the only item that lights — white, on a raised pill. Swap and Messages are actions: Swap
- * raises the swap sheet from the bottom, and Messages the drawer of conversations with the agents, over whatever is on
- * screen. Messages carries how many of the agents' messages are new, as a messenger does; at zero nothing is drawn.
- *
- * The glyphs are drawn here, solid where the icon set is stroked, because a filled shape is what makes three items read
- * at a glance.
- *
- * Two things on the bar move, and neither of them while you are reading the screen.
- *
- * The bar itself goes down out of view while the Messages drawer is up, and comes back as it goes down — the drawer
- * takes the bar's place rather than covering it (animations.md, "The tab bar gives way to Messages").
- *
- * And the mark under Home — the raised pill that says which place you are in — grows into shape when you arrive there
- * and shrinks away when you leave (FEATURES.md #48). It used to appear and vanish between two frames, which on the one
- * control whose whole job is to answer navigation reads as a redraw rather than an answer. One property,
- * `transform: scale`, over the 150ms the segmented thumb takes, because selection must feel instant and 150 is the
- * floor. No slide and no travelling indicator: there is one place on this bar, and Swap and Messages are actions that
- * are never selected, so there is nothing for an indicator to travel between.
- *
- * The glyph's colour still snaps. It is the state, and it has to be right in the frame the tap lands — including under
- * reduced motion, where the mark is simply there or not and the colour carries the whole thing on its own.
- *
- * The bottom padding is the real inset, floored so a device that reports none still clears the edge.
- */
-import { isSolana } from '@/chain';
+/** Four icon-only destinations, retaining the existing capsule, glyphs, tokens and selection motion. */
 import React, { useEffect } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { Icon } from '@/design/Icon';
 import { arrival, duration, timing, useReducedMotion } from './motion';
 import { Press } from './Press';
 import { Text } from './Text';
 import { colors, space } from './tokens';
 
-/** The places on the bar. One: Swap and Messages are actions, and are never selected. */
-export type TabKey = 'home' | 'pad';
+/** Every destination is selectable; labels remain available to assistive technology. */
+export type TabKey = 'home' | 'trade' | 'agent' | 'you';
 
-export const TAB_ORDER: readonly TabKey[] = ['home', 'pad'];
+export const TAB_ORDER: readonly TabKey[] = ['home', 'trade', 'agent', 'you'];
 
 const BAR_H = 60;
 const ITEM_H = 50;
@@ -73,7 +40,13 @@ function HomeGlyph({ color }: { color: string }) {
 }
 
 const stroked = (color: string) =>
-  ({ stroke: color, strokeWidth: STROKE, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' }) as const;
+  ({
+    stroke: color,
+    strokeWidth: STROKE,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    fill: 'none',
+  }) as const;
 
 /** Two arrows passing each other: one token for another. */
 function SwapGlyph({ color }: { color: string }) {
@@ -106,32 +79,37 @@ function ChatGlyph({ color }: { color: string }) {
 }
 
 export interface TabBarProps {
-  /** The open place, or null when the screen is not Home. The layout decides; the bar draws it. */
   active: TabKey | null;
   onHome: () => void;
-  onPad?: () => void;
-  /** Raises the swap sheet. */
-  onSwap: () => void;
-  /** Raises the Messages drawer. */
-  onMessages: () => void;
-  /** The agents' messages that are new. Nothing is drawn at zero. */
-  unread?: number;
-  /** The Messages drawer is up: the bar goes down out of its way, and comes back when this turns false. */
+  onTrade: () => void;
+  onAgent: () => void;
+  onYou: () => void;
   hidden?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
-export function TabBar({ active, onHome, onPad, onSwap, onMessages, unread = 0, hidden = false, style, testID }: TabBarProps) {
+export function TabBar({
+  active,
+  onHome,
+  onTrade,
+  onAgent,
+  onYou,
+  hidden = false,
+  style,
+  testID,
+}: TabBarProps) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const home = active === 'home';
+  const tint = (key: TabKey) => (active === key ? colors.ink : colors.ink55);
 
   /** The bar's whole height, padding and inset included: how far it moves to be entirely below the screen. */
   const travel = space.s6 + BAR_H + Math.max(insets.bottom, space.s12);
   const y = useSharedValue(hidden ? travel : 0);
   useEffect(() => {
     // The drawer's own curves, so the two move as one: down on its rise, back on its fall; instant under reduced motion.
+    // prettier-ignore
     y.value = withTiming(hidden ? travel : 0, hidden ? arrival(duration.enter, reduced) : timing(duration.slow, reduced));
   }, [hidden, travel, reduced, y]);
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
@@ -169,16 +147,14 @@ export function TabBar({ active, onHome, onPad, onSwap, onMessages, unread = 0, 
         <Item label="Home" place selected={home} onPress={onHome} reduced={reduced}>
           <HomeGlyph color={home ? colors.ink : colors.ink55} />
         </Item>
-        <Item label={isSolana ? "Trade" : "Swap"} onPress={onSwap}>
-          <SwapGlyph color={colors.ink55} />
+        <Item label="Trade" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
+          <SwapGlyph color={tint('trade')} />
         </Item>
-        {onPad ? <Item label="Pad" place selected={active === 'pad'} onPress={onPad} reduced={reduced}>
-          <Svg width={GLYPH} height={GLYPH} viewBox="0 0 24 24">
-            <Path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 4h2m6 0h2M7 12h2m6 0h2M7 17h2m6 0h2" {...stroked(active === 'pad' ? colors.ink : colors.ink55)} />
-          </Svg>
-        </Item> : null}
-        <Item label="Messages" onPress={onMessages} badge={unread > 0 ? (unread > 9 ? '9+' : String(unread)) : undefined}>
-          <ChatGlyph color={colors.ink55} />
+        <Item label="Agent" place selected={active === 'agent'} onPress={onAgent} reduced={reduced}>
+          <ChatGlyph color={tint('agent')} />
+        </Item>
+        <Item label="You" place selected={active === 'you'} onPress={onYou} reduced={reduced}>
+          <Icon name="assets" size={GLYPH} color={tint('you')} />
         </Item>
       </View>
     </Animated.View>

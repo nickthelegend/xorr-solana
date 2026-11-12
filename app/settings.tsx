@@ -300,6 +300,11 @@ export default function Settings() {
             onPress={() => router.push('/alerts')}
           />
 
+          <Eyebrow small style={{ marginTop: space.s26 }}>XORR Pro</Eyebrow>
+          <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s10 }}>
+            Subscription coming soon. No billing yet.
+          </Text>
+
           <Eyebrow small style={{ marginTop: space.s26 }}>
             Legal
           </Eyebrow>

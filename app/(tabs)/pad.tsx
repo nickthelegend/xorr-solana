@@ -1,13 +1,14 @@
 /** Pad extends the approved app UI: existing type, tokens, buttons and approval cards. */
 import React, { useEffect, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { Button, ButtonRow, Screen, SheetCard, Text, border, colors, radius, space, typeScale } from '@/ui';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Button, ButtonRow, HeaderBar, Screen, SheetCard, Text, border, colors, radius, space, typeScale } from '@/ui';
 import { usePad } from '@/pad/usePad';
 import { canAnswer, isReceipt, type Signal } from '@/pad/signals';
 
 export default function Pad() {
   const pad = usePad();
+  const router = useRouter();
   const [urlDraft, setUrlDraft] = useState<string>();
   const url = urlDraft ?? pad.url;
   const [token, setToken] = useState('');
@@ -17,7 +18,7 @@ export default function Pad() {
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const signals = Object.values(pad.queue.signals).sort((a, b) => a.id === params.signal ? -1 : b.id === params.signal ? 1 : b.expiresAt - a.expiresAt);
   return <Screen tabBar>
-    <Text variant="screenTitle">Pad</Text>
+    <HeaderBar onBack={() => router.navigate('/you')} title={<Text variant="screenTitle">Device</Text>} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s16, paddingTop: space.s16, paddingBottom: space.s30 }}>
       <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
         <Text variant="rowPrimary">xorrpad</Text>

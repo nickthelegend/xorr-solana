@@ -793,9 +793,9 @@ export default function UiScratch() {
               <TabBar
                 active={tab}
                 onHome={() => setTab('home')}
-                onSwap={() => setChatTapped(false)}
-                onMessages={() => setChatTapped((c) => !c)}
-                unread={3}
+                onTrade={() => setTab('trade')}
+                onAgent={() => { setTab('agent'); setChatTapped((c) => !c); }}
+                onYou={() => setTab('you')}
               />
             </View>
             <Text variant="footnote" color={colors.ink40}>

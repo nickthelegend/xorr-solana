@@ -22,7 +22,7 @@ export default function NotHere() {
           Not on this network
         </Text>
         <Text variant="body" color={colors.ink55} align="center">
-          That screen belongs to the Base build of xorr. On Solana, xorr trades xStocks through Jupiter.
+          That screen is unavailable on Solana. Open Trade to browse the supported markets.
         </Text>
         <View style={{ marginTop: space.s16, gap: space.s10 }}>
           <Button label="Trade xStocks" onPress={() => router.replace('/xstocks')} testID="nothere-xstocks" />
