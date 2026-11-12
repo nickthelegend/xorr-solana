@@ -442,7 +442,9 @@ async function claimSolanaFaucet(w: WalletRow, now: () => number): Promise<Fauce
     } catch (e) {
       const raw = e instanceof Error ? e.message : String(e);
       log.warn(`[faucet] minting to ${w.address} failed: ${raw}`);
-      return { status: 502, body: { status: 'failed', error: humanFailure(raw) } };
+      // The executor's sentences end "so nothing was placed", which is order language; a faucet places nothing.
+      const said = humanFailure(raw).replace(/,? so nothing was placed\.?$/, '');
+      return { status: 502, body: { status: 'failed', error: `${said}, so no test USDC was sent. Your wallet is unchanged.` } };
     }
     const after = await readSolanaBalances(w.address).then((b) => b.usdc.raw, () => null);
     /*
