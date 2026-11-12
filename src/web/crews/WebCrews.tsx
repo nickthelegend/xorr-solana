@@ -140,6 +140,12 @@ function CrewList({
             Crews
           </WText>
           <IconBtn
+            icon="target"
+            label="Top callers and every public crew"
+            onPress={() => router.push('/crew/leaderboard' as Href)}
+            size={28}
+          />
+          <IconBtn
             icon="plus"
             label="Create a crew"
             onPress={() => router.push('/crew/new')}
