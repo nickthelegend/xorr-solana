@@ -47,7 +47,7 @@ import {
 import { LineChart } from '../LineChart';
 import { WebChecklist } from './WebChecklist';
 import { marketHref, perpBase, tradeHref, type MarketRef } from '../routes';
-import { useWatchlist, watchKey } from '@/watch/watchlist';
+import { useWatchlist, useWatchlistRead, watchKey } from '@/watch/watchlist';
 import { useWatchPrices } from '@/watch/useWatchPrices';
 import { wcolor, wradius, wspace } from '../theme';
 
@@ -615,6 +615,7 @@ function Watchlist() {
   const router = useRouter();
   const items = useWatchlist((s) => s.items);
   const loaded = useWatchlist((s) => s.loaded);
+  useWatchlistRead(useStore((s) => s.wallet?.address));
   const { prices, loading } = useWatchPrices(items);
   const shown = items.slice(0, 8);
   const logos = useLogos(

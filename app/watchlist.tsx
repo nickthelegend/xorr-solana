@@ -18,7 +18,8 @@ import { useSignedOut } from '@/auth/useSignedOut';
 import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
 import { Icon } from '@/design/Icon';
-import { useWatchlist, watchKey, type WatchItem } from '@/watch/watchlist';
+import { useWatchlist, useWatchlistRead, watchKey, type WatchItem } from '@/watch/watchlist';
+import { useStore } from '@/state/store';
 import { useWatchPrices } from '@/watch/useWatchPrices';
 import { alertSymbol } from '@/watch/quickAlert';
 import { QuickAlertSheet } from '@/watch/QuickAlertSheet';
@@ -65,6 +66,7 @@ function PhoneWatchlist() {
   const loaded = useWatchlist((s) => s.loaded);
   const error = useWatchlist((s) => s.error);
   const owner = useWatchlist((s) => s.owner);
+  useWatchlistRead(useStore((s) => s.wallet?.address));
   const [arranging, setArranging] = useState(false);
   const [alertFor, setAlertFor] = useState<WatchItem>();
   const { prices, loading, failed } = useWatchPrices(items);

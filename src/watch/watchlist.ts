@@ -10,6 +10,7 @@
  * says so. Nothing here is money; every price beside an item is read live where it is drawn.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect } from 'react';
 import { create } from 'zustand';
 import { me, type WatchItem, type WatchKind } from '@/data/me';
 import { NotSignedIn } from '@/data/apiError';
@@ -120,3 +121,13 @@ export const useWatchlist = create<State>()((set, get) => {
     },
   };
 });
+
+/**
+ * The list for a screen that shows it: asks for a read when the screen opens, which does nothing once the account's
+ * list is loaded and tries again after a read that failed (a server restart, a dropped connection).
+ */
+export function useWatchlistRead(address: string | undefined) {
+  useEffect(() => {
+    void useWatchlist.getState().load(address);
+  }, [address]);
+}
