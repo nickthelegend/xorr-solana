@@ -81,6 +81,7 @@ describe('a session', () => {
     guarded.route('/', meRoutes);
     for (const [method, path] of [
       ['GET', '/trade/fills'],
+      ['GET', '/trade/fills.csv'],
       ['GET', `/trade/fills/${sig()}`],
       ['GET', '/me/checklist'],
       ['GET', '/watchlist/items'],
@@ -169,6 +170,16 @@ describe('trade history', () => {
     expect(res.body.price).toBeCloseTo(25 / 0.137, 6);
     expect(res.body.priceUnit).toBe('USD');
     expect(res.body.networkFeeSol).toBe(0.000005);
+  });
+
+  it('exports the history as CSV, one row per fill with its Solscan link', async () => {
+    const res = await app.request('/trade/fills.csv', { headers: { 'x-test-user': 'alice' } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/text\/csv/);
+    const lines = (await res.text()).trim().split('\n');
+    expect(lines[0]).toMatch(/^landed_at,kind,market,venue,side/);
+    expect(lines).toHaveLength(3);
+    expect(lines.find((l) => l.includes(first))).toContain(`https://solscan.io/tx/${first}`);
   });
 
   it('pages back by landing time', async () => {

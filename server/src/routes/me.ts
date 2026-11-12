@@ -11,7 +11,7 @@ import { one, tx } from '../db/index.js';
 import { query } from '../db/index.js';
 import { requireUser } from '../auth/middleware.js';
 import { currentWallet, requireWallet } from './wallet-context.js';
-import { countFills, getFill, listFills } from '../trade/fills.js';
+import { countFills, fillsToCsv, getFill, listFills } from '../trade/fills.js';
 
 export const meRoutes = new Hono();
 
@@ -25,6 +25,15 @@ meRoutes.get('/trade/fills', async (c) => {
   const limit = z.coerce.number().int().min(1).max(200).default(100).parse(c.req.query('limit') ?? undefined);
   const before = z.string().datetime().optional().parse(c.req.query('before') ?? undefined);
   return c.json({ fills: await listFills(owner, limit, before) });
+});
+
+/** The same history as a spreadsheet, for an accountant or a tax tool: one row per fill, every figure as booked. */
+meRoutes.get('/trade/fills.csv', async (c) => {
+  const owner = (await requireWallet(c)).address;
+  return c.body(fillsToCsv(await listFills(owner, 5000)), 200, {
+    'content-type': 'text/csv; charset=utf-8',
+    'content-disposition': 'attachment; filename="xorr-trades.csv"',
+  });
 });
 
 meRoutes.get('/trade/fills/:signature', async (c) => {

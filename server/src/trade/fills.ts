@@ -254,3 +254,28 @@ export async function countFills(owner: string): Promise<number> {
   const row = await one<{ n: number }>(`SELECT count(*)::int AS n FROM trade_fills WHERE wallet = $1`, [owner]);
   return row?.n ?? 0;
 }
+
+const CSV_COLUMNS = [
+  'landed_at', 'kind', 'market', 'venue', 'side', 'amount', 'amount_unit', 'leverage', 'units', 'price', 'price_unit',
+  'notional', 'notional_unit', 'xorr_fee_bps', 'network_fee_sol', 'slot', 'signature', 'solscan',
+] as const;
+
+/** A field as CSV: quoted when it holds a comma, a quote or a newline; a leading formula character is neutralised. */
+function cell(v: unknown): string {
+  if (v == null) return '';
+  let s = String(v);
+  if (/^[=+\-@]/.test(s) && !/^-?\d/.test(s)) s = `'${s}`;
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function fillsToCsv(fills: Fill[]): string {
+  const rows = fills.map((f) =>
+    [
+      f.landedAt, f.kind, f.market, f.venue, f.side, f.amount, f.amountUnit, f.leverage, f.units, f.price, f.priceUnit,
+      f.notional, f.notionalUnit, f.xorrFee?.bps ?? 0, f.networkFeeSol, f.slot, f.signature, f.solscan,
+    ]
+      .map(cell)
+      .join(','),
+  );
+  return [CSV_COLUMNS.join(','), ...rows].join('\n') + '\n';
+}

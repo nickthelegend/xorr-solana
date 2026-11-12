@@ -11,6 +11,8 @@ import { Icon } from '@/design/Icon';
 import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { me, type Fill } from '@/data/me';
+import { api } from '@/data/api';
+import { errorText } from '@/data/apiError';
 import {
   fillFee,
   fillGap,
@@ -168,6 +170,22 @@ export function FillsTable({ fills, scroll = true }: { fills: Fill[]; scroll?: b
   );
 }
 
+/** The history as a spreadsheet, saved by the browser (`GET /trade/fills.csv`). */
+async function exportCsv() {
+  try {
+    const text = await api.getText('/trade/fills.csv');
+    if (typeof document === 'undefined') return;
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'xorr-trades.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (e) {
+    toast.error('Export failed', errorText(e));
+  }
+}
+
 export function WebTrades() {
   const router = useRouter();
   const fills = useAsync(() => me.fills(), []);
@@ -179,6 +197,9 @@ export function WebTrades() {
         title="Trade history"
         sub="Every order you sent from XORR that the chain confirmed, with the price it filled at and its transaction."
         back={{ label: 'Portfolio', onPress: () => router.push('/portfolio') }}
+        right={
+          list.length ? <Btn icon="receipt" label="Export CSV" onPress={() => void exportCsv()} /> : null
+        }
       />
       <Panel flush title={list.length ? `${list.length} ${list.length === 1 ? 'trade' : 'trades'}` : 'Trades'}>
         {fills.error ? (
