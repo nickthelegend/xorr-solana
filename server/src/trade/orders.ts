@@ -3,11 +3,15 @@ import { VersionedTransaction, type Connection } from '@solana/web3.js';
 import { assertTradeAccess, type TradeAccess } from './access.js';
 import type { PreparedTrade } from './pipeline.js';
 import { sendTrade, signedTradeSignature, type TradeReceipt } from './sender.js';
+import { recordFill, type FillOrder } from './fills.js';
+import { log } from '../http/request-id.js';
 
 type Order = {
   predictionVenue?: 'jupiter';
   owner: string;
   prepared: PreparedTrade;
+  /** What the person asked for, booked in their trade history when the chain confirms it. */
+  fill?: FillOrder;
   expires: number;
   sending?: Promise<TradeReceipt>;
   receipt?: TradeReceipt;
@@ -25,6 +29,7 @@ export function registerTrade(
   owner: string,
   prepared: PreparedTrade,
   predictionVenue?: 'jupiter',
+  fill?: FillOrder,
 ): string {
   prune();
   if (orders.size >= 1_000) throw new Error('Too many prepared trades; try again shortly');
@@ -36,6 +41,7 @@ export function registerTrade(
     predictionVenue,
     owner,
     prepared: structuredClone(prepared),
+    fill,
     expires: Date.now() + TTL_MS,
   });
   return id;
@@ -57,6 +63,15 @@ export async function sendPreparedTrade(
   // Retain the promise even on uncertain confirmation: request retries cannot create a second order.
   order.sending ??= sendTrade({ conn, signed, prepared: order.prepared }).then((receipt) => {
     order.receipt = receipt;
+    /*
+     * Booked in the trade history once, after the chain confirmed it. Not awaited: reading the executed price back can
+     * take a few seconds on a busy RPC, and the person's receipt must not wait on the history row.
+     */
+    if (order.fill) {
+      void recordFill(owner, order.fill, receipt, conn).catch((e) =>
+        log.warn(`[fills] could not book ${receipt.signature}: ${e instanceof Error ? e.message : e}`),
+      );
+    }
     return receipt;
   });
   return order.sending;

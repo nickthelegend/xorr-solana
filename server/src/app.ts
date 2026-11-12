@@ -43,6 +43,7 @@ import { predictRoutes } from './routes/predict.js';
 import { memesRoutes } from './routes/memes.js';
 import { tradeRoutes } from './routes/trade.js';
 import { crewRoutes } from './routes/crews.js';
+import { meRoutes } from './routes/me.js';
 import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
 import { guardRequests } from './http/guards.js';
@@ -219,5 +220,7 @@ app.route('/', memesRoutes);
 app.route('/', tradeRoutes);
 // XORR Crew (2026-11-12): calls and chat over each member's own wallet. Every path needs a session.
 app.route('/', crewRoutes);
+// The signed-in person's own records: trade history and receipts, the watchlist, and the Home checklist's counts.
+app.route('/', meRoutes);
 // Closed beta: invite codes, each member's codes to share, feedback, and the operator's view of them.
 app.route('/', betaRoutes);

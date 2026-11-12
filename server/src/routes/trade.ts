@@ -16,6 +16,7 @@ import { fromUiAmount, readMintScale } from '../solana/balances.js';
 import { registerTrade, sendPreparedTrade, recordedTrade } from '../trade/orders.js';
 import { TradePendingError } from '../trade/sender.js';
 import type { PreparedTrade } from '../trade/pipeline.js';
+import type { FillOrder } from '../trade/fills.js';
 
 const common = {
   market: z.string().trim().min(1).max(150),
@@ -118,6 +119,8 @@ tradeRoutes.post('/trade/prepare', async (c) => {
     owner = await wallet(c);
   let prepared: PreparedTrade;
   let metadata: Record<string, unknown> = {};
+  // What the person asked for, booked in their trade history once the chain confirms it.
+  let fill: FillOrder | undefined;
   if (input.kind === 'stocks') {
     const token = tradableToken(input.market);
     if (!token) throw new Error('Unknown stock');
@@ -144,6 +147,15 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       conn,
       mainnet: true,
     });
+    fill = {
+      kind: 'stocks',
+      market: input.market,
+      venue: 'jupiter',
+      side: input.action,
+      amount: input.amount,
+      amountUnit: input.action === 'buy' ? 'USDC' : input.market,
+      mint: token.address,
+    };
     metadata = {
       venue: 'Jupiter',
       quote: {
@@ -162,6 +174,15 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       slippageBps: input.slippageBps,
     });
     prepared = result;
+    fill = {
+      kind: 'memes',
+      market: input.market,
+      venue: String(result.venue ?? 'jupiter').toLowerCase(),
+      side: input.action,
+      amount: input.action === 'buy' ? input.amount : String(input.percent),
+      amountUnit: input.action === 'buy' ? 'SOL' : '%',
+      mint: input.market,
+    };
     metadata = { venue: result.venue, quote: result.quote };
   } else if (input.kind === 'perps') {
     const venue = venueOf(input.venue);
@@ -190,6 +211,15 @@ tradeRoutes.post('/trade/prepare', async (c) => {
             });
     if ('signing' in result && result.signing === 'message') return c.json(registerMessage(result));
     prepared = result;
+    fill = {
+      kind: 'perps',
+      market: input.market,
+      venue: input.venue,
+      side: input.action,
+      amount: input.amount,
+      amountUnit: 'USDC',
+      ...(input.action === 'long' || input.action === 'short' ? { leverage: input.leverage } : {}),
+    };
     metadata = { venue: input.venue, quote: 'quote' in result ? result.quote : null };
   } else {
     const country = verifiedCountry(c.req.raw.headers);
@@ -231,6 +261,14 @@ tradeRoutes.post('/trade/prepare', async (c) => {
         fee: result.platformFee,
       });
     prepared = result;
+    fill = {
+      kind: 'predict',
+      market: input.market,
+      venue: input.venue,
+      side: input.action,
+      amount: input.amount,
+      amountUnit: 'USDC',
+    };
     metadata = { venue: input.venue, quote: 'quote' in result ? result.quote : null };
   }
   return c.json({
@@ -241,9 +279,11 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       owner,
       prepared,
       input.kind === 'predict' && input.venue === 'jupiter' ? 'jupiter' : undefined,
+      fill,
     ),
   });
 });
+
 tradeRoutes.post('/trade/send', async (c) => {
   const body = z
     .object({
