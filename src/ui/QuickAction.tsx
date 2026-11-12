@@ -35,12 +35,12 @@ export function QuickAction({
           width: 52,
           height: 52,
           borderRadius: radius.full,
-          backgroundColor: primary ? colors.ink : colors.control,
+          backgroundColor: primary ? colors.accent : colors.control,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name={icon} size={22} color={primary ? colors.sheet.ink : colors.ink} strokeWidth={2} />
+        <Icon name={icon} size={22} color={primary ? colors.accentInk : colors.ink} strokeWidth={2} />
       </View>
       <Text variant="secondary" color={colors.ink70}>
         {label}

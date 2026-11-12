@@ -35,7 +35,13 @@ export type ButtonVariant =
   | 'ghost'
   | 'destructive'
   | 'success'
-  | 'sheetPrimary';
+  | 'sheetPrimary'
+  /** The buying side of a trade: Buy, Long, Yes. */
+  | 'long'
+  /** The selling side of a trade: Sell, Short, No. */
+  | 'short'
+  /** Any other primary action. */
+  | 'accent';
 
 interface Skin {
   bg: string;
@@ -52,6 +58,9 @@ const SKINS: Readonly<Record<ButtonVariant, Skin>> = Object.freeze({
   success: { bg: colors.up, fg: colors.upInk, bordered: false, height: size.button },
   /** A primary CTA sitting on the light sheet: the ink inverts. */
   sheetPrimary: { bg: colors.sheet.ink, fg: colors.sheet.bg, bordered: false, height: size.button },
+  long: { bg: colors.up, fg: colors.upInk, bordered: false, height: size.button },
+  short: { bg: colors.down, fg: colors.ink, bordered: false, height: size.button },
+  accent: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.button },
 });
 
 const DISABLED: Pick<Skin, 'bg' | 'fg'> = { bg: colors.control, fg: colors.ink35 };

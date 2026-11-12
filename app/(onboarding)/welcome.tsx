@@ -56,7 +56,7 @@ export default function Splash() {
         </Rise>
 
         <Rise index={2} style={{ marginTop: space.s26 }}>
-          <Button label="Get started" onPress={() => router.push('/goals')} />
+          <Button label="Get started" variant="accent" onPress={() => router.push('/goals')} />
           {/* A wallet that already exists goes straight to the email step, not through the questions a new one answers. */}
           <Button label="Sign in" variant="ghost" onPress={signIn} style={{ marginTop: space.s10 }} />
           {/*

@@ -127,7 +127,7 @@ export default function You() {
             </Press>
           ) : null}
           {signedOut ? (
-            <Button label="Sign in" onPress={signIn} />
+            <Button label="Sign in" variant="accent" onPress={signIn} />
           ) : wallet.error ? (
             <InlineError error={wallet.error} onRetry={wallet.reload} />
           ) : null}

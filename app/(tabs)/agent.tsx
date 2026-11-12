@@ -72,7 +72,7 @@ export default function Agent() {
           <Text variant="body" color={colors.ink55} align="center">
             You set the strategy and the daily cap. Pause it, or revoke it on chain, any time.
           </Text>
-          <Button label="Sign in" onPress={signIn} style={{ alignSelf: 'stretch' }} />
+          <Button label="Sign in" variant="accent" onPress={signIn} style={{ alignSelf: 'stretch' }} />
         </View>
       </Screen>
     );

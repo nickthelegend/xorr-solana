@@ -352,6 +352,11 @@ function SheetSession({
           ? 'Claim'
           : action.charAt(0).toUpperCase() + action.slice(1);
   const unit = amountUnit(asset, action);
+  const sideVariant: 'long' | 'short' | 'accent' = ['buy', 'long', 'yes'].includes(action)
+    ? 'long'
+    : ['sell', 'short', 'no'].includes(action)
+      ? 'short'
+      : 'accent';
   const shortUnit = asset.kind === 'perps' ? 'USD' : unit;
   const [picker, setPicker] = useState<'venue' | 'slippage' | 'info'>();
   const presets =
@@ -388,7 +393,9 @@ function SheetSession({
     if (b.venue === best) return 1;
     if (!a.ok || !a.quote) return 1;
     if (!b.ok || !b.quote) return -1;
-    return action === 'short' ? b.quote.entryPrice - a.quote.entryPrice : a.quote.entryPrice - b.quote.entryPrice;
+    return action === 'short'
+      ? b.quote.entryPrice - a.quote.entryPrice
+      : a.quote.entryPrice - b.quote.entryPrice;
   });
   const venueOptions = ranked.length
     ? ranked.map((v) => ({
@@ -403,9 +410,12 @@ function SheetSession({
   const notice = problem || (stage === 'enter' && amount !== '0' ? validationProblem : '');
   const infoLines = [
     asset.kind === 'perps'
-      ? (comparison.data?.basis ?? 'Liquidation estimates exclude future funding and account changes.')
+      ? (comparison.data?.basis ??
+        'Liquidation estimates exclude future funding and account changes.')
       : null,
-    quote && 'collateralNote' in quote && quote.collateralNote ? String(quote.collateralNote) : null,
+    quote && 'collateralNote' in quote && quote.collateralNote
+      ? String(quote.collateralNote)
+      : null,
     quote?.liquidationBasis ?? null,
     asset.kind === 'perps' && venue === 'phoenix'
       ? 'USD is a sizing budget. Phoenix orders do not deposit collateral; leverage is account-wide.'
@@ -413,13 +423,15 @@ function SheetSession({
     asset.kind === 'perps' && action !== 'tpsl'
       ? 'Take profit and stop loss are set on an open position from Positions. Each is a separate wallet-signed transaction.'
       : null,
-    asset.kind === 'predict' && venue === 'jupiter' ? 'Jupiter prediction orders are 5–250 USDC.' : null,
+    asset.kind === 'predict' && venue === 'jupiter'
+      ? 'Jupiter prediction orders are 5–250 USDC.'
+      : null,
     'Network base fee and account rent are additional. Your wallet shows the full transaction before you sign.',
   ];
 
   const footer =
     stage === 'done' ? (
-      <Button label="Done" onPress={onClose} />
+      <Button label="Done" variant="accent" onPress={onClose} />
     ) : stage === 'pending' ? (
       <Button
         label={pending!.startsWith('message:') ? 'Check submission' : 'Check confirmation'}
@@ -436,10 +448,18 @@ function SheetSession({
         loading={busy}
         disabled={disabled}
         onCommit={confirm}
-        style={{ backgroundColor: colors.control }}
+        style={{
+          backgroundColor:
+            sideVariant === 'long'
+              ? colors.up
+              : sideVariant === 'short'
+                ? colors.down
+                : colors.accent,
+        }}
       />
     ) : !signer.ready ? (
       <Button
+        variant="accent"
         label="Sign in to trade"
         onPress={() => {
           onClose();
@@ -457,6 +477,7 @@ function SheetSession({
                 ? `Review ${verb.toLowerCase()}`
                 : 'Review'
         }
+        variant={sideVariant}
         disabled={disabled || !valid || blockedOnboarding}
         loading={busy}
         onPress={review}
@@ -508,7 +529,10 @@ function SheetSession({
           <Text variant="sheetTitle">Confirmed</Text>
           <View style={{ alignSelf: 'stretch' }}>
             <DetailRow label="XORR fee" value={receipt.fee.display} />
-            <DetailRow label="Landed in" value={`${receipt.timeToLandedMs.toLocaleString('en-US')} ms`} />
+            <DetailRow
+              label="Landed in"
+              value={`${receipt.timeToLandedMs.toLocaleString('en-US')} ms`}
+            />
             <DetailRow
               label="Transaction"
               value={`${receipt.signature.slice(0, 4)}…${receipt.signature.slice(-4)}`}
@@ -617,7 +641,9 @@ function SheetSession({
               </View>
             ) : (
               <Text variant="body" color={colors.ink70}>
-                {action === 'close' ? 'Closes the whole position.' : 'Claims your winnings to your wallet.'}
+                {action === 'close'
+                  ? 'Closes the whole position.'
+                  : 'Claims your winnings to your wallet.'}
               </Text>
             )
           ) : asset.kind === 'memes' && action === 'sell' ? (
@@ -668,7 +694,13 @@ function SheetSession({
                   <Pill
                     style={{ minWidth: 72, height: space.s38 }}
                     key={i}
-                    label={asset.kind === 'memes' ? `${v} SOL` : asset.kind === 'stocks' && action === 'sell' ? v : `$${v}`}
+                    label={
+                      asset.kind === 'memes'
+                        ? `${v} SOL`
+                        : asset.kind === 'stocks' && action === 'sell'
+                          ? v
+                          : `$${v}`
+                    }
                     selected={amount === v}
                     disabled={busy}
                     onPress={() => setAmount(v)}
@@ -697,7 +729,9 @@ function SheetSession({
                         style={[tradeInputStyle, { flex: 1, textAlign: 'center' }]}
                         value={v}
                         onChangeText={(s) =>
-                          setDraft((prev) => (prev ?? prefs.presets).map((p, n) => (n === i ? s : p)))
+                          setDraft((prev) =>
+                            (prev ?? prefs.presets).map((p, n) => (n === i ? s : p)),
+                          )
                         }
                       />
                     ))}
@@ -731,17 +765,17 @@ function SheetSession({
           ) : null}
           <View>
             {isPerpOpen ? (
-            <DetailRow
-              label="Venue"
-              testID="order-venue"
-              value={
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-                  {comparison.data?.best?.venue === venue ? <MiniBadge label="Best" /> : null}
-                  <Text variant="rowPrimary">{venueName(venue)}</Text>
-                </View>
-              }
-              onPress={comparison.data ? () => setPicker('venue') : undefined}
-            />
+              <DetailRow
+                label="Venue"
+                testID="order-venue"
+                value={
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                    {comparison.data?.best?.venue === venue ? <MiniBadge label="Best" /> : null}
+                    <Text variant="rowPrimary">{venueName(venue)}</Text>
+                  </View>
+                }
+                onPress={comparison.data ? () => setPicker('venue') : undefined}
+              />
             ) : null}
             {isPerpOpen ? (
               <DetailRow
@@ -760,7 +794,11 @@ function SheetSession({
               <DetailRow label="XORR fee" value={quote.platformFee.display} />
             ) : null}
             {!special ? (
-              <DetailRow label="Max slippage" value={slippageLabel} onPress={() => setPicker('slippage')} />
+              <DetailRow
+                label="Max slippage"
+                value={slippageLabel}
+                onPress={() => setPicker('slippage')}
+              />
             ) : null}
             {comparison.error ? (
               <ErrorState error={comparison.error} onRetry={comparison.reload} />
@@ -796,7 +834,11 @@ function SheetSession({
                     setAmount((v) =>
                       keypadPress(v, k, {
                         decimals:
-                          asset.kind === 'memes' ? 9 : asset.kind === 'stocks' && action === 'sell' ? 6 : 2,
+                          asset.kind === 'memes'
+                            ? 9
+                            : asset.kind === 'stocks' && action === 'sell'
+                              ? 6
+                              : 2,
                       }),
                     );
                 }}
@@ -852,10 +894,17 @@ function SheetSession({
         />
       ) : null}
       {picker === 'info' ? (
-        <InfoSheet title="How this is estimated" lines={infoLines} onClose={() => setPicker(undefined)}>
+        <InfoSheet
+          title="How this is estimated"
+          lines={infoLines}
+          onClose={() => setPicker(undefined)}
+        >
           {reviewed && prepared?.signing !== 'message' ? (
             <View>
-              <DetailRow label="Priority fee" value={`${prepared!.priorityFeeLamports / 1e9} SOL`} />
+              <DetailRow
+                label="Priority fee"
+                value={`${prepared!.priorityFeeLamports / 1e9} SOL`}
+              />
               <DetailRow label="Sender tip" value={`${prepared!.tipLamports / 1e9} SOL`} />
               {prepared?.quote?.minimumOutRaw ? (
                 <DetailRow label="Minimum output (raw)" value={prepared.quote.minimumOutRaw} />
@@ -867,4 +916,3 @@ function SheetSession({
     </Sheet>
   );
 }
-
