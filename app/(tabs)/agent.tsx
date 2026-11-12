@@ -14,7 +14,7 @@ import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { usePoll } from '@/data/usePoll';
 import { Icon } from '@/design/Icon';
 import { useChatDrawer } from '@/chat/chatDrawer';
-import { crewApi, since, type CrewSummary } from '@/crew/api';
+import { crewApi, since, youIn, type CrewSummary } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { useAgentStatus } from '@/shell/AgentStatus';
 import { system } from '@/data/system';
@@ -245,7 +245,7 @@ function CrewRow({ crew, onPress }: { crew: CrewSummary; onPress: () => void }) 
             ? last.kind === 'call'
               ? `${who(last.author)} made a call`
               : last.kind === 'system'
-                ? (last.text ?? '')
+                ? youIn(last.text ?? '', me)
                 : `${who(last.author)}: ${last.text ?? ''}`
             : `${crew.memberCount} member${crew.memberCount === 1 ? '' : 's'}`}
         </Text>

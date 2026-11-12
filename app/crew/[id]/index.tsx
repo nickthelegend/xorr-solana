@@ -32,7 +32,7 @@ import { shellApi } from '@/shell/api';
 import { useStore } from '@/state/store';
 import { OrderSheet } from '@/trade/OrderSheet';
 import type { Action, Asset } from '@/trade/model';
-import { callTitle, crewApi, since, type CrewCall, type CrewMessage } from '@/crew/api';
+import { callTitle, crewApi, since, youIn, type CrewCall, type CrewMessage } from '@/crew/api';
 import { CallCard } from '@/crew/CallCard';
 import { CallComposer } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
@@ -313,7 +313,7 @@ export default function CrewRoom() {
                   align="center"
                   style={{ paddingVertical: space.s6 }}
                 >
-                  {m.text} · {since(m.createdAt)}
+                  {youIn(m.text ?? '', me)} · {since(m.createdAt)}
                 </Text>
               );
             return (

@@ -131,6 +131,8 @@ export function callTitle(call: CrewCall) {
 }
 
 /** "2m", "3h", "Mon" — the timestamp a chat list shows. */
+export { youIn } from './youIn';
+
 export function since(iso: string, now = Date.now()) {
   const m = Math.max(0, (now - Date.parse(iso)) / 60_000);
   if (m < 1) return 'now';
