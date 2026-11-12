@@ -117,3 +117,4 @@ export {
 } from './Sheet';
 export { QuickAction, NavRow } from './QuickAction';
 export { AgentMark } from './AgentMark';
+export { toast, ToastHost } from './Toast';

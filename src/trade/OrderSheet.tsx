@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { toast } from '@/ui/Toast';
 import { Linking, TextInput, View, useWindowDimensions } from 'react-native';
 import { Icon } from '@/design/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -300,6 +301,7 @@ function SheetSession({
       if (alive.current) {
         setPending(undefined);
         setReceipt(result);
+        toast.success(`${verb} ${asset.name} confirmed`, `Landed in ${result.timeToLandedMs.toLocaleString('en-US')} ms`);
         onDone?.(result, { amount: Number(amount), usd: asset.kind !== 'memes' && !(asset.kind === 'stocks' && action === 'sell') });
       }
     } catch (e) {

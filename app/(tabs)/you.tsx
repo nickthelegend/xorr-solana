@@ -1,4 +1,5 @@
 import React from 'react';
+import { toast } from '@/ui/Toast';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
@@ -22,7 +23,6 @@ import {
   signIn,
   space,
 } from '@/ui';
-import { successTap } from '@/ui/haptics';
 
 const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] = [
   {
@@ -93,10 +93,10 @@ export default function You() {
                   : signedOut
                     ? 'Not signed in'
                     : wallet.error
-                    ? 'Wallet unavailable'
-                    : address
-                      ? `${address.slice(0, 6)}…${address.slice(-6)}`
-                      : 'Not connected'}
+                      ? 'Wallet unavailable'
+                      : address
+                        ? `${address.slice(0, 6)}…${address.slice(-6)}`
+                        : 'Not connected'}
               </Text>
             </View>
             <MiniBadge label="Solana" />
@@ -108,7 +108,7 @@ export default function You() {
               hitHeight={size.hit}
               onPress={async () => {
                 await Clipboard.setStringAsync(address);
-                successTap();
+                toast.success('Address copied', `${address.slice(0, 6)}…${address.slice(-6)}`);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1600);
               }}
@@ -138,11 +138,20 @@ export default function You() {
               {group.title}
             </Text>
             {group.links.map(([label, href, icon, detail]) => (
-              <NavRow key={href} icon={icon} title={label} detail={detail} onPress={() => router.push(href as never)} />
+              <NavRow
+                key={href}
+                icon={icon}
+                title={label}
+                detail={detail}
+                onPress={() => router.push(href as never)}
+              />
             ))}
           </View>
         ))}
-        <SheetCard padding={space.s16} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+        <SheetCard
+          padding={space.s16}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+        >
           <Icon name="sparkle" size={20} color={colors.rankFirst} />
           <View style={{ flex: 1 }}>
             <Text variant="rowPrimary">XORR Pro</Text>

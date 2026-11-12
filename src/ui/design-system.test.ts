@@ -166,6 +166,8 @@ describe('motion — animations.md', () => {
       'StopCurtain.tsx',
       'Switch.tsx',
       'TabBar.tsx',
+      // The pop-up: drops in on the arrival curve, leaves on the interaction curve.
+      'Toast.tsx',
       'TradingTicker.tsx',
       'charts/AllocationDonut.tsx',
       'charts/AreaChart.tsx',

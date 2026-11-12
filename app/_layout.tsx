@@ -11,6 +11,8 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ToastHost } from '@/ui/Toast';
+import { CallWatcher } from '@/crew/CallWatcher';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppPrivyProvider } from '@/auth/PrivyProvider';
 import { PhoneFrame, colors, useReducedMotion } from '@/ui';
@@ -205,6 +207,8 @@ export default function RootLayout() {
         {/* After the Stack, so `useRouter` resolves against a mounted navigator. */}
         <NotificationRouting />
         <SolanaRouteGuard />
+        <CallWatcher />
+        <ToastHost />
         </Frame>
         </ReachabilityProvider>
       </SafeAreaProvider>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from '@/ui/Toast';
 import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -136,6 +137,7 @@ function AssetPage() {
                 onPress={async () => {
                   try {
                     await prefs.toggle(market);
+                    toast.success(saved ? 'Removed from Saved' : 'Saved', data?.asset.name);
                   } catch {
                     setProblem('Watchlist could not be saved.');
                   }
