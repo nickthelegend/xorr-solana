@@ -28,6 +28,8 @@ import { ReachabilityProvider } from '@/net/Reachability';
 import { isPublicStatsPage } from '@/data/pmammStats';
 import { ChatSheet } from '@/chat/ChatSheet';
 import { useChatDrawer } from '@/chat/chatDrawer';
+import { useWatchlist } from '@/watch/watchlist';
+import { useStore } from '@/state/store';
 
 /*
  * The page under the app is the app's black on the web (2026-10-01). Expo's page leaves html and body unpainted, so an
@@ -53,6 +55,15 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
  * A component rather than a hook call in RootLayout so it sits INSIDE the Privy provider — the
  * wallet it keys on does not exist above it. Renders nothing.
  */
+/** Reads the signed-in account's watchlist once, so every star on phone and desktop draws from the same list. */
+function WatchlistSync() {
+  const address = useStore((s) => s.wallet?.address);
+  useEffect(() => {
+    void useWatchlist.getState().load(address);
+  }, [address]);
+  return null;
+}
+
 function DeviceRegistration() {
   useRegisterDevice();
   return null;
@@ -194,6 +205,7 @@ export default function RootLayout() {
         <ReachabilityProvider>
         <WalletHydration />
         <DeviceRegistration />
+        <WatchlistSync />
         <AgentTradeAlerts />
         <PadSession />
         {/* The app is true-black by design; the OS theme never gets to change it. */}

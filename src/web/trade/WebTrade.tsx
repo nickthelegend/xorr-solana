@@ -45,7 +45,9 @@ import {
   type Column,
 } from '../kit';
 import { perpBase, type MarketRef } from '../routes';
-import { useWebUi, watchId } from '../state';
+import { useWatchlist } from '@/watch/watchlist';
+import { alertSymbol } from '@/watch/quickAlert';
+import { QuickAlertSheet } from '@/watch/QuickAlertSheet';
 import { wcolor, wradius, wspace } from '../theme';
 import { MarketList, type ListKind } from './MarketList';
 import { WebChart } from './WebChart';
@@ -344,9 +346,10 @@ function MarketHeader({
   const s = snapState.data;
   const base = kind === 'perps' ? perpBase(asset.market) : asset.name;
   const logos = useLogos(kind === 'memes' ? [] : [base]);
-  const watch = useWebUi((st) => st.watchlist);
-  const toggleWatch = useWebUi((st) => st.toggleWatch);
-  const starred = watch.some((w) => watchId(w) === watchId({ kind, market: asset.market }));
+  const starred = useWatchlist((st) => st.items.some((w) => w.kind === kind && w.market === asset.market));
+  const watchReady = useWatchlist((st) => st.loaded);
+  const [alerting, setAlerting] = useState(false);
+  const alertOn = alertSymbol({ kind, market: asset.market });
   const ask = useChatDrawer((st) => st.ask);
   const mark =
     kind === 'perps'
@@ -384,10 +387,20 @@ function MarketHeader({
           icon={starred ? 'starFilled' : 'star'}
           label={starred ? 'Remove from watchlist' : 'Add to watchlist'}
           active={starred}
+          disabled={!watchReady}
           onPress={() =>
-            toggleWatch({ kind, market: asset.market, venue: asset.venue, name: asset.name })
+            void useWatchlist
+              .getState()
+              .toggle({ kind, market: asset.market, venue: asset.venue, name: asset.name.slice(0, 80) })
+              .catch(() => undefined)
           }
         />
+        {alertOn ? (
+          <IconBtn icon="bell" label="Set a price alert" onPress={() => setAlerting(true)} />
+        ) : null}
+        {alerting && alertOn ? (
+          <QuickAlertSheet symbol={alertOn} name={asset.name} onClose={() => setAlerting(false)} />
+        ) : null}
         <Btn
           size="sm"
           icon="sparkle"

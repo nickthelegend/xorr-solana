@@ -47,7 +47,11 @@ export type IconName =
   | 'inbox'
   | 'sidebar'
   | 'candles'
-  | 'external';
+  | 'external'
+  // Watchlist arranging and trade receipts (2026-11-13).
+  | 'chevronUp'
+  | 'chevronDown'
+  | 'receipt';
 
 export type IconProps = {
   name: IconName;
@@ -140,6 +144,17 @@ function render(name: IconName, c: Common, color: string) {
       return <Path d="M15 4.5 L7.5 12 L15 19.5" {...c} />;
     case 'chevron':
       return <Path d="M9.5 4.5 L17 12 L9.5 19.5" {...c} />;
+    case 'chevronUp':
+      return <Path d="M4.5 15 L12 7.5 L19.5 15" {...c} />;
+    case 'chevronDown':
+      return <Path d="M4.5 9 L12 16.5 L19.5 9" {...c} />;
+    case 'receipt':
+      return (
+        <>
+          <Path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z" {...c} />
+          <Path d="M9 8.5h6M9 12h6M9 15.5h3.5" {...c} />
+        </>
+      );
     case 'gear':
       return (
         <>

@@ -237,6 +237,52 @@ export function Page({
   );
 }
 
+/** A page's title row: the name, one line on what it is for, and the page's own controls at the right. */
+export function PageHead({
+  title,
+  sub,
+  right,
+  back,
+}: {
+  title: string;
+  sub?: string;
+  right?: React.ReactNode;
+  /** A link back to the page this one sits under, drawn before the title. */
+  back?: { label: string; onPress: () => void };
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: wspace.x4 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: wspace.x1 }}>
+        {back ? (
+          <Hoverable
+            accessibilityRole="link"
+            accessibilityLabel={`Back to ${back.label}`}
+            onPress={back.onPress}
+            hoverStyle={{ opacity: 0.8 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
+          >
+            <View style={{ transform: [{ rotate: '180deg' }] }}>
+              <Icon name="chevron" size={11} color={colors.ink45} strokeWidth={2.2} />
+            </View>
+            <WText role="smallStrong" color={colors.ink45}>
+              {back.label}
+            </WText>
+          </Hoverable>
+        ) : null}
+        <WText role="title" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30 }} numberOfLines={1}>
+          {title}
+        </WText>
+        {sub ? (
+          <WText role="body" color={colors.ink50}>
+            {sub}
+          </WText>
+        ) : null}
+      </View>
+      {right}
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ controls */
 
 export type TabItem<T extends string> = { value: T; label: string; count?: number };
@@ -428,6 +474,7 @@ export function IconBtn({
   size = wsize.control,
   tooltipSide = 'bottom',
   testID,
+  disabled,
 }: {
   icon: IconName;
   label: string;
@@ -437,10 +484,12 @@ export function IconBtn({
   size?: number;
   tooltipSide?: 'top' | 'bottom' | 'right' | 'left';
   testID?: string;
+  disabled?: boolean;
 }) {
   return (
     <Hoverable
       testID={testID}
+      disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={badge ? `${label}, ${badge} new` : label}
       accessibilityState={{ selected: active }}

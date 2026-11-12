@@ -16,6 +16,7 @@ import {
   Fill,
   NoteStrip,
   Screen,
+  Segmented,
   Text,
   border,
   colors,
@@ -24,7 +25,7 @@ import {
   typeScale,
 } from '@/ui';
 import { price as fmtPrice } from '@/format';
-import { repos } from '@/data';
+import { createPriceAlert } from '@/watch/quickAlert';
 import { DEFAULT_BUY, priceableSymbols, resolvePriceable } from '@/data/tradable';
 import { usePrice } from '@/data/usePrices';
 import { errorText } from '@/data/apiError';
@@ -93,13 +94,15 @@ export default function NewAlert() {
    * the CTA says "Enter a symbol and a price" — which it already knew how to do.
    */
   const { quote } = usePrice(sym || undefined);
-  const [level, setLevel] = useState('');
-  const [seededFor, setSeededFor] = useState<string>();
-  const suggestion = quote?.price === undefined ? undefined : Math.round(quote.price * 1.05);
-  if (suggestion !== undefined && seededFor !== sym) {
-    setSeededFor(sym);
-    if (level.trim() === '') setLevel(String(suggestion));
-  }
+  const [typed, setTyped] = useState<string>();
+  const [direction, setDirection] = useState<'above' | 'below'>('above');
+  // Seeded 5% from the live price on the chosen side, until the person types a level of their own.
+  const suggestion =
+    quote?.price === undefined
+      ? undefined
+      : +(quote.price * (direction === 'above' ? 1.05 : 0.95)).toPrecision(5);
+  const level = typed ?? (suggestion === undefined ? '' : String(suggestion));
+  const setLevel = (v: string) => setTyped(v);
 
   const value = parseFloat(level);
   const valid = sym.length > 0 && !unpriceable && Number.isFinite(value) && value > 0;
@@ -109,15 +112,8 @@ export default function NewAlert() {
     setBusy(true);
     setError(undefined);
     try {
-      await repos.alerts.create({
-        kind: 'price',
-        symbol: sym,
-        // Formatted as the button above says it: the alert list read "WETH above $2662" beside prices with separators.
-        name: `${sym} above ${fmtPrice(value)}`,
-        // Once per crossing, not once ever: see the note on the screen below.
-        detail: `Each time ${sym} crosses above ${fmtPrice(value)}.`,
-        config: { above: value },
-      });
+      // Named as the button says it ("NVDAx below $170.00"), and once per crossing, not once ever: see the note below.
+      await createPriceAlert(sym, direction, value);
       goBack();
     } catch (e) {
       setError(errorText(e));
@@ -152,7 +148,15 @@ export default function NewAlert() {
       */}
       <Fill style={{ marginTop: space.s20, gap: space.s14 }}>
         <Field label="Symbol" value={symbol} onChange={setSymbol} autoCapitalize="characters" />
-        <Field label="Above" value={level} onChange={setLevel} keyboard="decimal-pad" />
+        <Segmented
+          options={[
+            { value: 'above', label: 'Rises above' },
+            { value: 'below', label: 'Falls below' },
+          ]}
+          value={direction}
+          onChange={setDirection}
+        />
+        <Field label={direction === 'above' ? 'Above' : 'Below'} value={level} onChange={setLevel} keyboard="decimal-pad" />
 
         {/*
           What the executor's sweep actually does (server/src/alerts/evaluate.ts): it fires when the price
@@ -161,7 +165,7 @@ export default function NewAlert() {
           condition clears — the second was the true one.
         */}
         <NoteStrip kind="acted">
-          Fires each time the price crosses above it, even with the app closed.
+          {`Fires each time the price crosses ${direction} it, even with the app closed.`}
         </NoteStrip>
 
         {error ? (
@@ -174,7 +178,7 @@ export default function NewAlert() {
       <Button
         label={
           valid
-            ? `Alert me when ${sym} is above ${fmtPrice(Number(level))}`
+            ? `Alert me when ${sym} is ${direction} ${fmtPrice(Number(level))}`
             : unpriceable
               ? `Nothing prices ${symbol.trim()}`
               : 'Enter a symbol and a price'

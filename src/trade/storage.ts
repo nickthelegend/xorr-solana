@@ -1,9 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
+import { useWatchlist } from '@/watch/watchlist';
 const changed = new Set<() => void>();
+/**
+ * Meme order presets, and the saved memes. The saved memes are the meme entries of the account's watchlist
+ * (`src/watch/watchlist.ts`, kept on the server since 2026-11-13), so a meme starred on the phone is starred on the
+ * desktop too; the presets stay on this device.
+ */
 export function useMemePreferences() {
-  const [watchlist, setWatchlist] = useState<string[]>([]);
+  const items = useWatchlist((s) => s.items);
+  const watchLoaded = useWatchlist((s) => s.loaded);
+  const watchError = useWatchlist((s) => s.error);
+  const watchlist = useMemo(
+    () => items.filter((w) => w.kind === 'memes').map((w) => w.market),
+    [items],
+  );
   const [presets, setPresets] = useState(['0.1', '0.5', '1']);
   const [ready, setReady] = useState(false),
     [error, setError] = useState<Error>();
@@ -11,17 +23,11 @@ export function useMemePreferences() {
   const load = useCallback(() => {
     let alive = true;
     const request = ++generation.current;
-    AsyncStorage.multiGet(['xorr:v2:meme-watchlist', 'xorr:v2:meme-presets'])
+    AsyncStorage.multiGet(['xorr:v2:meme-presets'])
       .then((rows) => {
         if (!alive || generation.current !== request) return;
         if (rows[0]?.[1]) {
           const value: unknown = JSON.parse(rows[0][1]);
-          if (!Array.isArray(value) || !value.every((x) => typeof x === 'string'))
-            throw new Error('Invalid saved Watchlist');
-          setWatchlist(value);
-        }
-        if (rows[1]?.[1]) {
-          const value: unknown = JSON.parse(rows[1][1]);
           if (
             !Array.isArray(value) ||
             value.length !== 3 ||
@@ -35,7 +41,7 @@ export function useMemePreferences() {
       })
       .catch(() => {
         if (alive && generation.current === request)
-          setError(new Error('Saved tokens and presets could not be read.'));
+          setError(new Error('Order presets could not be read.'));
       });
     return () => {
       alive = false;
@@ -58,14 +64,17 @@ export function useMemePreferences() {
     watchlist,
     presets,
     ready,
+    watchReady: watchLoaded,
     error,
-    toggle: async (mint: string) => {
-      const next = watchlist.includes(mint)
-        ? watchlist.filter((m) => m !== mint)
-        : [...watchlist, mint];
-      await AsyncStorage.setItem('xorr:v2:meme-watchlist', JSON.stringify(next));
-      setWatchlist(next);
-      changed.forEach((refresh) => refresh());
+    watchError,
+    /** Star or unstar a meme; `name` is how the watchlist lists it. */
+    toggle: async (mint: string, name?: string) => {
+      await useWatchlist.getState().toggle({
+        kind: 'memes',
+        market: mint,
+        venue: 'jupiter',
+        name: (name ?? `${mint.slice(0, 4)}…${mint.slice(-4)}`).slice(0, 80),
+      });
     },
     savePresets: async (next: string[]) => {
       if (next.length !== 3 || next.some((v) => !/^\d+(\.\d{1,9})?$/.test(v) || +v <= 0))

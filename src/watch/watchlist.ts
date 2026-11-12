@@ -1,0 +1,122 @@
+/**
+ * The watchlist (2026-11-13): the markets a person starred, in their order, kept on the server so the phone and the
+ * desktop show the same list (`GET/PUT /watchlist/items`).
+ *
+ * Before this the desktop kept its stars in the browser and the phone kept saved memes in AsyncStorage, so a star on a
+ * laptop never reached the phone. The first read for an account with an empty server list carries those local lists
+ * up once, so nobody loses what they had starred.
+ *
+ * Writes are optimistic: the star fills at once, the whole list is saved, and a refused save puts the list back and
+ * says so. Nothing here is money; every price beside an item is read live where it is drawn.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from 'zustand';
+import { me, type WatchItem, type WatchKind } from '@/data/me';
+import { NotSignedIn } from '@/data/apiError';
+import { toast } from '@/ui/Toast';
+
+export type { WatchItem, WatchKind };
+
+export const watchKey = (w: Pick<WatchItem, 'kind' | 'market'>) => `${w.kind}:${w.market}`;
+
+type State = {
+  items: WatchItem[];
+  /** The account the list was read for; a different signed-in wallet reads again. */
+  owner?: string;
+  loaded: boolean;
+  loading: boolean;
+  error?: Error;
+  load: (owner: string | undefined, force?: boolean) => Promise<void>;
+  has: (w: Pick<WatchItem, 'kind' | 'market'>) => boolean;
+  toggle: (w: WatchItem) => Promise<boolean>;
+  remove: (w: Pick<WatchItem, 'kind' | 'market'>) => Promise<void>;
+  /** Move an item up (-1) or down (+1) one place. */
+  move: (w: Pick<WatchItem, 'kind' | 'market'>, by: -1 | 1) => Promise<void>;
+};
+
+/** What this device starred before the list moved to the server: the desktop's stars and the phone's saved memes. */
+async function localStars(): Promise<WatchItem[]> {
+  const out: WatchItem[] = [];
+  try {
+    const [web, memes] = await AsyncStorage.multiGet(['xorr:web-ui', 'xorr:v2:meme-watchlist']);
+    const desk = web?.[1] ? (JSON.parse(web[1]) as { state?: { watchlist?: WatchItem[] } }) : null;
+    for (const w of desk?.state?.watchlist ?? []) {
+      if (w && ['stocks', 'memes', 'perps'].includes(w.kind) && w.market && w.venue && w.name)
+        out.push({ kind: w.kind, market: w.market, venue: w.venue, name: w.name.slice(0, 80) });
+    }
+    const mints = memes?.[1] ? (JSON.parse(memes[1]) as unknown) : [];
+    if (Array.isArray(mints))
+      for (const m of mints)
+        if (typeof m === 'string' && !out.some((w) => w.kind === 'memes' && w.market === m))
+          out.push({ kind: 'memes', market: m, venue: 'jupiter', name: `${m.slice(0, 4)}…${m.slice(-4)}` });
+  } catch {
+    // A local list that cannot be read is not carried up; the server's list stands.
+  }
+  return out.slice(0, 60);
+}
+
+export const useWatchlist = create<State>()((set, get) => {
+  /** Save `next`, keeping `prev` to put back if the server refuses. */
+  async function save(next: WatchItem[], prev: WatchItem[]) {
+    set({ items: next });
+    try {
+      const { items } = await me.saveWatchlist(next);
+      set({ items, error: undefined });
+    } catch (e) {
+      set({ items: prev });
+      toast.error('Watchlist not saved', e instanceof Error ? e.message : undefined);
+      throw e;
+    }
+  }
+  return {
+    items: [],
+    loaded: false,
+    loading: false,
+    async load(owner, force = false) {
+      if (!owner) {
+        set({ items: [], owner: undefined, loaded: false, error: undefined });
+        return;
+      }
+      const s = get();
+      if (s.loading || (!force && s.loaded && s.owner === owner)) return;
+      set({ loading: true, owner });
+      try {
+        let { items } = await me.watchlist();
+        if (!items.length) {
+          const local = await localStars();
+          if (local.length) items = (await me.saveWatchlist(local)).items;
+        }
+        if (get().owner === owner) set({ items, loaded: true, loading: false, error: undefined });
+      } catch (e) {
+        set({
+          loading: false,
+          loaded: e instanceof NotSignedIn,
+          error: e instanceof NotSignedIn ? undefined : (e as Error),
+        });
+      }
+    },
+    has: (w) => get().items.some((x) => watchKey(x) === watchKey(w)),
+    async toggle(w) {
+      const prev = get().items;
+      const on = prev.some((x) => watchKey(x) === watchKey(w));
+      await save(on ? prev.filter((x) => watchKey(x) !== watchKey(w)) : [...prev, w].slice(-60), prev);
+      return !on;
+    },
+    async remove(w) {
+      const prev = get().items;
+      await save(
+        prev.filter((x) => watchKey(x) !== watchKey(w)),
+        prev,
+      );
+    },
+    async move(w, by) {
+      const prev = get().items;
+      const i = prev.findIndex((x) => watchKey(x) === watchKey(w));
+      const j = i + by;
+      if (i < 0 || j < 0 || j >= prev.length) return;
+      const next = prev.slice();
+      [next[i], next[j]] = [next[j]!, next[i]!];
+      await save(next, prev);
+    },
+  };
+});

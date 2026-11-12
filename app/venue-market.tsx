@@ -40,6 +40,8 @@ import { OrderSheet } from '@/trade/OrderSheet';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { tradeApi } from '@/trade/api';
 import { useMemePreferences } from '@/trade/storage';
+import { useWatchlist } from '@/watch/watchlist';
+import { alertSymbol } from '@/watch/quickAlert';
 import { venueName, type Action, type Kind } from '@/trade/model';
 import { xorrApi } from '@/trade/xorr';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -128,7 +130,8 @@ function AssetPage() {
 
   const buy: Action = kind === 'perps' ? 'long' : kind === 'predict' ? 'yes' : 'buy';
   const sell: Action = kind === 'perps' ? 'short' : kind === 'predict' ? 'no' : 'sell';
-  const saved = prefs.watchlist.includes(market);
+  const saved = useWatchlist((w) => w.items.some((x) => x.kind === kind && x.market === market));
+  const watchReady = useWatchlist((w) => w.loaded);
 
   return (
     <Screen>
@@ -143,17 +146,22 @@ function AssetPage() {
         }
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-            {kind === 'memes' ? (
+            {kind !== 'predict' ? (
               <Press
                 accessibilityRole="button"
                 accessibilityLabel={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}
                 accessibilityState={{ selected: saved }}
-                disabled={!prefs.ready}
+                disabled={!watchReady}
                 hitHeight={size.hit}
                 onPress={async () => {
                   try {
-                    await prefs.toggle(market);
-                    toast.success(saved ? 'Removed from Saved' : 'Saved', data?.asset.name);
+                    const on = await useWatchlist.getState().toggle({
+                      kind,
+                      market,
+                      venue,
+                      name: (data?.asset.name ?? market).slice(0, 80),
+                    });
+                    toast.success(on ? 'Added to Watchlist' : 'Removed from Watchlist', data?.asset.name);
                   } catch {
                     setProblem('Watchlist could not be saved.');
                   }
@@ -166,12 +174,17 @@ function AssetPage() {
                 />
               </Press>
             ) : null}
-            {kind === 'stocks' ? (
+            {kind === 'stocks' || kind === 'perps' ? (
               <Press
                 accessibilityRole="button"
                 accessibilityLabel="Set a price alert"
                 hitHeight={size.hit}
-                onPress={() => router.push({ pathname: '/alerts/new', params: { symbol: market } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/alerts/new',
+                    params: { symbol: alertSymbol({ kind, market }) ?? market },
+                  })
+                }
               >
                 <Icon name="bell" size={21} color={colors.ink65} />
               </Press>

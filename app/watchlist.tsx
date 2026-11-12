@@ -1,39 +1,42 @@
 /**
- * Watchlist — what the bot can follow here, priced. screens.md Group B, screen 5.
+ * Watchlist — the markets you starred, priced live, in your order (rebuilt 2026-11-13).
  *
- * This listed three groups from the design fixtures — TSLAc, SOL, HYPE / NVDAc, AAPLc, MSTRc / AAVE —
- * as though someone had built them, under the title "Markets", with a header promising five tabs. The
- * executor keeps no saved watchlist. What it does keep is `/market/watchable`: the tokens a strategy can
- * follow on this network. That is the list, split into crypto and shares only when both are there.
+ * It used to list `/market/watchable`, what the Base bot could follow, which on XORR v2 was nobody's list: a star on a
+ * stock, a perp or a meme went nowhere you could see on the phone. It now reads the account's own watchlist
+ * (`src/watch/watchlist.ts`, kept on the server), the same list the desktop shows, so a star on either is on both.
  *
- * The prices sat at "· · ·" for as long as the share snapshot took, signed in or out: TSLAc was in the
- * first group and one request priced every row, so SOL waited eight seconds for Tesla. Each row now
- * waits only for its own source (`useSpotPrices`), and a failed read says so.
- *
- * The sparkline is the day's closes from the one request the Markets list already makes. A symbol
- * without a series gets no line rather than someone else's, and never the fixtures' hand-drawn ones.
+ * Each row carries the live price, the day's change and the day's line where one exists (xStocks and the majors; a
+ * meme gets no line rather than someone else's). The bell sets a price alert in place; Arrange moves rows up and down,
+ * and the order is saved for every device. On a desktop window it is the desktop watchlist page.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { isSolana } from '@/chain';
 import { useGoBack } from '@/nav/useGoBack';
+import { useDesktop } from '@/desktop/useDesktop';
+import { useSignedOut } from '@/auth/useSignedOut';
+import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
+import { Icon } from '@/design/Icon';
+import { useWatchlist, watchKey, type WatchItem } from '@/watch/watchlist';
+import { useWatchPrices } from '@/watch/useWatchPrices';
+import { alertSymbol } from '@/watch/quickAlert';
+import { QuickAlertSheet } from '@/watch/QuickAlertSheet';
+import { WebWatchlist } from '@/web/watch/WebWatchlist';
 import {
   AssetMark,
-  EmptyList,
+  EmptyState,
   ErrorState,
   Eyebrow,
   Fill,
   HeaderBar,
   LoadingRows,
-  Pill,
-  PillRow,
   Placeholder,
   Press,
   Price,
   Row,
   Screen,
+  SignInPrompt,
   Sparkline,
   Text,
   chart,
@@ -44,119 +47,41 @@ import {
   size,
   space,
 } from '@/ui';
-import { repos } from '@/data';
-import { system } from '@/data/system';
-import { useAsync } from '@/data/useAsync';
-import { logoProps, useLogos } from '@/data/useLogos';
-import { sharePriced, useSpotPrices } from '@/markets/useSpotPrices';
-import { Icon } from '@/design/Icon';
-import { applyOrder, canMove, move, orderChanged, orderToSave } from '@/markets/watchOrder';
-import { errorText } from '@/data/apiError';
 
-const ROW_H = 64;
-const NONE: readonly string[] = [];
-
-/**
- * The watchable tokens as tabs, keeping only the tabs with something in them. Crypto first on Base; on Solana the
- * xStocks are what the bot trades, so Stocks is the only tab there (2026-09-20, 2026-09-25).
- */
-function groupsOf(symbols: readonly string[]): { label: string; symbols: string[] }[] {
-  const crypto = { label: 'Crypto', symbols: symbols.filter((s) => !sharePriced(s)) };
-  const stocks = { label: 'Stocks', symbols: symbols.filter((s) => sharePriced(s)) };
-  /*
-   * Stocks only on Solana (2026-09-25). This build sells stocks; its Crypto tab held USDC — the cash a buy spends, not
-   * something to watch — and was the one place the watchlist spoke of crypto at all. One group, so no tab row either.
-   */
-  if (isSolana) return [stocks].filter((g) => g.symbols.length > 0);
-  return [crypto, stocks].filter((g) => g.symbols.length > 0);
-}
+const ROW_H = 66;
+const kindLabel = { stocks: 'xStock', perps: 'Perp', memes: 'Meme' } as const;
+const base = (m: string) => m.replace(/[-/].*$/, '').toUpperCase();
 
 export default function Watchlist() {
+  const desktop = useDesktop();
+  return desktop ? <WebWatchlist /> : <PhoneWatchlist />;
+}
+
+function PhoneWatchlist() {
   const router = useRouter();
   const goBack = useGoBack();
-  /*
-   * Its own choice, by label (2026-09-20). It read the store's `tab`, which is Home's Agents/Gainers/Stocks index: picking
-   * Stocks on Home opened the watchlist on whatever sat third here, and reordering the tabs changed what an old index meant.
-   */
-  const [tabLabel, setTabLabel] = useState<string>();
-
-  const watchable = useAsync(() => system.watchable(), []);
-  /*
-   * The order this wallet's owner put the list in, persisted by the executor.
-   *
-   * A preference APPLIED to the watchable list, never a copy of it — `markets/watchOrder.ts` holds
-   * both halves: a saved symbol the executor no longer offers keeps its place rather than being
-   * forgotten, and a newly watchable one appears rather than being hidden until someone re-saves.
-   */
-  const savedOrder = useAsync(() => system.watchOrder(), []);
-  /** The arrangement being edited. Undefined until the first move, so the saved one is the source. */
-  const [edited, setEdited] = useState<string[]>();
+  const signedOut = useSignedOut();
+  const items = useWatchlist((s) => s.items);
+  const loaded = useWatchlist((s) => s.loaded);
+  const error = useWatchlist((s) => s.error);
+  const owner = useWatchlist((s) => s.owner);
   const [arranging, setArranging] = useState(false);
-  const [saveNote, setSaveNote] = useState<string>();
-
-  const saved = useMemo(() => edited ?? savedOrder.data ?? NONE, [edited, savedOrder.data]);
-  const groups = useMemo(() => {
-    const all = (watchable.data ?? []).map((t) => t.symbol);
-    return groupsOf(applyOrder(all, saved));
-  }, [watchable.data, saved]);
-  const group = groups.find((g) => g.label === tabLabel) ?? groups[0];
-  const symbols = group?.symbols ?? NONE;
-  const key = symbols.join(',');
-
-  /*
-   * A move rearranges the WHOLE list, not the tab.
-   *
-   * The tabs are a view — crypto and shares filtered out of one order — so moving a row inside
-   * "Stocks" has to move it within the order those tabs are cut from, or the arrangement would be
-   * lost the moment the split changed.
-   */
-  const everySymbol = useMemo(
-    () => applyOrder((watchable.data ?? []).map((t) => t.symbol), saved),
-    [watchable.data, saved],
+  const [alertFor, setAlertFor] = useState<WatchItem>();
+  const { prices, loading, failed } = useWatchPrices(items);
+  const logos = useLogos(
+    items.filter((w) => w.kind !== 'memes').map((w) => (w.kind === 'perps' ? base(w.market) : w.market)),
   );
 
-  async function reorder(symbol: string, direction: 'up' | 'down') {
-    const next = move(everySymbol, symbol, direction);
-    if (!orderChanged(everySymbol, next)) return;
-    setEdited(next);
-    setSaveNote(undefined);
-
-    const toSave = orderToSave(next, savedOrder.data ?? [], (watchable.data ?? []).map((t) => t.symbol));
-    try {
-      await system.saveWatchOrder(toSave);
-    } catch (e) {
-      /*
-       * The move stays on screen and the failure is stated.
-       *
-       * Snapping the row back would undo something the person just did because a request failed,
-       * which reads as the control being broken. Saying it did not save leaves them able to try
-       * again with the arrangement they wanted still in front of them.
-       */
-      setSaveNote(`Not saved: ${errorText(e)}`);
-    }
-  }
-
-  const prices = useSpotPrices(symbols);
-  const logos = useLogos(symbols);
-  // A day of closes per row. A decoration: a row without its glyph is still a row.
-  const sparks = useAsync(() => repos.markets.sparklines(key ? key.split(',') : []), [key]);
+  const open = (w: WatchItem) =>
+    router.push({ pathname: '/venue-market', params: { kind: w.kind, venue: w.venue, market: w.market } });
 
   return (
     <Screen>
       <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Watchlist</Text>} />
       <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
-        What the bot can follow here.
+        Markets you starred, on every device you sign in on.
       </Text>
-
-      {groups.length > 1 ? (
-        <PillRow style={{ marginTop: space.s16, flexGrow: 0 }}>
-          {groups.map((g) => (
-            <Pill key={g.label} label={g.label} selected={g === group} onPress={() => setTabLabel(g.label)} />
-          ))}
-        </PillRow>
-      ) : null}
-
-      {group ? (
+      {items.length ? (
         <View
           style={{
             flexDirection: 'row',
@@ -165,17 +90,8 @@ export default function Watchlist() {
             marginTop: space.s22,
           }}
         >
-          <Eyebrow small>
-            {`${symbols.length} ${symbols.length === 1 ? 'market' : 'markets'} · 24h`}
-          </Eyebrow>
-          {/*
-            Arranging is a mode, not a permanent pair of arrows on every row.
-
-            The list is read far more often than it is rearranged, and two controls on each row
-            would crowd the price and the sparkline — the things someone actually came to look at —
-            on every visit for the sake of something done once.
-          */}
-          {symbols.length > 1 ? (
+          <Eyebrow small>{`${items.length} ${items.length === 1 ? 'market' : 'markets'} · 24h`}</Eyebrow>
+          {items.length > 1 ? (
             <Press
               onPress={() => setArranging((v) => !v)}
               accessibilityRole="button"
@@ -189,54 +105,65 @@ export default function Watchlist() {
           ) : null}
         </View>
       ) : null}
-
-      {saveNote ? (
-        <Text variant="footnote" color={colors.down} style={{ marginTop: space.s8 }} accessibilityLiveRegion="polite">
-          {saveNote}
+      {failed.length ? (
+        <Text variant="footnote" color={colors.warn} style={{ marginTop: space.s8 }}>
+          {`${failed.join(', ')} prices could not be read.`}
         </Text>
       ) : null}
-
       <Fill style={{ marginTop: space.s6 }}>
-        {watchable.error ? (
-          <ErrorState error={watchable.error} onRetry={watchable.reload} />
-        ) : prices.error ? (
-          <ErrorState error={prices.error} onRetry={prices.reload} />
-        ) : watchable.loading && !watchable.data ? (
+        {signedOut ? (
+          <SignInPrompt />
+        ) : error ? (
+          <ErrorState error={error} onRetry={() => void useWatchlist.getState().load(owner, true)} />
+        ) : !loaded ? (
           <LoadingRows count={4} height={ROW_H} spark />
-        ) : !group ? (
-          <EmptyList list="watchlist" />
+        ) : !items.length ? (
+          <EmptyState
+            icon="star"
+            text="Nothing starred yet. Tap the star on any stock, perp or meme and it shows here with its price."
+            actionLabel="Browse markets"
+            onAction={() => router.push('/trade')}
+          />
         ) : (
           <ScrollView showsVerticalScrollIndicator={false}>
-            {symbols.map((sym) => {
-              const price = prices.priceOf(sym);
-              const q = price.loading ? undefined : price.quote;
-              const closes = sparks.data?.[sym] ?? [];
+            {items.map((w, i) => {
+              const p = prices.get(watchKey(w));
+              const mark =
+                w.kind === 'perps'
+                  ? perpLogoProps(logos, base(w.market))
+                  : w.kind === 'stocks'
+                    ? logoProps(logos, w.market)
+                    : { uri: null, pending: false };
+              const name = p?.name ?? w.name;
+              const alertable = alertSymbol(w);
               return (
                 <Row
-                  key={sym}
-                  left={<AssetMark gradient={assetGradient(sym)} {...logoProps(logos, sym)} size={32} />}
-                  title={sym}
+                  key={watchKey(w)}
+                  left={
+                    <AssetMark
+                      gradient={assetGradient(w.kind === 'perps' ? base(w.market) : name)}
+                      {...mark}
+                      size={32}
+                    />
+                  }
+                  title={name}
+                  secondary={kindLabel[w.kind]}
                   middle={
-                    closes.length > 1 ? (
+                    p?.spark && p.spark.length > 1 ? (
                       <View style={{ marginHorizontal: space.s10 }}>
-                        <Sparkline data={closes} />
+                        <Sparkline data={p.spark} />
                       </View>
-                    ) : sparks.loading && !sparks.data ? (
-                      // The day's glyph is on its way: its space held, not left blank as though there were none.
+                    ) : loading && w.kind !== 'memes' && !p?.spark ? (
                       <View style={{ marginHorizontal: space.s10 }}>
                         <Placeholder height={chart.spark.height} width={chart.spark.width} />
                       </View>
                     ) : undefined
                   }
-                  /*
-                    A dash means "nothing prices this". It must not also mean "the price has not
-                    arrived yet", so a price still on its way is a placeholder, and quiet.
-                  */
                   value={
-                    price.loading ? (
+                    p?.price != null ? (
+                      fmtPrice(p.price)
+                    ) : loading ? (
                       <Placeholder height={12} width={64} />
-                    ) : q ? (
-                      fmtPrice(q.price)
                     ) : (
                       <Price variant="rowPrimary" color={colors.ink55} figure="market">
                         —
@@ -244,39 +171,31 @@ export default function Watchlist() {
                     )
                   }
                   figure="market"
-                  delta={q?.change24h !== undefined ? percent(q.change24h, 2) : undefined}
-                  deltaTone={q?.change24h !== undefined ? pnlTone(q.change24h) : 'neutral'}
+                  delta={p?.change != null ? percent(p.change, 2) : undefined}
+                  deltaTone={p?.change != null ? pnlTone(p.change) : 'neutral'}
                   height={ROW_H}
-                  // While arranging, the row is a thing being moved rather than a link to follow.
-                  onPress={arranging ? undefined : () => router.push(`/asset/${sym}`)}
+                  onPress={arranging ? undefined : () => open(w)}
                   right={
                     arranging ? (
                       <MoveControls
-                        canUp={canMove(everySymbol, sym, 'up')}
-                        canDown={canMove(everySymbol, sym, 'down')}
-                        onUp={() => void reorder(sym, 'up')}
-                        onDown={() => void reorder(sym, 'down')}
-                        symbol={sym}
+                        name={name}
+                        canUp={i > 0}
+                        canDown={i < items.length - 1}
+                        onUp={() => void useWatchlist.getState().move(w, -1).catch(() => undefined)}
+                        onDown={() => void useWatchlist.getState().move(w, 1).catch(() => undefined)}
+                        onRemove={() => void useWatchlist.getState().remove(w).catch(() => undefined)}
                       />
-                    ) : (
-                      /*
-                       * An alert, from where someone is already looking at the market.
-                       *
-                       * The watchlist IS the list of things they want to be told about, and setting
-                       * an alert meant going to another screen and typing the ticker they had just
-                       * tapped. The symbol travels with the tap; the level is seeded from the live
-                       * price on the screen that takes it.
-                       */
+                    ) : alertable ? (
                       <Press
-                        onPress={() => router.push(`/alerts/new?symbol=${encodeURIComponent(sym)}`)}
+                        onPress={() => setAlertFor(w)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Set an alert on ${sym}`}
+                        accessibilityLabel={`Set an alert on ${name}`}
                         hitHeight={size.hit}
                         hitWidth={size.hit}
                       >
                         <Icon name="bell" size={16} color={colors.ink40} />
                       </Press>
-                    )
+                    ) : undefined
                   }
                 />
               );
@@ -284,58 +203,59 @@ export default function Watchlist() {
           </ScrollView>
         )}
       </Fill>
+      {alertFor ? (
+        <QuickAlertSheet
+          symbol={alertSymbol(alertFor)!}
+          name={alertFor.name}
+          onClose={() => setAlertFor(undefined)}
+        />
+      ) : null}
     </Screen>
   );
 }
 
-/**
- * Up and down, rather than a drag.
- *
- * A drag handle needs a gesture library, does not work with a screen reader without a great deal of
- * extra work, and is unusable one-handed on a long list. Two buttons are none of those things, and
- * the end of the list disables the one that would do nothing — a control that does nothing when
- * tapped reads as broken.
- */
+/** Up, down and remove while arranging: buttons rather than a drag, so they work one-handed and with a screen reader. */
 function MoveControls({
+  name,
   canUp,
   canDown,
   onUp,
   onDown,
-  symbol,
+  onRemove,
 }: {
+  name: string;
   canUp: boolean;
   canDown: boolean;
   onUp: () => void;
   onDown: () => void;
-  symbol: string;
+  onRemove: () => void;
 }) {
+  const arrow = (up: boolean, can: boolean, onPress: () => void) => (
+    <Press
+      onPress={can ? onPress : undefined}
+      disabled={!can}
+      accessibilityRole="button"
+      accessibilityLabel={`Move ${name} ${up ? 'up' : 'down'}`}
+      accessibilityState={{ disabled: !can }}
+      hitHeight={size.hit}
+      hitWidth={size.hit}
+      style={{ opacity: can ? 1 : 0.3, transform: [{ rotate: up ? '-90deg' : '90deg' }] }}
+    >
+      <Icon name="chevron" size={18} color={colors.ink65} />
+    </Press>
+  );
   return (
-    <View style={{ flexDirection: 'row', gap: space.s8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+      {arrow(true, canUp, onUp)}
+      {arrow(false, canDown, onDown)}
       <Press
-        onPress={canUp ? onUp : undefined}
-        disabled={!canUp}
+        onPress={onRemove}
         accessibilityRole="button"
-        accessibilityLabel={`Move ${symbol} up`}
-        accessibilityState={{ disabled: !canUp }}
+        accessibilityLabel={`Remove ${name} from the watchlist`}
         hitHeight={size.hit}
         hitWidth={size.hit}
-        // `chevron` is the trailing "›" the rest of the app uses; a quarter turn each way makes
-        // the pair, rather than adding two glyphs to the set for one screen.
-        style={{ opacity: canUp ? 1 : 0.3, transform: [{ rotate: '-90deg' }] }}
       >
-        <Icon name="chevron" size={18} color={colors.ink65} />
-      </Press>
-      <Press
-        onPress={canDown ? onDown : undefined}
-        disabled={!canDown}
-        accessibilityRole="button"
-        accessibilityLabel={`Move ${symbol} down`}
-        accessibilityState={{ disabled: !canDown }}
-        hitHeight={size.hit}
-        hitWidth={size.hit}
-        style={{ opacity: canDown ? 1 : 0.3, transform: [{ rotate: '90deg' }] }}
-      >
-        <Icon name="chevron" size={18} color={colors.ink65} />
+        <Icon name="close" size={16} color={colors.ink45} />
       </Press>
     </View>
   );

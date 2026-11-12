@@ -21,14 +21,13 @@ import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
 import { useAgentStatus } from '@/shell/AgentStatus';
 import { useHasHydrated, useStore } from '@/state/store';
-import { useMemePreferences } from '@/trade/storage';
 import { usePositionBook } from '@/trade/Positions';
 import { crewApi, since, type FeedCall } from '@/crew/api';
 import { callMove } from '@/crew/CallCard';
 import { todayChange } from '@/nav/home';
 import { useChatDrawer } from '@/chat/chatDrawer';
 import { DEFAULT_AGENT } from '@/chat/agents';
-import { AssetMark, alpha, colors, money, percent, price, setupRequired } from '@/ui';
+import { AssetMark, Sparkline, alpha, colors, money, percent, price, setupRequired } from '@/ui';
 import { venueName } from '@/trade/model';
 import {
   Badge,
@@ -47,7 +46,8 @@ import {
 } from '../kit';
 import { LineChart } from '../LineChart';
 import { marketHref, perpBase, tradeHref, type MarketRef } from '../routes';
-import { useWebUi, watchId } from '../state';
+import { useWatchlist, watchKey } from '@/watch/watchlist';
+import { useWatchPrices } from '@/watch/useWatchPrices';
 import { wcolor, wradius, wspace } from '../theme';
 
 type Range = '1D' | '1W' | '1M' | 'ALL';
@@ -611,58 +611,28 @@ function PositionsPanel() {
 
 function Watchlist() {
   const router = useRouter();
-  const starred = useWebUi((s) => s.watchlist);
-  const toggle = useWebUi((s) => s.toggleWatch);
-  const prefs = useMemePreferences();
-  const { map } = usePriceBook();
-  const memeMints = prefs.watchlist.filter(
-    (m) => !starred.some((w) => w.kind === 'memes' && w.market === m),
-  );
-  const missing = [
-    ...starred.filter((w) => w.kind === 'memes').map((w) => w.market),
-    ...memeMints,
-  ].filter((m) => !map.has(`memes:${m}`));
-  const extra = useAsync(async () => {
-    const res = await Promise.allSettled(missing.map((m) => memes.token(m)));
-    return Object.fromEntries(
-      res.map((r, i) => [
-        missing[i]!,
-        r.status === 'fulfilled'
-          ? { price: r.value.market?.priceUsd ?? null, name: r.value.market?.symbol ?? missing[i]! }
-          : null,
-      ]),
-    );
-  }, [missing.join(',')]);
-  const items = [
-    ...starred,
-    ...memeMints.map((m) => ({
-      kind: 'memes' as const,
-      market: m,
-      venue: 'jupiter',
-      name: extra.data?.[m]?.name ?? `${m.slice(0, 4)}…`,
-    })),
-  ];
+  const items = useWatchlist((s) => s.items);
+  const loaded = useWatchlist((s) => s.loaded);
+  const { prices, loading } = useWatchPrices(items);
+  const shown = items.slice(0, 8);
   const logos = useLogos(
-    items
-      .filter((w) => w.kind !== 'memes')
-      .map((w) => (w.kind === 'perps' ? perpBase(w.market) : w.market)),
+    shown.filter((w) => w.kind !== 'memes').map((w) => (w.kind === 'perps' ? perpBase(w.market) : w.market)),
   );
   return (
     <Panel
       flush
       title="Watchlist"
       right={
-        <WText role="small" color={colors.ink45}>
-          {items.length ? `${items.length}` : ' '}
-        </WText>
+        items.length ? (
+          <Btn size="sm" variant="ghost" label={`All ${items.length}`} onPress={() => router.push('/watchlist')} />
+        ) : null
       }
     >
-      {items.length ? (
-        items.map((w) => {
-          const p =
-            map.get(watchId(w)) ??
-            (w.kind === 'memes' ? (extra.data?.[w.market] ?? undefined) : undefined);
-          const change = p && 'change' in p ? p.change : null;
+      {!loaded ? (
+        <SkeletonRows count={4} />
+      ) : shown.length ? (
+        shown.map((w) => {
+          const p = prices.get(watchKey(w));
           const mark =
             w.kind === 'perps'
               ? perpLogoProps(logos, perpBase(w.market))
@@ -671,7 +641,7 @@ function Watchlist() {
                 : { uri: null, pending: false };
           return (
             <Hoverable
-              key={watchId(w)}
+              key={watchKey(w)}
               accessibilityRole="link"
               accessibilityLabel={`${w.name}, open in the terminal`}
               onPress={() => router.push(tradeHref(w))}
@@ -686,50 +656,29 @@ function Watchlist() {
               }}
             >
               <AssetMark
-                gradient={assetGradient(w.kind === 'perps' ? perpBase(w.market) : w.name)}
+                gradient={assetGradient(w.kind === 'perps' ? perpBase(w.market) : (p?.name ?? w.name))}
                 {...mark}
                 size={22}
               />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <WText role="bodyStrong" numberOfLines={1}>
-                  {w.name}
+                  {p?.name ?? w.name}
                 </WText>
                 <WText role="micro" color={colors.ink45}>
                   {w.kind === 'perps' ? 'Perp' : w.kind === 'stocks' ? 'xStock' : 'Meme'}
                 </WText>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
+              {p?.spark && p.spark.length > 1 ? <Sparkline data={p.spark} width={56} height={20} /> : null}
+              <View style={{ alignItems: 'flex-end', minWidth: 72 }}>
                 <WText role="num" figure="market">
-                  {p?.price == null
-                    ? extra.loading && w.kind === 'memes'
-                      ? ' '
-                      : '—'
-                    : price(p.price)}
+                  {p?.price == null ? (loading ? ' ' : '—') : price(p.price)}
                 </WText>
-                {change != null ? (
-                  <WText role="micro" figure="market" color={deltaColor(change)}>
-                    {percent(change)}
+                {p?.change != null ? (
+                  <WText role="micro" figure="market" color={deltaColor(p.change)}>
+                    {percent(p.change)}
                   </WText>
                 ) : null}
               </View>
-              {starred.some((x) => watchId(x) === watchId(w)) ? (
-                <Hoverable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${w.name} from the watchlist`}
-                  tooltip="Remove"
-                  tooltipSide="left"
-                  onPress={() => toggle(w)}
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 4,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon name="starFilled" size={13} color={colors.brandLavender} />
-                </Hoverable>
-              ) : null}
             </Hoverable>
           );
         })
