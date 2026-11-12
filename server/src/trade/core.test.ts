@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Connection, Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { appliedReferralFee, feeConfig, feeLine } from './fees.js';
 import { computeUnitLimit, MAX_COMPUTE_UNITS, priorityPrice, type PreparedTrade } from './pipeline.js';
 import { signedTradeSignature } from './sender.js';
 import bs58 from 'bs58';
-import { registerTrade, sendPreparedTrade } from './orders.js';
+import { registerTrade } from './orders.js';
 
 describe('XORR referral configuration', () => {
   it('charges nothing and explicitly says 0% fee without a referral account', () => {
@@ -91,9 +91,8 @@ describe('wallet message and signature verification (real local cryptography, no
     expect(() => signedTradeSignature(transaction.serialize(), prepared)).toThrow('valid wallet signatures');
     transaction.sign([second]);
     expect(signedTradeSignature(transaction.serialize(), prepared)).toBe(bs58.encode(transaction.signatures[0]!));
-    expect(() => registerTrade(second.publicKey.toBase58(), prepared)).toThrow('payer does not match');
-    const id = registerTrade(payer.publicKey.toBase58(), prepared);
-    await expect(sendPreparedTrade(second.publicKey.toBase58(), id, transaction.serialize(),
-      new Connection('https://api.mainnet-beta.solana.com'))).rejects.toThrow('Prepared trade unavailable');
+    await expect(registerTrade(second.publicKey.toBase58(), prepared)).rejects.toThrow('payer does not match');
+    // Binding the stored handle to its wallet reads Postgres: trade/prepared-orders.live.test.ts
+    // ("binds this two-signer handle to the wallet that prepared it").
   });
 });

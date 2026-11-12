@@ -69,7 +69,7 @@ describe.skipIf(process.env.LIVE !== '1')(
             if (venue === 'pacifica') expect(payload.type).toBe('create_market_order');
             expect(result.signWith).toBe(owner);
             expect(result.expiresAt).toBeGreaterThan(Date.now());
-            expect(registerMessage(result).signing).toBe('message');
+            expect((await registerMessage(result)).signing).toBe('message');
             // No transaction simulation exists for this transport; a payload build isn't a fill.
             console.info(
               `${venue}: unsigned message constructed; Solana transaction simulation unsupported`,

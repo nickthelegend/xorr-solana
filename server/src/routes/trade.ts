@@ -209,7 +209,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
               usd: Number(input.amount),
               leverage: input.leverage,
             });
-    if ('signing' in result && result.signing === 'message') return c.json(registerMessage(result));
+    if ('signing' in result && result.signing === 'message') return c.json(await registerMessage(result));
     prepared = result;
     fill = {
       kind: 'perps',
@@ -275,7 +275,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
     ...prepared,
     ...metadata,
     signWith: owner,
-    tradeId: registerTrade(
+    tradeId: await registerTrade(
       owner,
       prepared,
       input.kind === 'predict' && input.venue === 'jupiter' ? 'jupiter' : undefined,
@@ -315,7 +315,7 @@ tradeRoutes.get('/trade/status/:signature', async (c) => {
       .string()
       .regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/)
       .parse(c.req.param('signature'));
-  const receipt = recordedTrade(owner, signature);
+  const receipt = await recordedTrade(owner, signature);
   if (receipt) return c.json({ status: 'confirmed', receipt });
   const status = (
     await (
@@ -347,5 +347,5 @@ tradeRoutes.post('/trade/message/send', async (c) => {
   return c.json(await submitMessage(await wallet(c), input.tradeId, input.signature));
 });
 tradeRoutes.get('/trade/message/status/:tradeId', async (c) =>
-  c.json(messageStatus(await wallet(c), z.string().uuid().parse(c.req.param('tradeId')))),
+  c.json(await messageStatus(await wallet(c), z.string().uuid().parse(c.req.param('tradeId')))),
 );

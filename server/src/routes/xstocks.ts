@@ -241,7 +241,7 @@ xstockRoutes.post('/xstocks/sell/record', async (c) => {
     throw e;
   }
   const orderId = randomUUID();
-  const receipt = recordedTrade(w.address, body.signature);
+  const receipt = await recordedTrade(w.address, body.signature);
   const duplicate = await tx(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [w.id]);
     const seen = await client.query('SELECT 1 FROM audit_log WHERE wallet_id = $1 AND signature = $2 LIMIT 1', [w.id, body.signature]);

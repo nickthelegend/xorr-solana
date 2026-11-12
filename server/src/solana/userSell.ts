@@ -106,7 +106,7 @@ export async function prepareUserSell(
   const soldUnits = toUiAmount(units, xScale);
   const usd = Number(usdcOut) / 1e6;
   return {
-    tradeId: registerTrade(params.owner, built.prepared),
+    tradeId: await registerTrade(params.owner, built.prepared),
     fee: built.prepared.fee,
     transaction: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
     blockhash,

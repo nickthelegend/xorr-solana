@@ -129,7 +129,7 @@ memesRoutes.post('/memes/prepare', async (c) => {
     amountUnit: body.action === 'buy' ? 'SOL' : '%',
     mint: body.mint,
   };
-  return c.json({ ...result, tradeId: registerTrade(owner, result, undefined, fill) });
+  return c.json({ ...result, tradeId: await registerTrade(owner, result, undefined, fill) });
 });
 memesRoutes.post('/memes/send', async (c) => {
   const body = z
@@ -169,7 +169,7 @@ memesRoutes.get('/memes/status/:signature', async (c) => {
       }
     })
     .parse(c.req.param('signature'));
-  const receipt = recordedTrade(owner, signature);
+  const receipt = await recordedTrade(owner, signature);
   if (receipt) return c.json({ signature, status: 'confirmed', receipt });
   const status = (
     await (await connection()).getSignatureStatus(signature, { searchTransactionHistory: true })

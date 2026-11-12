@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bookQuote, canonicalJson, lotText } from './public-api.js';
 import { decimal } from './bullet.js';
 import { venueOf, venueIds } from './index.js';
-import { registerMessage, submitMessage, messageStatus, verifyMessage } from './message-orders.js';
+import { registerMessage, verifyMessage } from './message-orders.js';
 import { PublicKey } from '@solana/web3.js';
-import bs58 from 'bs58';
 const owner = 'FuueqefENiGEW6uMqZQgmwjzgpnb85EgUcZa5Em4PQh7';
 describe('execution and comparison safety without external mocks', () => {
   it('rejects inherited properties as venues and keeps every public interface registered', () => {
@@ -69,16 +68,10 @@ describe('execution and comparison safety without external mocks', () => {
       quote: null,
       simulation: 'unavailable' as const,
     };
-    expect(() => registerMessage({ ...candidate, endpoint: 'https://example.com' })).toThrow(
+    await expect(registerMessage({ ...candidate, endpoint: 'https://example.com' })).rejects.toThrow(
       'destination',
     );
-    const review = registerMessage(candidate);
-    expect(() => messageStatus(PublicKey.default.toBase58(), review.tradeId)).toThrow(
-      'FRESH_VENUE_REVIEW',
-    );
-    await expect(
-      submitMessage(owner, review.tradeId, bs58.encode(new Uint8Array(64))),
-    ).rejects.toThrow('signature');
-    expect(messageStatus(owner, review.tradeId).status).toBe('reviewed');
+    // The wallet binding and the signature check read the stored review, so they run against Postgres:
+    // trade/prepared-orders.live.test.ts ("binds a stored review to its wallet and signature").
   });
 });
