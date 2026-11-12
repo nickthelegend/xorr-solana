@@ -1,14 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Linking,
-  Modal,
-  Platform,
-  ScrollView,
-  TextInput,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Linking, TextInput, View } from 'react-native';
+import { Icon } from '@/design/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Buffer } from 'buffer';
 import bs58 from 'bs58';
@@ -21,21 +13,23 @@ import { useDebounced } from '@/data/useDebounced';
 import { keypadPress } from '@/state/derived';
 import {
   Button,
+  DetailRow,
   ErrorState,
   HoldButton,
+  InfoSheet,
   Keypad,
+  MiniBadge,
   Pill,
-  PillRow,
+  PickerSheet,
+  Sheet,
   SheetCard,
   Text,
   colors,
-  alpha,
   space,
   price,
   border,
   radius,
   typeScale,
-  useReducedMotion,
 } from '@/ui';
 import {
   amountUnit,
@@ -106,15 +100,12 @@ function SheetSession({
   onDone?: () => void;
   signer: ReturnType<typeof useSolanaSigner>;
 }) {
-  const reduced = useReducedMotion();
-  const insets = useSafeAreaInsets();
   const [venue, setVenue] = useState(original.venue),
     asset = { ...original, venue };
   const [amount, setAmount] = useState(initialAmount ?? (asset.kind === 'memes' ? '0.1' : '25'));
   const [percent, setPercent] = useState<25 | 50 | 100>(initialPercent ?? 100),
     [leverage, setLeverage] = useState(Math.min(2, original.maxLeverage ?? 10));
-  const [slippage, setSlippage] = useState('100'),
-    [details, setDetails] = useState(action === 'tpsl');
+  const [slippage, setSlippage] = useState('100');
   const [tp, setTp] = useState(''),
     [sl, setSl] = useState('');
   const [prepared, setPrepared] = useState<Prepared & { key: string; at: number }>();
@@ -350,67 +341,278 @@ function SheetSession({
       setBusy(false);
     }
   }
-  const title =
+  const verb =
     action === 'tpsl'
-      ? 'Set TP / SL'
+      ? 'TP / SL'
       : action === 'close'
-        ? 'Close position'
+        ? 'Close'
         : action === 'claim'
-          ? 'Claim winnings'
+          ? 'Claim'
           : action.charAt(0).toUpperCase() + action.slice(1);
+  const unit = amountUnit(asset, action);
+  const shortUnit = asset.kind === 'perps' ? 'USD' : unit;
+  const [picker, setPicker] = useState<'venue' | 'slippage' | 'info'>();
+  const presets =
+    asset.kind === 'memes'
+      ? prefs.presets
+      : asset.kind === 'stocks' && action === 'sell'
+        ? ['1', '5', '10']
+        : asset.kind === 'predict' && venue === 'jupiter'
+          ? ['5', '25', '100']
+          : ['25', '50', '100'];
+  const stage = receipt
+    ? 'done'
+    : pending
+      ? 'pending'
+      : messageResult
+        ? 'submitted'
+        : prepared
+          ? 'review'
+          : 'enter';
+  const venueFee =
+    reviewed && prepared?.quote
+      ? (prepared.quote.fee ?? prepared.quote.openFeeUsd) != null
+        ? `${prepared.quote.fee ?? prepared.quote.openFeeUsd} ${asset.kind === 'perps' ? 'USD' : 'USDC'}`
+        : prepared.quote.feeRaw != null
+          ? `${Number(prepared.quote.feeRaw) / 1e6} ${asset.kind === 'perps' ? 'USD' : 'USDC'}`
+          : (prepared.quote.venueFees ??
+            prepared.quote.order?.estimatedTotalFeeUsd ??
+            'Included in quote')
+      : undefined;
+  const venueOptions = comparison.data?.alternatives.length
+    ? comparison.data.alternatives.map((v) => ({
+        value: v.venue,
+        label: venueName(v.venue),
+        badge: comparison.data?.best?.venue === v.venue ? 'Best' : undefined,
+        detail: v.ok && v.quote ? `Fee ${price(v.quote.fee)}` : 'No quote at this size',
+        trailing: v.ok && v.quote ? price(v.quote.entryPrice) : undefined,
+      }))
+    : [{ value: venue, label: venueName(venue) }];
+  const slippageLabel = `${(+slippage / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+  const notice = problem || (stage === 'enter' && amount !== '0' ? validationProblem : '');
+  const infoLines = [
+    asset.kind === 'perps'
+      ? (comparison.data?.basis ?? 'Liquidation estimates exclude future funding and account changes.')
+      : null,
+    quote && 'collateralNote' in quote && quote.collateralNote ? String(quote.collateralNote) : null,
+    quote?.liquidationBasis ?? null,
+    asset.kind === 'perps' && venue === 'phoenix'
+      ? 'USD is a sizing budget. Phoenix orders do not deposit collateral; leverage is account-wide.'
+      : null,
+    asset.kind === 'perps' && action !== 'tpsl'
+      ? 'Take profit and stop loss are set on an open position from Positions. Each is a separate wallet-signed transaction.'
+      : null,
+    asset.kind === 'predict' && venue === 'jupiter' ? 'Jupiter prediction orders are 5–250 USDC.' : null,
+    'Network base fee and account rent are additional. Your wallet shows the full transaction before you sign.',
+  ];
+
+  const footer =
+    stage === 'done' ? (
+      <Button label="Done" onPress={onClose} />
+    ) : stage === 'pending' ? (
+      <Button
+        label={pending!.startsWith('message:') ? 'Check submission' : 'Check confirmation'}
+        loading={busy}
+        onPress={check}
+      />
+    ) : stage === 'submitted' ? (
+      <Button label="Done" onPress={onClose} />
+    ) : stage === 'review' && reviewed ? (
+      <HoldButton
+        key={key}
+        label="Hold to confirm"
+        accessibilityHint="Hold to review this transaction in your wallet and sign"
+        loading={busy}
+        disabled={disabled}
+        onCommit={confirm}
+        style={{ backgroundColor: colors.control }}
+      />
+    ) : (
+      <Button
+        label={
+          !signer.ready
+            ? 'Connect wallet to trade'
+            : stage === 'review'
+              ? 'Refresh quote'
+              : special
+                ? `Review ${verb.toLowerCase()}`
+                : 'Review'
+        }
+        disabled={disabled || !valid || blockedOnboarding}
+        loading={busy}
+        onPress={review}
+      />
+    );
+
   return (
-    <Modal
-      visible
-      transparent
-      animationType={reduced ? 'none' : 'slide'}
-      onRequestClose={() => {
-        if (!busy) onClose();
-      }}
+    <Sheet
+      onClose={onClose}
+      dismissable={!busy}
+      title={`${verb} ${asset.name}`}
+      subtitle={
+        stage === 'enter' || stage === 'review'
+          ? `${venueName(reviewed ? prepared!.venue : venue)}${asset.cluster === 'devnet' ? ' · Devnet' : ''}`
+          : undefined
+      }
+      testID="order-sheet"
+      footer={
+        <>
+          {notice ? (
+            <Text
+              accessibilityRole={problem ? 'alert' : undefined}
+              accessibilityLiveRegion="polite"
+              variant="secondary"
+              color={problem ? colors.down : colors.ink55}
+              align="center"
+            >
+              {notice}
+            </Text>
+          ) : null}
+          {footer}
+        </>
+      }
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: alpha(colors.bg, 0.72) }}
-      >
-        <SheetCard
-          style={{
-            maxHeight: '94%',
-            width: '100%',
-            maxWidth: 480,
-            alignSelf: 'center',
-            paddingBottom: Math.max(insets.bottom, space.s18),
-          }}
-        >
+      {stage === 'done' && receipt ? (
+        <View style={{ alignItems: 'center', gap: space.s10, paddingVertical: space.s12 }}>
           <View
             style={{
-              flexDirection: 'row',
+              width: 56,
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: colors.upBg,
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: space.s12,
+              justifyContent: 'center',
             }}
           >
-            <Text variant="sheetTitle" style={{ flex: 1 }}>
-              {title}
-            </Text>
-            <Button label="Close" variant="ghost" disabled={busy} onPress={onClose} />
+            <Icon name="check" size={28} color={colors.up} strokeWidth={2.6} />
           </View>
-          <ScrollView
-            style={{ flexShrink: 1, minHeight: 0 }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            contentContainerStyle={{
-              gap: space.s12,
-              paddingTop: space.s12,
-              paddingBottom: space.s16,
-            }}
-          >
-            <Text variant="cardTitle" selectable>
-              {asset.name}
+          <Text variant="sheetTitle">Confirmed</Text>
+          <View style={{ alignSelf: 'stretch' }}>
+            <DetailRow label="XORR fee" value={receipt.fee.display} />
+            <DetailRow label="Landed in" value={`${receipt.timeToLandedMs.toLocaleString('en-US')} ms`} />
+            <DetailRow
+              label="Transaction"
+              value={`${receipt.signature.slice(0, 4)}…${receipt.signature.slice(-4)}`}
+              onPress={() => {
+                void Linking.openURL(`https://solscan.io/tx/${receipt.signature}`);
+              }}
+            />
+          </View>
+        </View>
+      ) : stage === 'pending' ? (
+        <View style={{ gap: space.s8, paddingVertical: space.s12 }}>
+          <Text variant="cardTitle">
+            {pending!.startsWith('message:') ? 'Submission needs a check' : 'Waiting for Solana'}
+          </Text>
+          <Text variant="secondary" color={colors.ink55} selectable numberOfLines={1}>
+            {pending!.startsWith('message:') ? pending!.slice(8) : pending}
+          </Text>
+        </View>
+      ) : stage === 'submitted' && messageResult ? (
+        <View style={{ gap: space.s4 }}>
+          <Text variant="cardTitle">{messageResult.message}</Text>
+          <DetailRow
+            label={venueName(messageResult.venue)}
+            value={messageResult.orderId ?? messageResult.clientOrderId}
+          />
+          <DetailRow label="XORR fee" value={messageResult.fee?.display ?? '0% fee'} />
+        </View>
+      ) : stage === 'review' ? (
+        <View>
+          {!special ? (
+            <View style={{ alignItems: 'center', paddingVertical: space.s12 }}>
+              <Text variant="amountLg" figure="own">
+                {asset.kind === 'memes' && action === 'sell' ? `${percent}%` : amount}
+              </Text>
+              <Text variant="secondary" color={colors.ink55}>
+                {asset.kind === 'memes' && action === 'sell' ? 'of spendable balance' : shortUnit}
+                {isPerpOpen ? ` · ${leverage}×` : ''}
+              </Text>
+            </View>
+          ) : null}
+          <DetailRow label="Venue" value={venueName(reviewed ? prepared!.venue : venue)} />
+          {isPerpOpen ? (
+            <DetailRow
+              label="Est. liquidation"
+              value={liquidationPrice == null ? 'Unavailable' : price(liquidationPrice)}
+            />
+          ) : null}
+          {action === 'tpsl' ? (
+            <>
+              {tp ? <DetailRow label="Take profit" value={price(+tp)} /> : null}
+              {sl ? <DetailRow label="Stop loss" value={price(+sl)} /> : null}
+            </>
+          ) : null}
+          <DetailRow label="XORR fee" value={reviewed ? prepared!.fee.display : '—'} />
+          {venueFee ? <DetailRow label="Venue fee" value={venueFee} /> : null}
+          {!special ? <DetailRow label="Max slippage" value={slippageLabel} /> : null}
+          {reviewed && prepared?.signing !== 'message' ? (
+            <DetailRow
+              label="Network"
+              value={`${((prepared!.priorityFeeLamports + prepared!.tipLamports) / 1e9).toLocaleString('en-US', { maximumFractionDigits: 6 })} SOL`}
+              info={() => setPicker('info')}
+            />
+          ) : null}
+          {reviewed && prepared?.message ? (
+            <Text variant="secondarySm" color={colors.ink55}>
+              {prepared.message}
             </Text>
-            {!special && asset.kind === 'memes' && action === 'sell' ? (
-              <PillRow>
+          ) : null}
+          {!reviewed ? (
+            <Text variant="secondary" color={colors.ink55} align="center">
+              Quote expired. Refresh to see a fresh price.
+            </Text>
+          ) : null}
+          <Button
+            label="Edit order"
+            variant="ghost"
+            disabled={busy}
+            onPress={() => setPrepared(undefined)}
+          />
+        </View>
+      ) : (
+        <>
+          {special ? (
+            action === 'tpsl' ? (
+              <View style={{ gap: space.s8 }}>
+                <TextInput
+                  accessibilityLabel="Take profit price"
+                  placeholder="Take profit price (USD)"
+                  placeholderTextColor={colors.ink45}
+                  style={tradeInputStyle}
+                  value={tp}
+                  onChangeText={setTp}
+                  editable={!busy}
+                  keyboardType="decimal-pad"
+                />
+                <TextInput
+                  accessibilityLabel="Stop loss price"
+                  placeholder="Stop loss price (USD)"
+                  placeholderTextColor={colors.ink45}
+                  style={tradeInputStyle}
+                  value={sl}
+                  onChangeText={setSl}
+                  editable={!busy}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+            ) : (
+              <Text variant="body" color={colors.ink70}>
+                {action === 'close' ? 'Closes the whole position.' : 'Claims your winnings to your wallet.'}
+              </Text>
+            )
+          ) : asset.kind === 'memes' && action === 'sell' ? (
+            <View style={{ alignItems: 'center', gap: space.s16, paddingVertical: space.s12 }}>
+              <Text variant="heroAmount" figure="own">
+                {percent}%
+              </Text>
+              <Text variant="secondary" color={colors.ink55}>
+                of spendable balance
+              </Text>
+              <View style={{ flexDirection: 'row', gap: space.s8, alignSelf: 'stretch' }}>
                 {([25, 50, 100] as const).map((v) => (
                   <Pill
-                    style={{ height: space.s44, minWidth: space.s44 }}
+                    style={{ flex: 1, height: space.s44 }}
                     key={v}
                     label={`${v}%`}
                     selected={percent === v}
@@ -418,386 +620,229 @@ function SheetSession({
                     onPress={() => setPercent(v)}
                   />
                 ))}
-              </PillRow>
-            ) : !special ? (
-              <>
-                <Text variant="screenTitle" align="center">
-                  {amount}
+              </View>
+            </View>
+          ) : (
+            <>
+              <View style={{ alignItems: 'center', paddingTop: space.s4 }}>
+                <Text
+                  variant="heroAmount"
+                  figure="own"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  testID="order-amount"
+                >
+                  {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
+                    ? amount
+                    : `$${amount}`}
                 </Text>
-                <Text variant="secondary" align="center">
-                  {amountUnit(asset, action)}
+                <Text variant="secondary" color={colors.ink55}>
+                  {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
+                    ? unit
+                    : asset.kind === 'perps'
+                      ? 'Position size before leverage'
+                      : 'USDC'}
                 </Text>
-                <PillRow>
-                  {(asset.kind === 'memes'
-                    ? prefs.presets
-                    : asset.kind === 'stocks' && action === 'sell'
-                      ? ['1', '5', '10']
-                      : ['25', '50', '100']
-                  ).map((v, i) => (
-                    <Pill
-                      style={{ height: space.s44, minWidth: space.s44 }}
-                      key={i}
-                      label={v}
-                      disabled={busy}
-                      onPress={() => setAmount(v)}
-                    />
-                  ))}
-                  {asset.kind === 'memes' ? (
-                    <Pill
-                      style={{ height: space.s44, minWidth: space.s44 }}
-                      label="Edit"
-                      disabled={busy || !prefs.ready}
-                      onPress={() => {
-                        setEditing(!editing);
-                        setDraft([...prefs.presets]);
-                      }}
-                    />
-                  ) : null}
-                </PillRow>
-                {editing ? (
-                  <>
-                    <View style={{ gap: space.s8 }}>
-                      {(draft ?? prefs.presets).map((v, i) => (
-                        <TextInput
-                          key={i}
-                          accessibilityLabel={`SOL preset ${i + 1}`}
-                          keyboardType="decimal-pad"
-                          style={tradeInputStyle}
-                          value={v}
-                          onChangeText={(s) =>
-                            setDraft((prev) =>
-                              (prev ?? prefs.presets).map((p, n) => (n === i ? s : p)),
-                            )
-                          }
-                        />
-                      ))}
-                    </View>
-                    <Button
-                      label="Save SOL presets"
-                      variant="secondary"
-                      onPress={async () => {
-                        try {
-                          await prefs.savePresets(draft!);
-                          setEditing(false);
-                        } catch (e) {
-                          setProblem(reason(e));
-                        }
-                      }}
-                    />
-                  </>
+              </View>
+              <View style={{ flexDirection: 'row', gap: space.s8 }}>
+                {presets.map((v, i) => (
+                  <Pill
+                    style={{ flex: 1, height: space.s44 }}
+                    key={i}
+                    label={asset.kind === 'memes' ? `${v} SOL` : asset.kind === 'stocks' && action === 'sell' ? v : `$${v}`}
+                    selected={amount === v}
+                    disabled={busy}
+                    onPress={() => setAmount(v)}
+                  />
+                ))}
+                {asset.kind === 'memes' ? (
+                  <Pill
+                    style={{ height: space.s44, minWidth: space.s44 }}
+                    label={editing ? 'Done' : 'Edit'}
+                    disabled={busy || !prefs.ready}
+                    onPress={() => {
+                      setEditing(!editing);
+                      setDraft([...prefs.presets]);
+                    }}
+                  />
                 ) : null}
-                <View pointerEvents={busy ? 'none' : 'auto'}>
-                  <Keypad
-                    onPress={(k) => {
-                      if (!busy)
-                        setAmount((v) =>
-                          keypadPress(v, k, {
-                            decimals:
-                              asset.kind === 'memes'
-                                ? 9
-                                : asset.kind === 'stocks' && action === 'sell'
-                                  ? 6
-                                  : 2,
-                          }),
-                        );
+              </View>
+              {editing ? (
+                <View style={{ gap: space.s8 }}>
+                  <View style={{ flexDirection: 'row', gap: space.s8 }}>
+                    {(draft ?? prefs.presets).map((v, i) => (
+                      <TextInput
+                        key={i}
+                        accessibilityLabel={`SOL preset ${i + 1}`}
+                        keyboardType="decimal-pad"
+                        style={[tradeInputStyle, { flex: 1, textAlign: 'center' }]}
+                        value={v}
+                        onChangeText={(s) =>
+                          setDraft((prev) => (prev ?? prefs.presets).map((p, n) => (n === i ? s : p)))
+                        }
+                      />
+                    ))}
+                  </View>
+                  <Button
+                    label="Save presets"
+                    variant="secondary"
+                    onPress={async () => {
+                      try {
+                        await prefs.savePresets(draft!);
+                        setEditing(false);
+                      } catch (e) {
+                        setProblem(reason(e));
+                      }
                     }}
                   />
                 </View>
-              </>
-            ) : (
-              <Text variant="secondary">
-                {action === 'close'
-                  ? 'Close the entire selected position.'
-                  : action === 'claim'
-                    ? 'Claim the settled winning position into your wallet.'
-                    : 'Applies to the existing position; review and sign separately.'}
-              </Text>
-            )}
-            {prefs.error && asset.kind === 'memes' ? <ErrorState error={prefs.error} /> : null}
-            {isPerpOpen ? (
-              <>
-                <View pointerEvents={busy ? 'none' : 'auto'}>
-                  <LeverageSlider
-                    value={leverage}
-                    max={Math.min(100, asset.maxLeverage ?? 10)}
-                    onChange={setLeverage}
-                    disabled={busy}
-                  />
+              ) : null}
+            </>
+          )}
+          {prefs.error && asset.kind === 'memes' ? <ErrorState error={prefs.error} /> : null}
+          {isPerpOpen ? (
+            <View pointerEvents={busy ? 'none' : 'auto'}>
+              <LeverageSlider
+                value={leverage}
+                max={Math.min(100, asset.maxLeverage ?? 10)}
+                onChange={setLeverage}
+                disabled={busy}
+              />
+            </View>
+          ) : null}
+          <View>
+            <DetailRow
+              label="Venue"
+              testID="order-venue"
+              value={
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                  {comparison.data?.best?.venue === venue ? <MiniBadge label="Best" /> : null}
+                  <Text variant="rowPrimary">{venueName(venue)}</Text>
                 </View>
-                <OrderSummary
-                  title="Est. liquidation"
-                  value={
-                    liquidationPrice == null
-                      ? comparison.loading
-                        ? 'Reading…'
-                        : 'Unavailable'
-                      : price(liquidationPrice)
-                  }
-                />
-                {quote && 'collateralNote' in quote && quote.collateralNote ? (
-                  <Text variant="secondarySm">{String(quote.collateralNote)}</Text>
-                ) : null}
-                {quote?.liquidationBasis ? (
+              }
+              onPress={isPerpOpen && comparison.data ? () => setPicker('venue') : undefined}
+            />
+            {isPerpOpen ? (
+              <DetailRow
+                label="Est. liquidation"
+                value={
+                  liquidationPrice == null
+                    ? comparison.loading || waitingForQuote
+                      ? '…'
+                      : 'Unavailable'
+                    : price(liquidationPrice)
+                }
+                info={() => setPicker('info')}
+              />
+            ) : null}
+            {isPerpOpen && quote?.platformFee ? (
+              <DetailRow label="XORR fee" value={quote.platformFee.display} />
+            ) : null}
+            {!special ? (
+              <DetailRow label="Max slippage" value={slippageLabel} onPress={() => setPicker('slippage')} />
+            ) : null}
+            {comparison.error ? (
+              <ErrorState error={comparison.error} onRetry={comparison.reload} />
+            ) : null}
+          </View>
+          {asset.kind === 'perps' && venue === 'phoenix' && isPerpOpen ? (
+            onboarding.error ? (
+              <ErrorState error={onboarding.error} onRetry={onboarding.reload} />
+            ) : onboarding.data && !onboarding.data.canOpen ? (
+              <SheetCard padding={space.s14} style={{ gap: space.s8 }}>
+                <Text variant="rowPrimary">Phoenix needs a trader account</Text>
+                {onboarding.data.nextStep ? (
                   <Text variant="secondarySm" color={colors.ink55}>
-                    {quote.liquidationBasis}
+                    {onboarding.data.nextStep}
                   </Text>
                 ) : null}
-                {comparison.error ? (
-                  <ErrorState error={comparison.error} onRetry={comparison.reload} />
-                ) : null}
-                {!comparison.loading && comparison.data ? (
-                  <>
-                    <Text variant="secondary">
-                      {comparison.data.best
-                        ? `Best at this size: ${venueName(comparison.data.best.venue)}`
-                        : 'No live venue quote for this size.'}
-                    </Text>
-                    <PillRow>
-                      {comparison.data.alternatives.map((v) => (
-                        <Pill
-                          style={{ height: space.s44, minWidth: space.s44 }}
-                          key={v.venue}
-                          label={`${venueName(v.venue)}${v.ok ? '' : ' · unavailable'}`}
-                          selected={venue === v.venue}
-                          disabled={busy}
-                          onPress={() => {
-                            setVenue(v.venue);
-                            setPrepared(undefined);
-                          }}
-                        />
-                      ))}
-                    </PillRow>
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {asset.kind === 'perps' && venue === 'phoenix' ? (
-              <>
-                {onboarding.error ? (
-                  <ErrorState error={onboarding.error} onRetry={onboarding.reload} />
-                ) : null}
-                <Text variant="secondary">
-                  Phoenix account:{' '}
-                  {onboarding.loading
-                    ? 'Checking…'
-                    : (onboarding.data?.state.replaceAll('_', ' ') ?? 'Unavailable')}
-                </Text>
-                {onboarding.data && !onboarding.data.canOpen ? (
-                  <>
-                    <Text variant="secondarySm">{onboarding.data.nextStep}</Text>
-                    <Button
-                      variant="ghost"
-                      label="Set up Phoenix account"
-                      onPress={() => {
-                        void Linking.openURL(onboarding.data!.onboardingUrl);
-                      }}
-                    />
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            <OrderSummary
-              title="XORR fee"
-              value={reviewed ? prepared!.fee.display : 'Available after review'}
-            />
-            <OrderSummary title="Venue" value={venueName(reviewed ? prepared!.venue : venue)} />
-            {reviewed && prepared?.message ? (
-              <Text variant="secondarySm">{prepared.message}</Text>
-            ) : null}
-            {reviewed && prepared?.quote ? (
-              <>
-                <OrderSummary
-                  title="Venue fee"
-                  value={
-                    (prepared.quote.fee ?? prepared.quote.openFeeUsd) != null
-                      ? `${prepared.quote.fee ?? prepared.quote.openFeeUsd} ${asset.kind === 'perps' ? 'USD' : 'USDC'}`
-                      : prepared.quote.feeRaw != null
-                        ? `${Number(prepared.quote.feeRaw) / 1e6} ${asset.kind === 'perps' ? 'USD' : 'USDC'}`
-                        : (prepared.quote.venueFees ??
-                          prepared.quote.order?.estimatedTotalFeeUsd ??
-                          'Included in quote; not itemized')
-                  }
-                />
-              </>
-            ) : null}
-            <Button
-              label={details ? 'Hide details' : 'Details'}
-              variant="ghost"
-              onPress={() => setDetails(!details)}
-            />
-            {details ? (
-              <>
-                <Text variant="secondary">Slippage · basis points (100 = 1%)</Text>
-                <TextInput
-                  accessibilityLabel="Slippage in basis points"
-                  value={slippage}
-                  onChangeText={setSlippage}
-                  editable={!busy}
-                  keyboardType="number-pad"
-                  style={tradeInputStyle}
-                />
-                {asset.kind === 'perps' ? (
-                  <>
-                    <Text variant="secondarySm">
-                      {action === 'tpsl'
-                        ? 'Trigger prices in USD'
-                        : 'TP / SL is set on an open position from Positions → Manage TP / SL. It is a separate wallet-signed transaction.'}
-                    </Text>
-                    {action === 'tpsl' ? (
-                      <>
-                        <TextInput
-                          accessibilityLabel="Take profit price"
-                          placeholder="Take profit"
-                          placeholderTextColor={colors.ink55}
-                          style={tradeInputStyle}
-                          value={tp}
-                          onChangeText={setTp}
-                          editable={!busy}
-                          keyboardType="decimal-pad"
-                        />
-                        <TextInput
-                          accessibilityLabel="Stop loss price"
-                          placeholder="Stop loss"
-                          placeholderTextColor={colors.ink55}
-                          style={tradeInputStyle}
-                          value={sl}
-                          onChangeText={setSl}
-                          editable={!busy}
-                          keyboardType="decimal-pad"
-                        />
-                      </>
-                    ) : null}
-                    <Text variant="secondarySm">
-                      {comparison.data?.basis ??
-                        'Liquidation estimates exclude future funding and account changes.'}
-                    </Text>
-                    {venue === 'phoenix' ? (
-                      <Text variant="secondarySm">
-                        USD is a sizing budget. Phoenix orders do not deposit collateral; leverage
-                        is account-wide.
-                      </Text>
-                    ) : null}
-                  </>
-                ) : null}
-                {reviewed && prepared?.signing !== 'message' ? (
-                  <>
-                    {prepared?.quote?.minimumOutRaw ? (
-                      <OrderSummary
-                        title="Minimum output (raw units)"
-                        value={prepared.quote.minimumOutRaw}
-                      />
-                    ) : null}
-                    <OrderSummary
-                      title="Priority fee"
-                      value={`${prepared!.priorityFeeLamports / 1e9} SOL`}
-                    />
-                    <OrderSummary title="Sender tip" value={`${prepared!.tipLamports / 1e9} SOL`} />
-                    <Text variant="secondarySm">
-                      Network base fee and account rent are additional. Review your wallet’s
-                      transaction preview.
-                    </Text>
-                  </>
-                ) : null}
-              </>
-            ) : null}
-            {asset.kind === 'predict' && venue === 'jupiter' && !special ? (
-              <Text variant="secondarySm">Jupiter orders: 5–250 USDC.</Text>
-            ) : null}
-            {!signer.ready ? (
-              <Text variant="secondary">Connect a Solana wallet to review and sign.</Text>
-            ) : null}
-            {validationProblem ? (
-              <Text accessibilityLiveRegion="polite" variant="secondary">
-                {validationProblem}
-              </Text>
-            ) : null}
-            {problem ? (
-              <Text accessibilityRole="alert" variant="secondary">
-                {problem}
-              </Text>
-            ) : null}
-            {messageResult ? (
-              <View style={{ gap: space.s8 }}>
-                <Text variant="secondary">{messageResult.message}</Text>
-                <Text variant="secondarySm">
-                  {venueName(messageResult.venue)} ·{' '}
-                  {messageResult.orderId ?? messageResult.clientOrderId}
-                </Text>
-                <OrderSummary title="XORR fee" value={messageResult.fee?.display ?? '0% fee'} />
-              </View>
-            ) : null}
-            {pending ? (
-              <>
-                <Text variant="secondary">
-                  {pending.startsWith('message:')
-                    ? 'Venue submission needs review'
-                    : `Pending on Solana · ${pending}`}
-                </Text>
                 <Button
-                  label={pending.startsWith('message:') ? 'Check submission' : 'Check confirmation'}
-                  loading={busy}
-                  onPress={check}
-                />
-              </>
-            ) : receipt ? (
-              <>
-                <Text variant="cardTitle">Confirmed on Solana</Text>
-                <OrderSummary title="XORR fee" value={receipt.fee.display} />
-                <OrderSummary title="Time to landed" value={`${receipt.timeToLandedMs} ms`} />
-                <Button
-                  variant="ghost"
-                  label="View transaction"
+                  variant="secondary"
+                  label="Set up on Phoenix"
                   onPress={() => {
-                    void Linking.openURL(`https://solscan.io/tx/${receipt.signature}`);
+                    void Linking.openURL(onboarding.data!.onboardingUrl);
                   }}
                 />
-              </>
-            ) : reviewed ? (
-              <HoldButton
-                key={key}
-                label="Hold to confirm"
-                accessibilityHint="Hold to review this transaction in your wallet and sign"
-                loading={busy}
-                disabled={disabled}
-                onCommit={confirm}
-                style={{ backgroundColor: colors.control }}
+              </SheetCard>
+            ) : null
+          ) : null}
+          {!special && !(asset.kind === 'memes' && action === 'sell') ? (
+            <View pointerEvents={busy ? 'none' : 'auto'}>
+              <Keypad
+                onPress={(k) => {
+                  if (!busy)
+                    setAmount((v) =>
+                      keypadPress(v, k, {
+                        decimals:
+                          asset.kind === 'memes' ? 9 : asset.kind === 'stocks' && action === 'sell' ? 6 : 2,
+                      }),
+                    );
+                }}
               />
-            ) : (
-              <Button
-                label={prepared ? 'Review fresh order' : 'Review order'}
-                disabled={disabled || !valid || blockedOnboarding}
-                loading={busy}
-                onPress={review}
-              />
-            )}
-            {prepared && !reviewed ? (
-              <Text variant="secondarySm">
-                The order changed or the review expired. Review a fresh order before signing.
+            </View>
+          ) : null}
+        </>
+      )}
+      {picker === 'venue' ? (
+        <PickerSheet
+          title="Venue"
+          options={venueOptions}
+          value={venue}
+          onChange={(v) => {
+            setVenue(v);
+            setPrepared(undefined);
+          }}
+          onClose={() => setPicker(undefined)}
+        />
+      ) : null}
+      {picker === 'slippage' ? (
+        <PickerSheet
+          title="Max slippage"
+          options={(['50', '100', '200', '300', '500'] as const).map((v) => ({
+            value: v,
+            label: `${+v / 100}%`,
+            detail: v === '100' ? 'Default' : undefined,
+          }))}
+          value={slippage as '50'}
+          onChange={(v) => {
+            setSlippage(v);
+            setPrepared(undefined);
+          }}
+          onClose={() => setPicker(undefined)}
+          footer={
+            <View style={{ gap: space.s8, paddingTop: space.s16 }}>
+              <Text variant="secondary" color={colors.ink55}>
+                Custom, in basis points (100 = 1%, max 1,000)
               </Text>
-            ) : null}
-          </ScrollView>
-        </SheetCard>
-      </KeyboardAvoidingView>
-    </Modal>
+              <TextInput
+                accessibilityLabel="Slippage in basis points"
+                value={slippage}
+                onChangeText={(v) => {
+                  setSlippage(v);
+                  setPrepared(undefined);
+                }}
+                editable={!busy}
+                keyboardType="number-pad"
+                style={tradeInputStyle}
+              />
+            </View>
+          }
+        />
+      ) : null}
+      {picker === 'info' ? (
+        <InfoSheet title="How this is estimated" lines={infoLines} onClose={() => setPicker(undefined)}>
+          {reviewed && prepared?.signing !== 'message' ? (
+            <View>
+              <DetailRow label="Priority fee" value={`${prepared!.priorityFeeLamports / 1e9} SOL`} />
+              <DetailRow label="Sender tip" value={`${prepared!.tipLamports / 1e9} SOL`} />
+              {prepared?.quote?.minimumOutRaw ? (
+                <DetailRow label="Minimum output (raw)" value={prepared.quote.minimumOutRaw} />
+              ) : null}
+            </View>
+          ) : null}
+        </InfoSheet>
+      ) : null}
+    </Sheet>
   );
 }
 
-/** Fee notices and raw amounts must wrap rather than displace their label at 375 px. */
-function OrderSummary({ title, value }: { title: string; value: React.ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: space.s12, paddingVertical: space.s8 }}>
-      <Text variant="secondary" style={{ flex: 1, minWidth: 0 }}>
-        {title}
-      </Text>
-      <Text
-        variant="rowPrimary"
-        figure="own"
-        selectable
-        align="right"
-        style={{ flex: 1, minWidth: 0 }}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
