@@ -56,3 +56,10 @@ Earlier reproduction scripts remain available: `scripts/capture-v2-shell.mjs`
 and `scripts/capture-v2-trade.mjs`. Their results are historical, not added to the
 step 7 totals. iOS bundle exports passed; simulator runtime remains blocked by
 runtime identity/session setup. No simulator screenshots were fabricated.
+
+
+Step 9: [capture manifest](./step9-captures.json) records four BLOCKED targets
+(best venue list, alternatives, wallet-message review, submission status).
+[Actual 375px capture](./step9-runtime-blocked-375.png) is blank because the
+production export throws `Setup required: EXPO_PUBLIC_PRIVY_APP_ID` before app
+mount; it is not an authenticated perps-screen screenshot. No UI pass claimed.

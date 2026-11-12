@@ -4,14 +4,14 @@ All new execution code is Solana-only, in `server/src/trade/`. No billing or add
 
 ## Jupiter Swap V2 integrator fee
 
-| Setting | Behaviour |
-| --- | --- |
-| `XORR_REFERRAL_ACCOUNT` unset | No XORR fee. Order sheets and new receipts explicitly show **0% fee**. |
-| `XORR_REFERRAL_ACCOUNT` set | Jupiter referral-program account, **not** a wallet or a token account. Must be a valid public key. |
-| `XORR_FEE_BPS` absent | 50 basis points = **0.5%**, provided the referral is configured and applied. |
-| `XORR_FEE_BPS=0` | Explicitly disable the XORR fee. |
-| Other `XORR_FEE_BPS` values | Whole numbers from 50 to 255, matching V2's referral range. Invalid configuration refuses the quote. |
-| `JUPITER_API_KEY` | Required for Swap V2. Missing credentials report `Setup required: JUPITER_API_KEY`. |
+| Setting                       | Behaviour                                                                                            |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `XORR_REFERRAL_ACCOUNT` unset | No XORR fee. Order sheets and new receipts explicitly show **0% fee**.                               |
+| `XORR_REFERRAL_ACCOUNT` set   | Jupiter referral-program account, **not** a wallet or a token account. Must be a valid public key.   |
+| `XORR_FEE_BPS` absent         | 50 basis points = **0.5%**, provided the referral is configured and applied.                         |
+| `XORR_FEE_BPS=0`              | Explicitly disable the XORR fee.                                                                     |
+| Other `XORR_FEE_BPS` values   | Whole numbers from 50 to 255, matching V2's referral range. Invalid configuration refuses the quote. |
+| `JUPITER_API_KEY`             | Required for Swap V2. Missing credentials report `Setup required: JUPITER_API_KEY`.                  |
 
 The adapter calls `GET https://api.jup.ag/swap/v2/order` with `referralAccount` and `referralFee` only when enabled. Jupiter retains **20% of the integrator fee**, leaving XORR 80%; the user pays the quoted total, not an additional 20%. At 50 bps, the split is nominally 40 bps to XORR and 10 bps to Jupiter, before token rounding. [Jupiter fee and referral documentation](https://developers.jup.ag/docs/swap/order-and-execute#fees).
 
@@ -106,3 +106,27 @@ explicitly described as included. No Pump referral revenue is claimed.
 See the [official Pump v3 trade contract](https://github.com/pump-fun/pump-public-docs/blob/main/docs/instructions/TRADE_V3.md).
 The review sheet and actual sender receipt both display the XORR fee, priority
 cost and Sender tip; base network fees and account rent remain additional.
+
+## Step 9 additional perps
+
+All additional venues currently show **0% XORR platform fee**. Venue execution
+fees remain separate and live; zero XORR fee never means zero venue/gas cost.
+Pacifica base rates come from `/info/fees`; Velocity comes from State fee tiers
+plus per-market surcharge/adjustment; Bullet uses each symbol's fee arrays;
+Bulk uses `/feeState` including instrument overrides. Adrena opening fee is
+zero, while close/borrow costs are decoded separately; unpriced collateral
+swaps do not qualify for best-venue ranking.
+
+[Pacifica builder codes](https://pacifica.gitbook.io/docs/programs/builder-program.md)
+and [Bulk builder codes](https://docs.bulk.trade/bulk-exchange/builder-codes.md)
+require venue/account approval and configuration. None was supplied, so XORR
+does not inject an unapproved code or collect a fee. Velocity documents
+[builder revenue share](https://docs.velocity.exchange/developers/velocity-sdk/orders.md)
+and [trading fees](https://docs.velocity.exchange/protocol/trading/trading-fees.md);
+no approved builder index/referrer is configured. Bullet's reviewed public API
+exposes venue fees, but no XORR integrator fee was verified/configured. Adrena
+referrer profiles are existing protocol accounts; no XORR referrer is added.
+See [the complete source table](./VENUES.md) for all venue fee evidence.
+
+Venue-message receipts explicitly say submitted/unknown/rejected, never filled
+or landed. Rollup gas and other unpriced costs are not displayed as zero fees.

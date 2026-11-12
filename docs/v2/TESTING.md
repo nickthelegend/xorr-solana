@@ -478,3 +478,41 @@ positions and transaction execution. The legacy unit-suite skips remain intact;
 no feature or test was deleted. Task-started processes exited or were stopped by
 PID; browser closed in `finally`. No secrets or `.env` files were opened/printed,
 no push/deployment occurred, and xorrpad was not modified.
+
+
+## Step 9: all perps venues
+
+Research and source links: [VENUES.md](./VENUES.md). All nine spec venues audited;
+seven public mainnet interfaces registered. Flash is wound down and Percolator
+has not opened the named deployment for public mainnet trading.
+
+| Check | Measured result |
+| --- | --- |
+| Root `XORR_TEST_NO_ENV_FILE=1 npm test` | **2,945 passed, 4 skipped**, 298 passed files + 1 skipped file. No external API mocks added. |
+| Final app and server typechecks, environment-file loading disabled | **Passed** both. |
+| Solana-mainnet web and iOS exports | **Passed**, `/tmp/xorr-v2-step9-export`. Bundle exports are not simulator runtime. |
+| Perps verification config (56 checks, including offline boundaries) | Last complete run: **39 passed, 16 BLOCKED/skipped, 1 failed**. The failure was public RPC **HTTP 429 fetching Phoenix's recent blockhash**, not a passing simulation. Real live subset: 26 passed, 16 blocked, 1 failed; offline subset: 13 passed. |
+| Isolated failed Phoenix candidate check | **1 passed**, 13 other tests filtered out. Same real mainnet unsigned build, no retries or upstream substitution. This does not relabel the earlier full run green. |
+| New all-venue live file | Last complete run **19 passed, 10 BLOCKED** of 29. Discovery counts: Phoenix 109, Jupiter 3, Pacifica 78 perpetuals, Adrena 8, Velocity 5, Bullet 16 trading perpetuals, Bulk 22. |
+| Quotes / routing | Both sides at $30 sizing × 2 quoted live on Phoenix, Jupiter, Pacifica, Velocity, Bullet and Bulk. All seven alternatives serialized and best effective entry checked. Adrena quote blocked by stale cached oracle; unpriced crypto-long collateral conversion excluded from ranking. |
+| Unsigned payloads and funded simulations | Pacifica/Bullet/Bulk unsigned message construction verified; Solana transaction simulation unsupported, funded signature/submission **BLOCKED/untested**. Phoenix/Jupiter/Velocity need initialized/funded owner/positions; Adrena also needs fresh oracle data. No keys generated, signatures requested, transactions submitted or fake fills claimed. |
+| 375px exported web capture | App fails before mount: **Setup required: EXPO_PUBLIC_PRIVY_APP_ID**, observed via browser page error. Four intended screen/interaction targets **BLOCKED**; 0 app-screen captures. [Manifest](./screens/step9-captures.json), [actual blank runtime capture](./screens/step9-runtime-blocked-375.png). |
+| iOS simulator | **BLOCKED** by missing runtime identity configuration and a real signed-in/funded wallet/session. No simulator runtime pass claimed. |
+| UI mechanical detector | No findings on changed UI targets; visual review remains blocked before mount. |
+
+The repeated full live-suite attempts stopped once their different failures were
+identified (old two-venue assertion, an intermediate syntax error, a wrong-cwd
+invocation, then RPC throttling). Verification switched to the single failing
+Phoenix candidate test, which passed. Test expectations were expanded to seven
+venues without removing existing tests. Blocked venue-message simulation is not
+counted as a successful mainnet transaction simulation.
+
+`bulk-keychain` 0.1.32 uses a native runtime dependency and has a malformed
+published TypeScript declaration (`delete` parameter). XORR loads only its
+external-wallet preparation function through a narrowly typed require; the live
+unsigned payload build passed on this host. A deployment-platform native-binary
+check remains part of future deployment review. No deployment/push occurred.
+
+No secret/env files were loaded by these commands. Capture tooling serves only
+the real exported artifact on port 8730, adds no fabricated session/API responses,
+and closes browser/listener in finally. No task server or simulator remains.
