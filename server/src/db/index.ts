@@ -29,10 +29,60 @@ if (!/^[a-z0-9-]+$/.test(CHAIN_KEY)) {
   throw new Error(`XORR_CHAIN must be a plain chain key such as base-sepolia, not "${CHAIN_KEY}".`);
 }
 
+/**
+ * A whole number from the environment, or the default; anything else stops the process with the variable's name.
+ *
+ * A typo'd pool size silently became `NaN` and pg treated it as "no limit" — exactly the failure a production knob must
+ * not have. Exported for the leader lock and the readiness probe, which read the same settings.
+ */
+export function intFromEnv(name: string, fallback: number, env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env[name];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a whole number of 0 or more, not "${raw}".`);
+  return n;
+}
+
+/*
+ * Pool settings, per process (2026-11-13). Every instance opens up to `PG_POOL_MAX` connections, so the database sees
+ * `replicas × PG_POOL_MAX` (+1 for the scheduler's leader lock on the worker). docs/INFRA.md has the arithmetic for the
+ * free tiers.
+ */
+export const PG_POOL_MAX = intFromEnv('PG_POOL_MAX', 10);
+/**
+ * The longest any one statement may run before Postgres cancels it. A query stuck behind a lock or a runaway scan held a
+ * pool slot forever, and ten of those is an executor that answers nothing. 0 turns it off (migrations do, see migrate.ts).
+ */
+export const PG_STATEMENT_TIMEOUT_MS = intFromEnv('PG_STATEMENT_TIMEOUT_MS', 15_000);
+/** How long a request waits for a free connection (or a new one) before it fails loudly instead of queueing forever. */
+export const PG_CONNECT_TIMEOUT_MS = intFromEnv('PG_CONNECT_TIMEOUT_MS', 10_000);
+/** Idle connections are closed after this, so a quiet instance gives its slots back to the others. */
+export const PG_IDLE_TIMEOUT_MS = intFromEnv('PG_IDLE_TIMEOUT_MS', 30_000);
+
+/** The startup options every connection sends: the chain (above) and the statement timeout. */
+export function startupOptions(statementTimeoutMs: number = PG_STATEMENT_TIMEOUT_MS): string {
+  return `-c xorr.chain_key=${CHAIN_KEY} -c statement_timeout=${statementTimeoutMs}`;
+}
+
 export const pool = new Pool({
   connectionString: DATABASE_URL,
-  max: 10,
-  options: `-c xorr.chain_key=${CHAIN_KEY}`,
+  max: PG_POOL_MAX,
+  options: startupOptions(),
+  connectionTimeoutMillis: PG_CONNECT_TIMEOUT_MS,
+  idleTimeoutMillis: PG_IDLE_TIMEOUT_MS,
+  // TCP keepalive, so a connection a NAT or a managed proxy silently dropped is noticed instead of hanging a query.
+  keepAlive: true,
+});
+
+/*
+ * An idle client's error is the pool's to report, not the process's to die of.
+ *
+ * Without a listener, a connection the database closed while it sat idle in the pool (a restart, a failover, Neon
+ * suspending a compute) is an unhandled 'error' event, and Node exits. The pool already discards that client; the next
+ * query opens a fresh one.
+ */
+pool.on('error', (e) => {
+  console.error(`[db] idle client error (discarded, the pool reconnects): ${e.message}`);
 });
 
 export async function query<T extends pg.QueryResultRow = pg.QueryResultRow>(

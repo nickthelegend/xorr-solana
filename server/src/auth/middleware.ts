@@ -20,6 +20,9 @@ import { agentFor, can, isAgentKey, operatorFor, type Principal, type Scope } fr
  */
 const PUBLIC_PATHS = new Set([
   '/health',
+  /** Load-balancer probes (routes/probes.ts): liveness without I/O, readiness from a `SELECT 1`. No user data. */
+  '/livez',
+  '/readyz',
   '/market/quotes',
   '/market/sparklines',
   '/market/ohlc',

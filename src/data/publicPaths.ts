@@ -11,6 +11,9 @@
  */
 export const PUBLIC_PATHS: readonly string[] = [
   '/health',
+  // The executor's load-balancer probes (server/src/routes/probes.ts).
+  '/livez',
+  '/readyz',
   '/metrics',
   '/verify',
   '/basename',

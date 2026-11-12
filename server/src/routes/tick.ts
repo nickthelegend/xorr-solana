@@ -7,6 +7,7 @@
  */
 import { Hono } from 'hono';
 import { guardedTick } from '../executor/scheduler.js';
+import { withSchedulerLock } from '../executor/leader.js';
 import { warmMarketCache } from './market.js';
 
 export const tickRoutes = new Hono();
@@ -18,6 +19,13 @@ tickRoutes.post('/ops/tick', async (c) => {
   }
   const started = Date.now();
   warmMarketCache();
-  const ran = await guardedTick();
-  return c.json({ ran, ms: Date.now() - started });
+  /*
+   * The same advisory lock an always-on scheduler holds (executor/leader.ts, 2026-11-13). `guardedTick` only stops an
+   * overlap inside one function instance; two instances, or this route next to a running worker, would both tick.
+   */
+  const out = await withSchedulerLock(() => guardedTick());
+  if (!out.held) {
+    return c.json({ error: 'scheduler_busy', detail: 'Another process holds the scheduler lock; it is ticking, so this call did not.' }, 409);
+  }
+  return c.json({ ran: out.value, ms: Date.now() - started });
 });

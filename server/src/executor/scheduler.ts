@@ -236,6 +236,11 @@ export async function tick(now: Date = new Date()): Promise<number> {
 
 let ticking = false;
 
+/** Whether a tick is running in this process right now — shutdown waits for it before giving up the scheduler lock. */
+export function tickInProgress(): boolean {
+  return ticking;
+}
+
 /**
  * A tick, unless the previous one is still running — then this one is skipped, not stacked.
  *

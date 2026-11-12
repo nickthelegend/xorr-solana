@@ -36,6 +36,17 @@ const here = import.meta.dirname;
 const target = process.env.DATABASE_URL ? withoutPassword(process.env.DATABASE_URL) : 'default local xorr';
 console.log(`migrating ${target}`);
 
+/*
+ * No statement timeout for migrations (2026-11-13). The pool cancels any statement past `PG_STATEMENT_TIMEOUT_MS`, and
+ * an index build on a grown table is allowed to take longer than a request. Queued on each new connection before the
+ * first statement it runs, which is how pg documents setting a session variable for a pool.
+ */
+pool.on('connect', (client) => {
+  client.query('SET statement_timeout = 0').catch((e: unknown) => {
+    console.error(`could not lift the statement timeout: ${e instanceof Error ? e.message : e}`);
+  });
+});
+
 await pool.query(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
 await pool.query(
   `CREATE TABLE IF NOT EXISTS schema_migrations (

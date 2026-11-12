@@ -24,6 +24,7 @@ import { libraryRoutes } from './strategies/library-routes.js';
 import { tesseraRoutes } from './routes/tessera.js';
 import { panic } from './routes/panic.js';
 import { ops } from './routes/ops.js';
+import { probes } from './routes/probes.js';
 import { catchup } from './routes/catchup.js';
 import { privyRoutes } from './routes/privy.js';
 import { crosschainRoutes } from './routes/crosschain.js';
@@ -60,6 +61,9 @@ import { withoutPassword } from './db/redact.js';
 if (ON_SOLANA) getClusterKey();
 
 export const app = new Hono();
+
+// Load-balancer probes first, ahead of every middleware: no auth, no rate limit, no access-log line per check (routes/probes.ts).
+app.route('/', probes);
 
 /*
  * First, so every line logged by anything downstream carries the id — including the error handler
