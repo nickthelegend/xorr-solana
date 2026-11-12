@@ -68,7 +68,12 @@ export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
         href: '/trade?kind=predict',
       });
   }
-  const failed = results?.some((r) => r.status === 'rejected');
+  // Which reads failed, by name, so the line says where to look rather than "some".
+  const venues = positions.data?.venues ?? [];
+  const failedNames = (results ?? []).flatMap((r, i) =>
+    r.status !== 'rejected' ? [] : i === 0 ? ['Balance'] : i <= venues.length ? [venueName(venues[i - 1]!)] : ['Predict'],
+  );
+  const failed = failedNames.length > 0;
   // Nothing held and nothing failed: the strip takes no room. Home says what to do next instead.
   if (!address || (!positions.loading && !positions.error && !failed && rows.length === 0)) return null;
   return (
@@ -77,7 +82,11 @@ export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
       {positions.loading ? <Placeholder height={86} /> : null}
       {positions.error ? <InlineError error={positions.error} onRetry={positions.reload} /> : null}
       {failed ? (
-        <InlineError error={new Error('Some positions could not be read.')} onRetry={positions.reload} />
+        <InlineError
+          label={failedNames.join(', ')}
+          error={new Error('Positions could not be read right now.')}
+          onRetry={positions.reload}
+        />
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s10 }}>
         {rows.map((p) => (

@@ -29,6 +29,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 import { NotSignedIn, wasReplayed } from '@/data/apiError';
 import { classify, waitSentence } from '@/data/failures';
 import { replayNote } from '@/markets/placed';
+import { Icon, type IconName } from '@/design/Icon';
 import { Button } from './Button';
 import { emptyList, type EmptyListKey } from './emptyActions';
 import { Press } from './Press';
@@ -245,18 +246,36 @@ export function EmptyState({
   text,
   actionLabel,
   onAction,
+  icon,
   testID,
 }: {
   text: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** A quiet mark above the sentence, for a whole screen that is empty rather than one list on it. */
+  icon?: IconName;
   testID?: string;
 }) {
   return (
     <View
       testID={testID}
-      style={{ paddingVertical: space.s30, alignItems: 'center', gap: space.s12 }}
+      style={{ paddingVertical: icon ? space.s44 : space.s30, alignItems: 'center', gap: space.s12 }}
     >
+      {icon ? (
+        <View
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: radius.full,
+            backgroundColor: colors.surface,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: space.s4,
+          }}
+        >
+          <Icon name={icon} size={22} color={colors.ink55} />
+        </View>
+      ) : null}
       <Text variant="body" color={colors.ink55} align="center">
         {text}
       </Text>

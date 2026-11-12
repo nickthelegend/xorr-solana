@@ -134,7 +134,12 @@ export default function Inbox() {
             <LoadingRows count={6} />
           ) : items.length === 0 ? (
             <EmptyState
-              text={tab === 'calls' ? 'No calls from your crews yet.' : 'Nothing needs you.'}
+              icon={tab === 'calls' ? 'chat' : 'bell'}
+              text={
+                tab === 'calls'
+                  ? 'No calls from your crews yet. When someone calls a trade, it lands here.'
+                  : 'Nothing needs you. Calls from your crews and anything your agent asks will land here.'
+              }
               actionLabel={tab === 'agent' ? 'Open your agent' : 'Find a crew'}
               onAction={() => router.push(tab === 'agent' ? '/agent-home' : '/crew')}
             />

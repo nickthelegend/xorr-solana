@@ -14,9 +14,10 @@ import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useGoBack } from '@/nav/useGoBack';
 import { Icon } from '@/design/Icon';
-import { inviteMessage } from '@/beta/gate';
+import { inviteMessage, openInviteMessage } from '@/beta/gate';
 import {
   EmptyState,
+  NoticeCard,
   ErrorState,
   HeaderBar,
   LoadingRows,
@@ -54,15 +55,21 @@ export default function Invite() {
         ) : !d ? (
           <LoadingRows count={3} height={size.row} />
         ) : !d.member ? (
-          <EmptyState
-            text={
-              d.gate
-                ? 'Join the beta first, then you’ll get codes to share.'
-                : 'XORR is open right now, so friends can sign up without a code.'
-            }
-            actionLabel={d.gate ? 'Enter a code' : undefined}
-            onAction={d.gate ? () => router.push('/beta') : undefined}
-          />
+          d.gate ? (
+            <NoticeCard
+              tone="info"
+              title="Join the beta first"
+              body="Once you are in, you get codes of your own to share here."
+              action={{ label: 'Enter a code', onPress: () => router.push('/beta') }}
+            />
+          ) : (
+            <NoticeCard
+              tone="info"
+              title="Anyone can join right now"
+              body="XORR is open, so friends sign up without a code. If the beta closes again, your codes appear here."
+              action={{ label: 'Share XORR', onPress: () => void Share.share({ message: openInviteMessage() }) }}
+            />
+          )
         ) : (
           <>
             <SheetCard padding={space.s18} style={{ flexDirection: 'row', gap: space.s12 }}>

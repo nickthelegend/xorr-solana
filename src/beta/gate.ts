@@ -117,6 +117,11 @@ export const REDEEM_COPY: Record<Exclude<RedeemProblem, 'other'>, string> = {
 };
 
 /** Invite message for the share sheet. Plain, and the code is the only thing in it that matters. */
+/** What "Share XORR" sends while the beta is open and no code is needed. */
+export function openInviteMessage(): string {
+  return 'Join me on XORR: stocks, perps, predictions and memes in one Solana app. It’s open right now, no code needed: https://xorr.finance';
+}
+
 export function inviteMessage(code: string): string {
   return `Join me on XORR. It’s in closed beta, and this invite code gets you in: ${formatCode(code)}`;
 }
