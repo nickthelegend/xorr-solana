@@ -8,7 +8,7 @@
  * address (`/trade?kind=perps&market=SOL&venue=phoenix`), so a link or a reload opens the same one.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, View, useWindowDimensions } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
@@ -107,9 +107,10 @@ export function WebTrade() {
     [router],
   );
 
-  // Below 1200px the markets list folds away behind a Markets button, so the chart keeps its width.
-  const { width } = useWindowDimensions();
-  const listDocked = width >= 1200;
+  // Measured on the terminal itself, not the window: with the agent docked beside it the page is narrower than the
+  // window says. Under 1000px of its own the markets list folds behind a Markets button so the chart keeps its width.
+  const [width, setWidth] = useState(0);
+  const listDocked = width === 0 || width >= 1000;
   const [listOpen, setListOpen] = useState(false);
   const list = (
     <MarketList
@@ -127,6 +128,7 @@ export function WebTrade() {
   if (params.kind === 'predict') return <Redirect href="/predict" />;
   return (
     <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{ flex: 1, flexDirection: 'row', gap: wspace.x2, padding: wspace.x2, minHeight: 0 }}
     >
       {listDocked ? (

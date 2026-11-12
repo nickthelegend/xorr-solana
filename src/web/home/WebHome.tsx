@@ -28,7 +28,8 @@ import { callMove } from '@/crew/CallCard';
 import { todayChange } from '@/nav/home';
 import { useChatDrawer } from '@/chat/chatDrawer';
 import { DEFAULT_AGENT } from '@/chat/agents';
-import { AssetMark, alpha, colors, money, percent, price } from '@/ui';
+import { AssetMark, alpha, colors, money, percent, price, setupRequired } from '@/ui';
+import { venueName } from '@/trade/model';
 import {
   Badge,
   Btn,
@@ -477,7 +478,9 @@ function PositionsPanel() {
   const failed = [
     balance.error && 'Balance',
     perps.error && 'Perps',
-    ...(perps.data ?? []).filter((v) => v.error).map((v) => v.venue),
+    ...(perps.data ?? [])
+      .filter((v) => v.error && !setupRequired(v.error))
+      .map((v) => venueName(v.venue)),
     preds.error && 'Predict',
   ].filter(Boolean) as string[];
   const cols: Column<Holding>[] = [

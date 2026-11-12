@@ -219,7 +219,9 @@ function Sidebar({ path }: { path: string }) {
   const chosen = useWebUi((s) => s.sidebarCollapsed);
   const toggleChosen = useWebUi((s) => s.toggleSidebar);
   const { width } = useWindowDimensions();
-  const narrow = width < 1360;
+  // The docked agent takes 400px: under 1600 the sidebar folds while it is open, so the page keeps its room.
+  const dockOpen = useChatDrawer((s) => s.open);
+  const narrow = width < 1360 || (dockOpen && width < 1600);
   const [openHere, setOpenHere] = useState(false);
   const collapsed = narrow ? !openHere : chosen;
   const toggle = narrow ? () => setOpenHere(!openHere) : toggleChosen;
