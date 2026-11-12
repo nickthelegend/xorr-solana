@@ -95,29 +95,39 @@ function SimpleHome() {
             >
               <Eyebrow>Balance</Eyebrow>
             </Press>
-            <Press
-              accessibilityRole="button"
-              accessibilityLabel={unread ? `Inbox, ${unread} new` : 'Inbox'}
-              hitHeight={space.s44}
-              onPress={() => router.push('/inbox')}
-            >
-              <Icon name="bell" size={21} color={colors.ink65} />
-              {unread ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: -2,
-                    right: -2,
-                    width: 9,
-                    height: 9,
-                    borderRadius: 5,
-                    backgroundColor: colors.accent,
-                    borderWidth: 1.5,
-                    borderColor: colors.bg,
-                  }}
-                />
-              ) : null}
-            </Press>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s18 }}>
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel="Find a market, crew or screen"
+                hitHeight={space.s44}
+                onPress={() => router.push('/find')}
+              >
+                <Icon name="search" size={21} color={colors.ink65} />
+              </Press>
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel={unread ? `Inbox, ${unread} new` : 'Inbox'}
+                hitHeight={space.s44}
+                onPress={() => router.push('/inbox')}
+              >
+                <Icon name="bell" size={21} color={colors.ink65} />
+                {unread ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: -2,
+                      right: -2,
+                      width: 9,
+                      height: 9,
+                      borderRadius: 5,
+                      backgroundColor: colors.accent,
+                      borderWidth: 1.5,
+                      borderColor: colors.bg,
+                    }}
+                  />
+                ) : null}
+              </Press>
+            </View>
           </View>
           <Press
             accessibilityRole="button"

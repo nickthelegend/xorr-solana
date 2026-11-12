@@ -13,6 +13,7 @@ export const TOOLS: readonly { route: string; label: string }[] = [
   { route: '/crew/leaderboard', label: 'Crews and top callers' },
   { route: '/u/[wallet]', label: 'Trader profile' },
   { route: '/trades', label: 'Trade history' },
+  { route: '/find', label: 'Find' },
   { route: '/trades/[signature]', label: 'Trade receipt' },
   { route: '/agent-home', label: 'XORR Agent' },
   { route: '/predict/stats', label: 'Prediction market activity' },
