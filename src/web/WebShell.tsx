@@ -68,11 +68,13 @@ function useDesktopCss() {
     const el = document.createElement('style');
     el.setAttribute('data-xorr-desktop', '');
     el.textContent = `
-      [tabindex]:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+      [tabindex]:focus-visible, button:focus-visible, a:focus-visible {
         outline: 2px solid ${wcolor.focus} !important; outline-offset: 2px !important;
       }
       [tabindex]:focus:not(:focus-visible) { outline: none !important; }
-      input, textarea { outline: none; }
+      /* A text field shows its caret; its frame takes the ring colour instead of a second outline around it. */
+      input:focus, textarea:focus { outline: none !important; border-color: ${wcolor.focus} !important; }
+      div:has(> input:focus-visible), div:has(> textarea:focus-visible) { border-color: ${wcolor.focus} !important; }
       * { scrollbar-width: thin; scrollbar-color: ${alpha(colors.ink, 0.14)} transparent; }
       *::-webkit-scrollbar { width: 8px; height: 8px; }
       *::-webkit-scrollbar-thumb { background: ${alpha(colors.ink, 0.12)}; border-radius: 8px; }

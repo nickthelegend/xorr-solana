@@ -140,6 +140,17 @@ function SheetBody({
     setTimeout(onClose, reduced ? 0 : duration.slow);
   }
 
+  // Escape closes the dialog on a desktop window, as the scrim does (2026-11-13).
+  useEffect(() => {
+    if (!dialog || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialog, dismissable]);
+
   const drag = Gesture.Pan()
     .enabled(dismissable)
     .activeOffsetY(DRAG_SLOP)

@@ -5,7 +5,7 @@
  * opens filled once Trade has been seen. Up and down move, Enter opens, Escape closes. Prices are shown as the lists
  * report them; a list that failed says so in its group rather than disappearing.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useCachedAsync } from '@/data/cache';
@@ -48,7 +48,8 @@ function PaletteBody() {
   const memeFeed = useCachedAsync('memes:palette', () => memes.feed('trending'), []);
   const query = q.trim().toLowerCase();
 
-  const items = useMemo(() => {
+  // Built from a query, so Enter can rank against exactly what is in the field even before the list re-renders.
+  const build = useCallback((query: string) => {
     const out: Item[] = [];
     const pages: Item[] = [
       ...WEB_NAV.map((n) => ({ id: `page:${n.href}`, group: 'Pages', title: n.label, sub: n.hint, icon: n.icon, href: n.href as Href })),
@@ -102,7 +103,8 @@ function PaletteBody() {
         href: tradeHref({ kind: 'memes', market: p.mint, venue: 'jupiter' }),
       });
     return out;
-  }, [query, stocks.data, perps.data, memeFeed.data]);
+  }, [stocks.data, perps.data, memeFeed.data]);
+  const items = useMemo(() => build(query), [build, query]);
 
   const at = Math.min(cursor, Math.max(0, items.length - 1));
   const choose = (it?: Item) => {
@@ -126,7 +128,8 @@ function PaletteBody() {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setCursor((c) => Math.max(c - 1, 0));
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && !(e.target instanceof HTMLInputElement)) {
+        // In the search field, Enter is the field's own submit (above), so it is not handled twice.
         e.preventDefault();
         choose(items[at]);
       }
@@ -151,6 +154,7 @@ function PaletteBody() {
           <Icon name="search" size={17} color={colors.ink45} />
           <TextInput
             ref={input}
+            autoFocus
             accessibilityLabel="Search markets and pages"
             placeholder="Search stocks, perps, memes or a page"
             placeholderTextColor={colors.ink38}
@@ -161,6 +165,8 @@ function PaletteBody() {
             }}
             autoCapitalize="none"
             autoCorrect={false}
+            onSubmitEditing={(e) => choose(build(e.nativeEvent.text.trim().toLowerCase())[at])}
+            blurOnSubmit={false}
             style={[typeScale.body, { flex: 1, color: colors.ink, fontSize: 15, height: 50 }]}
           />
           <Kbd>Esc</Kbd>
