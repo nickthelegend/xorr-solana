@@ -255,3 +255,33 @@ Watchlist rollout are outside this step's focused token flow.
 
 See [the adapter contract](../../server/src/venues/memes/README.md),
 [fees](./FEES.md) and the [latency report](./MEMES-LATENCY.md).
+
+## Step 5 — simple app shell (2026-11-12)
+
+| Check | Actual result |
+| --- | --- |
+| Root `XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4` | **2,905 passed, 4 skipped**; 292 files passed, 1 skipped. |
+| New shell tests | **5 passed**: four destinations/legacy tab selection, complete route inventory, safe dynamic route opening, and real-observation daily balance changes. No new external API mocks. |
+| Final `EXPO_NO_DOTENV=1 npm run typecheck` | **Passed** after Expo initialized. An earlier pre-Expo invocation reported the existing 20 desktop hover callback errors; no desktop callback source was changed. |
+| Solana-mainnet Expo web export | **Passed**, `/tmp/xorr-v2-step5-web`. |
+| Solana-mainnet Expo iOS bundle export | **Passed**, `/tmp/xorr-v2-step5-ios`. This is not simulator runtime verification. |
+| Impeccable mechanical detector | **No findings** on the changed shell surfaces. |
+| Expo web runtime, localhost:8730, 375 × 812 | **BLOCKED** before route mounting: `Setup required: EXPO_PUBLIC_PRIVY_APP_ID`. The real setup error is captured in [screens/step5-setup-required-375.png](./screens/step5-setup-required-375.png); the [capture manifest](./screens/step5-captures.json) marks the intended screens BLOCKED. No authenticated or fabricated app captures are claimed. |
+| iOS simulator runtime | **BLOCKED** by the same missing Privy configuration and a signed-in wallet/session. No simulator was booted. |
+
+The tab bar retains the existing capsule, glyphs, design tokens, haptics and reduced-motion-aware selection animation. Its four icon-only tabs are Home, Trade, Agent and You; all four have accessible names and selected state. Pad keeps `/pad` and its pairing/relay/signature/Accept/Refuse functionality, and is reached from You → Device. Messages remains `/bot` and opens the existing drawer from Agent → Advanced or All tools.
+
+All tools indexes **130 route patterns**, including dynamic routes, onboarding, developer screens and legacy URLs. Its test compares the inventory to every routable screen file, excluding layouts and the internal not-found handler. Parameterized screens ask for real identifiers rather than using dummy IDs. Existing Solana guards and redirects remain: unavailable legacy screens are indexed with an explicit unavailable label and still cannot read another chain. No feature or test was deleted. The previous Home, including its agent roster, gainers, research and market views, remains at `/tools-home`; old `/?tab=…` deep links are forwarded there.
+
+Home has one existing wallet balance, a balance change computed from at least two real observations today (including deposits/withdrawals, not claimed as trading P&L), a horizontal positions strip, the agent status chip and kill-switch entry, and at most three condition-based suggestions. Missing history never becomes a measured zero. The Agent screen reads its current work, strategies and limits, uses the existing executor stop for pause, and opens the existing wallet-signed Safety flow for revocation. Advanced controls sit in a sheet. You links the wallet, deposit, withdrawal, activity, notifications, settings, device, legal and tools. Settings includes a copy-only XORR Pro hook without billing.
+
+**Scope and remaining full-product UI work:** this is a shell change, not completion of every execution interaction in the UI section. Stocks and Memes open their existing asset/order flows. Perps and pm-AMM Predict discovery/detail read the real authenticated adapters but remain explicitly read-only: shared order entry, leverage/TP-SL, claims, Jupiter category/eligibility UI, amount-dependent best-venue ranking, and the Meme Watchlist are not implemented here. The Home figure remains the existing wallet-balance API, which does not aggregate perp collateral, prediction equity or arbitrary meme balances. The strip includes the existing wallet holdings and both supported perps venues plus pm-AMM positions; it is not claimed as a complete all-venue/all-token portfolio. No invented totals, charts, quotes or fills compensate for these gaps.
+
+Reproduce the real captures after configuring the runtime, without reading secret files:
+
+```sh
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet CI=1 npx expo start --web --localhost --port 8730
+node scripts/capture-v2-shell.mjs http://localhost:8730
+```
+
+The capture script starts a fresh browser without an invented session. A Home authentication redirect is recorded as BLOCKED; authenticated visual verification still requires a real session. The parameterless venue-detail target captures the genuine “choose a market” error state; a funded account/selected-market interaction is not claimed. The script closes its browser in `finally`. The task's Expo listener and its descendants were stopped by PID after verification. Exports and test processes exited. No secret files were opened, printed or committed; no transactions were signed/sent, and no push or deployment occurred.

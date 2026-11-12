@@ -1,0 +1,78 @@
+{
+  "width": 375,
+  "height": 812,
+  "results": [
+    {
+      "screen": "home",
+      "route": "/",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "trade-stocks",
+      "route": "/trade",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "trade-perps",
+      "route": "/trade?kind=perps",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "trade-predict",
+      "route": "/trade?kind=predict",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "trade-memes",
+      "route": "/trade?kind=memes",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "agent",
+      "route": "/agent",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "agent-advanced",
+      "route": "/agent",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "venue-market",
+      "route": "/venue-market",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "you",
+      "route": "/you",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "device",
+      "route": "/pad",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "all-tools",
+      "route": "/tools",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "open-tool",
+      "route": "/tool?route=%2Fasset%2F%5Bsymbol%5D",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    }
+  ]
+}
