@@ -12,6 +12,7 @@ import { useCachedAsync } from '@/data/cache';
 import { useDebounced } from '@/data/useDebounced';
 import { shellApi } from '@/shell/api';
 import { eligibilityHeaders, tradeApi } from './api';
+import { jupiterEventRows, type JupiterEvent } from './jupiterPrices';
 import { xorrApi } from './xorr';
 
 export const PREDICT_CHIPS = [
@@ -89,32 +90,11 @@ export function usePredictList({
         meta: 'pm-AMM',
         liquidity: r.effectiveLiquidityUsdc,
       }));
-    const events = await api.get<{
-      data: {
-        eventId: string;
-        title?: string;
-        markets?: {
-          marketId: string;
-          title?: string;
-          question?: string;
-          tradable?: boolean;
-          pricing?: { buyYesPriceUsd?: number | null; buyNoPriceUsd?: number | null };
-        }[];
-      }[];
-    }>(
+    const events = await api.get<{ data: JupiterEvent[] }>(
       `/predict/jupiter/events?category=${category}&start=0&end=10${discoveryQuery.trim() ? `&query=${encodeURIComponent(discoveryQuery.trim())}` : ''}`,
       eligibilityHeaders(accepted),
     );
-    return events.data.flatMap((e) =>
-      (e.markets ?? []).map((m) => ({
-        market: m.marketId,
-        name: m.title ?? m.question ?? e.title ?? m.marketId,
-        yes: m.pricing?.buyYesPriceUsd == null ? null : m.pricing.buyYesPriceUsd * 100,
-        no: m.pricing?.buyNoPriceUsd == null ? null : m.pricing.buyNoPriceUsd * 100,
-        tradable: m.tradable === true,
-        meta: e.title && e.title !== (m.title ?? m.question) ? e.title : 'Jupiter',
-      })),
-    );
+    return jupiterEventRows(events.data);
   }, [source, category, accepted, discoveryQuery]);
   const rows: PredictRow[] =
     (source === 'xorr'

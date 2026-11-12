@@ -5,6 +5,7 @@ import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
 import { compactMoney, price } from '@/ui';
 import { eligibilityHeaders } from './api';
+import { jupiterMarketSnapshot, type JupiterMarket } from './jupiterPrices';
 import type { Asset, Kind } from './model';
 import { xorrApi } from './xorr';
 
@@ -120,24 +121,11 @@ export async function loadSnapshot(
     };
   }
   if (venue === 'jupiter') {
-    const r = await api.get<{
-      marketId: string;
-      title?: string;
-      question?: string;
-      status: string;
-      tradable?: boolean;
-      pricing?: { buyYesPriceUsd?: number | null; buyNoPriceUsd?: number | null };
-    }>(`/predict/jupiter/markets/${encodeURIComponent(market)}`, eligibilityHeaders(accepted));
-    const yes = r.pricing?.buyYesPriceUsd,
-      no = r.pricing?.buyNoPriceUsd;
-    return {
-      asset: { kind, market, name: r.title ?? r.question ?? r.marketId, venue },
-      price: yes ?? null,
-      yes: yes == null ? null : yes * 100,
-      no: no == null ? null : no * 100,
-      stat: r.status,
-      tradable: r.tradable === true,
-    };
+    const r = await api.get<JupiterMarket & { status: string }>(
+      `/predict/jupiter/markets/${encodeURIComponent(market)}`,
+      eligibilityHeaders(accepted),
+    );
+    return jupiterMarketSnapshot(r, kind, market, venue);
   }
   if (clusterParam) {
     if (!['devnet', 'mainnet-beta'].includes(clusterParam))

@@ -24,6 +24,10 @@ Existing app authentication guards the router registered in `server/src/app.ts`.
 | `GET /predict/:venue/positions?owner=...` | Jupiter accepts `start`/`end` (up to 100/page) and retains provider pagination. pm-AMM reads SPL token balances and owner-filtered LP positions |
 | `POST /predict/:venue/claim` | JSON `owner` plus Jupiter `position` or pm-AMM `market`; simulated unsigned claim, or explicit Forecast automatic settlement |
 
+Jupiter's `pricing` fields (`buyYesPriceUsd` and the rest) come back from `events` and `markets` exactly as Jupiter
+sends them, in **micro-USD**: `650000` is $0.65, a 65% Yes ("850000 is $0.85", developers.jup.ag/docs/prediction).
+`prices` converts them to cents (÷ 10,000). The app converts in `src/trade/jupiterPrices.ts`.
+
 Amounts are **USDC for buys**, **contracts/shares for sells**, as decimal strings
 with at most six decimals. Raw quantities remain strings; Jupiter micro-contracts
 use BigInt, not the truncated legacy whole-contract fields. Jupiter buys are
