@@ -135,7 +135,8 @@ export function WebShell({ children }: { children: React.ReactNode }) {
               </View>
             )}
           </View>
-          {chatOpen ? <AgentDock /> : null}
+          {/* On the agent's own page the conversation is the page, so the dock stays shut there. */}
+          {chatOpen && path !== '/agent' ? <AgentDock /> : null}
         </View>
       </View>
       <CommandPalette />

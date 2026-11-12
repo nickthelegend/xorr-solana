@@ -22,6 +22,8 @@ import { system } from '@/data/system';
 import { tradingLine, tradingNow } from '@/state/tradingNow';
 import { useNow } from '@/state/useNow';
 import { useStore } from '@/state/store';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebAgent } from '@/web/agent/WebAgent';
 import {
   AgentMark,
   Button,
@@ -43,7 +45,12 @@ import {
   typeScale,
 } from '@/ui';
 
-export default function Chats() {
+/** A desktop window gets the agent's own page (`src/web/agent`); a phone keeps Chats. */
+export default function ChatsRoute() {
+  return useDesktop() ? <WebAgent /> : <Chats />;
+}
+
+function Chats() {
   const router = useRouter();
   const showChat = useChatDrawer((s) => s.show);
   const askAgent = useChatDrawer((s) => s.ask);

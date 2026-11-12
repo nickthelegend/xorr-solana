@@ -36,11 +36,15 @@ import {
   space,
 } from '@/ui';
 import { todayChange } from '@/nav/home';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebHome } from '@/web/home/WebHome';
 
 export default function Home() {
+  const desktop = useDesktop();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   if (tab) return <Redirect href={{ pathname: '/tools-home', params: { tab } }} />;
-  return <SimpleHome />;
+  // A desktop window gets the portfolio page (`src/web/home`); a phone keeps the simple Home.
+  return desktop ? <WebHome /> : <SimpleHome />;
 }
 function SimpleHome() {
   const router = useRouter();
