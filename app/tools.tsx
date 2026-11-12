@@ -4,13 +4,15 @@ import { ScrollView, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { TOOLS, toolHref } from '@/nav/tools';
 import { hiddenOn } from '@/nav/solanaRoutes';
-import { HeaderBar, Row, Screen, Text, border, colors, radius, space, typeScale } from '@/ui';
+import { Icon } from '@/design/Icon';
+import { HeaderBar, Row, Screen, Text, border, colors, radius, size, space, typeScale } from '@/ui';
 export default function Tools() {
   const router = useRouter();
   const [search, setSearch] = useState('');
-  const shown = TOOLS.filter((t) =>
-    `${t.label} ${t.route}`.toLowerCase().includes(search.toLowerCase()),
-  );
+  // Screens this build redirects away from are not offered: a row that opens "not here" is a dead end.
+  const shown = TOOLS.filter((t) => !hiddenOn(t.route))
+    .filter((t) => `${t.label} ${t.route}`.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => a.label.localeCompare(b.label));
   return (
     <Screen>
       <HeaderBar
@@ -19,8 +21,8 @@ export default function Tools() {
       />
       <TextInput
         accessibilityLabel="Search all tools"
-        placeholder="Find a tool"
-        placeholderTextColor={colors.ink65}
+        placeholder={`Search ${TOOLS.filter((t) => !hiddenOn(t.route)).length} tools`}
+        placeholderTextColor={colors.ink45}
         value={search}
         onChangeText={setSearch}
         style={[
@@ -40,12 +42,17 @@ export default function Tools() {
         {shown.map((t) => (
           <Row
             key={t.route}
+            height={size.rowSm}
             title={t.label}
-            secondary={`${t.route}${hiddenOn(t.route) ? ' · Unavailable on Solana' : ''}`}
             onPress={() => router.push(toolHref(t.route) as never)}
+            right={<Icon name="chevron" size={14} color={colors.ink38} />}
           />
         ))}
-        {!shown.length ? <Text variant="body">No tools found.</Text> : null}
+        {!shown.length ? (
+          <Text variant="body" color={colors.ink55}>
+            No tools match.
+          </Text>
+        ) : null}
       </ScrollView>
     </Screen>
   );
