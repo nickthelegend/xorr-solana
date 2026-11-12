@@ -62,6 +62,7 @@ export function OrderSheet({
   action,
   initialAmount,
   initialPercent,
+  initialLeverage,
   accepted = false,
   onClose,
   onDone,
@@ -70,15 +71,18 @@ export function OrderSheet({
   action: Action;
   initialAmount?: string;
   initialPercent?: 25 | 50 | 100;
+  /** A copied call opens at the caller's leverage, still capped by the venue. */
+  initialLeverage?: number;
   accepted?: boolean;
   onClose: () => void;
-  onDone?: () => void;
+  /** A confirmed transaction passes its receipt, so a crew copy can record the signature. */
+  onDone?: (receipt?: Receipt, sized?: { amount: number; usd: boolean }) => void;
 }) {
   const signer = useSolanaSigner();
   return (
     <SheetSession
       key={`${signer.address}:${asset.kind}:${asset.market}:${action}`}
-      {...{ asset, action, initialAmount, initialPercent, accepted, onClose, onDone, signer }}
+      {...{ asset, action, initialAmount, initialPercent, initialLeverage, accepted, onClose, onDone, signer }}
     />
   );
 }
@@ -87,6 +91,7 @@ function SheetSession({
   action,
   initialAmount,
   initialPercent,
+  initialLeverage,
   accepted,
   onClose,
   onDone,
@@ -96,16 +101,20 @@ function SheetSession({
   action: Action;
   initialAmount?: string;
   initialPercent?: 25 | 50 | 100;
+  initialLeverage?: number;
   accepted: boolean;
   onClose: () => void;
-  onDone?: () => void;
+  /** A confirmed transaction passes its receipt, so a crew copy can record the signature. */
+  onDone?: (receipt?: Receipt, sized?: { amount: number; usd: boolean }) => void;
   signer: ReturnType<typeof useSolanaSigner>;
 }) {
   const [venue, setVenue] = useState(original.venue),
     asset = { ...original, venue };
   const [amount, setAmount] = useState(initialAmount ?? (asset.kind === 'memes' ? '0.1' : '25'));
   const [percent, setPercent] = useState<25 | 50 | 100>(initialPercent ?? 100),
-    [leverage, setLeverage] = useState(Math.min(2, original.maxLeverage ?? 10));
+    [leverage, setLeverage] = useState(
+      Math.max(1, Math.min(Math.round(initialLeverage ?? 2), original.maxLeverage ?? 10)),
+    );
   const [slippage, setSlippage] = useState('100');
   const [tp, setTp] = useState(''),
     [sl, setSl] = useState('');
@@ -291,7 +300,7 @@ function SheetSession({
       if (alive.current) {
         setPending(undefined);
         setReceipt(result);
-        onDone?.();
+        onDone?.(result, { amount: Number(amount), usd: asset.kind !== 'memes' && !(asset.kind === 'stocks' && action === 'sell') });
       }
     } catch (e) {
       if (alive.current) setProblem(reason(e));
@@ -334,7 +343,7 @@ function SheetSession({
               ? ''
               : 'Confirmed on Solana. Receipt timing and fees could not be recovered.',
         );
-        onDone?.();
+        onDone?.(result.status === 'failed' ? undefined : (result.receipt ?? undefined));
       }
     } catch (e) {
       setProblem(reason(e));

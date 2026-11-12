@@ -1,0 +1,124 @@
+/** XORR Crew — the client for /crews. Every route needs a session; every trade stays in the member's own wallet. */
+import { api } from '@/data/api';
+
+export type CrewRole = 'owner' | 'caller' | 'member';
+export type CrewPrivacy = 'public' | 'invite';
+export type CrewSummary = {
+  id: string;
+  handle: string;
+  name: string;
+  about: string;
+  privacy: CrewPrivacy;
+  createdAt: string;
+  memberCount: number;
+  callCount: number;
+  myRole: CrewRole | null;
+  lastMessage: {
+    text: string | null;
+    kind: CrewMessageKind;
+    createdAt: string;
+    author: string;
+  } | null;
+};
+export type CrewMember = {
+  userId: string;
+  wallet: string;
+  walletShort: string;
+  role: CrewRole;
+  joinedAt: string;
+};
+export type CrewDetail = {
+  crew: CrewSummary;
+  members: CrewMember[];
+  myRole: CrewRole | null;
+  inviteCode: string | null;
+};
+export type CallKind = 'perps' | 'stocks' | 'memes' | 'predict';
+export type CallSide = 'long' | 'short' | 'buy' | 'sell' | 'yes' | 'no';
+export type CrewCall = {
+  kind: CallKind;
+  market: string;
+  venue: string;
+  side: CallSide;
+  leverage?: number;
+  sizeUsd?: number;
+  entryPrice: number | null;
+  tp?: number;
+  sl?: number;
+  note?: string;
+};
+export type CrewMessageKind = 'text' | 'call' | 'system';
+export type CrewMessage = {
+  id: number;
+  kind: CrewMessageKind;
+  text: string | null;
+  call: CrewCall | null;
+  author: { userId: string; wallet: string; walletShort: string; role: CrewRole | null };
+  createdAt: string;
+  copyCount: number;
+  copiedByMe: boolean;
+};
+export type Leader = {
+  rank: number;
+  userId: string;
+  wallet: string;
+  walletShort: string;
+  calls: number;
+  copies: number;
+  crews: number;
+};
+
+const id = (v: string) => encodeURIComponent(v);
+
+export const crewApi = {
+  list: (scope: 'mine' | 'discover', q = '') =>
+    api.get<{ scope: string; crews: CrewSummary[] }>(
+      `/crews?scope=${scope}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`,
+    ),
+  create: (body: { handle: string; name: string; about?: string; privacy: CrewPrivacy }) =>
+    api.post<CrewDetail>('/crews', body),
+  get: (crew: string) => api.get<CrewDetail>(`/crews/${id(crew)}`),
+  join: (crew: string, code?: string) =>
+    api.post<CrewDetail>(`/crews/${id(crew)}/join`, code ? { code } : {}),
+  leave: (crew: string) =>
+    api.post<{ left: true; crewDeleted: boolean }>(`/crews/${id(crew)}/leave`, {}),
+  setRole: (crew: string, userId: string, role: 'caller' | 'member') =>
+    api.post<CrewDetail>(`/crews/${id(crew)}/role`, { userId, role }),
+  rotateInvite: (crew: string) =>
+    api.post<{ inviteCode: string }>(`/crews/${id(crew)}/invite/rotate`, {}),
+  messages: (crew: string, after?: number) =>
+    api.get<{ messages: CrewMessage[]; myRole: CrewRole | null }>(
+      `/crews/${id(crew)}/messages?limit=50${after ? `&after=${after}` : ''}`,
+    ),
+  say: (crew: string, text: string) =>
+    api.post<{ message: CrewMessage }>(`/crews/${id(crew)}/messages`, { text }),
+  call: (crew: string, call: CrewCall, text?: string) =>
+    api.post<{ message: CrewMessage }>(
+      `/crews/${id(crew)}/messages`,
+      text ? { call, text } : { call },
+    ),
+  copied: (crew: string, message: number, signature: string, sizeUsd: number | null) =>
+    api.post<{ copyCount: number }>(`/crews/${id(crew)}/messages/${message}/copies`, {
+      signature,
+      sizeUsd,
+    }),
+  leaderboard: () => api.get<{ leaders: Leader[] }>('/crews/leaderboard'),
+};
+
+/** "2m", "3h", "Mon" — the timestamp a chat list shows. */
+export function since(iso: string, now = Date.now()) {
+  const m = Math.max(0, (now - Date.parse(iso)) / 60_000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${Math.floor(m)}m`;
+  if (m < 1440) return `${Math.floor(m / 60)}h`;
+  return new Date(iso).toLocaleDateString('en-US', { weekday: 'short' });
+}
+
+/** The crew's handle as a lowercase slug of its name. */
+export function handleFrom(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 20);
+}

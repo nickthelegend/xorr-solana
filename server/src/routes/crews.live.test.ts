@@ -315,12 +315,12 @@ describe('copying a call', () => {
     textId = msgs.find((m) => m.kind === 'text')!.id;
   });
 
-  it('checks the signature’s format and the size', async () => {
+  it('checks the signature’s format and that a given size is positive (a SOL-sized copy may give none)', async () => {
     for (const body of [
       { signature: 'not-base58-0OIl', sizeUsd: 10 },
       { signature: bs58.encode(randomBytes(32)), sizeUsd: 10 },
       { signature: sig(), sizeUsd: 0 },
-      { signature: sig() },
+      { signature: sig(), sizeUsd: -5 },
     ]) {
       const res = await post('bob', `/crews/${pub}/messages/${callId}/copies`, body);
       expect(res.status, JSON.stringify(body)).toBe(400);

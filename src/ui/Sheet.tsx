@@ -205,9 +205,7 @@ function SheetBody({
                         subtitle
                       )}
                     </View>
-                    {showClose ? (
-                      <CloseButton onPress={dismissable ? close : undefined} />
-                    ) : null}
+                    {showClose ? <CloseButton onPress={dismissable ? close : undefined} /> : null}
                   </View>
                 ) : null}
               </View>
@@ -219,13 +217,23 @@ function SheetBody({
                     keyboardShouldPersistTaps: 'handled' as const,
                     keyboardDismissMode: 'on-drag' as const,
                     contentContainerStyle: [
-                      { paddingHorizontal: space.s20, paddingTop: space.s12, paddingBottom: space.s16, gap: space.s12 },
+                      {
+                        paddingHorizontal: space.s20,
+                        paddingTop: space.s12,
+                        paddingBottom: space.s16,
+                        gap: space.s12,
+                      },
                       contentStyle,
                     ],
                   }
                 : {
                     style: [
-                      { flexShrink: 1, minHeight: 0, paddingHorizontal: space.s20, paddingTop: space.s12 },
+                      {
+                        flexShrink: 1,
+                        minHeight: 0,
+                        paddingHorizontal: space.s20,
+                        paddingTop: space.s12,
+                      },
                       contentStyle,
                     ],
                   })}
@@ -385,7 +393,9 @@ export function PickerSheet<T extends string>({
               </Text>
             ) : null}
             <View style={{ width: 22, alignItems: 'flex-end' }}>
-              {selected ? <Icon name="check" size={18} color={colors.ink} strokeWidth={2.4} /> : null}
+              {selected ? (
+                <Icon name="check" size={18} color={colors.ink} strokeWidth={2.4} />
+              ) : null}
             </View>
           </Press>
         );
@@ -396,7 +406,13 @@ export function PickerSheet<T extends string>({
 }
 
 /** A tiny white-on-dark badge ("Best", "Devnet"). Never green: it is a label, not a profit. */
-export function MiniBadge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'warn' }) {
+export function MiniBadge({
+  label,
+  tone = 'neutral',
+}: {
+  label: string;
+  tone?: 'neutral' | 'warn';
+}) {
   return (
     <View
       style={{
@@ -442,7 +458,13 @@ export function DetailRow({
       {info ? <InfoButton onPress={info} accessibilityLabel={`About ${label}`} /> : null}
       <View style={{ flex: 1 }} />
       {typeof value === 'string' ? (
-        <Text variant="rowPrimary" figure="own" numberOfLines={1} style={{ flexShrink: 1 }} align="right">
+        <Text
+          variant="rowPrimary"
+          figure="own"
+          numberOfLines={1}
+          style={{ flexShrink: 1 }}
+          align="right"
+        >
           {value}
         </Text>
       ) : (

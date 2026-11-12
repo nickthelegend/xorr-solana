@@ -162,7 +162,8 @@ const signature = z
 const NewCopy = z
   .object({
     signature,
-    sizeUsd: z.number().finite().positive().max(10_000_000),
+    /** Null for a copy sized in another unit (a meme bought in SOL); never a guessed conversion. */
+    sizeUsd: z.number().finite().positive().max(10_000_000).nullable().default(null),
   })
   .strict();
 
@@ -622,7 +623,7 @@ crewRoutes.post('/crews/:id/messages/:mid/copies', async (c) => {
   try {
     const row = await one<{ created_at: Date }>(
       `INSERT INTO crew_copies (message_id, user_id, wallet, signature, size_usd) VALUES ($1, $2, $3, $4, $5) RETURNING created_at`,
-      [mid, userId, wallet, body.signature, body.sizeUsd],
+      [mid, userId, wallet, body.signature, body.sizeUsd ?? null],
     );
     const count = await one<{ n: number }>(`SELECT count(*)::int AS n FROM crew_copies WHERE message_id = $1`, [mid]);
     return c.json(

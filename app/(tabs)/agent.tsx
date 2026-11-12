@@ -1,181 +1,291 @@
+/**
+ * Chats — the agent and your crews in one inbox, the way a messenger does it.
+ *
+ * The XORR agent is pinned first: tapping it opens the conversation (the chat drawer), its status dot says whether it
+ * is running, and the chevron opens its own page (strategy, limits, pause, kill switch). Below it, every crew you are in
+ * with its latest message. Discover and Create sit at the top; nothing here is a list of buttons.
+ */
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { repos } from '@/data';
-import { system } from '@/data/system';
-import { useAsync } from '@/data/useAsync';
+import { NotSignedIn } from '@/data/apiError';
+import { useCachedAsync } from '@/data/cache';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { usePoll } from '@/data/usePoll';
-import { useNow } from '@/state/useNow';
+import { Icon } from '@/design/Icon';
+import { useChatDrawer } from '@/chat/chatDrawer';
+import { crewApi, since, type CrewSummary } from '@/crew/api';
+import { CrewAvatar } from '@/crew/CrewAvatar';
+import { useAgentStatus } from '@/shell/AgentStatus';
+import { system } from '@/data/system';
 import { tradingLine, tradingNow } from '@/state/tradingNow';
-import { AgentStatus, useAgentStatus } from '@/shell/AgentStatus';
-import { agentAllowance, strategySummary } from '@/shell/agentSummary';
-import { NotSignedIn } from '@/data/apiError';
+import { useNow } from '@/state/useNow';
 import {
-  AgentOrb,
+  AgentMark,
   Button,
-  Eyebrow,
   IconButton,
-  InfoButton,
-  InfoSheet,
   InlineError,
-  NavRow,
+  LoadingRows,
+  MiniBadge,
   Press,
   Screen,
-  Sheet,
   SheetCard,
   Text,
+  border,
   colors,
-  money,
+  divider,
+  radius,
   signIn,
+  size,
   space,
+  typeScale,
 } from '@/ui';
 
-const ADVANCED = [
-  ['Messages', '/bot', 'chat'],
-  ['Agents & research', '/tools-home', 'sparkle'],
-  ['New agent', '/agent/new', 'plus'],
-  ['Strategies', '/strategies', 'strategies'],
-  ['Limits', '/limits', 'sort'],
-  ['Risk', '/agent/risk', 'activity'],
-  ['Permissions', '/delegation', 'shield'],
-  ['All tools', '/tools', 'grid'],
-] as const;
-
-export default function Agent() {
+export default function Chats() {
   const router = useRouter();
+  const showChat = useChatDrawer((s) => s.show);
   const status = useAgentStatus();
   const now = useNow();
-  const [advanced, setAdvanced] = useState(false);
-  const runs = usePoll(() => system.runs(20), 15_000);
-  const look = usePoll(() => system.agentLastLook(), 15_000);
-  const strategies = useAsync(() => repos.strategies.list(), []);
-  const limits = usePoll(() => system.limits(), 15_000);
-  useFreshOnReturn(strategies);
-  const summary = strategySummary(strategies.data ?? []);
-  const allowance = limits.data ? agentAllowance(limits.data, now) : undefined;
-  const line = tradingLine(
-    tradingNow(runs.data, { failed: !!runs.error, now }),
-    !look.error && look.data?.looked ? look.data : null,
+  const runs = usePoll(() => system.runs(5), 20_000);
+  const [q, setQ] = useState('');
+  const mine = useCachedAsync('crews:mine', () => crewApi.list('mine'), []);
+  useFreshOnReturn(mine);
+  const signedOut = mine.error instanceof NotSignedIn;
+  const line = runs.error ? null : tradingLine(tradingNow(runs.data, { failed: false, now }), null);
+  const crews = (mine.data?.crews ?? []).filter((c) =>
+    `${c.name} ${c.handle}`.toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const [info, setInfo] = useState(false);
-  // Signed out, every read here refuses alike: one invitation, not one per card.
-  if ([runs.error, strategies.error, limits.error].some((e) => e instanceof NotSignedIn))
-    return (
-      <Screen tabBar testID="agent-screen">
-        <Text variant="screenTitle">Agent</Text>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s16 }}>
-          <AgentOrb gradient={colors.agent.momentum} size={104} face bloom />
-          <Text variant="titleLg" align="center">
-            An agent that trades inside your limits
-          </Text>
-          <Text variant="body" color={colors.ink55} align="center">
-            You set the strategy and the daily cap. Pause it, or revoke it on chain, any time.
-          </Text>
-          <Button label="Sign in" variant="accent" onPress={signIn} style={{ alignSelf: 'stretch' }} />
-        </View>
-      </Screen>
-    );
+  const running = status.label === 'Running';
   return (
     <Screen tabBar testID="agent-screen">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
         <Text variant="screenTitle" style={{ flex: 1 }}>
-          Agent
+          Chats
         </Text>
-        <InfoButton onPress={() => setInfo(true)} accessibilityLabel="How pause and the kill switch work" />
-        <IconButton name="gear" accessibilityLabel="Advanced" onPress={() => setAdvanced(true)} />
+        <IconButton
+          name="search"
+          accessibilityLabel="Discover crews"
+          onPress={() => router.push('/crew')}
+        />
+        <IconButton
+          name="plus"
+          accessibilityLabel="Create a crew"
+          onPress={() => (signedOut ? signIn() : router.push('/crew/new'))}
+        />
       </View>
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
-        contentContainerStyle={{ gap: space.s12, paddingTop: space.s16, paddingBottom: space.s26 }}
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingTop: space.s14, paddingBottom: space.s26, gap: space.s16 }}
       >
-        <SheetCard padding={space.s18} style={{ gap: space.s14 }}>
-          <Eyebrow small>Now</Eyebrow>
-          <Text variant="bodyLg" accessibilityLiveRegion="polite" numberOfLines={4}>
-            {line}
-          </Text>
-          {runs.error ? <InlineError error={runs.error} onRetry={() => void runs.refresh()} /> : null}
-          {look.error ? <InlineError error={look.error} onRetry={() => void look.refresh()} /> : null}
-          <AgentStatus controls state={status} />
+        <SheetCard padding={space.s14} style={{ gap: space.s12 }}>
+          <Press
+            testID="chat-agent-row"
+            accessibilityRole="button"
+            accessibilityLabel={`Chat with your XORR agent. Agent ${status.label}`}
+            onPress={() => showChat(null)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+          >
+            <AgentMark size={52} live={running} />
+            <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                <Text variant="cardTitleLg">XORR Agent</Text>
+                <View
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: 4,
+                    backgroundColor:
+                      status.label === 'Status unavailable'
+                        ? colors.warn
+                        : running
+                          ? colors.up
+                          : colors.ink38,
+                  }}
+                />
+              </View>
+              <Text variant="secondary" color={colors.ink55} numberOfLines={2}>
+                {signedOut
+                  ? 'Ask it anything about the markets'
+                  : (line ?? `Agent ${status.label.toLowerCase()}`)}
+              </Text>
+            </View>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel="Agent settings, limits and kill switch"
+              hitHeight={size.hit}
+              onPress={() => router.push('/agent-home')}
+            >
+              <Icon name="chevron" size={16} color={colors.ink45} />
+            </Press>
+          </Press>
+          <View style={{ flexDirection: 'row', gap: space.s8 }}>
+            {['What moved today?', 'Size a SOL long', 'Hedge my perps'].map((t) => (
+              <Press
+                key={t}
+                accessibilityRole="button"
+                accessibilityLabel={`Ask: ${t}`}
+                onPress={() => showChat(null)}
+                style={{
+                  paddingHorizontal: space.s10,
+                  height: 30,
+                  justifyContent: 'center',
+                  borderRadius: radius.full,
+                  backgroundColor: colors.surfaceAlt,
+                }}
+              >
+                <Text variant="secondarySm" color={colors.ink70} numberOfLines={1}>
+                  {t}
+                </Text>
+              </Press>
+            ))}
+          </View>
         </SheetCard>
-        <View style={{ flexDirection: 'row', gap: space.s12 }}>
-          <Tile
-            label="Strategy"
-            onPress={() => router.push('/strategies')}
-            value={
-              strategies.error ? 'Unavailable' : strategies.loading ? '…' : (summary.label ?? 'None set')
-            }
-            detail={summary.total ? `${summary.active} active · ${summary.paused} paused` : 'Choose one'}
-          />
-          <Tile
-            label="Daily limit"
-            onPress={() => router.push('/limits')}
-            value={limits.error ? 'Unavailable' : limits.data ? money(limits.data.dailyCapUsd) : '…'}
-            detail={allowance ? `${money(allowance.left)} left today` : ' '}
-          />
+
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s4 }}>
+            <Text variant="eyebrow" color={colors.ink45} style={{ flex: 1 }}>
+              Crews
+            </Text>
+            {mine.data?.crews.length ? (
+              <Text variant="secondarySm" color={colors.ink45}>
+                {mine.data.crews.length}
+              </Text>
+            ) : null}
+          </View>
+          {(mine.data?.crews.length ?? 0) > 4 ? (
+            <View
+              style={[
+                border.input,
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.s8,
+                  height: 40,
+                  paddingHorizontal: space.s12,
+                  borderRadius: radius.tile,
+                  backgroundColor: colors.inputBg,
+                  marginBottom: space.s6,
+                },
+              ]}
+            >
+              <Icon name="search" size={15} color={colors.ink45} />
+              <TextInput
+                accessibilityLabel="Search your crews"
+                placeholder="Search your crews"
+                placeholderTextColor={colors.ink45}
+                value={q}
+                onChangeText={setQ}
+                style={[typeScale.body, { flex: 1, color: colors.ink }]}
+              />
+            </View>
+          ) : null}
+          {signedOut ? (
+            <CrewPitch
+              onPrimary={signIn}
+              primary="Sign in to join a crew"
+              onBrowse={() => router.push('/crew')}
+            />
+          ) : mine.error ? (
+            <InlineError error={mine.error} onRetry={mine.reload} />
+          ) : mine.loading ? (
+            <LoadingRows count={3} />
+          ) : crews.length ? (
+            crews.map((c) => (
+              <CrewRow key={c.id} crew={c} onPress={() => router.push(`/crew/${c.id}`)} />
+            ))
+          ) : q ? (
+            <Text variant="secondary" color={colors.ink45} style={{ paddingVertical: space.s12 }}>
+              No crews match.
+            </Text>
+          ) : (
+            <CrewPitch
+              primary="Create a crew"
+              onPrimary={() => router.push('/crew/new')}
+              onBrowse={() => router.push('/crew')}
+            />
+          )}
         </View>
-        {strategies.error ? <InlineError error={strategies.error} onRetry={strategies.reload} /> : null}
-        {limits.error ? <InlineError error={limits.error} onRetry={() => void limits.refresh()} /> : null}
-        {allowance?.permission ? (
-          <NavRow icon="shield" title="Permission" detail={allowance.permission} onPress={() => router.push('/delegation')} />
-        ) : null}
       </ScrollView>
-      {info ? (
-        <InfoSheet
-          title="Pause and kill switch"
-          lines={[
-            'Pause stops the agent loop. Nothing is signed while it is paused.',
-            'The kill switch revokes the agent’s trading permission on chain, with your wallet. Open positions are left as they are.',
-          ]}
-          onClose={() => setInfo(false)}
-        />
-      ) : null}
-      <Sheet visible={advanced} title="Advanced" onClose={() => setAdvanced(false)} contentStyle={{ gap: 0 }}>
-        {ADVANCED.map(([label, href, icon]) => (
-          <NavRow
-            key={href}
-            icon={icon}
-            title={label}
-            onPress={() => {
-              setAdvanced(false);
-              router.push(href as never);
-            }}
-          />
-        ))}
-      </Sheet>
     </Screen>
   );
 }
 
-function Tile({
-  label,
-  value,
-  detail,
-  onPress,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  onPress: () => void;
-}) {
+function CrewRow({ crew, onPress }: { crew: CrewSummary; onPress: () => void }) {
+  const last = crew.lastMessage;
   return (
     <Press
-      style={{ flex: 1 }}
       accessibilityRole="button"
-      accessibilityLabel={`${label}. ${value}. ${detail}`}
+      accessibilityLabel={`${crew.name}. ${crew.memberCount} members`}
       onPress={onPress}
+      style={[
+        { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68 },
+        divider,
+      ]}
     >
-      <SheetCard padding={space.s16} style={{ gap: space.s6, minHeight: 104 }}>
-        <Text variant="secondary" color={colors.ink55}>
-          {label}
+      <CrewAvatar name={crew.name} size={46} />
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+          <Text variant="rowPrimaryLg" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {crew.name}
+          </Text>
+          {crew.myRole === 'owner' ? (
+            <MiniBadge label="Owner" />
+          ) : crew.myRole === 'caller' ? (
+            <MiniBadge label="Caller" />
+          ) : null}
+        </View>
+        <Text variant="secondary" color={colors.ink55} numberOfLines={1}>
+          {last
+            ? last.kind === 'call'
+              ? `${last.author} made a call`
+              : last.kind === 'system'
+                ? (last.text ?? '')
+                : `${last.author}: ${last.text ?? ''}`
+            : `${crew.memberCount} member${crew.memberCount === 1 ? '' : 's'}`}
         </Text>
-        <Text variant="cardTitleLg" numberOfLines={2} figure="own">
-          {value}
-        </Text>
-        <Text variant="secondarySm" color={colors.ink45} numberOfLines={1} figure="own">
-          {detail}
-        </Text>
-      </SheetCard>
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: space.s4 }}>
+        {last ? (
+          <Text variant="secondarySm" color={colors.ink45}>
+            {since(last.createdAt)}
+          </Text>
+        ) : null}
+        {crew.callCount ? (
+          <Text variant="secondarySm" color={colors.ink45}>
+            {crew.callCount} calls
+          </Text>
+        ) : null}
+      </View>
     </Press>
+  );
+}
+
+function CrewPitch({
+  primary,
+  onPrimary,
+  onBrowse,
+}: {
+  primary: string;
+  onPrimary: () => void;
+  onBrowse: () => void;
+}) {
+  return (
+    <SheetCard padding={space.s18} style={{ gap: space.s12, marginTop: space.s6 }}>
+      <View style={{ flexDirection: 'row' }}>
+        {['Alpha', 'Degen', 'Macro'].map((n, i) => (
+          <View key={n} style={{ marginLeft: i ? -10 : 0 }}>
+            <CrewAvatar name={n} size={40} ring />
+          </View>
+        ))}
+      </View>
+      <Text variant="cardTitleLg">Trade with a crew</Text>
+      <Text variant="body" color={colors.ink55}>
+        Callers post longs, shorts and buys. Copy one with a tap, from your own wallet, at your own
+        size.
+      </Text>
+      <Button label={primary} variant="accent" onPress={onPrimary} />
+      <Button label="Browse crews" variant="ghost" onPress={onBrowse} />
+    </SheetCard>
   );
 }
