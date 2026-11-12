@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Modal, ScrollView, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Modal,
+  Platform,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Buffer } from 'buffer';
 import bs58 from 'bs58';
@@ -17,7 +26,6 @@ import {
   Keypad,
   Pill,
   PillRow,
-  Row,
   SheetCard,
   Text,
   colors,
@@ -99,11 +107,12 @@ function SheetSession({
   signer: ReturnType<typeof useSolanaSigner>;
 }) {
   const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const [venue, setVenue] = useState(original.venue),
     asset = { ...original, venue };
   const [amount, setAmount] = useState(initialAmount ?? (asset.kind === 'memes' ? '0.1' : '25'));
   const [percent, setPercent] = useState<25 | 50 | 100>(initialPercent ?? 100),
-    [leverage, setLeverage] = useState(2);
+    [leverage, setLeverage] = useState(Math.min(2, original.maxLeverage ?? 10));
   const [slippage, setSlippage] = useState('100'),
     [details, setDetails] = useState(action === 'tpsl');
   const [tp, setTp] = useState(''),
@@ -165,16 +174,27 @@ function SheetSession({
     reviewed =
       usableReview(prepared, key, clock) &&
       (prepared?.expiresAt == null || clock < prepared.expiresAt);
+  const validSlippage = /^\d+$/.test(slippage) && Number.isInteger(+slippage) && +slippage <= 1000;
   const valid =
-    Number.isInteger(Number(slippage)) &&
-    /^\d+$/.test(slippage) &&
-    +slippage <= 1000 &&
+    validSlippage &&
     (special || (/^\d+(\.\d{1,9})?$/.test(amount) && +amount > 0)) &&
     (!(asset.kind === 'predict' && venue === 'jupiter' && !special) ||
       (+amount >= 5 && +amount <= 250)) &&
     (action !== 'tpsl' || !!tp || !!sl) &&
     (!tp || (Number.isFinite(+tp) && +tp > 0)) &&
     (!sl || (Number.isFinite(+sl) && +sl > 0));
+  const validationProblem = !validSlippage
+    ? 'Enter slippage from 0 to 1,000 basis points (0–10%) in Details.'
+    : !special && (!/^\d+(\.\d{1,9})?$/.test(amount) || +amount <= 0)
+      ? 'Enter an amount greater than zero.'
+      : asset.kind === 'predict' &&
+          venue === 'jupiter' &&
+          !special &&
+          (+amount < 5 || +amount > 250)
+        ? 'Enter between 5 and 250 USDC for a Jupiter order.'
+        : !valid
+          ? 'Enter a positive take-profit or stop-loss price in Details.'
+          : '';
   const isPerpOpen = asset.kind === 'perps' && ['long', 'short'].includes(action);
   const quotedAmount = useDebounced(amount),
     quotedLeverage = useDebounced(leverage);
@@ -347,27 +367,45 @@ function SheetSession({
         if (!busy) onClose();
       }}
     >
-      <View
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: alpha(colors.bg, 0.72) }}
       >
-        <SheetCard style={{ maxHeight: '94%', width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: space.s12, paddingBottom: space.s16 }}
+        <SheetCard
+          style={{
+            maxHeight: '94%',
+            width: '100%',
+            maxWidth: 480,
+            alignSelf: 'center',
+            paddingBottom: Math.max(insets.bottom, space.s18),
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: space.s12,
+            }}
           >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: space.s12,
-              }}
-            >
-              <Text variant="sheetTitle" style={{ flex: 1 }}>
-                {title} · {asset.name}
-              </Text>
-              <Button label="Close" variant="ghost" disabled={busy} onPress={onClose} />
-            </View>
+            <Text variant="sheetTitle" style={{ flex: 1 }}>
+              {title}
+            </Text>
+            <Button label="Close" variant="ghost" disabled={busy} onPress={onClose} />
+          </View>
+          <ScrollView
+            style={{ flexShrink: 1, minHeight: 0 }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={{
+              gap: space.s12,
+              paddingTop: space.s12,
+              paddingBottom: space.s16,
+            }}
+          >
+            <Text variant="cardTitle" selectable>
+              {asset.name}
+            </Text>
             {!special && asset.kind === 'memes' && action === 'sell' ? (
               <PillRow>
                 {([25, 50, 100] as const).map((v) => (
@@ -486,7 +524,7 @@ function SheetSession({
                     disabled={busy}
                   />
                 </View>
-                <Row
+                <OrderSummary
                   title="Est. liquidation"
                   value={
                     liquidationPrice == null
@@ -558,17 +596,17 @@ function SheetSession({
                 ) : null}
               </>
             ) : null}
-            <Row
+            <OrderSummary
               title="XORR fee"
               value={reviewed ? prepared!.fee.display : 'Available after review'}
             />
-            <Row title="Venue" value={venueName(reviewed ? prepared!.venue : venue)} />
+            <OrderSummary title="Venue" value={venueName(reviewed ? prepared!.venue : venue)} />
             {reviewed && prepared?.message ? (
               <Text variant="secondarySm">{prepared.message}</Text>
             ) : null}
             {reviewed && prepared?.quote ? (
               <>
-                <Row
+                <OrderSummary
                   title="Venue fee"
                   value={
                     (prepared.quote.fee ?? prepared.quote.openFeeUsd) != null
@@ -644,16 +682,16 @@ function SheetSession({
                 {reviewed && prepared?.signing !== 'message' ? (
                   <>
                     {prepared?.quote?.minimumOutRaw ? (
-                      <Row
+                      <OrderSummary
                         title="Minimum output (raw units)"
                         value={prepared.quote.minimumOutRaw}
                       />
                     ) : null}
-                    <Row
+                    <OrderSummary
                       title="Priority fee"
                       value={`${prepared!.priorityFeeLamports / 1e9} SOL`}
                     />
-                    <Row title="Sender tip" value={`${prepared!.tipLamports / 1e9} SOL`} />
+                    <OrderSummary title="Sender tip" value={`${prepared!.tipLamports / 1e9} SOL`} />
                     <Text variant="secondarySm">
                       Network base fee and account rent are additional. Review your wallet’s
                       transaction preview.
@@ -668,6 +706,11 @@ function SheetSession({
             {!signer.ready ? (
               <Text variant="secondary">Connect a Solana wallet to review and sign.</Text>
             ) : null}
+            {validationProblem ? (
+              <Text accessibilityLiveRegion="polite" variant="secondary">
+                {validationProblem}
+              </Text>
+            ) : null}
             {problem ? (
               <Text accessibilityRole="alert" variant="secondary">
                 {problem}
@@ -680,7 +723,7 @@ function SheetSession({
                   {venueName(messageResult.venue)} ·{' '}
                   {messageResult.orderId ?? messageResult.clientOrderId}
                 </Text>
-                <Row title="XORR fee" value={messageResult.fee?.display ?? '0% fee'} />
+                <OrderSummary title="XORR fee" value={messageResult.fee?.display ?? '0% fee'} />
               </View>
             ) : null}
             {pending ? (
@@ -699,8 +742,8 @@ function SheetSession({
             ) : receipt ? (
               <>
                 <Text variant="cardTitle">Confirmed on Solana</Text>
-                <Row title="XORR fee" value={receipt.fee.display} />
-                <Row title="Time to landed" value={`${receipt.timeToLandedMs} ms`} />
+                <OrderSummary title="XORR fee" value={receipt.fee.display} />
+                <OrderSummary title="Time to landed" value={`${receipt.timeToLandedMs} ms`} />
                 <Button
                   variant="ghost"
                   label="View transaction"
@@ -734,7 +777,27 @@ function SheetSession({
             ) : null}
           </ScrollView>
         </SheetCard>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+/** Fee notices and raw amounts must wrap rather than displace their label at 375 px. */
+function OrderSummary({ title, value }: { title: string; value: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s12, paddingVertical: space.s8 }}>
+      <Text variant="secondary" style={{ flex: 1, minWidth: 0 }}>
+        {title}
+      </Text>
+      <Text
+        variant="rowPrimary"
+        figure="own"
+        selectable
+        align="right"
+        style={{ flex: 1, minWidth: 0 }}
+      >
+        {value}
+      </Text>
+    </View>
   );
 }

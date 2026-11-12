@@ -117,7 +117,7 @@ export function TradePositions({
         <Text variant="secondary" color={colors.ink55}>
           Connect a wallet to see positions.
         </Text>
-      ) : !rows.length && !state.data?.some((v) => v.error) ? (
+      ) : !state.error && !rows.length && !state.data?.some((v) => v.error) ? (
         <Text variant="secondary" color={colors.ink55}>
           No positions reported.
         </Text>

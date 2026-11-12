@@ -13,6 +13,7 @@ import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
 import { solanaRpcUrl, solanaWsUrl } from '@/wallet/solanaTx';
 import { activeChain, isSolana, supportedChains } from '@/chain';
 import { colors } from '@/ui';
+import { SetupRequired } from './SetupRequired';
 
 const APP_ID = process.env.EXPO_PUBLIC_PRIVY_APP_ID;
 /** The app client this build signs in through (2026-09-25), when one is configured; see PrivyProvider.native.tsx. */
@@ -60,7 +61,7 @@ const SOLANA_CONFIG: PrivyClientConfig = {
 
 export function AppPrivyProvider({ children }: { children: React.ReactNode }) {
   // Public chain stats mount without identity; trading still requires real Privy setup.
-  if (!APP_ID) throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
+  if (!APP_ID) return <SetupRequired />;
   return (
     <WebProvider
       appId={APP_ID!}

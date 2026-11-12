@@ -171,7 +171,11 @@ export default function AssetPage() {
     <Screen>
       <HeaderBar
         onBack={back}
-        title={<Text variant="screenTitle">{data?.asset.name ?? 'Asset'}</Text>}
+        title={
+          <Text variant="screenTitle" numberOfLines={2}>
+            {kind === 'predict' ? 'Prediction' : (data?.asset.name ?? 'Asset')}
+          </Text>
+        }
       />
       <ScrollView contentContainerStyle={{ gap: space.s20, paddingVertical: space.s20 }}>
         {state.error ? (
@@ -181,6 +185,7 @@ export default function AssetPage() {
         ) : data ? (
           <>
             <View style={{ gap: space.s8 }}>
+              {kind === 'predict' ? <Text variant="cardTitle">{data.asset.name}</Text> : null}
               <Text variant="screenTitle">
                 {data.price == null
                   ? 'Price unavailable'
@@ -320,9 +325,7 @@ export default function AssetPage() {
                 {venue === 'jupiter' ? (
                   <Button
                     label={
-                      accepted
-                        ? 'Withdraw eligibility acceptance'
-                        : 'I meet the Jupiter eligibility requirements'
+                      accepted ? 'Withdraw eligibility acceptance' : 'I meet Jupiter’s requirements'
                     }
                     variant="secondary"
                     onPress={() => setAccepted(!accepted)}

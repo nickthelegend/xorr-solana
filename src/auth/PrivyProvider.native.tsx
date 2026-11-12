@@ -13,6 +13,7 @@ import { PrivyProvider as Provider } from '@privy-io/expo';
 import { PrivyElements } from '@privy-io/expo/ui';
 import { colors } from '@/ui';
 import { isSolana } from '@/chain';
+import { SetupRequired } from './SetupRequired';
 
 const APP_ID = process.env.EXPO_PUBLIC_PRIVY_APP_ID;
 /** The app client this build signs in through (2026-09-25): Privy's per-platform settings — allowed apps, login methods. */
@@ -20,7 +21,7 @@ const CLIENT_ID = process.env.EXPO_PUBLIC_PRIVY_CLIENT_ID;
 
 export function AppPrivyProvider({ children }: { children: React.ReactNode }) {
   // Public chain stats mount without identity; trading still requires real Privy setup.
-  if (!APP_ID) throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
+  if (!APP_ID) return <SetupRequired />;
   return (
     <Provider
       appId={APP_ID!}

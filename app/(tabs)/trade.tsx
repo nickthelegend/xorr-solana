@@ -543,11 +543,7 @@ function Predict({ search }: { search: string }) {
           />
           {source === 'jupiter' ? (
             <Button
-              label={
-                accepted
-                  ? 'Withdraw eligibility acceptance'
-                  : 'I meet the Jupiter eligibility requirements'
-              }
+              label={accepted ? 'Withdraw eligibility acceptance' : 'I meet Jupiter’s requirements'}
               variant="secondary"
               onPress={() => setAccepted(!accepted)}
             />
