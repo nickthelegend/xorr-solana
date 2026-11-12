@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { NotSignedIn, apiReason } from '@/data/apiError';
 import { useCachedAsync } from '@/data/cache';
@@ -780,6 +780,7 @@ function MessageRow({
   now: number | null;
   onCopy: () => void;
 }) {
+  const router = useRouter();
   const [hover, setHover] = useState(false);
   return (
     <View
@@ -800,13 +801,21 @@ function MessageRow({
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         {grouped ? null : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
-            <WText
-              role="smallStrong"
-              figure="market"
-              color={mine ? colors.brandLavender : colors.ink}
+            <Hoverable
+              accessibilityRole="link"
+              accessibilityLabel={`${mine ? 'Your' : `${m.author.walletShort}'s`} profile`}
+              onPress={() => router.push(`/u/${m.author.wallet}` as Href)}
+              hoverStyle={{ opacity: 0.75 }}
+              style={{ borderRadius: 4 }}
             >
-              {mine ? 'You' : m.author.walletShort}
-            </WText>
+              <WText
+                role="smallStrong"
+                figure="market"
+                color={mine ? colors.brandLavender : colors.ink}
+              >
+                {mine ? 'You' : m.author.walletShort}
+              </WText>
+            </Hoverable>
             {m.author.role === 'owner' || m.author.role === 'caller' ? (
               <Badge label={m.author.role === 'owner' ? 'Owner' : 'Caller'} tone="brand" />
             ) : null}
@@ -904,6 +913,7 @@ function SidePane({
   onLeft: () => void;
   reload: () => void;
 }) {
+  const router = useRouter();
   const me = useStore((s) => s.wallet?.address);
   const call = pinned?.kind === 'call' ? pinned.call : null;
   const now = call ? nowOf(call) : null;
@@ -1047,16 +1057,24 @@ function SidePane({
             key={mem.userId}
             style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 + 2, height: 38 }}
           >
-            <CrewAvatar name={mem.walletShort} size={26} />
-            <WText
-              role="body"
-              figure="market"
-              numberOfLines={1}
-              style={{ flex: 1 }}
-              color={mem.wallet === me ? colors.brandLavender : colors.ink}
+            <Hoverable
+              accessibilityRole="link"
+              accessibilityLabel={`${mem.walletShort}'s profile`}
+              onPress={() => router.push(`/u/${mem.wallet}` as Href)}
+              hoverStyle={{ opacity: 0.75 }}
+              style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: wspace.x2 + 2, borderRadius: 4 }}
             >
-              {mem.wallet === me ? `${mem.walletShort} (you)` : mem.walletShort}
-            </WText>
+              <CrewAvatar name={mem.walletShort} size={26} />
+              <WText
+                role="body"
+                figure="market"
+                numberOfLines={1}
+                style={{ flex: 1 }}
+                color={mem.wallet === me ? colors.brandLavender : colors.ink}
+              >
+                {mem.wallet === me ? `${mem.walletShort} (you)` : mem.walletShort}
+              </WText>
+            </Hoverable>
             {role === 'owner' && mem.role !== 'owner' ? (
               <Btn
                 size="sm"

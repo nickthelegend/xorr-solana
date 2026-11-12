@@ -38,10 +38,10 @@ export default function DiscoverCrewsRoute() {
   return useDesktop() ? <WebCrews /> : <DiscoverCrews />;
 }
 
-function DiscoverCrews() {
+export function DiscoverCrews({ initialTab = 'crews' }: { initialTab?: 'crews' | 'callers' }) {
   const router = useRouter();
   const back = useGoBack();
-  const [tab, setTab] = useState<'crews' | 'callers'>('crews');
+  const [tab, setTab] = useState<'crews' | 'callers'>(initialTab);
   const [q, setQ] = useState('');
   const query = useDebounced(q);
   const list = useCachedAsync(`crews:discover:${query}`, () => crewApi.list('discover', query), []);
@@ -124,8 +124,11 @@ function DiscoverCrews() {
         ) : leaders.data?.leaders.length ? (
           <View>
             {leaders.data.leaders.map((l) => (
-              <View
+              <Press
                 key={l.userId}
+                accessibilityRole="button"
+                accessibilityLabel={`Rank ${l.rank}, ${l.walletShort}. Open their profile`}
+                onPress={() => router.push(`/u/${l.wallet}`)}
                 style={[
                   { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 },
                   divider,
@@ -153,7 +156,7 @@ function DiscoverCrews() {
                     copies
                   </Text>
                 </View>
-              </View>
+              </Press>
             ))}
             <Text variant="footnote" color={colors.ink38} style={{ marginTop: space.s12 }}>
               Ranked by how many times members copied their calls, in public crews.

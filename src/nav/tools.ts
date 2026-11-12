@@ -10,6 +10,8 @@ export const TOOLS: readonly { route: string; label: string }[] = [
   { route: '/crew/new', label: 'Create a crew' },
   { route: '/crew/[id]', label: 'Crew room' },
   { route: '/crew/[id]/info', label: 'Crew members' },
+  { route: '/crew/leaderboard', label: 'Crews and top callers' },
+  { route: '/u/[wallet]', label: 'Trader profile' },
   { route: '/agent-home', label: 'XORR Agent' },
   { route: '/predict/stats', label: 'Prediction market activity' },
   { route: '/predict', label: 'Predict' },

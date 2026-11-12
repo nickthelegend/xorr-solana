@@ -77,6 +77,30 @@ export type Leader = {
   crews: number;
 };
 
+/** A trader's public record (`GET /traders/:wallet`): what the reader could see in a room, nothing more. */
+export type TraderCall = CrewMessage & {
+  crew: { id: string; name: string; handle: string; privacy: CrewPrivacy };
+};
+export type TraderCrew = {
+  id: string;
+  name: string;
+  handle: string;
+  privacy: CrewPrivacy;
+  role: CrewRole;
+  memberCount: number;
+  joinedAt: string;
+  mine: boolean;
+};
+export type TraderProfile = {
+  wallet: string;
+  walletShort: string;
+  isMe: boolean;
+  since: string;
+  stats: { calls: number; copies: number; copiers: number; crews: number };
+  calls: TraderCall[];
+  crews: TraderCrew[];
+};
+
 const id = (v: string) => encodeURIComponent(v);
 
 export const crewApi = {
@@ -120,6 +144,7 @@ export const crewApi = {
       sizeUsd,
     }),
   leaderboard: () => api.get<{ leaders: Leader[] }>('/crews/leaderboard'),
+  trader: (wallet: string) => api.get<TraderProfile>(`/traders/${id(wallet)}`),
   feed: (after?: number) =>
     api.get<{ calls: FeedCall[] }>(`/crews/feed?limit=30${after ? `&after=${after}` : ''}`),
 };

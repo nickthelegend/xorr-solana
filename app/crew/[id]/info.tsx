@@ -131,10 +131,14 @@ export default function CrewInfo() {
               {d.members.map((m) => (
                 <Press
                   key={m.userId}
-                  disabled={!owner || m.role === 'owner'}
                   accessibilityRole="button"
-                  accessibilityLabel={`${m.walletShort}, ${m.role}`}
-                  onPress={() => setMember(m)}
+                  accessibilityLabel={`${m.walletShort}, ${m.role}. Open their profile`}
+                  accessibilityHint={
+                    owner && m.role !== 'owner' ? 'Press and hold to change their role' : undefined
+                  }
+                  onPress={() => router.push(`/u/${m.wallet}`)}
+                  onLongPress={owner && m.role !== 'owner' ? () => setMember(m) : undefined}
+                  delayLongPress={320}
                   style={[
                     { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 },
                     divider,

@@ -244,9 +244,15 @@ function CrewRoom() {
               >
                 {showAuthor ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-                    <Text variant="secondarySm" color={colors.ink55} figure="market">
-                      {m.author.walletShort}
-                    </Text>
+                    <Press
+                      accessibilityRole="link"
+                      accessibilityLabel={`${m.author.walletShort}'s profile`}
+                      onPress={() => router.push(`/u/${m.author.wallet}`)}
+                    >
+                      <Text variant="secondarySm" color={colors.ink55} figure="market">
+                        {m.author.walletShort}
+                      </Text>
+                    </Press>
                     {m.author.role === 'owner' || m.author.role === 'caller' ? (
                       <MiniBadge label={m.author.role === 'owner' ? 'Owner' : 'Caller'} />
                     ) : null}

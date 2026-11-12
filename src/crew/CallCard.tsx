@@ -17,18 +17,13 @@ import {
   radius,
   space,
 } from '@/ui';
-import type { CrewCall, CrewMessage } from './api';
+import type { CrewMessage } from './api';
+import { callMove } from './callMove';
 
 const BUYS = ['long', 'buy', 'yes'];
 
-/** The move since entry in the caller's favour: a short that falls is a gain. */
-export function callMove(call: CrewCall, now: number | null | undefined): number | null {
-  if (call.entryPrice == null || now == null || !call.entryPrice) return null;
-  const raw = ((now - call.entryPrice) / call.entryPrice) * 100;
-  return (
-    (BUYS.includes(call.side) ? raw : -raw) * (call.kind === 'perps' ? (call.leverage ?? 1) : 1)
-  );
-}
+/** Pure, so the trader record can be tested on Node without the card's view tree. */
+export { callMove };
 
 export function CallCard({
   message,
