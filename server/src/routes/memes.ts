@@ -119,7 +119,17 @@ memesRoutes.post('/memes/prepare', async (c) => {
   const body = trade.parse(await c.req.json()),
     owner = await wallet(c),
     result = await memes.buildTrade({ ...body, owner });
-  return c.json({ ...result, tradeId: registerTrade(owner, result) });
+  // Booked in the trade history once the chain confirms it, as an order through /trade/prepare is.
+  const fill = {
+    kind: 'memes' as const,
+    market: body.mint,
+    venue: String(result.venue ?? 'jupiter').toLowerCase(),
+    side: body.action,
+    amount: body.action === 'buy' ? body.sol : String(body.percent),
+    amountUnit: body.action === 'buy' ? 'SOL' : '%',
+    mint: body.mint,
+  };
+  return c.json({ ...result, tradeId: registerTrade(owner, result, undefined, fill) });
 });
 memesRoutes.post('/memes/send', async (c) => {
   const body = z

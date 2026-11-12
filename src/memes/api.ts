@@ -67,6 +67,9 @@ export const memes = {
   feed: (kind: 'trending' | 'new') =>
     api.get<{ pools: MemePool[]; observedAt: string; stale?: boolean }>(`/memes/feed?kind=${kind}`),
   token: (mint: string) => api.get<TokenPage>(`/memes/tokens/${encodeURIComponent(mint)}`),
+  /** What this wallet holds of a meme, read from its token account on the chain. */
+  balance: (mint: string) =>
+    api.get<{ balanceRaw: string; decimals: number }>(`/memes/tokens/${encodeURIComponent(mint)}/balance`),
   chart: (pool: string) =>
     api.get<{ candles: number[][] }>(`/memes/pools/${encodeURIComponent(pool)}/chart`),
   prepare: (
