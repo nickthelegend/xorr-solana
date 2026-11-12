@@ -12,6 +12,7 @@ import { noteSessionEnded } from '@/auth/reauth';
 import { API_BASE } from './apiBase';
 import { ApiError, NotSignedIn, TimedOut, markReplayed, retryAfterSeconds } from './apiError';
 import { noteRateLimited } from '@/net/throttleStore';
+import { isBetaRefusal, noteBetaRequired } from '@/beta/gate';
 import { keyHeaders, type Keyed } from './intentKey';
 /*
  * Re-exported, not redefined.
@@ -216,6 +217,11 @@ async function send<T>(
      * one banner can say it once (`net/throttle.ts`).
      */
     if (res.status === 429) noteRateLimited(retryAfterSec);
+    /*
+     * The closed-beta gate (`server/src/routes/beta.ts`): every read a non-member makes is refused the same way, so it is
+     * recorded once and `BetaGuard` takes them to the code screen, rather than every screen drawing it as a failure.
+     */
+    if (isBetaRefusal(res.status, parsed)) noteBetaRequired();
     throw new ApiError(
       res.status,
       `${res.status} ${res.statusText}${text ? `: ${text}` : ''}`,

@@ -36,10 +36,18 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
   {
     title: 'App',
     links: [
+      ['Invite friends', '/invite', 'send', 'Codes to share for the beta'],
       ['Notifications', '/notifications', 'bell'],
       ['Settings', '/settings', 'gear'],
       ['Device', '/pad', 'grid', 'xorrpad · desk mode'],
       ['All tools', '/tools', 'more'],
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      ['Send feedback', '/feedback?from=%2Fyou', 'chat'],
+      ['System status', '/service-status', 'activity'],
     ],
   },
   {

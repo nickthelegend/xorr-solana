@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/ui/Toast';
 import { CallWatcher } from '@/crew/CallWatcher';
+import { BetaGuard } from '@/beta/BetaGuard';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppPrivyProvider } from '@/auth/PrivyProvider';
 import { PhoneFrame, colors, useReducedMotion } from '@/ui';
@@ -207,6 +208,8 @@ export default function RootLayout() {
         {/* After the Stack, so `useRouter` resolves against a mounted navigator. */}
         <NotificationRouting />
         <SolanaRouteGuard />
+        {/* Closed beta: a signed-in account without an invite goes to /beta. Does nothing while the gate is off. */}
+        <BetaGuard />
         <CallWatcher />
         <ToastHost />
         </Frame>
