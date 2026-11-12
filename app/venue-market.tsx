@@ -149,11 +149,11 @@ function AssetPage() {
           : [
               [
                 'Funding',
-                `${funding.ratePercent.toFixed(4)}% / ${funding.intervalSeconds >= 3600 ? `${funding.intervalSeconds / 3600}h` : `${funding.intervalSeconds}s`}`,
+                `${funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}% / ${funding.intervalSeconds >= 3600 ? `${funding.intervalSeconds / 3600}h` : `${funding.intervalSeconds}s`}`,
               ],
               ...(funding.annualizedRatePercent == null
                 ? []
-                : ([['Funding, yearly', `${funding.annualizedRatePercent.toFixed(2)}%`]] as [string, string][])),
+                : ([['Funding, yearly', `${funding.annualizedRatePercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`]] as [string, string][])),
             ];
       return {
         asset: { kind, market, name: row.market, venue, maxLeverage: row.maxLeverage },
