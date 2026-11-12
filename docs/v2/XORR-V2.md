@@ -63,3 +63,29 @@ Branch: `xorr-v2`, in the worktree `/Volumes/Extreme SSD/Projects/xorr-v2`, cut 
 - Every venue has live tests: real reads and quotes, and unsigned transactions that simulate successfully on mainnet with `sigVerify:false`, or are honestly BLOCKED.
 - The app runs on Expo web and the iOS simulator. Screenshots of every new screen at 375 px go to `docs/v2/screens/`.
 - `docs/v2/TESTING.md` holds the real counts. `npm test` stays green.
+
+## Update (Nov 12, Claude): every perps venue, pm-AMM at the core, and the hackathon entry
+
+**Perps: integrate every live Solana venue, not only Phoenix.** In step 2, research each of these and record the result:
+- Jupiter Perps
+- Phoenix (Rise)
+- Pacifica
+- Adrena
+- Drift's relaunch as Velocity
+- Bullet (the network extension Jupiter Perps is migrating to)
+- Bulk
+- Flash Trade (reported wound down in Aug 2026)
+- Percolator
+
+For each one, find its live mainnet status, its public API or SDK, its market list and its fees, all with sources.
+
+- **Integrate every venue that is live on Solana mainnet with a usable API or SDK.**
+- Record the others in `docs/v2/VENUES.md` with the reason and a source: not live yet, or no public API.
+- The Trade → Perps list shows the best venue per market (by price, fee and depth), with the alternatives one tap away, the same way the xorrpad aggregator works.
+
+**Predictions: the pm-AMM is the core of XORR Predict.** This targets the hackathon's "Best use of the pm-AMM" bounty, where traction is weighted most.
+- **"XORR Markets" run on the pm-AMM.** Recurring hourly and daily markets ("SOL above $X at 17:00 UTC?", and the same for BTC, ETH and the top xStocks) are created by an XORR keeper. Each one resolves automatically from the Pyth price at its end time, and the evidence is published.
+- **Port the keeper** from `/Volumes/Extreme SSD/Projects/xorrpad/keeper/`. Mainnet needs Nick's yes and a funded creator wallet; until then it runs on devnet and is marked BLOCKED for mainnet.
+- **Hedge with one tap.** An open perp shows the pm-AMM market that pays out if the position loses, with a one-tap buy.
+- **Jupiter Prediction** stays for sports, politics and culture events.
+- **Traction from chain only.** `/predict/stats` reads unique wallets, trades, volume and creator fees on XORR's pm-AMM markets straight from the chain.
