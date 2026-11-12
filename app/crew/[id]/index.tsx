@@ -9,9 +9,10 @@
  * signature. Callers (and the owner) get the Call button beside the composer; everyone can chat.
  */
 import { toast } from '@/ui/Toast';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebCrews } from '@/web/crews/WebCrews';
 import {
-  AppState,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -24,20 +25,17 @@ import { DEFAULT_AGENT } from '@/chat/agents';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiReason } from '@/data/apiError';
-import { useCachedAsync } from '@/data/cache';
-import { system } from '@/data/system';
 import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
-import { shellApi } from '@/shell/api';
 import { useStore } from '@/state/store';
 import { OrderSheet } from '@/trade/OrderSheet';
 import type { Action, Asset } from '@/trade/model';
-import { callTitle, crewApi, since, youIn, type CrewCall, type CrewMessage } from '@/crew/api';
+import { crewApi, since, youIn, type CrewMessage } from '@/crew/api';
 import { CallCard } from '@/crew/CallCard';
 import { CallComposer } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { RoomIntro } from '@/crew/RoomIntro';
-import { RETRY_MS, turnPause } from '@/crew/pace';
+import { preview, useCrewRoom } from '@/crew/useCrewRoom';
 import {
   BackButton,
   Button,
@@ -57,31 +55,19 @@ import {
   typeScale,
 } from '@/ui';
 
-/** How long one read is held open waiting for a post. Under the server's cap and the client's read timeout. */
-const WAIT_S = 25;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** One line saying what a message is, for a reply preview or the pinned banner. */
-function preview(m: {
-  kind: CrewMessage['kind'] | null;
-  text: string | null;
-  call: CrewCall | null;
-}) {
-  if (m.kind === 'call' && m.call)
-    return `Call: ${callTitle(m.call)}${m.text ? ` · ${m.text}` : ''}`;
-  return m.text ?? '';
+/** A desktop window gets the three-pane crews page (`src/web/crews`); a phone keeps this screen. */
+export default function CrewRoomRoute() {
+  return useDesktop() ? <WebCrews /> : <CrewRoom />;
 }
 
-export default function CrewRoom() {
+function CrewRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const back = useGoBack();
   const insets = useSafeAreaInsets();
   const me = useStore((s) => s.wallet?.address);
-  const detail = useCachedAsync(`crew:${id}`, () => crewApi.get(id), [id]);
-  const [messages, setMessages] = useState<CrewMessage[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<Error>();
+  const room = useCrewRoom(id);
+  const { detail, messages, loaded, error, setError, pinned, setPinned, nowOf, pull } = room;
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   /** Bumped on send: a fresh input drops the height a multi-line draft grew to. */
@@ -89,78 +75,12 @@ export default function CrewRoom() {
   const [composing, setComposing] = useState(false);
   const [copy, setCopy] = useState<CrewMessage>();
   const [joinBusy, setJoinBusy] = useState(false);
-  const [pinned, setPinned] = useState<CrewMessage | null>(null);
   /** The message whose actions are open (press and hold). */
   const [acting, setActing] = useState<CrewMessage>();
   const [replyTo, setReplyTo] = useState<CrewMessage>();
   const askAgent = useChatDrawer((s) => s.ask);
   const scroller = useRef<ScrollView>(null);
-  const last = useRef(0);
   const role = detail.data?.myRole ?? null;
-
-  // Live prices for call cards, from the lists Trade already keeps warm.
-  const perps = useCachedAsync('perps:all', () => shellApi.allPerps(), []);
-  const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
-  const nowOf = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const { row } of perps.data?.rows ?? [])
-      if (row.markPrice != null) map.set(`perps:${row.market}`, row.markPrice);
-    for (const r of stocks.data?.rows ?? [])
-      if (r.price != null) map.set(`stocks:${r.symbol}`, r.price);
-    return (call: CrewCall) => map.get(`${call.kind}:${call.market}`) ?? null;
-  }, [perps.data, stocks.data]);
-
-  /**
-   * One read: how many messages it brought, or null when it failed. With `wait`, the server holds it until something
-   * newer is posted.
-   */
-  const pull = useCallback(
-    async (wait = 0): Promise<number | null> => {
-      try {
-        const r = await crewApi.messages(id, last.current || undefined, wait);
-        if (r.messages.length) {
-          last.current = Math.max(last.current, r.messages.at(-1)!.id);
-          setMessages((prev) => {
-            const seen = new Set(prev.map((m) => m.id));
-            return [...prev, ...r.messages.filter((m) => !seen.has(m.id))];
-          });
-        }
-        if (r.pinned !== undefined) setPinned(r.pinned);
-        setError(undefined);
-        return r.messages.length;
-      } catch (e) {
-        setError(e instanceof Error ? e : new Error('Messages unavailable'));
-        return null;
-      } finally {
-        setLoaded(true);
-      }
-    },
-    [id],
-  );
-
-  // One held read after another while the room is open and the app is in front; a failure waits before trying again.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      await pull();
-      while (alive) {
-        if (AppState.currentState !== 'active' || !last.current) {
-          await sleep(RETRY_MS);
-          if (alive && AppState.currentState === 'active') await pull();
-          continue;
-        }
-        const t0 = Date.now();
-        const got = await pull(WAIT_S);
-        if (!alive) break;
-        // Pauses only after a failure or a fast EMPTY answer; a read woken by a post is followed at once (pace.ts).
-        const pause = turnPause(got, Date.now() - t0);
-        if (pause) await sleep(pause);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [pull]);
 
   useEffect(() => {
     if (messages.length) setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
@@ -171,14 +91,12 @@ export default function CrewRoom() {
     if (!text || sending) return;
     setSending(true);
     try {
-      const { message } = await crewApi.say(id, text, replyTo?.id);
+      await room.say(text, replyTo?.id);
       setReplyTo(undefined);
       setDraft('');
       setComposerKey((k) => k + 1);
-      last.current = Math.max(last.current, message.id);
-      setMessages((prev) => [...prev, message]);
     } catch (e) {
-      setError(new Error(apiReason(e) ?? (e instanceof Error ? e.message : 'Not sent')));
+      setError(e instanceof Error ? e : new Error('Not sent'));
     } finally {
       setSending(false);
     }
@@ -526,16 +444,8 @@ export default function CrewRoom() {
         <CallComposer
           onClose={() => setComposing(false)}
           onPost={async (call) => {
-            try {
-              const { message } = await crewApi.call(id, call);
-              toast.success('Call posted', 'Your crew sees it now.');
-              last.current = Math.max(last.current, message.id);
-              setMessages((prev) => [...prev, message]);
-            } catch (e) {
-              throw new Error(
-                apiReason(e) ?? (e instanceof Error ? e.message : 'The call was not posted.'),
-              );
-            }
+            await room.postCall(call);
+            toast.success('Call posted', 'Your crew sees it now.');
           }}
         />
       ) : null}
@@ -555,21 +465,9 @@ export default function CrewRoom() {
           onDone={(receipt, sized) => {
             if (!receipt) return;
             const mid = copy.id;
-            void crewApi
-              .copied(
-                id,
-                mid,
-                receipt.signature,
-                sized?.usd && sized.amount > 0 ? sized.amount : null,
-              )
-              .then((r) => {
-                toast.success('Copy recorded', 'Your crew sees you followed this call.');
-                return setMessages((prev) =>
-                  prev.map((m) =>
-                    m.id === mid ? { ...m, copyCount: r.copyCount, copiedByMe: true } : m,
-                  ),
-                );
-              })
+            void room
+              .recordCopy(mid, receipt.signature, sized?.usd && sized.amount > 0 ? sized.amount : null)
+              .then(() => toast.success('Copy recorded', 'Your crew sees you followed this call.'))
               .catch((e) =>
                 setError(new Error(apiReason(e) ?? 'Copy was sent but not recorded in the crew')),
               );

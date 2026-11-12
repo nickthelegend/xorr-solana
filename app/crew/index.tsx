@@ -1,6 +1,8 @@
 /** Discover crews and the callers people copy most. Public crews only; joining is one tap. */
 import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebCrews } from '@/web/crews/WebCrews';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { apiReason } from '@/data/apiError';
@@ -31,7 +33,12 @@ import {
   typeScale,
 } from '@/ui';
 
-export default function DiscoverCrews() {
+/** A desktop window gets the three-pane crews page (`src/web/crews`); a phone keeps this screen. */
+export default function DiscoverCrewsRoute() {
+  return useDesktop() ? <WebCrews /> : <DiscoverCrews />;
+}
+
+function DiscoverCrews() {
   const router = useRouter();
   const back = useGoBack();
   const [tab, setTab] = useState<'crews' | 'callers'>('crews');
