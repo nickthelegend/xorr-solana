@@ -89,3 +89,18 @@ describe('linkPath', () => {
     expect(linkPath('xorr:///')).toBe('/');
   });
 });
+
+describe('a drafted question', () => {
+  beforeEach(() => useChatDrawer.setState({ draft: null }));
+
+  it('goes to the conversation it was written for, not to another one still open when it is asked', () => {
+    // The desktop dock is open on one agent; "Ask the agent" on a market drafts a question for the default agent. The open
+    // conversation hears the store change first, before it is swapped out, and must leave the draft where it is.
+    drawer().show('Earnings Desk');
+    drawer().ask('Momentum Scout', 'What do you make of NVDAx right now?');
+    expect(drawer().takeDraft('Earnings Desk')).toBeNull();
+    expect(drawer().draft).toBe('What do you make of NVDAx right now?');
+    expect(drawer().takeDraft('Momentum Scout')).toBe('What do you make of NVDAx right now?');
+    expect(drawer().draft).toBeNull();
+  });
+});

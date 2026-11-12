@@ -38,8 +38,11 @@ type ChatDrawerState = {
   draft: string | null;
   /** Raise one agent's conversation with a question ready in the composer. */
   ask: (agent: string, draft: string) => void;
-  /** The composer took the draft. */
-  takeDraft: () => string | null;
+  /**
+   * The composer of `agent`'s conversation takes the draft, when the draft is for that conversation. Another
+   * conversation still mounted as the drawer switches (the desktop dock open on someone else) leaves it in place.
+   */
+  takeDraft: (agent: string) => string | null;
   hide: () => void;
   setRaised: (raised: boolean) => void;
   openConversation: (agent: string) => void;
@@ -76,10 +79,11 @@ export const useChatDrawer = create<ChatDrawerState>((set, get) => ({
   agent: null,
   draft: null,
   ask: (agent, draft) => set({ open: true, agent, draft, leftFrom: null, leftAt: null }),
-  takeDraft: () => {
-    const d = get().draft;
-    if (d !== null) set({ draft: null });
-    return d;
+  takeDraft: (agent) => {
+    const { draft, agent: forAgent } = get();
+    if (draft === null || forAgent !== agent) return null;
+    set({ draft: null });
+    return draft;
   },
   leftFrom: null,
   leftAt: null,

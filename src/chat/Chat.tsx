@@ -133,15 +133,22 @@ export function Chat({
 }: ChatProps) {
   const scroller = useRef<ScrollView>(null);
   // A question another screen wrote for this conversation ("Ask the agent" on a crew call) starts in the composer.
-  const [draft, setDraft] = useState(() => useChatDrawer.getState().draft ?? '');
+  // Only a draft written for this agent: one asked of another agent is left for that conversation, which mounts next.
+  const [draft, setDraft] = useState(() => {
+    const s = useChatDrawer.getState();
+    return s.agent === agent.name ? (s.draft ?? '') : '';
+  });
   // Taken once shown, and taken again when one is written while this conversation is already open. Cleared in an effect:
   // clearing the store while rendering would update the drawer mid-render.
   useEffect(() => {
-    useChatDrawer.getState().takeDraft();
+    const mine = agent.name;
+    useChatDrawer.getState().takeDraft(mine);
     return useChatDrawer.subscribe((s) => {
-      if (s.draft !== null) setDraft(useChatDrawer.getState().takeDraft() ?? '');
+      if (s.draft === null || s.agent !== mine) return;
+      const taken = useChatDrawer.getState().takeDraft(mine);
+      if (taken !== null) setDraft(taken);
     });
-  }, []);
+  }, [agent.name]);
   const [thinking, setThinking] = useState(false);
   /** A decision is on its way to the executor. */
   const [deciding, setDeciding] = useState(false);
