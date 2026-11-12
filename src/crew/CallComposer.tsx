@@ -10,7 +10,10 @@ import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
 import { LeverageSlider } from '@/trade/LeverageSlider';
 import { venueName } from '@/trade/model';
+import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
+import { assetGradient } from '@/design/gradients';
 import {
+  AssetMark,
   Button,
   InlineError,
   Pill,
@@ -36,6 +39,8 @@ type Option = {
   detail: string;
   price: number | null;
   maxLeverage?: number;
+  /** A memecoin's own logo from the feed; perps and stocks resolve theirs by symbol. */
+  image?: string | null;
 };
 
 /** What people call most, first. */
@@ -71,7 +76,7 @@ function useOptions(kind: CallKind) {
   const pools =
     (
       hot.data as {
-        pools?: { mint: string; symbol: string; name: string; priceUsd: number | null }[];
+        pools?: { mint: string; symbol: string; name: string; priceUsd: number | null; imageUrl?: string | null }[];
       }
     )?.pools ?? [];
   return {
@@ -82,6 +87,7 @@ function useOptions(kind: CallKind) {
       label: p.symbol,
       detail: p.name,
       price: p.priceUsd,
+      image: p.imageUrl ?? null,
     })),
   };
 }
@@ -103,6 +109,13 @@ export function CallComposer({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const { state, options } = useOptions(kind);
+  const logos = useLogos(kind === 'memes' ? [] : options.slice(0, 40).map((o) => o.label));
+  const markFor = (o: Option) =>
+    kind === 'memes'
+      ? { uri: o.image ?? null }
+      : kind === 'perps'
+        ? perpLogoProps(logos, o.label)
+        : logoProps(logos, o.label);
   const rank = (o: Option) => {
     const i = MAJORS.indexOf(
       o.label
@@ -243,6 +256,7 @@ export function CallComposer({
                 divider,
               ]}
             >
+              <AssetMark gradient={assetGradient(o.label)} {...markFor(o)} size={size.markSm} />
               <View style={{ flex: 1 }}>
                 <Text variant="rowPrimary">{o.label}</Text>
                 <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
