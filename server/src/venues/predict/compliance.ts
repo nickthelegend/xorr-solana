@@ -1,0 +1,87 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { PredictionError } from './shared.js';
+
+export type Venue = 'jupiter' | 'pmamm';
+// API docs plus the Terms incorporated by the API license. "Republic of China"
+// in the published terms maps to TW; preserve that wording in the notice.
+export const jupiterBlockedRegions = [
+  'US',
+  'KR',
+  'TW',
+  'SG',
+  'MM',
+  'CI',
+  'CU',
+  'UA-43',
+  'UA-40',
+  'CD',
+  'IR',
+  'IQ',
+  'LY',
+  'ML',
+  'NI',
+  'KP',
+  'SO',
+  'SD',
+  'SY',
+  'YE',
+  'ZW',
+];
+export const notices = {
+  jupiter: {
+    label: 'Jupiter Prediction API',
+    providers: ['polymarket', 'kalshi', 'bisonfi'],
+    blockedCountries: jupiterBlockedRegions,
+    source: 'https://developers.jup.ag/docs/prediction#geographical-restrictions',
+    terms: 'https://developers.jup.ag/docs/legal/sdk-api-license-agreement',
+    eligibilitySource: 'https://developers.jup.ag/docs/legal/terms-of-use#1-eligibility',
+    text: 'US/South Korea IPs are restricted. Incorporated terms also prohibit specified localities (including the published wording Republic of China), restricted residents and sanctioned parties. No VPN circumvention. Use must be lawful; KYC/AML information may be requested. Accepting eligibility represents lawful use, no sanctions designation and no prohibited residency. Forecast settles automatically; other winning contracts pay $1 with no claim fee.',
+  },
+  pmamm: {
+    label: 'pm-AMM by PREDICT',
+    providers: ['pmamm'],
+    blockedCountries: [],
+    source: 'https://predict-pm-amm.dev/#7-limitations',
+    terms: 'https://predict-pm-amm.dev/',
+    text: 'No country restriction list is published in the pm-AMM deployment/SDK documentation. This is not a determination of local eligibility. Real-money proof of concept: centralized resolution, single-key upgrades, no third-party audit, and multi-outcome price drift.',
+  },
+};
+
+/** Edge geolocates the caller, strips inbound x-xorr-region-* headers and signs
+ * COUNTRY.TIMESTAMP. Never accept a body/query country or an unsigned proxy header.
+ * Secret is read only at verification time; it is never returned or logged. */
+export function verifiedCountry(headers: Headers, now = Date.now()): string | undefined {
+  const secret = process.env.PREDICT_REGION_SECRET;
+  const country = headers.get('x-xorr-region-country') ?? '';
+  const timestamp = headers.get('x-xorr-region-timestamp') ?? '';
+  const signature = headers.get('x-xorr-region-signature') ?? '';
+  if (
+    !secret ||
+    !/^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/.test(country) ||
+    ['XX', 'ZZ'].includes(country) ||
+    !/^\d{10}$/.test(timestamp) ||
+    Math.abs(now / 1000 - Number(timestamp)) > 60 ||
+    !/^[a-f0-9]{64}$/.test(signature)
+  )
+    return undefined;
+  const expected = createHmac('sha256', secret).update(`${country}.${timestamp}`).digest();
+  return timingSafeEqual(expected, Buffer.from(signature, 'hex')) ? country : undefined;
+}
+export function gate(venue: Venue, country?: string) {
+  if (venue !== 'jupiter') return;
+  if (!country)
+    throw new PredictionError(
+      'Verified caller region required; Setup required: PREDICT_REGION_SECRET and geolocating edge',
+      451,
+    );
+  if (country === 'UA')
+    throw new PredictionError(
+      'Verified Ukraine subdivision required for Crimea/Sevastopol restrictions',
+      451,
+    );
+  if (
+    jupiterBlockedRegions.includes(country) ||
+    jupiterBlockedRegions.includes(country.split('-')[0]!)
+  )
+    throw new PredictionError('Jupiter Prediction is unavailable in this region', 451);
+}
