@@ -35,11 +35,13 @@ import { arrival, duration, useReducedMotion } from './motion';
 import { SheetCard } from './SheetCard';
 import { Text, Value } from './Text';
 import { colors, radius, space } from './tokens';
+import type { TradeReceipt } from '@/data/system';
 
 /** How far the receipt rises into place. The 25pt `<Rise>` travels, so an arrival looks like every other arrival. */
 const RISE = 25;
 
 export interface FillReceiptProps {
+  receipt?: TradeReceipt | null;
   /** The settling transaction, as the executor recorded it. Without one there is no receipt to draw. */
   signature: string;
   /** The venue that filled it (`strategy_runs.venue`). Null for a run that never reached one. */
@@ -54,7 +56,7 @@ export interface FillReceiptProps {
   testID?: string;
 }
 
-export function FillReceipt({ signature, venue, slot, animate = true, testID }: FillReceiptProps) {
+export function FillReceipt({ signature, venue, slot, receipt, animate = true, testID }: FillReceiptProps) {
   const reduced = useReducedMotion();
   const naming = venueNaming(venue);
   const slotShown = slotLabel(slot);
@@ -111,7 +113,17 @@ export function FillReceipt({ signature, venue, slot, animate = true, testID }: 
 
         <View style={{ height: 1, backgroundColor: colors.cardBorder, marginVertical: space.s12 }} />
 
-        <Text variant="footnote" color={colors.ink55}>
+        <Text variant="footnote" color={colors.ink55}>XORR FEE</Text>
+        <Text variant="footnoteSm" color={colors.ink65} style={{ marginTop: space.s4 }}>
+          {receipt?.fee.display ?? 'Fee not recorded'}
+        </Text>
+        {receipt ? (
+          <Text variant="footnoteSm" color={colors.ink65} style={{ marginTop: space.s4 }}>
+            {`Landed in ${receipt.timeToLandedMs} ms`}
+          </Text>
+        ) : null}
+
+        <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s12 }}>
           TRANSACTION
         </Text>
         {/* In full — this is the thing a reader takes to an explorer, and a truncation would cost them that. */}

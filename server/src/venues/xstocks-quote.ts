@@ -19,6 +19,7 @@ import { XSTOCKS, xStockKey, xStockPriceUsd } from './xstocks.js';
 import { tradablePriceUsd, tradableToken } from './tradable-token.js';
 import { DEFAULT_MINTS } from '../solana/clusters.js';
 import { fromUiAmount, readMintScale } from '../solana/balances.js';
+import type { FeeLine } from '../trade/fees.js';
 
 /** USDC is six decimals on every cluster this runs on, and carries no scaled-UI multiplier. */
 const USDC_DECIMALS = 6;
@@ -34,6 +35,7 @@ export type RouteHop = {
 };
 
 export type XStockQuoteBreakdown = {
+  fee?: FeeLine;
   symbol: string;
   side: 'buy' | 'sell';
   /** The size asked for, in USD. */
@@ -181,8 +183,12 @@ export async function xStockQuote(params: {
 
   const priceImpactPct = toNum(q.priceImpactPct);
   const platformFee = toNum(q.platformFee?.amount);
+  const feeMint = q.feeMint ?? q.platformFee?.feeMint ?? q.outputMint;
+  const feeUnitUsd = feeMint === DEFAULT_MINTS.USDC ? 1 : feeMint === token.address ? markPrice : null;
+  const feeDecimals = feeMint === DEFAULT_MINTS.USDC ? USDC_DECIMALS : token.decimals;
 
   return {
+    fee: q.fee,
     symbol: key,
     side: params.side,
     usd: params.usd,
@@ -197,7 +203,7 @@ export async function xStockQuote(params: {
     slippageBps: q.slippageBps,
     slippageWorstUsd: Math.max(0, (receive - minimumReceive) * receivedUnitUsd),
     hops: hopsOf(q),
-    platformFeeUsd: platformFee === null ? null : (platformFee / 10 ** outDecimals) * receivedUnitUsd,
+    platformFeeUsd: platformFee === null || feeUnitUsd === null ? null : (platformFee / 10 ** feeDecimals) * feeUnitUsd,
     // What one share costs once impact is in it, on either side: dollars paid over shares moved.
     effectivePrice: buying ? pay / receive : receive / pay,
     markPrice,

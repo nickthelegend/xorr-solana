@@ -63,7 +63,7 @@ export function solanaConnection(): Connection {
   return new Connection(solanaRpcUrl(), { commitment: 'confirmed', wsEndpoint: solanaWsUrl(), fetch: resilientFetch });
 }
 
-export type Prepared = { blockhash: string; lastValidBlockHeight: number };
+export type Prepared = { blockhash: string; lastValidBlockHeight: number; tradeId?: string };
 
 /** A fresh blockhash and the owner as fee payer: the owner pays for what the owner signs. */
 export async function prepareForSigning(conn: Connection, tx: Transaction, owner: PublicKey): Promise<Prepared> {
@@ -153,6 +153,11 @@ export async function broadcastSigned(conn: Connection, signedRaw: Uint8Array, p
       `The wallet returned a transaction stamped with a different blockhash than the one it was given ` +
         `(${carried.slice(0, 8)}… instead of ${prepared.blockhash.slice(0, 8)}…), so this cluster will not accept it.`,
     );
+  }
+  if (prepared.tradeId) {
+    const { system } = await import('@/data/system');
+    const result = await system.xstockSellSend({ tradeId: prepared.tradeId, transaction: Buffer.from(signed).toString('base64') });
+    return result.signature;
   }
   const signature = await conn.sendRawTransaction(signed, { skipPreflight: false, preflightCommitment: 'confirmed' });
   const result = await conn.confirmTransaction({ signature, ...prepared }, 'confirmed');

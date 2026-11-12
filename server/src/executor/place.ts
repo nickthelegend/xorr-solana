@@ -36,6 +36,7 @@ async function countSpend(walletId: string, usd: number): Promise<void> {
 import { xStockPriceUsd, XSTOCKS, xStockKey } from '../venues/xstocks.js';
 import { tradablePriceUsd, tradableToken } from '../venues/tradable-token.js';
 import { quote, swap, resolveMint, type FillVenue } from '../venues/jupiter.js';
+import { TradePendingError, type TradeReceipt } from '../trade/sender.js';
 import { checkEligibility } from '../solana/eligibility.js';
 import { readSolanaPolicy } from '../solana/grant.js';
 import { mintsOnCluster } from '../solana/settleable.js';
@@ -59,6 +60,7 @@ export type SpendIntent = {
 };
 
 export type SpendReceipt = {
+  receipt?: TradeReceipt;
   placed: true;
   signature: string;
   slot: number;
@@ -321,6 +323,10 @@ export async function guardAndSpend(intent: SpendIntent): Promise<SpendOutcome> 
         vaultKeypair: vault,
       });
     } catch (e) {
+      if (e instanceof TradePendingError) {
+        await countSpend(intent.walletId, intent.usd);
+        return { placed: false, status: 'blocked', reason: 'confirmation_pending', detail: e.message };
+      }
       log.error('[place] fill failed:', e instanceof Error ? e.message : e);
       const why = plainFailure(e);
       const refund = await returnToOwner({
@@ -360,6 +366,7 @@ export async function guardAndSpend(intent: SpendIntent): Promise<SpendOutcome> 
 
     return {
       placed: true,
+      receipt: swapRes.receipt,
       venue: swapRes.venue,
       signature: swapRes.signature || spendRes.signature,
       slot: swapRes.slot || spendRes.slot,
@@ -435,6 +442,7 @@ export async function guardAndSpend(intent: SpendIntent): Promise<SpendOutcome> 
         destination: intent.agentWallet?.address,
       });
     } catch (e) {
+      if (e instanceof TradePendingError) return { placed: false, status: 'blocked', reason: 'confirmation_pending', detail: e.message };
       log.error('[place] fill failed:', e instanceof Error ? e.message : e);
       const why = plainFailure(e);
       const back = await returnToOwner({ owner: intent.ownerPubkey, mint: inMint, amountUnits: inUnits, fromKeypair: vault }).then(
@@ -448,6 +456,7 @@ export async function guardAndSpend(intent: SpendIntent): Promise<SpendOutcome> 
     const soldUnits = toUiAmount(inUnits, inScale);
     return {
       placed: true,
+      receipt: swapRes.receipt,
       venue: swapRes.venue,
       signature: swapRes.signature,
       slot: swapRes.slot,

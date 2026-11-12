@@ -1,6 +1,6 @@
-import { PublicKey, TransactionMessage, VersionedTransaction, type Connection } from '@solana/web3.js';
-import { getAccount, getAssociatedTokenAddressSync } from '@solana/spl-token';
-import { appliedReferralFee, feeConfig, type FeeLine } from './fees.js';
+import { Connection, PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { getAccount, getAssociatedTokenAddressSync, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, unpackAccount } from '@solana/spl-token';
+import { appliedReferralFee, feeConfig, feeLine, type FeeLine } from './fees.js';
 import { compileTrade, decompileTrade, prepareTrade, type PreparedTrade } from './pipeline.js';
 
 export type JupiterOrder = {
@@ -16,9 +16,30 @@ export type JupiterOrder = {
   fee: FeeLine;
 };
 
+const REFERRAL_PROGRAM = new PublicKey('REFER4ZgmyYx9c6He5XfaTMiGfdLwRnkV4RPp9t9iF3');
+
+/** Check the actual fee-mint account as well as the quote, including the legacy and current SDK derivations. */
+async function referralTokenReady(referral: string, mint: string, conn: Connection): Promise<boolean> {
+  const authority = new PublicKey(referral);
+  const token = new PublicKey(mint);
+  const [referralInfo, mintInfo] = await conn.getMultipleAccountsInfo([authority, token], 'confirmed');
+  if (!referralInfo?.owner.equals(REFERRAL_PROGRAM) || !mintInfo ||
+      ![TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID].some((program) => program.equals(mintInfo.owner))) return false;
+  const ata = getAssociatedTokenAddressSync(token, authority, true, mintInfo.owner);
+  const [legacy] = PublicKey.findProgramAddressSync([Buffer.from('referral_ata'), authority.toBuffer(), token.toBuffer()], REFERRAL_PROGRAM);
+  const addresses = [ata, legacy];
+  const accounts = await conn.getMultipleAccountsInfo(addresses, 'confirmed');
+  return accounts.some((info, i) => {
+    try {
+      const account = unpackAccount(addresses[i]!, info, mintInfo.owner);
+      return account.isInitialized && !account.isFrozen && account.mint.equals(token);
+    } catch { return false; }
+  });
+}
+
 export async function quoteJupiter(params: {
   inputMint: string; outputMint: string; amount: string; slippageBps: number;
-  taker?: string; receiver?: string;
+  taker?: string; receiver?: string; conn?: Connection;
 }): Promise<JupiterOrder> {
   const key = process.env.JUPITER_API_KEY;
   if (!key) throw new Error('Setup required: JUPITER_API_KEY');
@@ -31,6 +52,8 @@ export async function quoteJupiter(params: {
     slippageBps: String(params.slippageBps),
     // Only Metis returns an on-chain route we can simulate, amend, and send ourselves.
     excludeRouters: 'jupiterz,dflow,okx', maxSupportedTransactionVersion: '0',
+    // The shared pipeline estimates its own priority fee and adds its own signed Sender tip.
+    priorityFeeLamports: '0', jitoTipLamports: '0', broadcastFeeType: 'exactFee',
   });
   if (params.taker) query.set('taker', new PublicKey(params.taker).toBase58());
   if (params.receiver && params.receiver !== params.taker) query.set('receiver', new PublicKey(params.receiver).toBase58());
@@ -50,10 +73,19 @@ export async function quoteJupiter(params: {
       !/^\d+$/.test(order.outAmount) || BigInt(order.outAmount) <= 0n ||
       !/^\d+$/.test(order.otherAmountThreshold) || BigInt(order.otherAmountThreshold) <= 0n ||
       BigInt(order.otherAmountThreshold) > BigInt(order.outAmount) || order.swapMode !== 'ExactIn' ||
+      !Number.isInteger(order.slippageBps) || order.slippageBps < 0 ||
       order.slippageBps > params.slippageBps) throw new Error('Jupiter returned an invalid quote');
   // V2 priceImpact is percentage points; the existing quote consumers use a decimal fraction.
   if (typeof order.priceImpact === 'number') order.priceImpactPct = String(Math.abs(order.priceImpact) / 100);
   order.fee = appliedReferralFee(config, order);
+  if (order.fee.bps && config.referralAccount && order.fee.mint) {
+    let ready: boolean;
+    try {
+      ready = await referralTokenReady(config.referralAccount, order.fee.mint,
+        params.conn ?? new Connection(process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com', 'confirmed'));
+    } catch { throw new Error('Jupiter referral account state unavailable'); }
+    if (!ready) order.fee = feeLine(0, '0', null, 'not_applied');
+  }
   return order;
 }
 
@@ -74,7 +106,7 @@ export async function prepareJupiterTrade(params: {
     receiver = account.owner;
   }
   const order = await quoteJupiter({ inputMint: quote.inputMint, outputMint: quote.outputMint,
-    amount: quote.inAmount, slippageBps: quote.slippageBps, taker: taker.toBase58(), receiver: receiver?.toBase58() });
+    amount: quote.inAmount, slippageBps: quote.slippageBps, taker: taker.toBase58(), receiver: receiver?.toBase58(), conn });
   if (BigInt(order.otherAmountThreshold) < BigInt(quote.otherAmountThreshold) || order.fee.bps !== quote.fee.bps ||
       (order.feeBps ?? 0) > (quote.feeBps ?? 0)) throw new Error('Quote changed; review a fresh quote before signing');
   if (!order.transaction || order.router !== 'metis' || order.gasless || order.signatureFeePayer !== taker.toBase58()) {

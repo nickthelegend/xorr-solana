@@ -1,6 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto';
 import bs58 from 'bs58';
-import { VersionedTransaction, type Connection } from '@solana/web3.js';
+import { SendTransactionError, VersionedTransaction, type Connection } from '@solana/web3.js';
 import type { PreparedTrade } from './pipeline.js';
 
 export type TradeReceipt = Omit<PreparedTrade, 'transaction' | 'blockhash' | 'lastValidBlockHeight'> & {
@@ -95,14 +95,20 @@ export async function sendTrade(params: { conn: Connection; signed: Uint8Array; 
       const got = await conn.sendRawTransaction(signed, { skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 });
       if (got !== signature) throw new Error('RPC did not acknowledge the signed transaction');
     }
-  } catch {
+  } catch (error) {
+    if (transport === 'rpc' && error instanceof SendTransactionError) {
+      // This node explicitly rejected preflight, before accepting a send. Preserve the existing refund path.
+      throw new Error('Trade failed RPC preflight before broadcast');
+    }
     // Neither network nor provider error text escapes: RPC URLs can carry credentials.
     if (transport === 'helius-sender') {
       transport = 'rpc';
       await conn.sendRawTransaction(signed, { skipPreflight: false, preflightCommitment: 'confirmed', maxRetries: 3 }).catch(() => undefined);
     }
   }
-  const landed = await confirmTrade(conn, signature, prepared.lastValidBlockHeight);
+  const landed = await confirmTrade(conn, signature, prepared.lastValidBlockHeight).catch(() => {
+    throw new TradePendingError(signature);
+  });
   if (landed.err) throw new Error(`Trade reverted on chain: ${JSON.stringify(landed.err)}`);
   const { transaction: _transaction, blockhash: _blockhash, lastValidBlockHeight: _height, ...details } = prepared;
   return { ...details, transport, signature, slot: landed.slot, sentAt, landedAt: new Date().toISOString(),

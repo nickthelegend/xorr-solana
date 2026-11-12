@@ -16,6 +16,8 @@ import { ataFor, readMintScale, tokenProgramForMint, fromUiAmount, toUiAmount } 
 import { DEFAULT_MINTS } from './clusters.js';
 import { tradableToken } from '../venues/tradable-token.js';
 import { buildOwnerSwap, quote } from '../venues/jupiter.js';
+import { registerTrade } from '../trade/orders.js';
+import type { FeeLine } from '../trade/fees.js';
 
 export class SellRefused extends Error {
   constructor(
@@ -28,6 +30,8 @@ export class SellRefused extends Error {
 }
 
 export type PreparedSell = {
+  tradeId: string;
+  fee: FeeLine;
   /** Jupiter's swap for the owner's wallet, unsigned, base64. */
   transaction: string;
   blockhash: string;
@@ -102,6 +106,8 @@ export async function prepareUserSell(
   const soldUnits = toUiAmount(units, xScale);
   const usd = Number(usdcOut) / 1e6;
   return {
+    tradeId: registerTrade(params.owner, built.prepared),
+    fee: built.prepared.fee,
     transaction: tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64'),
     blockhash,
     lastValidBlockHeight,

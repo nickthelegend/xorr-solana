@@ -530,6 +530,9 @@ export default function XStockTicket() {
               <Text variant="footnote" color={colors.sheet.muted} align="center">
                 {`${result.venue === 'jupiter-route' ? 'Routed by Jupiter' : 'Filled from the venue vault, not a Jupiter swap'} · slot ${result.slot}`}
               </Text>
+              <Text variant="footnote" color={colors.sheet.muted} align="center">
+                {result.receipt ? `XORR ${result.receipt.fee.display} · Landed in ${result.receipt.timeToLandedMs} ms` : 'XORR fee not recorded'}
+              </Text>
               <Text
                 variant="footnote"
                 color={colors.sheet.ink}
@@ -598,6 +601,9 @@ export default function XStockTicket() {
               <Text variant="footnote" color={colors.sheet.muted} align="center">
                 {/* A Jupiter swap you signed (2026-09-24); "against the venue vault" was the fork-era wording. */}
                 {`Swapped through Jupiter, signed by you · slot ${sold.slot}`}
+              </Text>
+              <Text variant="footnote" color={colors.sheet.muted} align="center">
+                {sold.receipt ? `XORR ${sold.receipt.fee.display} · Landed in ${sold.receipt.timeToLandedMs} ms` : 'XORR fee not recorded'}
               </Text>
               <Text
                 variant="footnote"

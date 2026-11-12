@@ -1460,7 +1460,7 @@ async function runOnSolana(p: { runId: string; walletId: string; strategy: Strat
           amount: `$${outcome.usd.toFixed(2)}`,
           kind: 'trade',
           signature: outcome.signature,
-          payload: { runId, strategyId: strategy.id, venue: outcome.venue, slot: outcome.slot },
+          payload: { runId, strategyId: strategy.id, venue: outcome.venue, slot: outcome.slot, receipt: outcome.receipt },
         },
         client,
       );

@@ -11,6 +11,7 @@
  * mounts this the same way it already mounts `market`, `alerts` and the rest.
  */
 import { readSolanaPolicy } from '../solana/grant.js';
+import type { TradeReceipt } from '../trade/sender.js';
 import { ON_SOLANA } from '../solana/clusters.js';
 import { tradableToken, tradableSymbols } from '../venues/tradable-token.js';
 import { randomUUID } from 'node:crypto';
@@ -367,9 +368,13 @@ strategyRoutes.get('/runs', async (c) => {
     finished_at: Date | null;
     venue: string | null;
     side: string | null;
+    receipt?: TradeReceipt;
   }>(
     `SELECT r.id, r.strategy_id, s.kind, s.label, s.symbol, r.status, r.usd, r.units, r.price,
-            r.signature, r.error, r.started_at, r.finished_at, r.venue, r.side
+            r.signature, r.error, r.started_at, r.finished_at, r.venue, r.side,
+            (SELECT a.payload->'receipt' FROM audit_log a
+              WHERE a.wallet_id = s.wallet_id AND a.signature = r.signature AND a.payload ? 'receipt'
+              ORDER BY a.seq DESC LIMIT 1) AS receipt
        FROM strategy_runs r
        JOIN strategies s ON s.id = r.strategy_id
       WHERE s.wallet_id = $1 AND s.chain = ${THIS_CHAIN}
@@ -401,6 +406,7 @@ strategyRoutes.get('/runs', async (c) => {
       // Where a fill settled and which way it went (PLAN.md 3.1) — facts about the fill, recorded with it.
       venue: r.venue,
       side: r.side,
+      receipt: r.receipt,
     })),
   );
 });

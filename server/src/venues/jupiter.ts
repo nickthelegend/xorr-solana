@@ -1,9 +1,8 @@
 /**
  * Jupiter DEX Aggregator client on Solana (PLAN.md §8.4).
  *
- * Supports quote resolution and execution on Solana mainnet and solana-fork.
- * On solana-fork, if aggregator AMMs are not cloned on the local validator,
- * swaps execute via the on-chain venue vault at the live Jupiter quote price.
+ * Existing xStocks quote compatibility and signing paths. Execution is prepared and sent by trade/.
+ * A fork must contain the real AMM accounts: an unavailable route is never replaced by a vault fill.
  */
 import {
   Connection,
@@ -15,7 +14,8 @@ import {
   sendAndConfirmTransaction,
 } from '@solana/web3.js';
 import { createAssociatedTokenAccountIdempotentInstruction } from '@solana/spl-token';
-import { connection as defaultConnection, waitForTx } from '../solana/connection.js';
+import { connection as defaultConnection } from '../solana/connection.js';
+import { feeLine, prepareTrade, prepareJupiterTrade, quoteJupiter, sendTrade, TradePendingError, type FeeLine, type JupiterOrder, type PreparedTrade, type TradeReceipt } from '../trade/index.js';
 import { DEFAULT_MINTS, CLUSTER_KEY } from '../solana/clusters.js';
 import { payerKeypair, venueVaultKeypair } from '../solana/keys.js';
 import { ataFor, tokenProgramForMint } from '../solana/balances.js';
@@ -50,6 +50,9 @@ export function resolveMint(symbolOrMint: string): string {
 }
 
 export type JupiterQuoteResponse = {
+  fee?: FeeLine;
+  feeMint?: string;
+  v2Order?: JupiterOrder;
   inputMint: string;
   inAmount: string;
   outputMint: string;
@@ -64,7 +67,7 @@ export type JupiterQuoteResponse = {
    * and usual answer here — this deployment sets none — and a breakdown must report that rather
    * than quietly omitting the line, which reads the same as not having checked.
    */
-  platformFee?: { amount: string; feeBps: number } | null;
+  platformFee?: { amount: string; feeBps: number; feeMint?: string } | null;
   /** `0` when Jupiter quoted a v0 transaction; absent for a quote asked for as legacy. */
   transactionVersion?: number | null;
   routePlan?: Array<{
@@ -82,6 +85,7 @@ export type JupiterQuoteResponse = {
 export type FillVenue = 'jupiter-route' | 'venue-vault';
 
 export type JupiterSwapResult = {
+  receipt: TradeReceipt;
   signature: string;
   slot: number;
   inAmount: bigint;
@@ -101,16 +105,6 @@ const JUPITER_APIS = [
   'https://api.jup.ag/swap/v1',
   'https://lite-api.jup.ag/swap/v1',
 ];
-
-/**
- * What a swap pays to land on mainnet (2026-09-25): Jupiter's own fee estimate at "high", capped at 0.001 SOL. Without
- * one, a swap competes on the base fee alone and can sit unconfirmed until its blockhash expires. A fork has no fee
- * market, so it pays nothing extra.
- */
-const PRIORITY_FEE =
-  CLUSTER_KEY === 'solana-mainnet'
-    ? { prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 1_000_000, priorityLevel: 'high' } } }
-    : {};
 
 /**
  * Raised when Jupiter cannot price a pair: no route, or the API could not be reached.
@@ -149,6 +143,16 @@ export async function quote(params: {
   const inputMint = resolveMint(params.inSymbolOrMint);
   const outputMint = resolveMint(params.outSymbolOrMint);
   const amount = params.amountUnits.toString();
+  // Keep the existing fork and keyless xStocks routing. Configured mainnet swaps use V2 referrals.
+  if (CLUSTER_KEY === 'solana-mainnet' && (process.env.JUPITER_API_KEY || process.env.XORR_REFERRAL_ACCOUNT)) {
+    try {
+      const order = await quoteJupiter({ inputMint, outputMint, amount, slippageBps: params.slippageBps ?? 50 });
+      return { ...order, v2Order: order };
+    } catch (e) {
+      throw new UnpricedError(e instanceof Error ? e.message : 'Jupiter Swap V2 could not quote this order');
+    }
+  }
+
   /*
    * Off mainnet, the quote and the pool are not looking at the same moment.
    *
@@ -218,7 +222,7 @@ export async function quote(params: {
       }
       const data = (await res.json()) as JupiterQuoteResponse;
       if (!data.outAmount) throw new Error('Invalid quote response: missing outAmount');
-      return data;
+      return { ...data, fee: feeLine() };
     } catch (err) {
       lastError = err as Error;
     }
@@ -288,75 +292,54 @@ async function readDestinationDelta(
  * AMM's own reserves — is real, which is also why this throws rather than degrades: a fork
  * missing the route's pool accounts must not quietly become a vault transfer wearing Jupiter's name.
  */
-async function routeThroughJupiter(params: {
-  quoteResponse: JupiterQuoteResponse;
-  signer: Keypair;
-  destinationTokenAccount?: PublicKey;
-  conn: Connection;
-}): Promise<{ signature: string; slot: number; actualOut: bigint | null }> {
-  const { quoteResponse, signer, destinationTokenAccount, conn } = params;
-
-  let lastError: Error | null = null;
+/** Build retries end before broadcasting: a lost confirmation must never buy twice. */
+async function prepareSwap(params: {
+  quoteResponse: JupiterQuoteResponse; owner: PublicKey; conn: Connection;
+  destinationTokenAccount?: PublicKey; legacy?: boolean;
+}): Promise<PreparedTrade> {
+  const { quoteResponse, owner, conn, destinationTokenAccount, legacy } = params;
+  if (quoteResponse.v2Order) {
+    return prepareJupiterTrade({ quote: quoteResponse.v2Order, taker: owner, conn,
+      destination: destinationTokenAccount, legacy, mainnet: CLUSTER_KEY === 'solana-mainnet' });
+  }
+  let transaction: VersionedTransaction | undefined;
+  let lastStatus: number | undefined;
   for (const baseUrl of JUPITER_APIS) {
     try {
       const res = await fetch(`${baseUrl}/swap`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15_000),
         body: JSON.stringify({
-          quoteResponse,
-          userPublicKey: signer.publicKey.toBase58(),
-          wrapAndUnwrapSol: true,
-          dynamicComputeUnitLimit: true,
-          ...PRIORITY_FEE,
-          /*
-           * Off mainnet, a legacy transaction (2026-09-19): it names every account itself, where a v0 transaction points
-           * at address lookup tables — and Jupiter's choice of table can change between the fork's boot, when its
-           * accounts were cloned, and the trade. On the hosted fork a buy failed with "loads an address table account
-           * that doesn't exist" half an hour after boot. A direct single-pool route fits a legacy transaction easily.
-           */
-          /*
-           * As the quote was made: a quote asked for as legacy is built as legacy, and an unpinned one — `transaction
-           * Version: 0` — is built as the v0 it was quoted as (2026-09-23). Asking for legacy against a v0 quote is a
-           * 400 from the builder, not a legacy transaction.
-           */
-          ...(CLUSTER_KEY !== 'solana-mainnet' && quoteResponse.transactionVersion !== 0 ? { asLegacyTransaction: true } : {}),
-          ...(destinationTokenAccount
-            ? { destinationTokenAccount: destinationTokenAccount.toBase58() }
-            : {}),
+          quoteResponse, userPublicKey: owner.toBase58(), wrapAndUnwrapSol: true,
+          ...(legacy || (CLUSTER_KEY !== 'solana-mainnet' && quoteResponse.transactionVersion !== 0)
+            ? { asLegacyTransaction: true } : {}),
+          ...(destinationTokenAccount ? { destinationTokenAccount: destinationTokenAccount.toBase58() } : {}),
         }),
       });
-      if (!res.ok) throw new Error(`Jupiter swap build HTTP ${res.status}: ${await res.text()}`);
-
-      const { swapTransaction } = (await res.json()) as { swapTransaction: string };
-      const vtx = VersionedTransaction.deserialize(Buffer.from(swapTransaction, 'base64'));
-
-      const latest = await conn.getLatestBlockhash('confirmed');
-      vtx.message.recentBlockhash = latest.blockhash;
-      vtx.sign([signer]);
-
-      const signature = await conn.sendRawTransaction(vtx.serialize(), {
-        skipPreflight: false,
-        preflightCommitment: 'confirmed',
-        maxRetries: 3,
-      });
-      const { slot, err } = await waitForTx(signature, conn);
-      if (err) throw new Error(`Jupiter route reverted: ${JSON.stringify(err)}`);
-
-      /*
-       * What the AMM actually paid out, which is not what the quote predicted — a quote is a
-       * forecast against pool state that moves. Reporting the forecast as the fill is how a
-       * position and its cost basis drift apart, so read the destination account's own delta
-       * out of the transaction and fall back to the quote only if it cannot be found.
-       */
-      const actualOut = destinationTokenAccount
-        ? await readDestinationDelta(signature, destinationTokenAccount, conn)
-        : null;
-      return { signature, slot, actualOut };
-    } catch (err) {
-      lastError = err as Error;
-    }
+      if (!res.ok) { lastStatus = res.status; continue; }
+      const body = await res.json() as { swapTransaction: string };
+      transaction = VersionedTransaction.deserialize(Buffer.from(body.swapTransaction, 'base64'));
+      break;
+    } catch { /* Try only the other builder, never repeat a broadcast. */ }
   }
-  throw lastError ?? new Error('Jupiter route failed for an unknown reason.');
+  if (!transaction) throw new Error(`Jupiter could not build the swap${lastStatus ? ` (HTTP ${lastStatus})` : ''}`);
+  if (legacy && transaction.message.version !== 'legacy') throw new Error('Jupiter built a v0 transaction for a legacy quote.');
+  return prepareTrade({ transaction, conn, fee: quoteResponse.fee ?? feeLine(), mainnet: CLUSTER_KEY === 'solana-mainnet' });
+}
+
+async function routeThroughJupiter(params: {
+  quoteResponse: JupiterQuoteResponse; signer: Keypair; destinationTokenAccount?: PublicKey; conn: Connection;
+}): Promise<{ signature: string; slot: number; actualOut: bigint; receipt: TradeReceipt }> {
+  const prepared = await prepareSwap({ ...params, owner: params.signer.publicKey });
+  const transaction = VersionedTransaction.deserialize(Buffer.from(prepared.transaction, 'base64'));
+  transaction.sign([params.signer]);
+  const receipt = await sendTrade({ conn: params.conn, signed: transaction.serialize(), prepared });
+  // A landed swap is never retried/refunded because its accounting read is temporarily unavailable.
+  const actualOut = params.destinationTokenAccount
+    ? await readDestinationDelta(receipt.signature, params.destinationTokenAccount, params.conn).catch(() => null)
+    : null;
+  // A missing chain read is pending accounting, never permission to report the quote as an actual fill.
+  if (actualOut === null || actualOut <= 0n) throw new TradePendingError(receipt.signature);
+  return { signature: receipt.signature, slot: receipt.slot, actualOut, receipt };
 }
 
 /**
@@ -374,40 +357,15 @@ export async function buildOwnerSwap(params: {
   quoteResponse: JupiterQuoteResponse;
   owner: PublicKey;
   conn?: Connection;
-}): Promise<{ transaction: Transaction; blockhash: string; lastValidBlockHeight: number }> {
+}): Promise<{ transaction: Transaction; blockhash: string; lastValidBlockHeight: number; prepared: PreparedTrade }> {
   const { quoteResponse, owner, conn = defaultConnection } = params;
   if (quoteResponse.transactionVersion === 0) {
     throw new Error('Only a direct route can be signed in the app, and this quote needs a larger transaction.');
   }
-  let lastError: Error | null = null;
-  for (const baseUrl of JUPITER_APIS) {
-    try {
-      const res = await fetch(`${baseUrl}/swap`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          quoteResponse,
-          userPublicKey: owner.toBase58(),
-          wrapAndUnwrapSol: true,
-          dynamicComputeUnitLimit: true,
-          asLegacyTransaction: true,
-          ...PRIORITY_FEE,
-        }),
-      });
-      if (!res.ok) throw new Error(`Jupiter swap build HTTP ${res.status}: ${await res.text()}`);
-      const { swapTransaction } = (await res.json()) as { swapTransaction: string };
-      const vtx = VersionedTransaction.deserialize(Buffer.from(swapTransaction, 'base64'));
-      if (vtx.message.version !== 'legacy') throw new Error('Jupiter built a v0 transaction for a legacy quote.');
-      const transaction = Transaction.populate(vtx.message as Message);
-      const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
-      transaction.recentBlockhash = blockhash;
-      transaction.feePayer = owner;
-      return { transaction, blockhash, lastValidBlockHeight };
-    } catch (err) {
-      lastError = err as Error;
-    }
-  }
-  throw lastError ?? new Error('Jupiter could not build the swap.');
+  const prepared = await prepareSwap({ quoteResponse, owner, conn, legacy: true });
+  const vtx = VersionedTransaction.deserialize(Buffer.from(prepared.transaction, 'base64'));
+  const transaction = Transaction.populate(vtx.message as Message);
+  return { transaction, blockhash: prepared.blockhash, lastValidBlockHeight: prepared.lastValidBlockHeight, prepared };
 }
 
 export async function swap(params: {
@@ -437,7 +395,6 @@ export async function swap(params: {
   const userPk = typeof userPublicKey === 'string' ? new PublicKey(userPublicKey) : userPublicKey;
   const outputMintPk = new PublicKey(quoteResponse.outputMint);
   const inAmount = BigInt(quoteResponse.inAmount);
-  const outAmount = BigInt(quoteResponse.outAmount);
 
   const outputProg = tokenProgramForMint(outputMintPk);
 
@@ -479,10 +436,11 @@ export async function swap(params: {
       conn,
     });
     return {
+      receipt: routed.receipt,
       signature: routed.signature,
       slot: routed.slot,
       inAmount,
-      outAmount: routed.actualOut ?? outAmount,
+      outAmount: routed.actualOut,
       inputMint: quoteResponse.inputMint,
       outputMint: quoteResponse.outputMint,
       venue: 'jupiter-route',
@@ -494,6 +452,7 @@ export async function swap(params: {
      * `venue-vault`. That is a stand-in for a trade, so it is gone. The caller refunds what it moved (`place.ts`), and
      * the person reads why in words; a stale fork is fixed by refreshing it, not by pretending it filled.
      */
+    if (err instanceof TradePendingError) throw err;
     const logs = (err as { logs?: string[] }).logs ?? (err as { transactionLogs?: string[] }).transactionLogs ?? [];
     if (logs.length) console.warn(`Jupiter route failed; program logs:\n    ${logs.slice(-12).join('\n    ')}`);
     throw new Error(`The Jupiter route could not execute, so nothing was filled: ${(err as Error).message}`);

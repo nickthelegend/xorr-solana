@@ -45,6 +45,17 @@ const BUY: XStockQuote = {
 
 const row = (q: XStockQuote, label: string) => breakdownRows(q, fmt).find((r) => r.label === label)!;
 
+describe('the XORR fee line', () => {
+  it('explicitly says 0% fee when the referral is unset', () => {
+    expect(row({ ...BUY, fee: { label: 'XORR fee', bps: 0, display: '0% fee', amount: null, mint: null, reason: 'referral_unset' } }, 'XORR fee'))
+      .toMatchObject({ value: '0% fee', note: null, cost: false });
+  });
+  it('shows an applied fee as already included in the quote', () => {
+    expect(row({ ...BUY, fee: { label: 'XORR fee', bps: 50, display: '0.5% fee', amount: null, mint: null, reason: 'applied' } }, 'XORR fee'))
+      .toMatchObject({ value: '0.5% fee', note: 'Included in the quote', cost: true });
+  });
+});
+
 describe('a cost the venue reported', () => {
   it('reads as a percentage to two places', () => {
     expect(impactPct(0.05634)).toBe('0.06%');

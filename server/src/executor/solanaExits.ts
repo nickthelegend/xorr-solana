@@ -210,7 +210,7 @@ async function fireExit(row: ExitRow, symbol: string, price: number, trigger: No
         amount: `$${outcome.usd.toFixed(2)}`,
         kind: 'trade',
         signature: outcome.signature,
-        payload: { strategyId: row.id, runId, trigger: trigger.kind, venue: outcome.venue, slot: outcome.slot, side: 'sell' },
+        payload: { strategyId: row.id, runId, trigger: trigger.kind, venue: outcome.venue, slot: outcome.slot, side: 'sell', receipt: outcome.receipt },
       },
       client,
     );

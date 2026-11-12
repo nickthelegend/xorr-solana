@@ -492,7 +492,7 @@ async function closeHoldingOnSolana(params: {
          */
         amount: `$${(outcome.filledUnits * outcome.fillPrice).toFixed(2)}`,
         signature: outcome.signature,
-        payload: { symbol, units: outcome.filledUnits, usd: outcome.usd, side: 'sell', venue: outcome.venue, signature: outcome.signature, slot: outcome.slot },
+        payload: { symbol, units: outcome.filledUnits, usd: outcome.usd, side: 'sell', venue: outcome.venue, signature: outcome.signature, slot: outcome.slot, receipt: outcome.receipt },
       },
       client,
     );
@@ -510,6 +510,7 @@ async function closeHoldingOnSolana(params: {
       venue: outcome.venue,
       signature: outcome.signature,
       slot: outcome.slot,
+      receipt: outcome.receipt,
     },
   };
 }

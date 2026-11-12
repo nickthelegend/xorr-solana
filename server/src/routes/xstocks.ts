@@ -30,6 +30,9 @@ import { notifyEntry } from '../notifications/alerts.js';
 import { ON_SOLANA } from '../solana/clusters.js';
 import { explorerTx } from '../solana/connection.js';
 import { SellRefused, prepareUserSell, verifyUserSell } from '../solana/userSell.js';
+import { connection } from '../solana/connection.js';
+import { recordedTrade, sendPreparedTrade } from '../trade/orders.js';
+import { TradePendingError } from '../trade/sender.js';
 
 export const xstockRoutes = new Hono();
 
@@ -159,7 +162,7 @@ xstockRoutes.post('/xstocks/buy', async (c) => {
     amount: `$${outcome.usd.toFixed(2)}`,
     kind: 'trade',
     signature: outcome.signature,
-    payload: { orderId, venue: outcome.venue, slot: outcome.slot, side: 'buy', symbol: outcome.symbol, units: outcome.filledUnits, price: outcome.fillPrice, usd: outcome.usd },
+    payload: { orderId, venue: outcome.venue, slot: outcome.slot, side: 'buy', symbol: outcome.symbol, units: outcome.filledUnits, price: outcome.fillPrice, usd: outcome.usd, receipt: outcome.receipt },
   }).catch((e) => log.error('[xstocks/buy] failed to write the audit row:', e));
 
   await notifyEntry({
@@ -184,11 +187,26 @@ xstockRoutes.post('/xstocks/buy', async (c) => {
     signature: outcome.signature,
     slot: outcome.slot,
     explorer: explorerTx(outcome.signature),
+    receipt: outcome.receipt,
   });
 });
 
 const SellPrepareInput = z.object({ symbol: z.string().min(1).max(16), units: z.number().positive() });
 const SellRecordInput = z.object({ symbol: z.string().min(1).max(16), signature: z.string().min(64).max(100) });
+const SellSendInput = z.object({ tradeId: z.string().uuid(), transaction: z.string().min(1).max(2_000).regex(/^[A-Za-z0-9+/]+={0,2}$/) }).strict();
+
+// The owner already signed. The server verifies those bytes against the simulated message and sends them unchanged.
+xstockRoutes.post('/xstocks/sell/send', async (c) => {
+  if (!ON_SOLANA) return c.json({ error: 'not_solana' }, 400);
+  const w = await requireWallet(c);
+  const body = SellSendInput.parse(await c.req.json());
+  try {
+    return c.json(await sendPreparedTrade(w.address, body.tradeId, Buffer.from(body.transaction, 'base64'), connection));
+  } catch (e) {
+    if (e instanceof TradePendingError) return c.json({ error: 'confirmation_pending', signature: e.signature, message: e.message }, 409);
+    return c.json({ error: 'trade_failed', message: e instanceof Error ? e.message : 'Trade could not be completed' }, 409);
+  }
+});
 
 /**
  * POST /xstocks/sell/prepare — the sale the owner will sign (2026-09-19): their shares into the venue vault and the
@@ -223,6 +241,7 @@ xstockRoutes.post('/xstocks/sell/record', async (c) => {
     throw e;
   }
   const orderId = randomUUID();
+  const receipt = recordedTrade(w.address, body.signature);
   const duplicate = await tx(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [w.id]);
     const seen = await client.query('SELECT 1 FROM audit_log WHERE wallet_id = $1 AND signature = $2 LIMIT 1', [w.id, body.signature]);
@@ -246,7 +265,7 @@ xstockRoutes.post('/xstocks/sell/record', async (c) => {
         signature: body.signature,
         // `jupiter-route`, as the detail says: the payload kept the fork-era `venue-vault` until 2026-10-01, and the
         // receipts file reads it.
-        payload: { orderId, venue: 'jupiter-route', slot: sold.slot, side: 'sell', symbol: sold.symbol, units: sold.units, price: sold.price, usd: sold.usd },
+        payload: { orderId, venue: 'jupiter-route', slot: sold.slot, side: 'sell', symbol: sold.symbol, units: sold.units, price: sold.price, usd: sold.usd, receipt },
       },
       client,
     );
@@ -264,5 +283,6 @@ xstockRoutes.post('/xstocks/sell/record', async (c) => {
     signature: body.signature,
     slot: sold.slot,
     explorer: explorerTx(body.signature),
+    receipt,
   });
 });

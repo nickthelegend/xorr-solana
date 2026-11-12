@@ -317,6 +317,7 @@ export type SectorClassification = {
 };
 
 export type StrategyRunRow = {
+  receipt?: TradeReceipt | null;
   id: string;
   strategyId: string;
   kind: string;
@@ -629,7 +630,15 @@ export type RouteHop = {
  * arrives as null and is rendered as "not reported" — never as a zero, which on this screen would
  * read as a trade that costs nothing.
  */
+export type TradeFee = { label: 'XORR fee'; bps: number; display: string; amount: string | null; mint: string | null; reason: string };
+export type TradeReceipt = {
+  signature: string; slot: number; fee: TradeFee; timeToLandedMs: number;
+  sentAt: string; landedAt: string; transport: 'rpc' | 'helius-sender';
+  computeUnits: number; simulatedUnits: number; microLamports: number; priorityFeeLamports: number; tipLamports: number;
+};
+
 export type XStockQuote = {
+  fee?: TradeFee;
   symbol: string;
   side: 'buy' | 'sell';
   usd: number;
@@ -673,6 +682,7 @@ export type NotificationPref = {
 /** What buying an xStock came to: a fill with its signature, or the executor's reason for not placing it. */
 export type XStockBuyOutcome =
   | {
+      receipt?: TradeReceipt;
       status: 'filled';
       orderId: string;
       symbol: string;
@@ -689,6 +699,8 @@ export type XStockBuyOutcome =
 
 /** A sale the executor has built and co-signed, for the owner to sign (2026-09-19). */
 export type XStockSellPrepared = {
+  tradeId?: string;
+  fee?: TradeFee;
   transaction: string;
   blockhash: string;
   lastValidBlockHeight: number;
@@ -701,6 +713,7 @@ export type XStockSellPrepared = {
 /** What a sale the owner signed came to, read back from the chain; or the executor's reason for refusing it. */
 export type XStockSellOutcome =
   | {
+      receipt?: TradeReceipt;
       status: 'filled';
       duplicate: boolean;
       orderId: string;
@@ -866,6 +879,9 @@ export const system = {
     }
   },
   /** Book a sale the owner signed; the executor reads it from the chain first. Idempotent on the signature. */
+  xstockSellSend: (body: { tradeId: string; transaction: string }): Promise<TradeReceipt> =>
+    api.post<TradeReceipt>('/xstocks/sell/send', body),
+
   xstockSellRecord: async (body: { symbol: string; signature: string }): Promise<XStockSellOutcome> => {
     try {
       return await api.post<XStockSellOutcome>('/xstocks/sell/record', body);

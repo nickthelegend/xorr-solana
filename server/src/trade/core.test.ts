@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { Connection, Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { appliedReferralFee, feeConfig, feeLine } from './fees.js';
 import { computeUnitLimit, MAX_COMPUTE_UNITS, priorityPrice, type PreparedTrade } from './pipeline.js';
 import { signedTradeSignature } from './sender.js';
 import bs58 from 'bs58';
+import { registerTrade, sendPreparedTrade } from './orders.js';
 
 describe('XORR referral configuration', () => {
   it('charges nothing and explicitly says 0% fee without a referral account', () => {
@@ -25,6 +26,16 @@ describe('XORR referral configuration', () => {
   it('does not claim collection from configuration alone', () => {
     expect(appliedReferralFee({ bps: 50, referralAccount: account }, {})).toMatchObject({ bps: 0, reason: 'not_applied' });
     expect(appliedReferralFee({ bps: 0 }, {})).toEqual(feeLine());
+  });
+  it('requires matching referral, total fee rate, fee mint, and a positive reported amount', () => {
+    const config = { bps: 50, referralAccount: account };
+    // Input validation only; no API is replaced and no transaction/fill is invented.
+    const fields = { referralAccount: account, feeBps: 50, feeMint: account, platformFee: { amount: '1', feeBps: 50 } };
+    expect(appliedReferralFee(config, fields)).toMatchObject({ bps: 50, amount: '1', reason: 'applied' });
+    expect(appliedReferralFee(config, { ...fields, referralAccount: undefined }).bps).toBe(0);
+    expect(appliedReferralFee(config, { ...fields, feeBps: 10 }).bps).toBe(0);
+    expect(appliedReferralFee(config, { ...fields, feeMint: undefined }).bps).toBe(0);
+    expect(appliedReferralFee(config, { ...fields, platformFee: { amount: '0', feeBps: 50 } }).bps).toBe(0);
   });
 });
 
@@ -66,4 +77,23 @@ describe('wallet message and signature verification (real local cryptography, no
       expect(() => signedTradeSignature(unsigned.serialize(), prepared)).toThrow('different trade');
     });
   }
+  it('requires every signer and binds the trade handle to the wallet', async () => {
+    const payer = Keypair.generate();
+    const second = Keypair.generate();
+    const blockhash = Keypair.generate().publicKey.toBase58();
+    const transaction = new VersionedTransaction(new TransactionMessage({ payerKey: payer.publicKey, recentBlockhash: blockhash,
+      instructions: [SystemProgram.transfer({ fromPubkey: second.publicKey, toPubkey: payer.publicKey, lamports: 0 })],
+    }).compileToV0Message());
+    const prepared: PreparedTrade = { transaction: Buffer.from(transaction.serialize()).toString('base64'),
+      blockhash, lastValidBlockHeight: 1, fee: feeLine(), computeUnits: 1, simulatedUnits: 1,
+      microLamports: 0, priorityFeeLamports: 0, tipLamports: 0, transport: 'rpc' };
+    transaction.sign([payer]);
+    expect(() => signedTradeSignature(transaction.serialize(), prepared)).toThrow('valid wallet signatures');
+    transaction.sign([second]);
+    expect(signedTradeSignature(transaction.serialize(), prepared)).toBe(bs58.encode(transaction.signatures[0]!));
+    expect(() => registerTrade(second.publicKey.toBase58(), prepared)).toThrow('payer does not match');
+    const id = registerTrade(payer.publicKey.toBase58(), prepared);
+    await expect(sendPreparedTrade(second.publicKey.toBase58(), id, transaction.serialize(),
+      new Connection('https://api.mainnet-beta.solana.com'))).rejects.toThrow('Prepared trade unavailable');
+  });
 });

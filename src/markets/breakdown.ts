@@ -116,6 +116,8 @@ export function breakdownRows(
       note: null,
       cost: q.platformFeeUsd !== null,
     },
+    ...(q.fee ? [{ label: 'XORR fee', value: q.fee.display,
+      note: q.fee.bps > 0 ? 'Included in the quote' : null, cost: q.fee.bps > 0 }] : []),
     {
       label: 'Route',
       value: routeLabel(q.hops),

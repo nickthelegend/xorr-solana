@@ -1,5 +1,5 @@
 import { Connection, PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { prepareTrade, SENDER_TIP_ACCOUNT } from './pipeline.js';
 import { quoteJupiter, prepareJupiterTrade } from './jupiter.js';
 import { confirmTrade } from './sender.js';
@@ -10,6 +10,9 @@ const live = process.env.LIVE === '1';
 const hasJupiter = !!process.env.JUPITER_API_KEY;
 const taker = process.env.XORR_TEST_WALLET;
 describe.skipIf(!live)('shared execution core against real mainnet', () => {
+  beforeAll(async () => {
+    expect((await conn.getGenesisHash()).startsWith('5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp')).toBe(true);
+  });
   it('builds and simulates unsigned bytes with real compute and recent fee readings', async () => {
     const { blockhash } = await conn.getLatestBlockhash('confirmed');
     // A public Sender tip account; zero SOL to itself. sigVerify:false means no key is needed.

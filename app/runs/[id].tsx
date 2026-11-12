@@ -111,7 +111,7 @@ export default function RunDetail() {
               into place here would be saying a fill just landed when it may be a week old.
             */}
             {run.signature ? (
-              <FillReceipt signature={run.signature} venue={run.venue} animate={false} />
+              <FillReceipt signature={run.signature} venue={run.venue} slot={run.receipt?.slot} receipt={run.receipt} animate={false} />
             ) : null}
           </ScrollView>
         )}

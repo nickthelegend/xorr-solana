@@ -10,6 +10,10 @@ export const MAX_PRIORITY_LAMPORTS = 1_000_000;
 export const SENDER_TIP_LAMPORTS = 5_000;
 export const SENDER_TIP_ACCOUNT = new PublicKey('4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE');
 
+async function rpcRead<T>(operation: Promise<T>, action: string): Promise<T> {
+  try { return await operation; } catch { throw new Error(`Solana ${action} unavailable`); }
+}
+
 export type PreparedTrade = {
   transaction: string;
   blockhash: string;
@@ -42,7 +46,7 @@ export async function decompileTrade(transaction: VersionedTransaction, conn: Co
   message: TransactionMessage; tables: AddressLookupTableAccount[];
 }> {
   const tables = await Promise.all(transaction.message.addressTableLookups.map(async ({ accountKey }) => {
-    const { value } = await conn.getAddressLookupTable(accountKey);
+    const { value } = await rpcRead(conn.getAddressLookupTable(accountKey), 'address lookup table');
     if (!value) throw new Error('Swap address lookup table unavailable');
     return value;
   }));
@@ -62,7 +66,7 @@ export async function prepareTrade(params: {
   const { transaction, conn, mainnet } = params;
   if (transaction.signatures.some((s) => s.some((b) => b !== 0))) throw new Error('Trade preparation requires an unsigned transaction');
   const { message, tables } = await decompileTrade(transaction, conn);
-  const latest = await conn.getLatestBlockhash('confirmed');
+  const latest = await rpcRead(conn.getLatestBlockhash('confirmed'), 'recent blockhash');
   message.recentBlockhash = latest.blockhash;
   const transport = mainnet && process.env.HELIUS_API_KEY ? 'helius-sender' : 'rpc';
   const tipLamports = transport === 'helius-sender' ? SENDER_TIP_LAMPORTS : 0;
@@ -74,12 +78,12 @@ export async function prepareTrade(params: {
   const legacy = transaction.message.version === 'legacy';
   const candidate = compileTrade(message, [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_COMPUTE_UNITS }),
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }), ...instructions], tables, legacy);
-  const simulation = await conn.simulateTransaction(candidate, { sigVerify: false, commitment: 'confirmed' });
+  const simulation = await rpcRead(conn.simulateTransaction(candidate, { sigVerify: false, commitment: 'confirmed' }), 'simulation');
   if (simulation.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(simulation.value.err)}`);
   const computeUnits = computeUnitLimit(simulation.value.unitsConsumed);
   const lockedWritableAccounts = [...new Map(instructions.flatMap((ix) => ix.keys)
     .filter((k) => k.isWritable).map((k) => [k.pubkey.toBase58(), k.pubkey])).values()].slice(0, 128);
-  const microLamports = mainnet ? priorityPrice((await conn.getRecentPrioritizationFees({ lockedWritableAccounts }))
+  const microLamports = mainnet ? priorityPrice((await rpcRead(conn.getRecentPrioritizationFees({ lockedWritableAccounts }), 'recent fee estimate'))
     .map((f) => f.prioritizationFee), computeUnits) : 0;
   const final = compileTrade(message, [
     ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
@@ -88,7 +92,7 @@ export async function prepareTrade(params: {
   const raw = final.serialize();
   if (raw.length > 1232) throw new Error('Trade exceeds the wallet transaction size limit');
   // Simulate the actual final message, including priority fees and tip, before requesting a signature.
-  const checked = await conn.simulateTransaction(final, { sigVerify: false, commitment: 'confirmed' });
+  const checked = await rpcRead(conn.simulateTransaction(final, { sigVerify: false, commitment: 'confirmed' }), 'simulation');
   if (checked.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(checked.value.err)}`);
   return {
     transaction: Buffer.from(raw).toString('base64'), ...latest, fee: params.fee ?? feeLine(),

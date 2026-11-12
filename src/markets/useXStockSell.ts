@@ -24,6 +24,7 @@ export function useXStockSell() {
         const signature = await signer.signAndSend(tx, {
           blockhash: prepared.blockhash,
           lastValidBlockHeight: prepared.lastValidBlockHeight,
+          tradeId: prepared.tradeId,
         });
         return await system.xstockSellRecord({ symbol, signature });
       } finally {
