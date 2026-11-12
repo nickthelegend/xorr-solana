@@ -153,3 +153,38 @@ export async function rateLimit(c: Context, next: Next): Promise<Response | void
   }
   return next();
 }
+
+/**
+ * A tighter budget for one route, counted per caller with the same identity and the same buckets as the limiter above.
+ *
+ * For writes that cost nothing upstream but should still not arrive in a flood: feedback, and guesses at an invite
+ * code. The general limit is generous enough for a person paging through the app, which is far too generous for
+ * "try every code". Each `name` is its own bucket, so one route's budget never spends another's.
+ */
+export function perCallerLimit(name: string, max: number, windowMs: number) {
+  return async (c: Context, next: Next): Promise<Response | void> => {
+    const key = `${callerId(c)}:${name}`;
+    const now = Date.now();
+    sweep(now);
+    const b = buckets.get(key);
+    if (!b || b.resetAt <= now) {
+      buckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    b.count += 1;
+    if (b.count > max) {
+      const retryAfter = Math.max(1, Math.ceil((b.resetAt - now) / 1000));
+      c.header('retry-after', String(retryAfter));
+      return c.json(
+        {
+          error: 'rate_limited',
+          message: `Too many tries. Try again in ${retryAfter}s.`,
+          limit: max,
+          windowSeconds: Math.round(windowMs / 1000),
+        },
+        429,
+      );
+    }
+    return next();
+  };
+}

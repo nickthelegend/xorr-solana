@@ -43,6 +43,7 @@ import { memesRoutes } from './routes/memes.js';
 import { tradeRoutes } from './routes/trade.js';
 import { crewRoutes } from './routes/crews.js';
 import { tickRoutes } from './routes/tick.js';
+import { betaGate, betaRoutes } from './routes/beta.js';
 import { guardRequests } from './http/guards.js';
 import { requestId, currentRequestId, log } from './http/request-id.js';
 import { startScheduler } from './executor/scheduler.js';
@@ -176,6 +177,8 @@ app.use('*', async (c, next) => {
  * is the fix; `http/guards.ts` keeps it, and says why each one sits where it does.
  */
 guardRequests(app, authMiddleware);
+// Closed beta (2026-11-12): off unless XORR_BETA_GATE=1, then a signed-in non-member reaches only /beta/* and /feedback.
+app.use('*', betaGate);
 
 app.route('/', rpcRelay);
 app.route('/', routes);
@@ -212,3 +215,5 @@ app.route('/', memesRoutes);
 app.route('/', tradeRoutes);
 // XORR Crew (2026-11-12): calls and chat over each member's own wallet. Every path needs a session.
 app.route('/', crewRoutes);
+// Closed beta: invite codes, each member's codes to share, feedback, and the operator's view of them.
+app.route('/', betaRoutes);
