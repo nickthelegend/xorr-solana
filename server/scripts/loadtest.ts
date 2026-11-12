@@ -9,7 +9,8 @@
  *   GET  /crews/feed?limit=30&after=   every 20 s   src/crew/CallWatcher.tsx (POLL_MS)
  *   GET  /runs?limit=20                every 15 s   app/tools-home.tsx (TICKER_EVERY_MS)
  *   GET  /agents/last-look             every 12 s   src/notifications/useAgentTradeAlerts.ts (EVERY_MS)
- *   GET  /crews/:id/messages?after=    every 3 s    app/crew/[id]/index.tsx (POLL_MS), for the share with a chat open
+ *   GET  /crews/:id/messages&wait=25   held reads   app/crew/[id]/index.tsx (WAIT_S), back to back for the share with a
+ *                                                   chat open; reported on their own row and kept out of the p95 gate
  *   GET  a screen                      every ~45 s  /market/xstocks, /wallet/balance, /positions, /crews, /crews/:id,
  *                                                   /crews/leaderboard, /catchup — one at random, as people move around
  *   POST /crews/:id/messages           owners post a call every ~60 s; people in a chat say something every ~90 s
@@ -161,6 +162,9 @@ function addressFor(i: number): string {
 
 type User = { i: number; token: string; address: string; crewId?: string; owner: boolean; chatOpen: boolean; lastFeedId?: number; lastMsgId?: number };
 
+/** The beta code the load-test users are seated with: ten characters of the code alphabet (`beta_invites_code_check`). */
+const LOADTEST_CODE = 'QADTESTXYZ';
+
 async function seedWallets(url: string, users: User[]): Promise<void> {
   const host = new URL(url).hostname;
   if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(host)) {
@@ -178,6 +182,24 @@ async function seedWallets(url: string, users: User[]): Promise<void> {
         batch.flatMap((u) => [`did:xorr-dev:${u.address}`, u.address]),
       );
     }
+    /*
+     * And a seat in the closed beta, so a server with `XORR_BETA_GATE=1` (the real beta) lets them in. One code
+     * labelled `load test`, used once per user; existing members are left alone.
+     */
+    await client.query(
+      `INSERT INTO beta_invites (code, created_by, label, max_uses, uses) VALUES ($1, 'loadtest', 'load test', 100000, 0)
+       ON CONFLICT (code) DO NOTHING`,
+      [LOADTEST_CODE],
+    );
+    for (let k = 0; k < users.length; k += 200) {
+      const batch = users.slice(k, k + 200);
+      const values = batch.map((_, j) => `($${j * 2 + 1}, $${j * 2 + 2}, '${LOADTEST_CODE}')`);
+      const { rowCount } = await client.query(
+        `INSERT INTO beta_members (user_id, wallet, code) VALUES ${values.join(',')} ON CONFLICT DO NOTHING`,
+        batch.flatMap((u) => [`did:xorr-dev:${u.address}`, u.address]),
+      );
+      await client.query(`UPDATE beta_invites SET uses = uses + $2 WHERE code = $1`, [LOADTEST_CODE, rowCount ?? 0]);
+    }
   } finally {
     await client.end();
   }
@@ -185,6 +207,12 @@ async function seedWallets(url: string, users: User[]): Promise<void> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const jitter = (ms: number) => ms * (0.85 + Math.random() * 0.3);
+
+/** The app's hold (app/crew/[id]/index.tsx WAIT_S). A held read is slow on purpose, so it is not held to `--p95-ms`. */
+const HELD_WAIT_S = 25;
+const HELD_LABEL = 'GET /crews/:id/messages (held)';
+/** Milliseconds from a message's `createdAt` to a held read in another session returning it. */
+const deliveries: number[] = [];
 
 const SCREENS = ['/market/xstocks', '/wallet/balance', '/positions', '/crews?scope=mine', '/crews/leaderboard', 'crew', '/catchup'];
 
@@ -207,7 +235,7 @@ async function main(): Promise<void> {
   );
   if (opts.seedDb) {
     await seedWallets(opts.seedDb, users);
-    console.log(`  wallets seeded directly in ${new URL(opts.seedDb).pathname.slice(1)}`);
+    console.log(`  wallets and beta seats seeded directly in ${new URL(opts.seedDb).pathname.slice(1)}`);
   }
 
   const started = Date.now();
@@ -275,12 +303,30 @@ async function main(): Promise<void> {
     ];
     if (u.crewId && u.chatOpen) {
       loops.push(
-        every(3_000, async () => {
-          const after = u.lastMsgId != null ? `&after=${u.lastMsgId}` : '';
-          const res = await call(opts, u.token, 'GET', `/crews/${u.crewId}/messages?limit=50${after}`, 'GET /crews/:id/messages');
-          const msgs = (res?.json as { messages?: { id: number }[] } | undefined)?.messages ?? [];
-          if (msgs.length) u.lastMsgId = Math.max(u.lastMsgId ?? 0, ...msgs.map((m) => m.id));
-        }),
+        (async () => {
+          // The room as app/crew/[id]/index.tsx runs it: one plain read on open, then one held read after another.
+          await nap(Math.random() * 3_000);
+          while (live()) {
+            const held = u.lastMsgId != null;
+            const path = `/crews/${u.crewId}/messages?limit=50${held ? `&after=${u.lastMsgId}&wait=${HELD_WAIT_S}` : ''}`;
+            const t0 = Date.now();
+            const res = await call(opts, u.token, 'GET', path, held ? HELD_LABEL : 'GET /crews/:id/messages');
+            const msgs = (res?.json as { messages?: { id: number; createdAt?: string; author?: { wallet?: string } }[] } | undefined)
+              ?.messages;
+            if (msgs?.length) {
+              u.lastMsgId = Math.max(u.lastMsgId ?? 0, ...msgs.map((m) => m.id));
+              // Post-to-screen time for what someone else said: the number a held read exists to make small.
+              if (held) {
+                for (const m of msgs) {
+                  if (m.createdAt && m.author?.wallet !== u.address) deliveries.push(Date.now() - Date.parse(m.createdAt));
+                }
+              }
+            }
+            // No message seen yet (an empty room) or a failed read: the app waits three seconds and reads plainly again.
+            if (!res || res.status >= 400 || u.lastMsgId == null) await nap(3_000);
+            else if (Date.now() - t0 < 1_500) await nap(1_500);
+          }
+        })(),
         every(90_000, async () =>
           void (await call(opts, u.token, 'POST', `/crews/${u.crewId}/messages`, 'POST /crews/:id/messages', {
             text: `load test ${opts.run} from user ${u.i}`,
@@ -314,7 +360,9 @@ async function main(): Promise<void> {
   const rows = [...stats.entries()].sort((a, b) => b[1].n - a[1].n);
   const total = rows.reduce((a, [, s]) => a + s.n, 0);
   const errors = rows.reduce((a, [, s]) => a + s.errors, 0);
-  const all = rows.flatMap(([, s]) => s.ms).sort((a, b) => a - b);
+  // Overall latency is for answers people wait on; a held read is slow by design and reported on its own row.
+  const all = rows.filter(([label]) => label !== HELD_LABEL).flatMap(([, s]) => s.ms).sort((a, b) => a - b);
+  const delivered = [...deliveries].sort((a, b) => a - b);
   const pad = (s: string | number, n: number) => String(s).padStart(n);
   console.log(`\n${'endpoint'.padEnd(36)}${pad('count', 8)}${pad('err%', 8)}${pad('p50', 8)}${pad('p95', 8)}${pad('p99', 8)}${pad('max', 8)}  codes`);
   const report = rows.map(([label, s]) => {
@@ -348,16 +396,25 @@ async function main(): Promise<void> {
     p50: Math.round(pct(all, 50)),
     p95: Math.round(pct(all, 95)),
     p99: Math.round(pct(all, 99)),
+    crewDelivery: {
+      count: delivered.length,
+      p50: Math.round(pct(delivered, 50)),
+      p95: Math.round(pct(delivered, 95)),
+      p99: Math.round(pct(delivered, 99)),
+      max: Math.round(delivered[delivered.length - 1] ?? 0),
+    },
     endpoints: report,
     errorSamples: Object.fromEntries(samples),
   };
   console.log(
     `\nall: ${total} requests in ${summary.wallS}s (${summary.rps} req/s), errors ${(summary.errorRate * 100).toFixed(2)}%, p50 ${summary.p50}ms p95 ${summary.p95}ms p99 ${summary.p99}ms`,
   );
+  const d = summary.crewDelivery;
+  console.log(`crew message post-to-reader (held reads, other people's messages): n ${d.count} p50 ${d.p50}ms p95 ${d.p95}ms p99 ${d.p99}ms max ${d.max}ms`);
   for (const [k, v] of samples) console.log(`  first ${k}: ${v}`);
   if (opts.json) writeFileSync(opts.json, JSON.stringify(summary, null, 2));
 
-  const slow = report.filter((r) => r.p95 > opts.p95Ms);
+  const slow = report.filter((r) => r.endpoint !== HELD_LABEL && r.p95 > opts.p95Ms);
   const failed = summary.errorRate > opts.maxErrorRate;
   if (failed) console.error(`FAIL: error rate ${(summary.errorRate * 100).toFixed(2)}% is above ${(opts.maxErrorRate * 100).toFixed(2)}%`);
   for (const r of slow) console.error(`FAIL: ${r.endpoint} p95 ${r.p95}ms is above ${opts.p95Ms}ms`);
