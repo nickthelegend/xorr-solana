@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-12",
+  "branch": "xorr-v2",
+  "unit": {
+    "passed": 2940,
+    "skipped": 4,
+    "failed": 0,
+    "selectedFiles": 298
+  },
+  "predictionLive": {
+    "passed": 9,
+    "blocked": 13,
+    "failed": 0,
+    "checks": [
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends discovers real events/markets across Polymarket, Kalshi and Forecast",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends reads real YES/NO prices, rules, event details and wallet positions",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends builds real polymarket quotes/unsigned buys and simulates, or reports exact setup blockers",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends builds real kalshi quotes/unsigned buys and simulates, or reports exact setup blockers",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends builds real bisonfi quotes/unsigned buys and simulates, or reports exact setup blockers",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends Jupiter sells only real owned positions and simulates unsigned bytes",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends Jupiter claims a real winning position and simulates unsigned bytes",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends reads actual mainnet USDC pm-AMM markets and spot prices",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends reads pm-AMM token positions from the actual wallet",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends pm-AMM quotes buys/sells on both sides from live accrued reserves",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends pm-AMM unsigned buy simulates on mainnet",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends pm-AMM unsigned sell simulates on mainnet",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends pm-AMM claim builds and simulates a real winning holding",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/predict.live.test.ts",
+        "check": "prediction mainnet, real APIs only; no keys, signing or sends HTTP routes return actual mainnet events, prices and positions",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only checks actual devnet genesis, executable program and deployed collateral",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only confirms all six exact Pyth feed identities including the three xStock references",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only retrieves actual signed prices at the exact publish second or reports Pyth authentication",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only scans a real devnet pm-AMM market history and parses successful transactions, with no invented totals",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only serves only the configured XORR creator and chain stats, or reports setup without labeling other markets XORR",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only keeps mainnet creator activation blocked and never substitutes devnet as an economic hedge",
+        "status": "passed"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only simulates unsigned keeper creation on real devnet, or reports the actual setup blocker",
+        "status": "skipped"
+      },
+      {
+        "file": "server/src/venues/predict/xorr.live.test.ts",
+        "check": "XORR keeper, real public-chain and oracle evidence only simulates unsigned keeper resolution on real devnet, or reports the actual setup blocker",
+        "status": "skipped"
+      }
+    ]
+  },
+  "combined": {
+    "passed": 2949,
+    "skippedOrBlocked": 17,
+    "failed": 0
+  },
+  "limitations": [
+    "No creator signing file or .env was opened; no key generated; no faucet requested; no transaction signed/submitted.",
+    "Keeper startup and signed oracle settlement are BLOCKED: XORR_KEEPER_PUBLIC_KEY and PYTH_API_KEY missing.",
+    "Devnet history parser passed on a real non-XORR market with five successful signatures and complete history; this is not XORR traction.",
+    "Mainnet creation is BLOCKED pending Nick funded creator wallet and explicit approval.",
+    "375px web and iOS runtime verification BLOCKED by missing runtime Privy configuration and real session."
+  ]
+}

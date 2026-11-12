@@ -1,0 +1,22 @@
+{
+  "cluster": "devnet",
+  "mainnet": "BLOCKED: Nick must fund a creator wallet and explicitly approve mainnet",
+  "checks": [
+    {
+      "check": "devnet genesis",
+      "status": "passed"
+    },
+    {
+      "check": "pm-AMM program executable",
+      "status": "passed"
+    },
+    {
+      "check": "creator readiness",
+      "status": "Setup required: XORR_KEEPER_PUBLIC_KEY (provision the isolated devnet creator with npm run keeper:keygen --prefix server)"
+    },
+    {
+      "check": "Pyth authentication",
+      "status": "Setup required: PYTH_API_KEY"
+    }
+  ]
+}

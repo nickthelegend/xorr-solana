@@ -433,3 +433,48 @@ creates a fake session, intercepts APIs, presses Review/Hold-to-confirm, or
 signs/sends a transaction. The runner closes Chromium in `finally`. No secrets or
 `.env` files were opened, printed or committed. All started processes were
 stopped by PID or exited; no push, deployment or xorrpad repository change.
+
+
+## Step 8 — XORR Markets / pm-AMM core (2026-11-12)
+
+Detailed implementation, source references and operational limits are in
+[XORR-MARKETS.md](./XORR-MARKETS.md), with portable
+[results](./step8-test-results.json), [readiness](./step8-readiness.json),
+[capture manifest](./screens/step8-captures.json) and
+[actual 375 px setup error](./screens/step8-setup-required-375.png).
+
+| Check | This run |
+| --- | --- |
+| Root unit suite, env-file loading disabled | **2,940 passed, 4 skipped, 0 failed**; 298 selected files. Includes 13 new cases; no new external API mocks. |
+| Step 3 prediction live suite | **5 passed, 9 BLOCKED**, 14 checks. Three Jupiter provider feeds read; ten mainnet USDC pm-AMM markets, none tradable. |
+| New keeper live suite | **4 passed, 4 BLOCKED**, 8 checks. Real devnet program/mint/genesis, all six Pyth identities, real history scan and mainnet boundary verified. |
+| Combined unit + selected prediction live | **2,949 passed, 17 skipped/BLOCKED, 0 failed**, 2,966 disjoint checks. |
+| App/server typechecks, changed client lint, Impeccable source detector | **Passed / no findings**. |
+| Solana-mainnet web and iOS exports | **Passed**, `/tmp/xorr-v2-step8-web`, `/tmp/xorr-v2-step8-ios`; exports are not simulator runtime. |
+| Real browser 375 × 812 | **8 targets BLOCKED before mount**, missing `EXPO_PUBLIC_PRIVY_APP_ID`; zero app-screen captures, one genuine setup screenshot. |
+| Keeper operation and unsigned create/resolve simulations | **BLOCKED**, missing creator setup (`XORR_KEEPER_PUBLIC_KEY`) and `PYTH_API_KEY`. No key generated/opened, funding requested, transaction signed/sent or resolution proof invented. |
+| Mainnet creator activation / actual economic hedge | **BLOCKED** until Nick funds a creator wallet and explicitly approves. No bypass switch. |
+| iOS simulator and signed-in/funded UI | **BLOCKED** by runtime identity/session setup and real matching markets; no simulator boot/signing pass claimed. |
+
+The scanner read five successful signatures with complete history on an actual
+non-XORR devnet market. This validates parsing only and is not XORR traction.
+XORR-specific totals require the configured dedicated creator and verified XORR
+v2 template PDAs. Missing history produces null totals; no DB or journal count
+fills the gap. Public evidence includes signed oracle bytes and only publishes
+after a matching confirmed creator resolution instruction/current chain winner.
+Actual Pyth settlement/publication remains BLOCKED by setup.
+
+SOL/BTC/ETH and initial NVDAx/TSLAx/AAPLx reference coverage each have hourly/daily
+templates. Pyth equity-session guards prevent closed-session creation/expiry;
+exact expiry observations and non-overlapping confidence bounds are mandatory.
+Pyth reference prices are not xStock token prices. Predict leads with labeled
+XORR devnet previews; generic pm-AMM and Jupiter events remain. Mainnet open perps
+can select a matched payout into the existing wallet-signed order sheet; devnet
+is never represented as economic protection. No guaranteed loss coverage.
+
+The read-only XORR market/evidence/stats endpoints are public. Authentication,
+current-wallet binding and provider gates remain on hedge selection, wallet
+positions and transaction execution. The legacy unit-suite skips remain intact;
+no feature or test was deleted. Task-started processes exited or were stopped by
+PID; browser closed in `finally`. No secrets or `.env` files were opened/printed,
+no push/deployment occurred, and xorrpad was not modified.

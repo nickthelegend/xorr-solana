@@ -118,10 +118,15 @@ build rejects the unfunded public probe; Kalshi build returns
 mainnet USDC markets, zero currently tradable. Nine live quote/build/claim checks
 are explicitly BLOCKED. See [testing evidence](../../../../docs/v2/TESTING.md).
 
-This adapter task introduces no client screens. The amended specification's
-keeper, automated Pyth resolution/evidence, hedge UX and chain-only `/predict/stats`
-remain separate work. It does not enable or fund a mainnet creator. The xorrpad
-repo is read-only throughout this port.
+Step 8 adds the [devnet keeper](../../../keeper/README.md), verified XORR market
+registry, public resolution evidence and chain-only `/predict/stats`, plus the
+XORR-leading Predict UI and open-perp hedge entry in the shared wallet review.
+See [implementation, verification and operational blockers](../../../../docs/v2/XORR-MARKETS.md).
+Actual devnet operation needs creator setup and `PYTH_API_KEY`; mainnet creation
+remains BLOCKED pending Nick's funded creator wallet and explicit approval.
+The xorrpad repo is read-only throughout this port. Generic venue endpoints retain
+their existing authentication/compliance rules; the new XORR market/evidence/stats
+reads are public and contain only public chain/evidence data.
 
 ## Primary sources
 
