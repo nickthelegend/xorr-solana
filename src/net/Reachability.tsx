@@ -15,6 +15,7 @@
  * the kill switch is signed on chain rather than through us and works with the executor entirely
  * down, and covering the app with a dialog would take that away at the moment it matters most.
  */
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { Press, Text, colors, radius, signIn, size, space } from '@/ui';
@@ -207,49 +208,79 @@ function BottomBanner({
 
   const banner = reconnectBanner(state, now);
   if (!banner) return <ThrottleBanner />;
+  return <CompactBanner banner={banner} onRetryNow={onRetryNow} />;
+}
 
+/**
+ * One line at the top of the screen: the state, the countdown and "Try now". The reassurance — funds and permission
+ * are on chain, stopping agents still works — is one tap away rather than four lines over the tab bar.
+ */
+function CompactBanner({
+  banner,
+  onRetryNow,
+}: {
+  banner: NonNullable<ReturnType<typeof reconnectBanner>>;
+  onRetryNow: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const cut = banner.detail.indexOf('. ');
+  const lead = cut > 0 ? banner.detail.slice(0, cut) : banner.detail;
+  const rest = cut > 0 ? banner.detail.slice(cut + 2) : '';
   return (
     <View
       style={{
         position: 'absolute',
         left: space.s16,
         right: space.s16,
-        bottom: space.s26,
+        top: insets.top + space.s4,
         backgroundColor: colors.surfaceAlt,
         borderRadius: radius.card,
-        paddingHorizontal: space.s16,
-        paddingVertical: space.s12,
-        gap: space.s4,
+        borderWidth: 1,
+        borderColor: colors.cardBorder,
+        paddingHorizontal: space.s14,
+        paddingVertical: space.s8,
+        gap: space.s6,
       }}
       accessibilityLiveRegion="polite"
     >
-      <Text variant="rowPrimary" color={banner.tone === 'down' ? colors.down : colors.ink}>
-        {banner.title}
-      </Text>
-      <Text variant="footnote" color={colors.ink40}>
-        {banner.detail}
-      </Text>
-      {/*
-        The only touchable part. The panel itself takes no touches, so nothing underneath becomes
-        unreachable — the banner blocks nothing, which is the whole reason it is not a modal.
-
-        Both labels run the same recheck: down, it is "try now"; back, it re-reads so the screens
-        behind stop showing the outage's emptiness.
-      */}
-      {banner.retryable || banner.tone === 'back' ? (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+        <View
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: banner.tone === 'down' ? colors.down : colors.up,
+          }}
+        />
         <Press
-          onPress={onRetryNow}
+          style={{ flex: 1, minHeight: size.hit, justifyContent: 'center' }}
+          onPress={() => setOpen(!open)}
           accessibilityRole="button"
-          accessibilityLabel={
-            banner.tone === 'back' ? 'Check the connection again' : 'Try to reach xorr now'
-          }
-          hitHeight={size.hit}
-          style={{ alignSelf: 'flex-start' }}
+          accessibilityLabel={`${banner.title}. ${lead}. ${open ? 'Hide details' : 'Show details'}`}
         >
-          <Text variant="footnote" color={colors.ink}>
-            {banner.tone === 'back' ? 'Check again ›' : 'Try now ›'}
+          <Text variant="rowPrimary" numberOfLines={1}>
+            {banner.title}
+          </Text>
+          <Text variant="footnote" color={colors.ink55} numberOfLines={1}>
+            {lead}
           </Text>
         </Press>
+        {banner.retryable || banner.tone === 'back' ? (
+          <Press
+            onPress={onRetryNow}
+            accessibilityRole="button"
+            accessibilityLabel={banner.tone === 'back' ? 'Check the connection again' : 'Try to reach xorr now'}
+            hitHeight={size.hit}
+          >
+            <Text variant="control">{banner.tone === 'back' ? 'Check again' : 'Try now'}</Text>
+          </Press>
+        ) : null}
+      </View>
+      {open && rest ? (
+        <Text variant="footnote" color={colors.ink55} style={{ paddingBottom: space.s4 }}>
+          {rest}
+        </Text>
       ) : null}
     </View>
   );
