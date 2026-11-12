@@ -31,6 +31,7 @@ import {
   Sparkline,
   Text,
   colors,
+  compactMoney,
   percent,
   pnlTone,
   price,
@@ -62,13 +63,15 @@ type Snapshot = {
 };
 const cents = (v: number | null | undefined) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
-const compactUsd = (v: number | null | undefined) =>
-  v == null
-    ? 'Unavailable'
-    : `$${new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v)}`;
 const ACTIONS = ['buy', 'sell', 'long', 'short', 'yes', 'no'];
 
-export default function AssetPage() {
+/** Keyed by market: opening another market on the same route starts clean, never with the last one's order open. */
+export default function AssetRoute() {
+  const p = useLocalSearchParams<{ kind?: string; venue?: string; market?: string; mint?: string; cluster?: string }>();
+  return <AssetPage key={`${p.kind}:${p.venue}:${p.market ?? p.mint}:${p.cluster ?? ''}`} />;
+}
+
+function AssetPage() {
   const params = useLocalSearchParams<{
     kind?: string;
     venue?: string;
@@ -106,7 +109,7 @@ export default function AssetPage() {
           ...(row.underlyingPrice == null
             ? []
             : ([['Share price', price(row.underlyingPrice)]] as [string, string][])),
-          ['Liquidity', compactUsd(row.liquidityUsd)],
+          ['Liquidity', compactMoney(row.liquidityUsd)],
         ],
       };
     }
@@ -123,20 +126,41 @@ export default function AssetPage() {
           : { badge: 'Unknown', warning: 'Safety evidence unavailable.' },
         tradable: true,
         rows: [
-          ['Market cap', compactUsd(row?.marketCapUsd)],
-          ['Liquidity', compactUsd(row?.liquidityUsd)],
+          ['Market cap', compactMoney(row?.marketCapUsd)],
+          ['Liquidity', compactMoney(row?.liquidityUsd)],
           ['Mint', `${market.slice(0, 4)}…${market.slice(-4)}`],
         ],
       };
     }
     if (kind === 'perps') {
-      const row = (await shellApi.perps(venue)).markets.find((r) => r.market === market);
+      const [list, funding] = await Promise.all([
+        shellApi.perps(venue),
+        api
+          .get<{ ratePercent: number | null; annualizedRatePercent: number | null; intervalSeconds: number }>(
+            `/perps/${encodeURIComponent(venue)}/funding?market=${encodeURIComponent(market)}`,
+          )
+          .catch(() => null),
+      ]);
+      const row = list.markets.find((r) => r.market === market);
       if (!row) throw new Error('This market is not listed at the selected venue.');
+      const fundingRow: [string, string][] =
+        funding?.ratePercent == null
+          ? [['Funding', 'Not reported']]
+          : [
+              [
+                'Funding',
+                `${funding.ratePercent.toFixed(4)}% / ${funding.intervalSeconds >= 3600 ? `${funding.intervalSeconds / 3600}h` : `${funding.intervalSeconds}s`}`,
+              ],
+              ...(funding.annualizedRatePercent == null
+                ? []
+                : ([['Funding, yearly', `${funding.annualizedRatePercent.toFixed(2)}%`]] as [string, string][])),
+            ];
       return {
         asset: { kind, market, name: row.market, venue, maxLeverage: row.maxLeverage },
         price: row.markPrice,
         stat: `Perpetual · up to ${row.maxLeverage}×`,
         tradable: true,
+        rows: [['Max leverage', `${row.maxLeverage}×`], ...fundingRow],
       };
     }
     if (venue === 'jupiter') {
@@ -206,7 +230,15 @@ export default function AssetPage() {
     if (kind === 'stocks') return (await system.observed(market, 24)).points.map((p) => p.usd);
     if (kind === 'memes' && state.data?.pool && !state.loading)
       return (await memes.chart(state.data.pool)).candles.map((c) => c[4]!).filter(Number.isFinite);
-    // Perps/prediction adapters expose spot prices, not historical series. Never synthesize a chart.
+    if (kind === 'perps') {
+      // The venue has no history endpoint; the spot reference series is real and labelled as spot.
+      const base = market.replace(/[-/].*$/, '').toUpperCase();
+      const r = await api
+        .get<{ rows: number[][] }>(`/market/ohlc?symbol=${encodeURIComponent(base)}&days=30`)
+        .catch(() => null);
+      return (r?.rows ?? []).map((row) => row[4]!).filter(Number.isFinite);
+    }
+    // Prediction adapters expose prices, not historical series. Never synthesize a chart.
     return [];
   }, [kind, market, state.data?.pool, state.loading, valid]);
   useFreshOnReturn(state, history, compliance);
@@ -308,7 +340,7 @@ export default function AssetPage() {
                   {data.safety ? (
                     <MiniBadge
                       label={data.safety.badge}
-                      tone={/safe|good|low/i.test(data.safety.badge) ? 'neutral' : 'warn'}
+                      tone={/danger|risk|high|warn|fail/i.test(data.safety.badge) ? 'warn' : 'neutral'}
                     />
                   ) : null}
                 </View>
@@ -322,7 +354,7 @@ export default function AssetPage() {
                 ) : null}
               </View>
             )}
-            {kind === 'stocks' || kind === 'memes' ? (
+            {kind === 'stocks' || kind === 'memes' || (kind === 'perps' && (history.data?.length ?? 0) > 1) ? (
               history.error ? (
                 <InlineError error={history.error} onRetry={history.reload} />
               ) : history.loading ? (
@@ -335,7 +367,7 @@ export default function AssetPage() {
                 >
                   {chartWidth > 0 ? <Sparkline data={history.data!} width={chartWidth} height={180} /> : null}
                   <Text variant="footnote" color={colors.ink38}>
-                    {kind === 'stocks' ? 'Past 24 hours' : '5-minute closes'}
+                    {kind === 'stocks' ? 'Past 24 hours' : kind === 'perps' ? 'Spot reference · 30 days' : '5-minute closes'}
                   </Text>
                 </View>
               ) : (

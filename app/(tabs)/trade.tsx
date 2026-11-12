@@ -40,6 +40,7 @@ import {
   Text,
   border,
   colors,
+  compactMoney,
   percent,
   pnlTone,
   price,
@@ -57,10 +58,6 @@ const KINDS = [
 ] as const;
 const matches = (name: string, query: string) =>
   name.toLowerCase().includes(query.trim().toLowerCase());
-const compactUsd = (v: number | null | undefined) =>
-  v == null
-    ? '—'
-    : `$${new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v)}`;
 
 export default function Trade() {
   const params = useLocalSearchParams<{ kind?: string }>();
@@ -233,17 +230,15 @@ function MemeList({ search }: { search: string }) {
   return (
     <View style={{ flex: 1, gap: space.s8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-        <View style={{ flex: 1 }}>
-          <PillRow>
-            {(['trending', 'new', 'watchlist'] as const).map((f) => (
-              <Pill
-                key={f}
-                label={f === 'trending' ? 'Trending' : f === 'new' ? 'New' : 'Watchlist'}
-                selected={feed === f}
-                onPress={() => setFeed(f)}
-              />
-            ))}
-          </PillRow>
+        <View style={{ flexDirection: 'row', gap: space.s8, flex: 1 }}>
+          {(['trending', 'new', 'watchlist'] as const).map((f) => (
+            <Pill
+              key={f}
+              label={f === 'trending' ? 'Hot' : f === 'new' ? 'New' : 'Saved'}
+              selected={feed === f}
+              onPress={() => setFeed(f)}
+            />
+          ))}
         </View>
         <Press
           accessibilityRole="button"
@@ -261,10 +256,8 @@ function MemeList({ search }: { search: string }) {
             backgroundColor: colors.control,
           }}
         >
-          <Text variant="control" color={colors.ink55}>
-            Quick buy
-          </Text>
           <Text variant="control">{quickAmount ?? '—'} SOL</Text>
+          <Icon name="sort" size={13} color={colors.ink55} />
         </Press>
       </View>
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: space.s26 }}>
@@ -287,7 +280,7 @@ function MemeList({ search }: { search: string }) {
             {rows.length ? (
               rows.map((r) => {
                 const asset: Asset = { kind: 'memes', market: r.mint, name: r.symbol, venue: 'jupiter' };
-                const risky = !/safe|good|low/i.test(r.safety.badge);
+                const risky = /danger|risk|high|warn|fail/i.test(r.safety.badge);
                 return (
                   <Row
                     key={`${r.pool}:${r.mint}`}
@@ -303,7 +296,7 @@ function MemeList({ search }: { search: string }) {
                         <MiniBadge label={r.safety.badge} tone={risky ? 'warn' : 'neutral'} />
                       </View>
                     }
-                    secondary={`${r.priceUsd == null ? 'No price' : price(r.priceUsd)} · MC ${compactUsd(r.marketCapUsd)}`}
+                    secondary={`${r.priceUsd == null ? 'No price' : price(r.priceUsd)} · MC ${compactMoney(r.marketCapUsd)}`}
                     onPress={() => open(asset)}
                     right={
                       <Press
