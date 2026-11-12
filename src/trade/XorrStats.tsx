@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useAsync } from '@/data/useAsync';
@@ -12,6 +13,12 @@ export function XorrStats({ cluster }: { cluster: 'devnet' | 'mainnet-beta' }) {
   const data = state.loading ? null : state.data;
   return (
     <View style={{ gap: space.s8 }}>
+      <Link
+        href={{ pathname: '/stats', params: { cluster } }}
+        style={{ minHeight: 44, paddingVertical: space.s12 }}
+      >
+        <Text>Open public market activity</Text>
+      </Link>
       <Button
         label={show ? 'Hide chain stats' : 'View chain stats'}
         variant="ghost"

@@ -202,7 +202,16 @@ export async function stats(cluster: Cluster) {
         cluster,
         collateralMint: c.collateral.toBase58(),
       });
-      return { ...result, creator: c.creator, mainnetCreation: mainnetBlock };
+      return {
+        ...result,
+        creator: c.creator,
+        program: PROGRAM_ID,
+        collateralMint: c.collateral.toBase58(),
+        commitment: 'confirmed' as const,
+        scope:
+          'Currently discoverable market accounts verified by creator, collateral and deterministic XORR v2 template PDA; all available history including closed-to-trading markets. Closed/deallocated accounts are not indexed.',
+        mainnetCreation: mainnetBlock,
+      };
     })(),
   };
   statsCache.set(key, entry);

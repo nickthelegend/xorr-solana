@@ -16,9 +16,22 @@ export type ChainStats = {
   };
   history: {
     successfulSignatures: number;
+    sampleSignatures: { signature: string; slot: number; blockTime: number | null }[];
     missingTransactions: string[];
     marketsWithoutCreation: string[];
   };
+  perMarket: {
+    market: string;
+    uniqueTraderWallets: number;
+    swaps: number;
+    volumeUsdc: string;
+    creatorFeesUsdc: string;
+    creationFound: boolean;
+  }[];
+  units: string;
+  volumeDefinition: string;
+  creatorFeeDefinition: string;
+  cacheMs: number;
   observedAt: string;
   setupRequired?: string;
 };

@@ -86,6 +86,11 @@ describe.skipIf(process.env.LIVE !== '1')(
         { cluster: 'devnet', collateralMint: MINT },
       );
       expect(stats.source).toBe('chain transaction history');
+      expect(stats.history.sampleSignatures.length).toBeLessThanOrEqual(20);
+      for (const row of stats.history.sampleSignatures) {
+        expect(row.signature).toMatch(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/);
+        expect(row.slot).toBeGreaterThan(0);
+      }
       if (!stats.complete) {
         expect(stats.uniqueTraderWallets).toBeNull();
         expect(stats.volumeUsdc).toBeNull();
@@ -116,6 +121,23 @@ describe.skipIf(process.env.LIVE !== '1')(
       ).toBe(true);
       expect((await xorr.stats('devnet')).source).toBe('chain transaction history');
     }, 60000);
+    for (const cluster of ['mainnet-beta', 'devnet'] as const)
+      it(`reads public ${cluster} stats or names its actual setup blocker`, async (t) => {
+        const response = await predictRoutes.request(`/predict/stats?cluster=${cluster}`);
+        const body = (await response.json()) as Record<string, any>;
+        if (response.status === 409) {
+          expect(body.status).toBe('blocked');
+          expect(body.error).toContain('Setup required:');
+          console.info(`BLOCKED: public ${cluster} stats requires creator setup`);
+          return t.skip('Dedicated creator setup required; no totals invented');
+        }
+        expect(response.status).toBe(200);
+        expect(body.cluster).toBe(cluster);
+        expect(body.program).toBe(PROGRAM);
+        expect(body.source).toBe('chain transaction history');
+        expect(body.history.sampleSignatures).toBeInstanceOf(Array);
+        expect(body.perMarket.length).toBe(body.markets);
+      }, 60000);
     it('keeps mainnet creator activation blocked and never substitutes devnet as an economic hedge', async () => {
       const result = await xorr.hedge({ market: 'SOL', side: 'long', entryPrice: 100 });
       if (!process.env.XORR_MARKETS_MAINNET_CREATOR)

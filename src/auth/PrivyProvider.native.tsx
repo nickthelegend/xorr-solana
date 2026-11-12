@@ -18,11 +18,9 @@ const APP_ID = process.env.EXPO_PUBLIC_PRIVY_APP_ID;
 /** The app client this build signs in through (2026-09-25): Privy's per-platform settings — allowed apps, login methods. */
 const CLIENT_ID = process.env.EXPO_PUBLIC_PRIVY_CLIENT_ID;
 
-if (!APP_ID) {
-  throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
-}
-
 export function AppPrivyProvider({ children }: { children: React.ReactNode }) {
+  // Public chain stats mount without identity; trading still requires real Privy setup.
+  if (!APP_ID) throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
   return (
     <Provider
       appId={APP_ID!}

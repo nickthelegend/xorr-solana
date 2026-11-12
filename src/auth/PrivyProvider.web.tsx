@@ -18,10 +18,6 @@ const APP_ID = process.env.EXPO_PUBLIC_PRIVY_APP_ID;
 /** The app client this build signs in through (2026-09-25), when one is configured; see PrivyProvider.native.tsx. */
 const CLIENT_ID = process.env.EXPO_PUBLIC_PRIVY_CLIENT_ID;
 
-if (!APP_ID) {
-  throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
-}
-
 /**
  * A Solana build (2026-09-19): the embedded wallet made at sign-in is a SOLANA wallet, "Continue with a wallet" lists
  * Solana wallets (Phantom, Solflare, Backpack…), and no Ethereum wallet is made or offered. Before this the Solana
@@ -63,6 +59,8 @@ const SOLANA_CONFIG: PrivyClientConfig = {
 };
 
 export function AppPrivyProvider({ children }: { children: React.ReactNode }) {
+  // Public chain stats mount without identity; trading still requires real Privy setup.
+  if (!APP_ID) throw new Error('Setup required: EXPO_PUBLIC_PRIVY_APP_ID');
   return (
     <WebProvider
       appId={APP_ID!}

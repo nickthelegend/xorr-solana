@@ -1,5 +1,7 @@
 /** Every screen is indexed, including guarded legacy URLs and dynamic routes. */
 export const TOOLS: readonly { route: string; label: string }[] = [
+  { route: '/stats', label: 'Public market activity' },
+  { route: '/predict/stats', label: 'Prediction market activity' },
   {
     route: '/delegate',
     label: 'Delegate',

@@ -227,6 +227,10 @@ export async function scanMarketHistory(markets, connection, { cluster, collater
     perMarket,
     history: {
       successfulSignatures: ids.length,
+      sampleSignatures: [...signatures.values()]
+        .sort((a, b) => b.slot - a.slot)
+        .slice(0, 20)
+        .map(({ signature, slot, blockTime }) => ({ signature, slot, blockTime })),
       missingTransactions: missing,
       marketsWithoutCreation: unprovenCreation,
     },

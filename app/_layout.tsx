@@ -22,6 +22,7 @@ import { useAgentTradeAlerts } from '@/notifications/useAgentTradeAlerts';
 import { useHydrateWallet } from '@/wallet/useHydrateWallet';
 import { useHydrateDelegation } from '@/wallet/useHydrateDelegation';
 import { ReachabilityProvider } from '@/net/Reachability';
+import { isPublicStatsPage } from '@/data/pmammStats';
 import { ChatSheet } from '@/chat/ChatSheet';
 import { useChatDrawer } from '@/chat/chatDrawer';
 
@@ -144,6 +145,7 @@ function ChatDrawer() {
 }
 
 export default function RootLayout() {
+  const path = usePathname();
   /*
    * Hold the splash until the typefaces are in.
    *
@@ -168,6 +170,19 @@ export default function RootLayout() {
   }, [fontsLoaded]);
 
   if (!fontsLoaded) return null;
+
+  // A public proof page needs neither a wallet nor authenticated background effects.
+  // Keep the real navigator so direct links and returning to Trade work normally.
+  if (isPublicStatsPage(path)) {
+    return (
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+        <SafeAreaProvider>
+          <StatusBar style="light" />
+          <AppRoutes />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
