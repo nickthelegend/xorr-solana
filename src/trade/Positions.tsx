@@ -8,6 +8,7 @@ import { useStore } from '@/state/store';
 import {
   Button,
   ErrorState,
+  InlineError,
   LoadingRows,
   MiniBadge,
   Press,
@@ -142,9 +143,14 @@ export function TradePositions({
       </View>
       {state.loading ? <LoadingRows count={1} /> : null}
       {state.error ? <ErrorState error={state.error} onRetry={state.reload} /> : null}
+      {/*
+        One line per failed read, not the full error block: a venue that would not answer about positions should not
+        push the markets the person came for below the fold, least of all on a 375pt phone.
+      */}
       {failed.length ? (
-        <ErrorState
-          error={new Error(`${failed.map((v) => venueName(v.venue)).join(', ')} positions unavailable`)}
+        <InlineError
+          label={failed.map((v) => venueName(v.venue)).join(', ')}
+          error={new Error('Positions could not be read right now.')}
           onRetry={state.reload}
         />
       ) : null}

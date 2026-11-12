@@ -65,7 +65,7 @@ export type MemeReceipt = {
 };
 export const memes = {
   feed: (kind: 'trending' | 'new') =>
-    api.get<{ pools: MemePool[]; observedAt: string }>(`/memes/feed?kind=${kind}`),
+    api.get<{ pools: MemePool[]; observedAt: string; stale?: boolean }>(`/memes/feed?kind=${kind}`),
   token: (mint: string) => api.get<TokenPage>(`/memes/tokens/${encodeURIComponent(mint)}`),
   chart: (pool: string) =>
     api.get<{ candles: number[][] }>(`/memes/pools/${encodeURIComponent(pool)}/chart`),

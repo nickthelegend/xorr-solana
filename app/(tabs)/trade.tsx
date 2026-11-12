@@ -30,6 +30,9 @@ import {
   InfoButton,
   InfoSheet,
   InlineError,
+  NoticeCard,
+  SetupNotice,
+  setupRequired,
   LoadingRows,
   MiniBadge,
   Pill,
@@ -251,11 +254,12 @@ function MemeList({ search }: { search: string }) {
   const [quick, setQuick] = useState<string>();
   const [picking, setPicking] = useState(false);
   const quickAmount = quick && prefs.presets.includes(quick) ? quick : prefs.presets[0];
-  const state = useCachedAsync(
+  // `memes:trending:` is shared with Discover, the chat's quote cards and the call composer, which cache the feed as the
+  // server sends it (no `errors`), so `errors` is optional here and read with a fallback.
+  const state = useCachedAsync<{ pools: MemePool[]; errors?: Error[]; stale?: boolean; observedAt?: string }>(
     `memes:${feed}:${prefs.watchlist.join(',')}`,
     async () => {
-      if (feed !== 'watchlist')
-        return { pools: (await memes.feed(feed)).pools, errors: [] as Error[] };
+      if (feed !== 'watchlist') return { ...(await memes.feed(feed)), errors: [] };
       if (!prefs.ready) return { pools: [] as MemePool[], errors: [] as Error[] };
       const results = await Promise.allSettled(prefs.watchlist.map((mint) => memes.token(mint)));
       const pools: MemePool[] = [],
@@ -334,13 +338,26 @@ function MemeList({ search }: { search: string }) {
             right={<Icon name="chevron" size={14} color={colors.ink38} />}
           />
         ) : null}
-        {state.error ? (
+        {state.error && /limiting requests|HTTP 429/i.test(state.error.message) ? (
+          <NoticeCard
+            tone="wait"
+            title="Meme prices are catching their breath"
+            body="GeckoTerminal, where these prices come from, is limiting requests right now. They come back within a minute."
+            action={{ label: 'Try again', onPress: state.reload }}
+            style={{ marginTop: space.s4 }}
+          />
+        ) : state.error ? (
           <InlineError error={state.error} onRetry={state.reload} />
         ) : state.loading || (feed === 'watchlist' && !prefs.ready && !prefs.error) ? (
           <LoadingRows count={7} />
         ) : (
           <>
-            {state.data?.errors.map((e, i) => (
+            {state.data?.stale && state.data.observedAt ? (
+              <Text variant="secondarySm" color={colors.ink45} style={{ paddingVertical: space.s6 }}>
+                {`Prices as of ${clock(state.data.observedAt)}. GeckoTerminal is limiting requests; fresher ones follow.`}
+              </Text>
+            ) : null}
+            {(state.data?.errors ?? []).map((e, i) => (
               <InlineError key={i} error={e} onRetry={state.reload} />
             ))}
             {rows.length ? (
@@ -424,7 +441,7 @@ function MemeList({ search }: { search: string }) {
                   feed === 'watchlist'
                     ? search
                       ? 'No saved tokens match.'
-                      : state.data?.errors.length
+                      : state.data?.errors?.length
                         ? 'Saved tokens are unavailable.'
                         : 'Star a token to keep it here.'
                     : search
@@ -749,7 +766,17 @@ function Predict({ search }: { search: string }) {
         </SheetCard>
       ) : null}
       <TradePositions kind="predict" source={venue} title="Your positions" accepted={accepted} />
-      {failure ? (
+      {failure && setupRequired(failure) ? (
+        <SetupNotice
+          error={failure}
+          what={source === 'xorr' ? 'XORR Markets are not running here' : 'These markets are not set up here'}
+          body={
+            source === 'xorr'
+              ? 'This server has no market keeper, so it has no hourly markets to list. The other tabs keep working.'
+              : 'This server is missing a provider key, so it cannot list these markets yet.'
+          }
+        />
+      ) : failure ? (
         <InlineError error={failure} onRetry={source === 'xorr' ? ours.reload : state.reload} />
       ) : loading ? (
         <LoadingRows count={4} height={120} />
@@ -921,4 +948,10 @@ function OutcomeButton({
       </Text>
     </Press>
   );
+}
+
+/** "14:05" in the phone's own clock, for when a list says how old it is. */
+function clock(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }

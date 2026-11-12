@@ -54,6 +54,8 @@ export async function json<T>(url: string, label: string): Promise<T> {
       headers: { Accept: 'application/json;version=20230203' },
       signal: AbortSignal.timeout(15_000),
     });
+    // A limiter is a wait, not a fault; said as one so the app can show it as one.
+    if (response.status === 429) throw new MemeError(`${label} is limiting requests right now (HTTP 429)`);
     if (!response.ok) throw new MemeError(`${label} HTTP ${response.status}`);
     return (await response.json()) as T;
   } catch (e) {

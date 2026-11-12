@@ -54,8 +54,15 @@ function poolRows(doc: Document): MemePool[] {
     };
   });
 }
-export async function feed(kind: 'trending' | 'new', page = 1) {
-  const result = await cached(`gecko:${kind}:${page}`, 60_000, async () => ({
+/**
+ * The last feed each list answered with. When GeckoTerminal refuses (it limits by IP, and a busy minute can refuse every
+ * read), the last real list is served again with its own `observedAt` and `stale: true` for up to fifteen minutes,
+ * rather than an empty Memes tab. Never invented: only a list GeckoTerminal actually returned.
+ */
+const lastGood = new Map<string, { at: number; value: Awaited<ReturnType<typeof readFeed>> }>();
+const STALE_FOR_MS = 15 * 60_000;
+function readFeed(kind: 'trending' | 'new', page: number) {
+  return cached(`gecko:${kind}:${page}`, 60_000, async () => ({
     source: 'GeckoTerminal',
     chain: 'solana',
     observedAt: new Date().toISOString(),
@@ -66,8 +73,23 @@ export async function feed(kind: 'trending' | 'new', page = 1) {
       ),
     ),
   }));
+}
+export async function feed(kind: 'trending' | 'new', page = 1, now = Date.now) {
+  const key = `${kind}:${page}`;
+  let result: Awaited<ReturnType<typeof readFeed>>;
+  let stale = false;
+  try {
+    result = await readFeed(kind, page);
+    lastGood.set(key, { at: now(), value: result });
+  } catch (error) {
+    const last = lastGood.get(key);
+    if (!last || now() - last.at > STALE_FOR_MS) throw error;
+    result = last.value;
+    stale = true;
+  }
   return {
     ...result,
+    stale,
     pools: result.pools.map((pool) => ({ ...pool, safety: knownSafety(pool.mint) ?? pool.safety })),
   };
 }
