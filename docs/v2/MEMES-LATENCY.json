@@ -1,0 +1,56 @@
+{
+  "observedAt": "2026-11-12T08:20:36.430Z",
+  "timings": [
+    {
+      "check": "trending feed (cold upstream)",
+      "durationMs": 120,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "trending feed route (cache)",
+      "durationMs": 2,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "new feed (cold upstream)",
+      "durationMs": 115,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "new feed route (cache)",
+      "durationMs": 0,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "token market (cold upstream)",
+      "durationMs": 335,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "OHLCV (cold upstream)",
+      "durationMs": 12,
+      "result": "blocked or failed; see test output"
+    },
+    {
+      "check": "RugCheck (cold upstream)",
+      "durationMs": 1109,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "safety (mainnet + provider)",
+      "durationMs": 3411,
+      "result": "response received; assertions reported by Vitest"
+    },
+    {
+      "check": "Pump global + fee config",
+      "durationMs": 264,
+      "result": "response received; assertions reported by Vitest"
+    }
+  ],
+  "landing": {
+    "count": 0,
+    "p50Ms": null,
+    "p95Ms": null,
+    "reason": "Tests never send transactions"
+  }
+}

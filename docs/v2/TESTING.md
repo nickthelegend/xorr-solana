@@ -185,3 +185,73 @@ No client screens were introduced by this server adapter task, so no new 375px
 screen captures or simulator claims are made. The amended specification's
 keeper/Pyth evidence, hedge UI and chain-only `/predict/stats` are separate work;
 mainnet market creation remains unauthorized/unfunded and was not attempted.
+
+## Step 4 — memecoins (2026-11-12)
+
+| Check | Actual result |
+| --- | --- |
+| Root `XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4` | **2,900 passed, 4 skipped**; 291 files passed, 1 skipped. |
+| Same server `npm test` command | **1,525 passed, 4 skipped**; 169 files passed, 1 skipped (subset of root). |
+| Server `npm run typecheck` | **Passed**. |
+| Standalone memes config, final live run | **16 passed, 8 skipped/BLOCKED**: 6 actual live checks and 10 local validation/amount/risk checks. |
+| Expo web export, Solana-mainnet configuration | **Passed**, `/tmp/xorr-v2-step4-web`. |
+| Expo iOS bundle export, Solana-mainnet configuration | **Passed**, `/tmp/xorr-v2-step4-ios`. |
+| App typecheck | **BLOCKED** by the existing 20 desktop `hovered` callback type errors. No errors remain in the new memes files or changed wallet signers. Repeating this check does not resolve those unrelated callbacks. |
+| Authenticated web/iOS runtime and new 375px screen captures | **BLOCKED**: `Setup required: EXPO_PUBLIC_PRIVY_APP_ID` and a signed-in Solana wallet/session. No simulator was booted or screen captures fabricated. Bundle export is not a simulator runtime test. |
+
+Run the standalone mainnet suite without secret-file loaders from `server/`:
+
+```sh
+MEMES_RPC=https://solana-rpc.publicnode.com LIVE=1 DOTENV_CONFIG_PATH=/dev/null ./node_modules/.bin/vitest run --config vitest.memes.config.ts
+```
+
+That run verifies actual mainnet genesis before RPC use. No new external mocks,
+synthetic balances, signatures, fake fills or invented holders/prices were used.
+All existing features/tests remain. CLI/test/export processes exited; no
+background server, listener or simulator was left running and no task port was
+used. No secret files were opened, printed or committed. Nothing was pushed.
+
+The six final live passes cover GeckoTerminal trending/new Solana pools and their
+in-process HTTP routes; WIF price, market cap, liquidity and token primary pool;
+RugCheck holders/distribution/risks/LP evidence; real mint/freeze authorities,
+partial safety and token-page HTTP serialization; and actual Pump global/fee
+configuration plus a program-owned mainnet curve. Unverified market caps stay
+null. Missing concentration is explicitly Unknown, never a favorable badge.
+
+The eight final BLOCKED checks are visible skips:
+
+1. OHLCV: GeckoTerminal returned HTTP 429. An earlier real OHLCV check passed;
+   the final run remains blocked rather than borrowing that pass.
+2. Largest-account concentration: **Setup required: MEMES_RPC**, with
+   `getTokenLargestAccounts` support. Both sampled public endpoints refused it.
+3. Active SOL Pump-curve quote: GeckoTerminal candidate discovery returned 429.
+   **Setup required: MEMES_TEST_CURVE** can supply a real active SOL-paired public
+   mint directly; mainnet completion and quote currency are still checked.
+4. Jupiter Swap V2 quote: **Setup required: JUPITER_API_KEY**.
+5. Jupiter unsigned buy simulation: **Setup required: MEMES_TEST_OWNER**, a
+   public wallet funded with SOL, plus Jupiter credentials.
+6. Jupiter unsigned sell simulation: same owner holding WIF in its spendable ATA.
+7. Pump unsigned buy simulation: same funded public owner and an active
+   SOL-paired `MEMES_TEST_CURVE`.
+8. Pump unsigned sell simulation: same owner holding that active-curve token.
+
+The funded cases must build and successfully simulate both the shared pipeline's
+candidate/final budgets and the final returned bytes with `sigVerify:false`.
+They never send. No successful funded meme-trade simulation or landing latency
+is claimed for this run. Known provider availability failures become BLOCKED;
+assertions and decoder failures remain test failures. The missing/invalid
+request, owner-injection, u64 precision, percentage sell, safety evidence and
+empty-latency checks execute locally without mocking external APIs.
+
+The new `/memes` list/token/review flow is linked from Explore → Markets and uses
+the existing UI components/tokens. Every order review and actual receipt shows
+fees. The signature-only wallet path leaves submission to step 1's shared
+sender. Pending public signatures persist per wallet before send and are
+reconciled read-only across navigation/reloads; they are not replaced with new
+orders. Presets are editable locally on the open page. Non-SOL Pump quotes,
+cashback-specific trades and unsupported token extensions remain explicit
+builder blocks, not silently relaxed trades. Broader four-tab navigation and
+Watchlist rollout are outside this step's focused token flow.
+
+See [the adapter contract](../../server/src/venues/memes/README.md),
+[fees](./FEES.md) and the [latency report](./MEMES-LATENCY.md).
