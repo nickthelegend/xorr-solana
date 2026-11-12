@@ -1,0 +1,107 @@
+/**
+ * QuickAction — the round icon button under a balance (Deposit · Trade · Send), and NavRow — a settings-style row with
+ * a leading icon and a chevron. Both are white-on-dark: neither is a P&L fact, so neither is green.
+ */
+import React from 'react';
+import { View } from 'react-native';
+import { Icon, type IconName } from '@/design/Icon';
+import { Press } from './Press';
+import { Text } from './Text';
+import { colors, divider, radius, size, space } from './tokens';
+
+export function QuickAction({
+  icon,
+  label,
+  onPress,
+  primary = false,
+  testID,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  primary?: boolean;
+  testID?: string;
+}) {
+  return (
+    <Press
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ alignItems: 'center', gap: space.s6, minWidth: 64 }}
+    >
+      <View
+        style={{
+          width: 52,
+          height: 52,
+          borderRadius: radius.full,
+          backgroundColor: primary ? colors.ink : colors.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={icon} size={22} color={primary ? colors.sheet.ink : colors.ink} strokeWidth={2} />
+      </View>
+      <Text variant="secondary" color={colors.ink70}>
+        {label}
+      </Text>
+    </Press>
+  );
+}
+
+export function NavRow({
+  icon,
+  title,
+  detail,
+  value,
+  onPress,
+  testID,
+}: {
+  icon?: IconName;
+  title: string;
+  detail?: string;
+  value?: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Press
+      testID={testID}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={detail ? `${title}. ${detail}` : title}
+      style={[{ minHeight: size.row, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
+    >
+      {icon ? (
+        <View
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: radius.square - 2,
+            backgroundColor: colors.control,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={icon} size={17} color={colors.ink70} strokeWidth={2} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2, paddingVertical: space.s10 }}>
+        <Text variant="rowPrimary" numberOfLines={1}>
+          {title}
+        </Text>
+        {detail ? (
+          <Text variant="secondarySm" color={colors.ink45} numberOfLines={1} figure="market">
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {value ? (
+        <Text variant="secondary" color={colors.ink55} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      <Icon name="chevron" size={14} color={colors.ink38} />
+    </Press>
+  );
+}

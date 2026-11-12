@@ -389,3 +389,47 @@ export function FailureNote({
     </View>
   );
 }
+
+/**
+ * One line and a retry, for a failure inside a list or a card — where the full `ErrorState` block would push the
+ * content the person came for off the screen. The message is the same classified sentence, never a stack.
+ */
+export function InlineError({
+  error,
+  onRetry,
+  label,
+  testID,
+}: {
+  error: Error;
+  onRetry?: () => void;
+  /** What failed, when the row does not say: "Phoenix". */
+  label?: string;
+  testID?: string;
+}) {
+  if (error instanceof NotSignedIn) return <SignInPrompt testID={testID} />;
+  const failure = classify(error);
+  return (
+    <View
+      testID={testID}
+      accessibilityLiveRegion="polite"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.s10,
+        minHeight: size.hit,
+        paddingVertical: space.s6,
+      }}
+    >
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} />
+      <Text variant="secondary" color={colors.ink65} numberOfLines={2} style={{ flex: 1 }}>
+        {label ? `${label} · ` : ''}
+        {failure.message}
+      </Text>
+      {onRetry && failure.retryable ? (
+        <Press onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry" hitHeight={size.hit}>
+          <Text variant="control">Retry</Text>
+        </Press>
+      ) : null}
+    </View>
+  );
+}

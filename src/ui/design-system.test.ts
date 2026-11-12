@@ -160,6 +160,8 @@ describe('motion — animations.md', () => {
       'Rise.tsx',
       'RollingNumber.tsx',
       'Segmented.tsx',
+      // The bottom sheet: rises on the arrival curve, follows a drag, falls on the interaction curve.
+      'Sheet.tsx',
       'States.tsx',
       'StopCurtain.tsx',
       'Switch.tsx',

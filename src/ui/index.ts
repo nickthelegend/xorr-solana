@@ -92,7 +92,7 @@ export { StopCurtain, type StopCurtainProps, type StopState } from './StopCurtai
 export { Eyebrow, type EyebrowProps } from './Eyebrow';
 export { BackButton, CloseButton, IconButton, HeaderBar, type IconButtonProps } from './IconButton';
 export { Progress, type ProgressProps } from './Progress';
-export { Placeholder, LoadingRows, ErrorState, EmptyState, EmptyList, FailureNote } from './States';
+export { Placeholder, LoadingRows, ErrorState, InlineError, EmptyState, EmptyList, FailureNote } from './States';
 export { EMPTY_LISTS, emptyList, type EmptyListKey, type EmptyListCopy } from './emptyActions';
 export { SignInPrompt, SignInButton, signIn } from './SignIn';
 export { RadioCard, type RadioCardProps } from './RadioCard';
@@ -105,3 +105,14 @@ export { TabBar, TAB_ORDER, type TabBarProps, type TabKey } from './TabBar';
 export * from './charts';
 export { Ring, type RingProps } from './charts/Ring';
 export { PnlBars } from './charts/PnlBars';
+export {
+  Sheet,
+  InfoSheet,
+  InfoButton,
+  PickerSheet,
+  MiniBadge,
+  DetailRow,
+  type SheetProps,
+  type PickerOption,
+} from './Sheet';
+export { QuickAction, NavRow } from './QuickAction';
