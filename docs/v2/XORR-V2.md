@@ -89,3 +89,14 @@ For each one, find its live mainnet status, its public API or SDK, its market li
 - **Hedge with one tap.** An open perp shows the pm-AMM market that pays out if the position loses, with a one-tap buy.
 - **Jupiter Prediction** stays for sports, politics and culture events.
 - **Traction from chain only.** `/predict/stats` reads unique wallets, trades, volume and creator fees on XORR's pm-AMM markets straight from the chain.
+
+## Decision (Nick, Nov 12): XORR is the hackathon entry, and xorrpad is its hardware
+
+- XORR alone is submitted to the Solana Perps & Prediction Markets hackathon: the main track plus the pm-AMM bounty.
+- **xorrpad** (the physical trading pad, built in its own repo) is presented as **XORR's hardware**:
+  - the existing Pad tab, moved under You → Device;
+  - BLE pairing and trade signals, Accept/Refuse;
+  - the pad's on-device transaction review and hold-to-confirm.
+
+  In the pitch and demo it is XORR's "desk mode": the same trades, executed with physical keys.
+- Don't change xorrpad's own repo from here. Only XORR's side of the integration lives in this branch.
