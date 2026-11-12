@@ -81,9 +81,16 @@ worst answer was 56 ms.
 - `scripts/loadtest.ts` modelled the crew room as a poll every 3 s. The app has used 25 s held reads since
   2026-11-13. The script now runs the room's real loop, reports held reads on their own row, measures post-to-reader
   time, and seeds beta seats so it can run against `XORR_BETA_GATE=1`.
-- No server bottleneck appeared at this load. The one server change made today (`HTTP_KEEPALIVE_TIMEOUT_MS`, 65 s) is
-  for running behind a proxy (docs/INFRA.md). It doesn't affect these numbers, since the test talks to the servers
-  directly.
+- **A bottleneck a local validator hides: `/health` called the RPC on every request.** The run made 1,448 `/health`
+  calls in 173 s (8.4/s). At the app's 30 s heartbeat and 321 open phones, that's about 10.7/s steady, and each call
+  made two RPC calls (`getSlot`, the fee payer's `getBalance`). That is about 21 RPC calls/s from health checks alone,
+  twice Helius Free's 10 RPS, and the plan's 1M monthly credits would be gone in about 13 hours with everyone in the app (assuming 1 credit per call; Helius's per-method credit costs are unverified).
+  The local validator has no limit, so the latencies above couldn't show it. Fixed after this run: `routes/ops.ts`
+  now probes once per `HEALTH_CACHE_MS` (10 s) per process and shares the answer, concurrent callers included
+  (`routes/health-cache.test.ts`). That's at most 0.2 RPC calls/s per copy, whatever the number of phones, plus the Pyth read that `market/pyth.ts` already caches for 60 s.
+- CPU, memory and the database pool showed no bottleneck at this load. The other server change today
+  (`HTTP_KEEPALIVE_TIMEOUT_MS`, 65 s) is for running behind a proxy (docs/INFRA.md). It doesn't affect these numbers,
+  since the test talks to the servers directly.
 
 ## What this does not show
 

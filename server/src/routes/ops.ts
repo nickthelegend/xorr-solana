@@ -11,7 +11,7 @@
  * boolean is how a load balancer ends up cycling a server that was fine.
  */
 import { Hono } from 'hono';
-import { query } from '../db/index.js';
+import { intFromEnv, query } from '../db/index.js';
 import { THIS_CHAIN } from '../db/chain-scope.js';
 import { fillQuality } from '../executor/fill-quality.js';
 import { publicClient } from '../evm/client.js';
@@ -123,7 +123,83 @@ function solanaDeps(): Promise<Dep>[] {
   ];
 }
 
+/*
+ * The dependency probes, shared for a few seconds (2026-11-13).
+ *
+ * The app asks `/health` every 30 s on every open phone (src/net/Reachability.tsx), and each answer probed the chain
+ * twice (`getSlot`, the fee payer's `getBalance`). For the 321-person beta with everyone in the app, that came to about
+ * 21 RPC calls a second from health checks alone: twice the 10 requests a second Helius's free plan allows, and the
+ * month's free credits gone in under a day, before a single trade. One probe per `HEALTH_CACHE_MS` per process, shared
+ * by every caller (concurrent callers included), makes that a fixed cost: at the default 10 s, at most 0.2 RPC calls a
+ * second per copy, however many people are watching. The answer says when it was checked.
+ */
+const HEALTH_CACHE_MS = intFromEnv('HEALTH_CACHE_MS', 10_000);
+let lastCheck: { at: number; deps: Promise<Dep[]> } | undefined;
+
+/** Testing only: the next `/health` probes again. */
+export function resetHealthCache(): void {
+  lastCheck = undefined;
+}
+
+function checkDependencies(): { at: number; deps: Promise<Dep[]> } {
+  const now = Date.now();
+  if (lastCheck && now - lastCheck.at < HEALTH_CACHE_MS) return lastCheck;
+  const check = { at: now, deps: probeDependencies() };
+  // `probe` never rejects, but a check that somehow did must not be served for the next ten seconds.
+  check.deps.catch(() => {
+    if (lastCheck === check) lastCheck = undefined;
+  });
+  lastCheck = check;
+  return check;
+}
+
 ops.get('/health', async (c) => {
+  const check = checkDependencies();
+  const deps = await check.deps;
+
+  const down = deps.some((d) => d.status === 'down');
+  const degraded = deps.some((d) => d.status === 'degraded');
+  const status: DepStatus = down ? 'down' : degraded ? 'degraded' : 'up';
+
+  return c.json(
+    {
+      // Kept so existing callers and the README's curl still work: true whenever requests can be
+      // served, which is what they were asking.
+      ok: !down,
+      status,
+      /** When the dependencies below were probed: up to `HEALTH_CACHE_MS` ago. */
+      checkedAt: new Date(check.at).toISOString(),
+      chain: SOLANA ? activeClusterKey() : CHAIN_KEY,
+      version: BUILD_SHA,
+      // On Solana the permission is an SPL delegation to this key, not a contract.
+      delegation: SOLANA ? delegateKeypair().publicKey.toBase58() : DELEGATION_ADDRESS,
+      uptimeSec: Math.round((Date.now() - started) / 1000),
+      dependencies: deps,
+      /** Every upstream host the HTTP lane has seen, with its consecutive failures and when a breaker closes. */
+      breakers: breakerState().map((b) => ({ ...b, open: b.openUntil > Date.now() })),
+      // The old shape had `db` as a timestamp. Several things read it.
+      db: deps.find((d) => d.name === 'postgres')?.detail,
+      /*
+       * What can be called without a session.
+       *
+       * Published so the client can mirror it rather than keep a second copy that silently drifts
+       * — the same reason `tradable.ts` mirrors the token registry and a test fails when they
+       * disagree.
+       */
+      publicSurface,
+      /*
+       * Whether the agents can reply. With no language model every question is answered with a refusal, and the app
+       * offers each agent's screens instead of questions when this says so. Configuration, not a probe: asking a model
+       * on every health check would spend a request each time.
+       */
+      voice: { configured: voiceConfigured() },
+    },
+    down ? 503 : 200,
+  );
+});
+
+/** Every dependency, probed once: Postgres, the chain, and the upstreams' breakers. */
+async function probeDependencies(): Promise<Dep[]> {
   const chainDeps = SOLANA
     ? solanaDeps()
     : [
@@ -157,7 +233,7 @@ ops.get('/health', async (c) => {
           return `at block ${h.block}, indexing ${index.indexedDelegation}`;
         }),
       ];
-  const deps = await Promise.all([
+  return Promise.all([
     probe('postgres', true, async () => {
       const rows = await query<{ now: Date }>('SELECT now()');
       return `responded at ${rows[0]?.now?.toISOString()}`;
@@ -170,45 +246,7 @@ ops.get('/health', async (c) => {
       return 'no breaker open';
     }),
   ]);
-
-  const down = deps.some((d) => d.status === 'down');
-  const degraded = deps.some((d) => d.status === 'degraded');
-  const status: DepStatus = down ? 'down' : degraded ? 'degraded' : 'up';
-
-  return c.json(
-    {
-      // Kept so existing callers and the README's curl still work: true whenever requests can be
-      // served, which is what they were asking.
-      ok: !down,
-      status,
-      chain: SOLANA ? activeClusterKey() : CHAIN_KEY,
-      version: BUILD_SHA,
-      // On Solana the permission is an SPL delegation to this key, not a contract.
-      delegation: SOLANA ? delegateKeypair().publicKey.toBase58() : DELEGATION_ADDRESS,
-      uptimeSec: Math.round((Date.now() - started) / 1000),
-      dependencies: deps,
-      /** Every upstream host the HTTP lane has seen, with its consecutive failures and when a breaker closes. */
-      breakers: breakerState().map((b) => ({ ...b, open: b.openUntil > Date.now() })),
-      // The old shape had `db` as a timestamp. Several things read it.
-      db: deps.find((d) => d.name === 'postgres')?.detail,
-      /*
-       * What can be called without a session.
-       *
-       * Published so the client can mirror it rather than keep a second copy that silently drifts
-       * — the same reason `tradable.ts` mirrors the token registry and a test fails when they
-       * disagree.
-       */
-      publicSurface,
-      /*
-       * Whether the agents can reply. With no language model every question is answered with a refusal, and the app
-       * offers each agent's screens instead of questions when this says so. Configuration, not a probe: asking a model
-       * on every health check would spend a request each time.
-       */
-      voice: { configured: voiceConfigured() },
-    },
-    down ? 503 : 200,
-  );
-});
+}
 
 /**
  * Counters an operator would actually page on, read from the tables that hold them.
