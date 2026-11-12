@@ -8,6 +8,7 @@ import bs58 from 'bs58';
 import { VersionedTransaction } from '@solana/web3.js';
 import { CHAIN_KEY } from '@/chain';
 import { useSolanaSigner } from '@/wallet/solanaSigner';
+import { devAuthAvailable, useDevSession } from '@/auth/devSession';
 import { api, apiReason } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
 import { useDebounced } from '@/data/useDebounced';
@@ -45,6 +46,7 @@ import {
 import { tradeApi, type Comparison, type Prepared, type Receipt, type MessageResult } from './api';
 import { useMemePreferences } from './storage';
 import { LeverageSlider } from './LeverageSlider';
+import { TicketChips } from './TicketChips';
 export const tradeInputStyle = [
   typeScale.body,
   border.input,
@@ -109,6 +111,9 @@ function SheetSession({
   onDone?: (receipt?: Receipt, sized?: { amount: number; usd: boolean }) => void;
   signer: ReturnType<typeof useSolanaSigner>;
 }) {
+  // A developer session stands in for an account but holds no wallet that signs (src/auth/devSession.ts), so the
+  // ticket says that rather than offering a sign-in that would only sign the same person in again.
+  const devSigned = useDevSession((s) => devAuthAvailable && !!s.address);
   const [venue, setVenue] = useState(original.venue),
     asset = { ...original, venue };
   const [amount, setAmount] = useState(initialAmount ?? (asset.kind === 'memes' ? '0.1' : '25'));
@@ -131,6 +136,8 @@ function SheetSession({
     [draft, setDraft] = useState<string[]>();
   const prefs = useMemePreferences();
   const { height } = useWindowDimensions();
+  /** A 667pt phone: venue and slippage share a row so the keypad fits above the button. */
+  const short = height < 740;
   const lock = useRef(false),
     alive = useRef(true);
   const pendingKey = `xorr:v2:pending:${signer.address ?? 'none'}`;
@@ -413,7 +420,7 @@ function SheetSession({
         value: v.venue,
         label: venueName(v.venue),
         badge: comparison.data?.best?.venue === v.venue ? 'Best' : undefined,
-        detail: v.ok && v.quote ? `Fee ${price(v.quote.fee)}` : 'No quote at this size',
+        detail: v.ok && v.quote ? (v.quote.fee > 0 ? `Venue fee ${price(v.quote.fee)}` : 'No venue fee') : 'No quote at this size',
         trailing: v.ok && v.quote ? price(v.quote.entryPrice) : undefined,
       }))
     : [{ value: venue, label: venueName(venue) }];
@@ -468,6 +475,13 @@ function SheetSession({
                 : colors.accent,
         }}
       />
+    ) : !signer.ready && devSigned ? (
+      <Button
+        variant="secondary"
+        label="Developer sign-in cannot sign trades"
+        disabled
+        onPress={() => undefined}
+      />
     ) : !signer.ready ? (
       <Button
         variant="accent"
@@ -499,6 +513,7 @@ function SheetSession({
     <Sheet
       onClose={onClose}
       dismissable={!busy}
+      maxHeight={short ? 0.96 : undefined}
       title={`${verb} ${asset.name}`}
       subtitle={
         stage === 'enter' || stage === 'review'
@@ -774,8 +789,22 @@ function SheetSession({
               />
             </View>
           ) : null}
+          {short && isPerpOpen && !special ? (
+            <TicketChips
+              chips={[
+                {
+                  label: 'Venue',
+                  value: venueName(venue),
+                  badge: comparison.data?.best?.venue === venue ? 'Best' : undefined,
+                  onPress: comparison.data ? () => setPicker('venue') : undefined,
+                  testID: 'order-venue',
+                },
+                { label: 'Max slippage', value: slippageLabel, onPress: () => setPicker('slippage') },
+              ]}
+            />
+          ) : null}
           <View>
-            {isPerpOpen ? (
+            {isPerpOpen && !short ? (
               <DetailRow
                 label="Venue"
                 testID="order-venue"
@@ -801,10 +830,10 @@ function SheetSession({
                 info={() => setPicker('info')}
               />
             ) : null}
-            {isPerpOpen && quote?.platformFee ? (
+            {isPerpOpen && quote?.platformFee && !short ? (
               <DetailRow label="XORR fee" value={quote.platformFee.display} />
             ) : null}
-            {!special ? (
+            {!special && !(short && isPerpOpen) ? (
               <DetailRow
                 label="Max slippage"
                 value={slippageLabel}

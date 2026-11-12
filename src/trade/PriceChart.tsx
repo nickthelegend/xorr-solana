@@ -16,6 +16,7 @@ import {
   Candlestick,
   InlineError,
   Pill,
+  Placeholder,
   Press,
   Text,
   chart,
@@ -208,9 +209,7 @@ export function PriceChart({
         {state.error ? (
           <InlineError error={state.error} onRetry={state.reload} />
         ) : state.loading ? (
-          <View
-            style={{ height: CHART_H, borderRadius: radius.tile, backgroundColor: colors.surface }}
-          />
+          <Placeholder height={CHART_H} color={colors.surface} style={{ borderRadius: radius.tile }} />
         ) : candles.length < 2 ? (
           <Text variant="secondary" color={colors.ink45} align="center">
             Not enough trades in this range yet.
