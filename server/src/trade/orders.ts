@@ -1,9 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { VersionedTransaction, type Connection } from '@solana/web3.js';
+import { assertTradeAccess, type TradeAccess } from './access.js';
 import type { PreparedTrade } from './pipeline.js';
 import { sendTrade, signedTradeSignature, type TradeReceipt } from './sender.js';
 
-type Order = { owner: string; prepared: PreparedTrade; expires: number; sending?: Promise<TradeReceipt>; receipt?: TradeReceipt };
+type Order = {
+  predictionVenue?: 'jupiter';
+  owner: string;
+  prepared: PreparedTrade;
+  expires: number;
+  sending?: Promise<TradeReceipt>;
+  receipt?: TradeReceipt;
+};
 const orders = new Map<string, Order>();
 const TTL_MS = 10 * 60_000;
 
@@ -13,20 +21,38 @@ function prune() {
 }
 
 /** An ephemeral handle to the exact simulated bytes, bound to the authenticated wallet. */
-export function registerTrade(owner: string, prepared: PreparedTrade): string {
+export function registerTrade(
+  owner: string,
+  prepared: PreparedTrade,
+  predictionVenue?: 'jupiter',
+): string {
   prune();
   if (orders.size >= 1_000) throw new Error('Too many prepared trades; try again shortly');
   const transaction = VersionedTransaction.deserialize(Buffer.from(prepared.transaction, 'base64'));
-  if (transaction.message.staticAccountKeys[0]?.toBase58() !== owner) throw new Error('Trade payer does not match wallet');
+  if (transaction.message.staticAccountKeys[0]?.toBase58() !== owner)
+    throw new Error('Trade payer does not match wallet');
   const id = randomUUID();
-  orders.set(id, { owner, prepared: structuredClone(prepared), expires: Date.now() + TTL_MS });
+  orders.set(id, {
+    predictionVenue,
+    owner,
+    prepared: structuredClone(prepared),
+    expires: Date.now() + TTL_MS,
+  });
   return id;
 }
 
-export async function sendPreparedTrade(owner: string, id: string, signed: Uint8Array, conn: Connection): Promise<TradeReceipt> {
+export async function sendPreparedTrade(
+  owner: string,
+  id: string,
+  signed: Uint8Array,
+  conn: Connection,
+  access?: TradeAccess,
+): Promise<TradeReceipt> {
   prune();
   const order = orders.get(id);
-  if (!order || order.owner !== owner) throw new Error('Prepared trade unavailable; request a fresh quote and sign again');
+  if (!order || order.owner !== owner)
+    throw new Error('Prepared trade unavailable; request a fresh quote and sign again');
+  assertTradeAccess(order.predictionVenue, access);
   signedTradeSignature(signed, order.prepared);
   // Retain the promise even on uncertain confirmation: request retries cannot create a second order.
   order.sending ??= sendTrade({ conn, signed, prepared: order.prepared }).then((receipt) => {

@@ -1,0 +1,291 @@
+/** One wallet-bound entry point for the shared order sheet. Never accesses signing keys. */
+import { Hono } from 'hono';
+import { z, ZodError } from 'zod';
+import { PublicKey } from '@solana/web3.js';
+import { requireWallet } from './wallet-context.js';
+import { mainnetConnection } from '../venues/perps/shared.js';
+import { venueOf } from '../venues/perps/index.js';
+import { jupiter, pmamm } from '../venues/predict/index.js';
+import { gate, verifiedCountry } from '../venues/predict/compliance.js';
+import { rawAmount, PredictionError } from '../venues/predict/shared.js';
+import { buildTrade } from '../venues/memes/trade.js';
+import { quoteJupiter, prepareJupiterTrade } from '../trade/jupiter.js';
+import { tradableToken } from '../venues/tradable-token.js';
+import { fromUiAmount, readMintScale } from '../solana/balances.js';
+import { registerTrade, sendPreparedTrade, recordedTrade } from '../trade/orders.js';
+import { TradePendingError } from '../trade/sender.js';
+import type { PreparedTrade } from '../trade/pipeline.js';
+
+const common = {
+  market: z.string().trim().min(1).max(150),
+  slippageBps: z.number().int().min(0).max(1000),
+};
+const amount = z
+  .string()
+  .regex(/^\d{1,12}(?:\.\d{1,9})?$/)
+  .refine((v) => Number(v) > 0);
+export const orderInput = z
+  .discriminatedUnion('kind', [
+    z
+      .object({ kind: z.literal('stocks'), ...common, action: z.enum(['buy', 'sell']), amount })
+      .strict(),
+    z
+      .object({
+        kind: z.literal('memes'),
+        ...common,
+        action: z.enum(['buy', 'sell']),
+        amount,
+        percent: z.union([z.literal(25), z.literal(50), z.literal(100)]).optional(),
+      })
+      .strict(),
+    z
+      .object({
+        kind: z.literal('perps'),
+        ...common,
+        venue: z.enum(['phoenix', 'jupperps']),
+        action: z.enum(['long', 'short', 'close', 'tpsl']),
+        amount,
+        leverage: z.number().finite().min(1).max(1000),
+        traderPdaIndex: z.number().int().min(0).max(255).optional(),
+        subaccountIndex: z.number().int().min(0).max(255).optional(),
+        position: z.string().min(32).max(44).optional(),
+        takeProfit: z.number().finite().positive().optional(),
+        stopLoss: z.number().finite().positive().optional(),
+      })
+      .strict(),
+    z
+      .object({
+        kind: z.literal('predict'),
+        ...common,
+        venue: z.enum(['pmamm', 'jupiter']),
+        action: z.enum(['yes', 'no', 'claim']),
+        amount,
+        position: z.string().min(32).max(44).optional(),
+      })
+      .strict(),
+  ])
+  .superRefine((input, ctx) => {
+    const refuse = (message: string) => ctx.addIssue({ code: 'custom', message });
+    if (input.kind === 'memes' && input.action === 'sell' && input.percent == null)
+      refuse('Sell requires percent');
+    if (input.kind === 'perps') {
+      if (Number(input.amount) > 1e9) refuse('Sizing budget exceeds venue limit');
+      if (input.action === 'tpsl' && input.takeProfit == null && input.stopLoss == null)
+        refuse('Choose a take profit or stop loss');
+      if (input.action !== 'tpsl' && (input.takeProfit != null || input.stopLoss != null))
+        refuse('TP/SL requires a separate position review');
+    }
+    if ((input.kind === 'stocks' && input.action === 'buy') || input.kind === 'predict') {
+      if (!/^\d+(?:\.\d{1,6})?$/.test(input.amount)) refuse('USDC supports at most six decimals');
+    }
+    if (input.kind === 'stocks' && input.action === 'buy' && Number(input.amount) > 100_000)
+      refuse('Stock order exceeds limit');
+    if (
+      input.kind === 'predict' &&
+      input.venue === 'jupiter' &&
+      input.action !== 'claim' &&
+      (Number(input.amount) < 5 || Number(input.amount) > 250)
+    )
+      refuse('Jupiter buy size must be 5–250 USDC');
+  });
+export const tradeRoutes = new Hono();
+tradeRoutes.onError((e, c) => {
+  if (e instanceof ZodError || e instanceof SyntaxError)
+    return c.json({ error: 'Invalid trade request' }, 400);
+  if (e instanceof TradePendingError)
+    return c.json({ error: 'confirmation_pending', signature: e.signature }, 409);
+  if (e instanceof PredictionError) return c.json({ error: e.message }, e.status);
+  if (e.message.startsWith('Jupiter TP/SL requires')) return c.json({ error: e.message }, 409);
+  if (e.message.startsWith('Setup required:')) return c.json({ error: e.message }, 409);
+  // Upstream errors can contain credential-bearing RPC URLs.
+  return c.json(
+    {
+      error:
+        'Trade unavailable. Check wallet funds, venue onboarding and live simulation, then review again.',
+    },
+    409,
+  );
+});
+async function wallet(c: Parameters<typeof requireWallet>[0]) {
+  const w = await requireWallet(c);
+  if (!['solana-mainnet', 'mainnet-beta'].includes(w.cluster))
+    throw new Error('Connect a Solana mainnet wallet');
+  return w.address;
+}
+tradeRoutes.post('/trade/prepare', async (c) => {
+  const input = orderInput.parse(await c.req.json()),
+    owner = await wallet(c);
+  let prepared: PreparedTrade;
+  let metadata: Record<string, unknown> = {};
+  if (input.kind === 'stocks') {
+    const token = tradableToken(input.market);
+    if (!token) throw new Error('Unknown stock');
+    const conn = await mainnetConnection();
+    const usdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+    const raw =
+      input.action === 'buy'
+        ? rawAmount(input.amount)
+        : fromUiAmount(
+            Number(input.amount),
+            await readMintScale(new PublicKey(token.address), conn),
+          );
+    const q = await quoteJupiter({
+      inputMint: input.action === 'buy' ? usdc : token.address,
+      outputMint: input.action === 'buy' ? token.address : usdc,
+      amount: raw.toString(),
+      slippageBps: input.slippageBps,
+      taker: owner,
+      conn,
+    });
+    prepared = await prepareJupiterTrade({
+      quote: q,
+      taker: new PublicKey(owner),
+      conn,
+      mainnet: true,
+    });
+    metadata = {
+      venue: 'Jupiter',
+      quote: {
+        inAmount: q.inAmount,
+        outAmount: q.outAmount,
+        minimumOutRaw: q.otherAmountThreshold,
+      },
+    };
+  } else if (input.kind === 'memes') {
+    if (input.action === 'sell' && !input.percent) throw new Error('Choose a sell percentage');
+    const result = await buildTrade({
+      owner,
+      mint: input.market,
+      action: input.action,
+      ...(input.action === 'buy' ? { sol: input.amount } : { percent: input.percent }),
+      slippageBps: input.slippageBps,
+    });
+    prepared = result;
+    metadata = { venue: result.venue, quote: result.quote };
+  } else if (input.kind === 'perps') {
+    const venue = venueOf(input.venue);
+    const base = {
+      owner,
+      market: input.market,
+      position: input.position,
+      traderPdaIndex: input.traderPdaIndex,
+      subaccountIndex: input.subaccountIndex,
+      slippageBps: input.slippageBps,
+    };
+    const result =
+      input.action === 'close'
+        ? await venue.buildClose(base)
+        : input.action === 'tpsl'
+          ? await venue.buildTpsl({
+              ...base,
+              takeProfit: input.takeProfit,
+              stopLoss: input.stopLoss,
+            })
+          : await venue.buildOpen({
+              ...base,
+              side: input.action,
+              usd: Number(input.amount),
+              leverage: input.leverage,
+            });
+    prepared = result;
+    metadata = { venue: input.venue, quote: 'quote' in result ? result.quote : null };
+  } else {
+    const country = verifiedCountry(c.req.raw.headers);
+    gate(input.venue, country);
+    if (input.venue === 'jupiter' && c.req.header('x-xorr-prediction-eligibility') !== 'accepted')
+      throw new PredictionError('Review and accept Jupiter eligibility before trading', 403);
+    const result =
+      input.action === 'claim'
+        ? input.venue === 'pmamm'
+          ? await pmamm.buildClaim({ owner, market: input.market })
+          : await jupiter.buildClaim(
+              { owner, position: z.string().min(32).parse(input.position) },
+              country,
+            )
+        : input.venue === 'pmamm'
+          ? await pmamm.buildTrade({
+              owner,
+              market: input.market,
+              action: 'buy',
+              side: input.action,
+              amount: input.amount,
+              slippageBps: input.slippageBps,
+            })
+          : await jupiter.buildTrade(
+              {
+                owner,
+                market: input.market,
+                action: 'buy',
+                side: input.action,
+                amount: input.amount,
+                slippageBps: input.slippageBps,
+              },
+              country,
+            );
+    if (!('transaction' in result))
+      return c.json({
+        requiresClaim: false,
+        message: 'This provider settles automatically.',
+        fee: result.platformFee,
+      });
+    prepared = result;
+    metadata = { venue: input.venue, quote: 'quote' in result ? result.quote : null };
+  }
+  return c.json({
+    ...prepared,
+    ...metadata,
+    signWith: owner,
+    tradeId: registerTrade(
+      owner,
+      prepared,
+      input.kind === 'predict' && input.venue === 'jupiter' ? 'jupiter' : undefined,
+    ),
+  });
+});
+tradeRoutes.post('/trade/send', async (c) => {
+  const body = z
+    .object({
+      tradeId: z.string().uuid(),
+      transaction: z
+        .string()
+        .min(1)
+        .max(2000)
+        .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+    })
+    .strict()
+    .parse(await c.req.json());
+  return c.json(
+    await sendPreparedTrade(
+      await wallet(c),
+      body.tradeId,
+      Buffer.from(body.transaction, 'base64'),
+      await mainnetConnection(),
+      {
+        country: verifiedCountry(c.req.raw.headers),
+        predictionEligibility: c.req.header('x-xorr-prediction-eligibility') === 'accepted',
+      },
+    ),
+  );
+});
+tradeRoutes.get('/trade/status/:signature', async (c) => {
+  const owner = await wallet(c),
+    signature = z
+      .string()
+      .regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/)
+      .parse(c.req.param('signature'));
+  const receipt = recordedTrade(owner, signature);
+  if (receipt) return c.json({ status: 'confirmed', receipt });
+  const status = (
+    await (
+      await mainnetConnection()
+    ).getSignatureStatus(signature, { searchTransactionHistory: true })
+  ).value;
+  return c.json({
+    status: status?.err
+      ? 'failed'
+      : ['confirmed', 'finalized'].includes(status?.confirmationStatus ?? '')
+        ? 'confirmed'
+        : 'pending',
+    receipt: null,
+  });
+});
