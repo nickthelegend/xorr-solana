@@ -36,6 +36,7 @@ import { callTitle, crewApi, since, type CrewCall, type CrewMessage } from '@/cr
 import { CallCard } from '@/crew/CallCard';
 import { CallComposer } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
+import { RoomIntro } from '@/crew/RoomIntro';
 import {
   BackButton,
   Button,
@@ -378,6 +379,9 @@ export default function CrewRoom() {
               </Press>
             );
           })}
+          {loaded && messages.length > 0 && messages.every((m) => m.kind === 'system') && detail.data ? (
+            <RoomIntro about={detail.data.crew.about} role={role} />
+          ) : null}
           {error && loaded ? <InlineError error={error} onRetry={() => void pull()} /> : null}
         </ScrollView>
 

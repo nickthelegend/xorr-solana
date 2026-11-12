@@ -84,6 +84,8 @@ export default function NewCrew() {
           </Text>
           <TextInput
             accessibilityLabel="Crew handle"
+            placeholder="solana_degens"
+            placeholderTextColor={colors.ink38}
             autoCapitalize="none"
             autoCorrect={false}
             value={h}
