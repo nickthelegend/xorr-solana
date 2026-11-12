@@ -79,7 +79,14 @@ export default function Discover() {
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s26, paddingTop: space.s18, paddingBottom: space.s30 }}
+        // Edge to edge, with the gutter put back inside, so the rails below can run out past it.
+        style={{ marginHorizontal: -space.gutter }}
+        contentContainerStyle={{
+          gap: space.s26,
+          paddingTop: space.s18,
+          paddingBottom: space.s30,
+          paddingHorizontal: space.gutter,
+        }}
       >
         <Section title="Top gainers" onAll={() => router.push('/trade?kind=stocks')}>
           {stocks.error ? <InlineError error={stocks.error} onRetry={stocks.reload} /> : null}
@@ -263,10 +270,12 @@ function Section({
 
 function Rail({ loading, children }: { loading: boolean; children: React.ReactNode }) {
   return (
+    // Out to the screen's edges, so the next card peeks from under the edge rather than stopping at the gutter as if cut.
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: space.s10 }}
+      style={{ marginHorizontal: -space.gutter }}
+      contentContainerStyle={{ gap: space.s10, paddingHorizontal: space.gutter }}
     >
       {loading ? [0, 1, 2].map((i) => <Placeholder key={i} width={132} height={124} />) : children}
     </ScrollView>
