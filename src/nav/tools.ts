@@ -12,6 +12,8 @@ export const TOOLS: readonly { route: string; label: string }[] = [
   { route: '/crew/[id]/info', label: 'Crew members' },
   { route: '/agent-home', label: 'XORR Agent' },
   { route: '/predict/stats', label: 'Prediction market activity' },
+  { route: '/predict', label: 'Predict' },
+  { route: '/predict/[market]', label: 'Prediction market' },
   {
     route: '/delegate',
     label: 'Delegate',
