@@ -5,7 +5,18 @@ import { resolve, extname, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium } from 'playwright';
-const root = resolve(process.argv[2] ?? '/tmp/xorr-v2-step10-web');
+const externalOrigin = process.argv[2]?.startsWith('http') ? new URL(process.argv[2]) : null;
+if (
+  externalOrigin &&
+  (!['localhost', '127.0.0.1'].includes(externalOrigin.hostname) ||
+    +externalOrigin.port < 8730 ||
+    +externalOrigin.port > 8749)
+)
+  throw new Error('Use localhost ports 8730–8749.');
+const origin = externalOrigin?.origin ?? 'http://127.0.0.1:8730';
+const root = resolve(
+  externalOrigin ? '/tmp/xorr-v2-step10-web' : (process.argv[2] ?? '/tmp/xorr-v2-step10-web'),
+);
 const output = resolve('docs/v2/screens');
 const types = {
   '.html': 'text/html',
@@ -38,10 +49,11 @@ const apiExit = once(api, 'exit');
 let browser;
 const checks = [];
 try {
-  await new Promise((ok, fail) => {
-    web.once('error', fail);
-    web.listen(8730, '127.0.0.1', ok);
-  });
+  if (!externalOrigin)
+    await new Promise((ok, fail) => {
+      web.once('error', fail);
+      web.listen(8730, '127.0.0.1', ok);
+    });
   for (let i = 0; ; i++) {
     try {
       await fetch('http://127.0.0.1:8731/predict/stats?cluster=mainnet-beta');
@@ -73,7 +85,7 @@ try {
           requests.push({ url: req.url(), hasAuthorization: Boolean(req.headers().authorization) });
       };
       page.on('request', onRequest);
-      await page.goto(`http://127.0.0.1:8730${path}`, { waitUntil: 'networkidle' });
+      await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
       await page.getByTestId('public-pmamm-stats').waitFor({ state: 'visible' });
       await page
         .getByRole('button', { name: 'Refresh chain stats', exact: true })
@@ -129,7 +141,7 @@ try {
   }
 } finally {
   await browser?.close();
-  await new Promise((ok) => web.close(ok));
+  if (web.listening) await new Promise((ok) => web.close(ok));
   if (api.exitCode === null) api.kill('SIGTERM'); // stop the exact task-started PID
   await apiExit;
 }
@@ -138,7 +150,9 @@ await writeFile(
   JSON.stringify(
     {
       observedAt: new Date().toISOString(),
-      source: 'Real exported app and production public stats handler; no mocks',
+      source: externalOrigin
+        ? 'Real running Expo app and production public stats handler; no mocks'
+        : 'Real exported app and production public stats handler; no mocks',
       checks,
     },
     null,

@@ -10,6 +10,8 @@ if (
 )
   throw new Error('Use localhost ports 8730–8749.');
 const output = new URL('../docs/v2/screens/', import.meta.url);
+const prefix = process.argv[3] ?? 'step7';
+if (!/^step\d+$/.test(prefix)) throw new Error('Use a step number for the capture prefix.');
 await fs.mkdir(output, { recursive: true });
 const direct = [
   ['home', '/'],
@@ -64,7 +66,7 @@ try {
       deviceScaleFactor: 1,
       reducedMotion,
     });
-    const capture = async (screen) => {
+    const capture = async (screen, status = 'CAPTURED') => {
       const audit = await page.evaluate(() => {
         const visible = (el) => {
           const r = el.getBoundingClientRect(),
@@ -119,9 +121,9 @@ try {
           reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         };
       });
-      const file = `step7-${screen}-${reducedMotion === 'reduce' ? 'reduced-' : ''}375.png`;
+      const file = `${prefix}-${screen}-${reducedMotion === 'reduce' ? 'reduced-' : ''}375.png`;
       await page.screenshot({ path: fileURLToPath(new URL(file, output)) });
-      results.push({ screen, reducedMotion, status: 'CAPTURED', file, audit });
+      results.push({ screen, reducedMotion, status, file, audit });
     };
     const blocked = (screen, reason) =>
       results.push({ screen, reducedMotion, status: 'BLOCKED', reason });
@@ -130,14 +132,27 @@ try {
       if (e.message.includes('Setup required: EXPO_PUBLIC_PRIVY_APP_ID')) setup = true;
     });
     await page.goto(new URL('/you', origin).href, { waitUntil: 'networkidle', timeout: 120_000 });
+    // Expo may finish navigation before fonts and the root layout mount. Do not
+    // mislabel a blank startup frame as a successfully inspected app screen.
+    await page.waitForFunction(
+      () =>
+        document.querySelector(
+          '[data-testid="runtime-setup-required"], [data-testid="you-screen"]',
+        ) ||
+        document.body.innerText.includes('Setup required: EXPO_PUBLIC_PRIVY_APP_ID') ||
+        location.pathname !== '/you',
+    );
+    await page.evaluate(() => document.fonts.ready);
     setup ||= (await page.locator('body').innerText()).includes(
       'Setup required: EXPO_PUBLIC_PRIVY_APP_ID',
     );
     if (setup) {
-      const file = `step7-setup-required-${reducedMotion === 'reduce' ? 'reduced-' : ''}375.png`;
-      await page.screenshot({ path: fileURLToPath(new URL(file, output)) });
+      await capture('setup-required', 'SETUP_CAPTURED');
       targets.forEach(({ screen }) =>
-        blocked(screen, 'Setup required: EXPO_PUBLIC_PRIVY_APP_ID; app cannot mount.'),
+        blocked(
+          screen,
+          'Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount.',
+        ),
       );
       await page.close();
       continue;
@@ -198,10 +213,11 @@ try {
   await browser.close();
 }
 await fs.writeFile(
-  new URL('step7-captures.json', output),
+  new URL(`${prefix}-captures.json`, output),
   JSON.stringify(
     {
       width: 375,
+      observedAt: new Date().toISOString(),
       height: 812,
       uniqueTargets: targets.length,
       targets,
@@ -213,5 +229,5 @@ await fs.writeFile(
   ) + '\n',
 );
 console.log(
-  `${results.filter((r) => r.status === 'CAPTURED').length} screen captures; ${results.filter((r) => r.status === 'BLOCKED').length} blocked checks; ${targets.length} targets × 2 motion preferences.`,
+  `${results.filter((r) => r.status === 'CAPTURED').length} app-screen captures; ${results.filter((r) => r.status === 'SETUP_CAPTURED').length} setup-state captures; ${results.filter((r) => r.status === 'BLOCKED').length} blocked checks; ${targets.length} targets × 2 motion preferences.`,
 );

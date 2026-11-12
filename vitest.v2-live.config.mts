@@ -8,6 +8,7 @@ export default defineConfig({
     include: [
       'server/src/trade/pipeline.live.test.ts',
       'server/src/venues/perps/perps.live.test.ts',
+      'server/src/venues/perps/all-venues.live.test.ts',
       'server/src/venues/predict/predict.live.test.ts',
       'server/src/venues/predict/xorr.live.test.ts',
       'server/src/venues/memes/memes.live.test.ts',
