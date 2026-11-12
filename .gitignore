@@ -71,3 +71,9 @@ dist-web/
 /dist-mobile
 # Loom's local state (event log, attachments, machine config)
 .loom/
+
+# XORR keeper runtime and key material (public evidence is served from disk).
+server/keeper/.*.json
+server/keeper/*.lock
+server/keeper/state/
+server/keeper/resolutions/

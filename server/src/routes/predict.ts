@@ -3,6 +3,8 @@ import { z, ZodError } from 'zod';
 import { jupiter, pmamm, venueOf } from '../venues/predict/index.js';
 import { gate, notices, verifiedCountry } from '../venues/predict/compliance.js';
 import { PredictionError, categories } from '../venues/predict/shared.js';
+import * as xorr from '../venues/predict/xorr.js';
+import { venueOf as perpsVenue } from '../venues/perps/index.js';
 
 export const predictRoutes = new Hono();
 const id = z.string().trim().min(1).max(150);
@@ -59,6 +61,61 @@ predictRoutes.get('/predict/venues', (c) =>
 predictRoutes.get('/predict/categories', (c) =>
   c.json({ categories, pmamm: 'On-chain markets have no category field' }),
 );
+// Static XORR routes precede the generic venue middleware: "stats" is never a venue.
+const cluster = z.enum(['devnet', 'mainnet-beta']).default('devnet');
+predictRoutes.get('/predict/ours', async (c) =>
+  c.json(
+    await xorr.xorrMarkets(
+      cluster.parse(c.req.query('cluster')),
+      c.req.query('includeClosed') === 'true',
+    ),
+  ),
+);
+predictRoutes.get('/predict/stats', async (c) =>
+  c.json(await xorr.stats(cluster.parse(c.req.query('cluster')))),
+);
+predictRoutes.get('/predict/resolutions', async (c) =>
+  c.json(await xorr.resolutions(cluster.parse(c.req.query('cluster')))),
+);
+predictRoutes.get('/predict/resolutions/:market', async (c) => {
+  const market = owner.parse(c.req.param('market'));
+  const result = await xorr.resolutions(cluster.parse(c.req.query('cluster')), market);
+  return c.json(result, result.data.length ? 200 : 404);
+});
+predictRoutes.get('/predict/hedge', async (c) => {
+  const input = z
+    .object({
+      venue: z.enum(['phoenix', 'jupperps']),
+      market: id,
+      position: owner.optional(),
+      traderPdaIndex: z.coerce.number().int().min(0).max(255).optional(),
+      subaccountIndex: z.coerce.number().int().min(0).max(255).optional(),
+    })
+    .strict()
+    .parse(c.req.query());
+  // Public-chain reads do not initialize wallet/Privy/DB dependencies.
+  // The deployed app still applies its existing auth middleware to this router.
+  const { requireWallet } = await import('./wallet-context.js');
+  const wallet = await requireWallet(c);
+  if (!['solana-mainnet', 'mainnet-beta'].includes(wallet.cluster))
+    throw new PredictionError('Connect a Solana mainnet wallet');
+  const adapter = perpsVenue(input.venue);
+  const positions = await adapter.positions(wallet.address, {
+    traderPdaIndex: input.traderPdaIndex,
+  });
+  const rows = positions.filter(
+    (p) =>
+      p.market === input.market &&
+      (input.subaccountIndex == null ||
+        ('subaccountIndex' in p && p.subaccountIndex === input.subaccountIndex)) &&
+      (!input.position || ('positionPubkey' in p && p.positionPubkey === input.position)),
+  );
+  if (rows.length !== 1) throw new PredictionError('Select one currently open perp position', 409);
+  const position = rows[0]!;
+  if (position.entryPrice == null || !(position.entryPrice > 0))
+    throw new PredictionError('Position entry price is unavailable', 409);
+  return c.json(await xorr.hedge({ ...position, entryPrice: position.entryPrice }));
+});
 predictRoutes.get('/predict/:venue/compliance', (c) => {
   const venue = venueOf(c.req.param('venue')),
     country = verifiedCountry(c.req.raw.headers);

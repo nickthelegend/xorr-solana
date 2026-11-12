@@ -52,9 +52,16 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/deposit/moonpay/webhook',
   // The app's chain calls, relayed so the RPC key stays on the server (server/src/routes/rpcRelay.ts).
   '/rpc',
+  '/predict/ours',
+  '/predict/stats',
+  '/predict/resolutions',
 ];
 
-export const PUBLIC_PREFIXES: readonly string[] = ['/perp/', '/strategies/library'];
+export const PUBLIC_PREFIXES: readonly string[] = [
+  '/perp/',
+  '/strategies/library',
+  '/predict/resolutions/',
+];
 
 /** Does this path need a session? Query strings are ignored; the server routes on the path. */
 export function isPublicPath(path: string): boolean {

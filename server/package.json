@@ -18,7 +18,12 @@
     "reconcile:orphans": "tsx src/fork/reconcile-orphans.ts",
     "mirror:mongo": "tsx src/db/mirror-to-mongo.ts",
     "readiness:base": "XORR_CHAIN=base ALLOW_MAINNET=yes tsx src/base-readiness.ts",
-    "demo:autonomous": "XORR_CHAIN=solana-fork tsx scripts/demo-autonomous-agent.ts"
+    "demo:autonomous": "XORR_CHAIN=solana-fork tsx scripts/demo-autonomous-agent.ts",
+    "keeper:keygen": "node keeper/keygen.mjs",
+    "keeper:fund": "node keeper/fund.mjs",
+    "keeper:devnet": "node keeper/run.mjs",
+    "keeper:check": "node keeper/check.mjs",
+    "keeper:test": "vitest run --config vitest.predict.config.ts src/venues/predict/xorr.test.ts"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",

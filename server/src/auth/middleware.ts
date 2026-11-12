@@ -70,6 +70,10 @@ const PUBLIC_PATHS = new Set([
    * signed-out visitor reads prices from the chain too; the relay carries only the app's own methods, rate-limited.
    */
   '/rpc',
+  /** Public XORR chain activity and resolution evidence; no user data or transaction builders. */
+  '/predict/ours',
+  '/predict/stats',
+  '/predict/resolutions',
 ]);
 
 /**
@@ -80,7 +84,11 @@ const PUBLIC_PATHS = new Set([
  * making a reader sign in to look at a catalogue of results would be theatre. Note it is a prefix
  * under `/strategies`, which is NOT public: that one is the caller's own live strategies.
  */
-const PUBLIC_PREFIXES = ['/perp/', '/strategies/library'];
+const PUBLIC_PREFIXES = [
+  '/perp/',
+  '/strategies/library',
+  '/predict/resolutions/',
+];
 
 /**
  * The public surface, published.
