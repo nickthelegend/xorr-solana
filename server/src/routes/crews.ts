@@ -1,0 +1,650 @@
+/**
+ * XORR Crew — an off-chain social layer over each member's own wallet (2026-11-12).
+ *
+ * A crew is a chat with a role list. The owner and callers post trade calls, everyone in it chats, and a member who
+ * copies a call records the signature of a trade they already sent from their own wallet through `/trade`. Nothing
+ * here signs, sends or holds anything: the routes store words and receipts, and every trade stays in the wallet of the
+ * person who made it. That is also why the leaderboard counts calls and copies and nothing else — the server has no
+ * reliable outcome for a call, and a P&L it made up would be worse than none.
+ *
+ * Every route needs a session (none of these paths is in the public lists). Who is calling comes from `requireUser`,
+ * and the wallet a member is shown under comes from `requireWallet` — the same current-wallet rule every other route
+ * uses, so a crew never names a different address than the rest of the app.
+ */
+import { randomInt } from 'node:crypto';
+import bs58 from 'bs58';
+import { Hono, type Context } from 'hono';
+import type pg from 'pg';
+import { z } from 'zod';
+import { one, query, tx } from '../db/index.js';
+import { requireUser } from '../auth/middleware.js';
+import { requireWallet } from './wallet-context.js';
+
+export const crewRoutes = new Hono();
+
+/** A crew's member cap. Past this a chat stops being a crew. */
+export const MAX_MEMBERS = 200;
+/** Messages per user per minute, across every crew. */
+export const MESSAGE_LIMIT = 20;
+const MESSAGE_WINDOW_MS = 60_000;
+
+type Role = 'owner' | 'caller' | 'member';
+
+type CrewRow = {
+  id: string;
+  handle: string;
+  name: string;
+  about: string;
+  privacy: 'public' | 'invite';
+  owner_user_id: string;
+  invite_code: string | null;
+  created_at: Date;
+};
+
+type SummaryRow = CrewRow & {
+  my_role: Role | null;
+  member_count: number;
+  call_count: number;
+  last_text: string | null;
+  last_kind: string | null;
+  last_at: Date | null;
+  last_author: string | null;
+};
+
+type MessageRow = {
+  id: string;
+  crew_id: string;
+  author_user_id: string;
+  author_wallet: string;
+  author_role: Role | null;
+  kind: 'text' | 'call' | 'system';
+  text: string;
+  call: Record<string, unknown> | null;
+  created_at: Date;
+  copy_count: number;
+  copied_by_me: boolean;
+};
+
+/** `7xKX…9fQa` — how a wallet is named in a crew. */
+export function walletShort(address: string): string {
+  return address.length <= 10 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
+}
+
+const notFound = (c: Context) => c.json({ error: 'not_found', detail: 'No crew with that id.' }, 404);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Validation
+
+const crewId = z.string().uuid();
+
+const NewCrew = z
+  .object({
+    handle: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9_]{3,20}$/, 'a handle is 3-20 characters of a-z, 0-9 and _'),
+    name: z.string().trim().min(1).max(32),
+    about: z.string().trim().max(140).default(''),
+    privacy: z.enum(['public', 'invite']),
+  })
+  .strict();
+
+const price = z.number().finite().positive().max(1e12);
+
+/**
+ * A trade call, as a caller posts it.
+ *
+ * The side has to belong to the kind — a "yes" on a perp or a "long" on a prediction is a call nobody can copy — and
+ * leverage belongs to perps alone. A perp's take profit and stop loss sit on the right side of its entry when both are
+ * given; anything else would be a typo the crew copies.
+ */
+export const CallInput = z
+  .object({
+    kind: z.enum(['perps', 'stocks', 'memes', 'predict']),
+    market: z.string().trim().min(1).max(150),
+    venue: z.string().trim().min(1).max(40),
+    side: z.enum(['long', 'short', 'buy', 'sell', 'yes', 'no']),
+    leverage: z.number().finite().min(1).max(100).optional(),
+    sizeUsd: z.number().finite().positive().max(10_000_000).optional(),
+    entryPrice: price.nullable(),
+    tp: price.optional(),
+    sl: price.optional(),
+    note: z.string().trim().max(200).optional(),
+  })
+  .strict()
+  .superRefine((call, ctx) => {
+    const refuse = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
+    const sides: Record<typeof call.kind, readonly string[]> = {
+      perps: ['long', 'short'],
+      stocks: ['buy', 'sell'],
+      memes: ['buy', 'sell'],
+      predict: ['yes', 'no'],
+    };
+    if (!sides[call.kind].includes(call.side)) {
+      refuse('side', `a ${call.kind} call is ${sides[call.kind].join(' or ')}`);
+    }
+    if (call.leverage != null && call.kind !== 'perps') refuse('leverage', 'only a perps call has leverage');
+    if (call.kind === 'perps' && call.entryPrice != null) {
+      const long = call.side === 'long';
+      if (call.tp != null && (long ? call.tp <= call.entryPrice : call.tp >= call.entryPrice)) {
+        refuse('tp', `a ${call.side}'s take profit is ${long ? 'above' : 'below'} its entry`);
+      }
+      if (call.sl != null && (long ? call.sl >= call.entryPrice : call.sl <= call.entryPrice)) {
+        refuse('sl', `a ${call.side}'s stop loss is ${long ? 'below' : 'above'} its entry`);
+      }
+    }
+  });
+
+const NewMessage = z.union([
+  z.object({ call: CallInput, text: z.string().trim().max(500).optional() }).strict(),
+  z.object({ text: z.string().trim().min(1).max(500) }).strict(),
+]);
+
+/**
+ * A Solana transaction signature: base58 that decodes to exactly 64 bytes.
+ *
+ * Format only. The trade was sent through `/trade` already, and this route deliberately makes no RPC call — a copy is
+ * the member's own record of what they did, and a chain read here would put a node in front of a chat message.
+ */
+const signature = z
+  .string()
+  .trim()
+  .regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/, 'a base58 Solana transaction signature')
+  .refine((s) => {
+    try {
+      return bs58.decode(s).length === 64;
+    } catch {
+      return false;
+    }
+  }, 'a Solana transaction signature is 64 bytes');
+
+const NewCopy = z
+  .object({
+    signature,
+    sizeUsd: z.number().finite().positive().max(10_000_000),
+  })
+  .strict();
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Reads
+
+const SUMMARY_SELECT = `
+  SELECT c.*, m.role AS my_role,
+         (SELECT count(*) FROM crew_members x WHERE x.crew_id = c.id)::int AS member_count,
+         (SELECT count(*) FROM crew_messages x WHERE x.crew_id = c.id AND x.kind = 'call')::int AS call_count,
+         lm.text AS last_text, lm.kind AS last_kind, lm.created_at AS last_at, lm.author_wallet AS last_author
+    FROM crews c
+    LEFT JOIN crew_members m ON m.crew_id = c.id AND m.user_id = $1
+    LEFT JOIN LATERAL (
+      SELECT text, kind, created_at, author_wallet FROM crew_messages x
+       WHERE x.crew_id = c.id ORDER BY x.id DESC LIMIT 1
+    ) lm ON true`;
+
+const toSummary = (r: SummaryRow) => ({
+  id: r.id,
+  handle: r.handle,
+  name: r.name,
+  about: r.about,
+  privacy: r.privacy,
+  createdAt: r.created_at.toISOString(),
+  memberCount: r.member_count,
+  callCount: r.call_count,
+  myRole: r.my_role,
+  lastMessage:
+    r.last_at == null
+      ? null
+      : {
+          text: r.last_text ?? '',
+          kind: r.last_kind,
+          createdAt: r.last_at.toISOString(),
+          author: walletShort(r.last_author ?? ''),
+        },
+});
+
+async function summary(id: string, userId: string): Promise<SummaryRow | undefined> {
+  return one<SummaryRow>(`${SUMMARY_SELECT} WHERE c.id = $2`, [userId, id]);
+}
+
+/** The crew, its members (when the caller may see them) and, for the owner alone, the invite code. */
+async function detail(id: string, userId: string) {
+  const crew = await summary(id, userId);
+  if (!crew) return undefined;
+  const visible = crew.privacy === 'public' || crew.my_role != null;
+  const members = visible
+    ? await query<{ user_id: string; wallet: string; role: Role; joined_at: Date }>(
+        `SELECT user_id, wallet, role, joined_at FROM crew_members WHERE crew_id = $1
+          ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'caller' THEN 1 ELSE 2 END, joined_at, user_id`,
+        [id],
+      )
+    : [];
+  return {
+    crew: toSummary(crew),
+    members: members.map((m) => ({
+      userId: m.user_id,
+      wallet: m.wallet,
+      walletShort: walletShort(m.wallet),
+      role: m.role,
+      joinedAt: m.joined_at.toISOString(),
+    })),
+    myRole: crew.my_role,
+    inviteCode: crew.my_role === 'owner' ? crew.invite_code : null,
+  };
+}
+
+/** Escape a search term for ILIKE, so `_` in a handle search means an underscore. */
+function likePattern(q: string): string {
+  return `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
+}
+
+/** Ten characters with no 0/o or 1/l to misread when a code is read out loud. */
+const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+export function newInviteCode(): string {
+  let code = '';
+  for (let i = 0; i < 10; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  return code;
+}
+
+async function systemMessage(client: pg.PoolClient, crew: string, userId: string, wallet: string, text: string) {
+  await client.query(
+    `INSERT INTO crew_messages (crew_id, author_user_id, author_wallet, kind, text) VALUES ($1, $2, $3, 'system', $4)`,
+    [crew, userId, wallet, text],
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The rate limit on posting
+
+/*
+ * Twenty messages a minute per user, across every crew. In memory and per process, like `http/rate-limit.ts` and for
+ * the same reason: it is a rail against a runaway client, not a billing boundary. That limiter budgets requests per
+ * path family; this one counts posts, so a refused or invalid post does not spend the budget.
+ */
+const posts = new Map<string, number[]>();
+
+/** Testing only — a limiter that remembers across cases proves nothing about any of them. */
+export function resetCrewRateLimit(): void {
+  posts.clear();
+}
+
+function recentPosts(userId: string, now: number): number[] {
+  const kept = (posts.get(userId) ?? []).filter((t) => now - t < MESSAGE_WINDOW_MS);
+  if (kept.length) posts.set(userId, kept);
+  else posts.delete(userId);
+  return kept;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Routes. `/crews/leaderboard` is registered before `/crews/:id` so it is never read as an id.
+
+crewRoutes.get('/crews', async (c) => {
+  const { userId } = requireUser(c);
+  const scope = z.enum(['mine', 'discover']).default('mine').parse(c.req.query('scope') ?? undefined);
+  const q = z.string().trim().max(40).optional().parse(c.req.query('q') ?? undefined);
+  const pattern = q ? likePattern(q) : null;
+  const search = `($2::text IS NULL OR c.handle ILIKE $2 OR c.name ILIKE $2)`;
+
+  const rows =
+    scope === 'mine'
+      ? await query<SummaryRow>(
+          `${SUMMARY_SELECT} WHERE m.user_id IS NOT NULL AND ${search}
+            ORDER BY coalesce(lm.created_at, c.created_at) DESC, c.id LIMIT 100`,
+          [userId, pattern],
+        )
+      : await query<SummaryRow>(
+          `${SUMMARY_SELECT} WHERE c.privacy = 'public' AND ${search}
+            ORDER BY member_count DESC, coalesce(lm.created_at, c.created_at) DESC, c.id LIMIT 50`,
+          [userId, pattern],
+        );
+  return c.json({ scope, crews: rows.map(toSummary) });
+});
+
+crewRoutes.get('/crews/leaderboard', async (c) => {
+  requireUser(c);
+  /*
+   * Per caller, across public crews: how many calls they posted and how many times those calls were copied. Invite-only
+   * crews stay out of it — their calls are for their members. The wallet is the one on the caller's latest call.
+   */
+  const rows = await query<{ user_id: string; wallet: string; calls: number; copies: number; crews: number }>(
+    `SELECT m.author_user_id AS user_id,
+            (array_agg(m.author_wallet ORDER BY m.id DESC))[1] AS wallet,
+            count(*)::int AS calls,
+            coalesce(sum(cp.n), 0)::int AS copies,
+            count(DISTINCT m.crew_id)::int AS crews
+       FROM crew_messages m
+       JOIN crews c ON c.id = m.crew_id AND c.privacy = 'public'
+       LEFT JOIN LATERAL (SELECT count(*) AS n FROM crew_copies x WHERE x.message_id = m.id) cp ON true
+      WHERE m.kind = 'call'
+      GROUP BY m.author_user_id
+      ORDER BY copies DESC, calls DESC, user_id
+      LIMIT 50`,
+  );
+  return c.json({
+    leaders: rows.map((r, i) => ({
+      rank: i + 1,
+      userId: r.user_id,
+      wallet: r.wallet,
+      walletShort: walletShort(r.wallet),
+      calls: r.calls,
+      copies: r.copies,
+      crews: r.crews,
+    })),
+  });
+});
+
+crewRoutes.post('/crews', async (c) => {
+  const body = NewCrew.parse(await c.req.json());
+  const { userId } = requireUser(c);
+  const wallet = (await requireWallet(c)).address;
+  try {
+    const id = await tx(async (client) => {
+      const { rows } = await client.query<{ id: string }>(
+        `INSERT INTO crews (handle, name, about, privacy, owner_user_id, invite_code)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [body.handle, body.name, body.about, body.privacy, userId, body.privacy === 'invite' ? newInviteCode() : null],
+      );
+      const crew = rows[0]!.id;
+      await client.query(`INSERT INTO crew_members (crew_id, user_id, wallet, role) VALUES ($1, $2, $3, 'owner')`, [
+        crew,
+        userId,
+        wallet,
+      ]);
+      await systemMessage(client, crew, userId, wallet, 'Crew created');
+      return crew;
+    });
+    return c.json(await detail(id, userId), 201);
+  } catch (e) {
+    if ((e as { code?: string }).code === '23505') {
+      return c.json({ error: 'handle_taken', detail: `@${body.handle} is already a crew.` }, 409);
+    }
+    throw e;
+  }
+});
+
+crewRoutes.get('/crews/:id', async (c) => {
+  const { userId } = requireUser(c);
+  const out = await detail(crewId.parse(c.req.param('id')), userId);
+  return out ? c.json(out) : notFound(c);
+});
+
+crewRoutes.post('/crews/:id/join', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const body = z
+    .object({ code: z.string().trim().toLowerCase().max(32).optional() })
+    .strict()
+    .parse(await c.req.json().catch(() => ({})));
+  const { userId } = requireUser(c);
+  const wallet = (await requireWallet(c)).address;
+
+  const refused = await tx(async (client) => {
+    // Locked, so two joins at member 199 cannot both become member 200.
+    const { rows } = await client.query<CrewRow>(`SELECT * FROM crews WHERE id = $1 FOR UPDATE`, [id]);
+    const crew = rows[0];
+    if (!crew) return { status: 404 as const, error: 'not_found', detail: 'No crew with that id.' };
+    if (crew.privacy === 'invite') {
+      if (!body.code) return { status: 403 as const, error: 'invite_required', detail: 'This crew is invite-only. Ask its owner for the code.' };
+      if (body.code !== crew.invite_code) return { status: 403 as const, error: 'invalid_code', detail: 'That invite code is not this crew’s.' };
+    }
+    const already = await client.query(`SELECT 1 FROM crew_members WHERE crew_id = $1 AND user_id = $2`, [id, userId]);
+    if (already.rowCount) return { status: 409 as const, error: 'already_member', detail: 'You are already in this crew.' };
+    const count = await client.query<{ n: number }>(`SELECT count(*)::int AS n FROM crew_members WHERE crew_id = $1`, [id]);
+    if (count.rows[0]!.n >= MAX_MEMBERS) {
+      return { status: 409 as const, error: 'crew_full', detail: `A crew holds ${MAX_MEMBERS} members.` };
+    }
+    await client.query(`INSERT INTO crew_members (crew_id, user_id, wallet, role) VALUES ($1, $2, $3, 'member')`, [
+      id,
+      userId,
+      wallet,
+    ]);
+    await systemMessage(client, id, userId, wallet, `${walletShort(wallet)} joined`);
+    return undefined;
+  });
+  if (refused) return c.json({ error: refused.error, detail: refused.detail }, refused.status);
+  return c.json(await detail(id, userId));
+});
+
+crewRoutes.post('/crews/:id/leave', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const { userId } = requireUser(c);
+
+  const out = await tx(async (client) => {
+    const crew = await client.query(`SELECT 1 FROM crews WHERE id = $1 FOR UPDATE`, [id]);
+    if (!crew.rowCount) return { status: 404 as const, error: 'not_found', detail: 'No crew with that id.' };
+    const { rows } = await client.query<{ role: Role; wallet: string }>(
+      `SELECT role, wallet FROM crew_members WHERE crew_id = $1 AND user_id = $2`,
+      [id, userId],
+    );
+    const me = rows[0];
+    if (!me) return { status: 404 as const, error: 'not_member', detail: 'You are not in this crew.' };
+    if (me.role === 'owner') {
+      const others = await client.query(`SELECT 1 FROM crew_members WHERE crew_id = $1 AND user_id <> $2 LIMIT 1`, [id, userId]);
+      if (others.rowCount) {
+        return { status: 409 as const, error: 'owner_must_stay', detail: 'The owner cannot leave while the crew has other members.' };
+      }
+      // The owner was the last one in: the crew goes with them, messages and copies included.
+      await client.query(`DELETE FROM crews WHERE id = $1`, [id]);
+      return { left: true, crewDeleted: true };
+    }
+    await client.query(`DELETE FROM crew_members WHERE crew_id = $1 AND user_id = $2`, [id, userId]);
+    await systemMessage(client, id, userId, me.wallet, `${walletShort(me.wallet)} left`);
+    return { left: true, crewDeleted: false };
+  });
+  if ('error' in out) return c.json({ error: out.error, detail: out.detail }, out.status);
+  return c.json(out);
+});
+
+crewRoutes.post('/crews/:id/role', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const body = z
+    .object({ userId: z.string().trim().min(1).max(200), role: z.enum(['caller', 'member']) })
+    .strict()
+    .parse(await c.req.json());
+  const { userId } = requireUser(c);
+
+  const refused = await tx(async (client) => {
+    const crew = await client.query<{ owner_user_id: string }>(`SELECT owner_user_id FROM crews WHERE id = $1 FOR UPDATE`, [id]);
+    if (!crew.rowCount) return { status: 404 as const, error: 'not_found', detail: 'No crew with that id.' };
+    const me = await client.query<{ role: Role; wallet: string }>(
+      `SELECT role, wallet FROM crew_members WHERE crew_id = $1 AND user_id = $2`,
+      [id, userId],
+    );
+    const owner = me.rows[0];
+    if (owner?.role !== 'owner') return { status: 403 as const, error: 'owner_only', detail: 'Only the crew’s owner changes roles.' };
+    const target = await client.query<{ role: Role; wallet: string }>(
+      `SELECT role, wallet FROM crew_members WHERE crew_id = $1 AND user_id = $2`,
+      [id, body.userId],
+    );
+    const t = target.rows[0];
+    if (!t) return { status: 404 as const, error: 'not_member', detail: 'That user is not in this crew.' };
+    if (t.role === 'owner') return { status: 409 as const, error: 'owner_role_fixed', detail: 'The owner’s role does not change.' };
+    if (t.role !== body.role) {
+      await client.query(`UPDATE crew_members SET role = $3 WHERE crew_id = $1 AND user_id = $2`, [id, body.userId, body.role]);
+      await systemMessage(
+        client,
+        id,
+        userId,
+        owner.wallet,
+        body.role === 'caller' ? `${walletShort(t.wallet)} is now a caller` : `${walletShort(t.wallet)} is no longer a caller`,
+      );
+    }
+    return undefined;
+  });
+  if (refused) return c.json({ error: refused.error, detail: refused.detail }, refused.status);
+  return c.json(await detail(id, userId));
+});
+
+crewRoutes.post('/crews/:id/invite/rotate', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const { userId } = requireUser(c);
+  const crew = await summary(id, userId);
+  if (!crew) return notFound(c);
+  if (crew.my_role !== 'owner') return c.json({ error: 'owner_only', detail: 'Only the crew’s owner reads or rotates its invite code.' }, 403);
+  if (crew.privacy !== 'invite') return c.json({ error: 'not_invite_only', detail: 'A public crew has no invite code.' }, 409);
+  const row = await one<{ invite_code: string }>(`UPDATE crews SET invite_code = $2 WHERE id = $1 RETURNING invite_code`, [
+    id,
+    newInviteCode(),
+  ]);
+  return c.json({ inviteCode: row!.invite_code });
+});
+
+crewRoutes.get('/crews/:id/messages', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const after = z.coerce.number().int().min(0).optional().parse(c.req.query('after') ?? undefined);
+  const limit = z.coerce.number().int().min(1).max(100).default(50).parse(c.req.query('limit') ?? undefined);
+  const { userId } = requireUser(c);
+  const crew = await summary(id, userId);
+  if (!crew) return notFound(c);
+  if (crew.privacy === 'invite' && !crew.my_role) {
+    return c.json({ error: 'members_only', detail: 'This crew is invite-only; its messages are for its members.' }, 403);
+  }
+
+  /*
+   * Ascending either way. With `after`, the next page forward from that id — the poll. Without it, the latest `limit`
+   * messages — what a chat opens on — still oldest first.
+   */
+  const select = `
+    SELECT m.*, cm.role AS author_role,
+           (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
+           EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $2) AS copied_by_me
+      FROM crew_messages m
+      LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
+     WHERE m.crew_id = $1`;
+  const rows =
+    after != null
+      ? await query<MessageRow>(`${select} AND m.id > $3 ORDER BY m.id ASC LIMIT $4`, [id, userId, after, limit])
+      : (await query<MessageRow>(`${select} ORDER BY m.id DESC LIMIT $3`, [id, userId, limit])).reverse();
+
+  return c.json({
+    messages: rows.map((m) => ({
+      id: Number(m.id),
+      kind: m.kind,
+      text: m.text,
+      call: m.call,
+      author: {
+        userId: m.author_user_id,
+        wallet: m.author_wallet,
+        walletShort: walletShort(m.author_wallet),
+        role: m.author_role,
+      },
+      createdAt: m.created_at.toISOString(),
+      copyCount: m.copy_count,
+      copiedByMe: m.copied_by_me,
+    })),
+    myRole: crew.my_role,
+  });
+});
+
+crewRoutes.post('/crews/:id/messages', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const body = NewMessage.parse(await c.req.json());
+  const { userId } = requireUser(c);
+
+  const me = await one<{ role: Role; wallet: string }>(
+    `SELECT m.role, m.wallet FROM crew_members m WHERE m.crew_id = $1 AND m.user_id = $2`,
+    [id, userId],
+  );
+  if (!me) {
+    const exists = await one(`SELECT 1 FROM crews WHERE id = $1`, [id]);
+    if (!exists) return notFound(c);
+    return c.json({ error: 'members_only', detail: 'Join this crew to post in it.' }, 403);
+  }
+  const call = 'call' in body ? body.call : null;
+  if (call && me.role === 'member') {
+    return c.json({ error: 'callers_only', detail: 'Only the owner and callers post calls. Anyone in the crew can chat.' }, 403);
+  }
+
+  const now = Date.now();
+  const recent = recentPosts(userId, now);
+  if (recent.length >= MESSAGE_LIMIT) {
+    const retryAfter = Math.max(1, Math.ceil((recent[0]! + MESSAGE_WINDOW_MS - now) / 1000));
+    c.header('retry-after', String(retryAfter));
+    return c.json(
+      {
+        error: 'rate_limited',
+        message: `Too many messages. Try again in ${retryAfter}s.`,
+        limit: MESSAGE_LIMIT,
+        windowSeconds: MESSAGE_WINDOW_MS / 1000,
+      },
+      429,
+    );
+  }
+
+  // The current wallet, the same as every other route reads. A member whose account has since lost every wallet row
+  // keeps posting under the address they joined with rather than being refused mid-conversation.
+  const wallet = (await requireWallet(c).catch(() => undefined))?.address ?? me.wallet;
+  const row = await one<{ id: string; created_at: Date }>(
+    `INSERT INTO crew_messages (crew_id, author_user_id, author_wallet, kind, text, call)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
+    [id, userId, wallet, call ? 'call' : 'text', body.text ?? '', call ? JSON.stringify(call) : null],
+  );
+  recent.push(now);
+  posts.set(userId, recent);
+
+  return c.json(
+    {
+      message: {
+        id: Number(row!.id),
+        kind: call ? 'call' : 'text',
+        text: body.text ?? '',
+        call,
+        author: { userId, wallet, walletShort: walletShort(wallet), role: me.role },
+        createdAt: row!.created_at.toISOString(),
+        copyCount: 0,
+        copiedByMe: false,
+      },
+    },
+    201,
+  );
+});
+
+crewRoutes.post('/crews/:id/messages/:mid/copies', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const mid = z.coerce.number().int().positive().parse(c.req.param('mid'));
+  const body = NewCopy.parse(await c.req.json());
+  const { userId } = requireUser(c);
+
+  const crew = await summary(id, userId);
+  if (!crew) return notFound(c);
+  if (crew.privacy === 'invite' && !crew.my_role) {
+    return c.json({ error: 'members_only', detail: 'This crew is invite-only; its calls are for its members.' }, 403);
+  }
+  const msg = await one<{ kind: string; author_user_id: string }>(
+    `SELECT kind, author_user_id FROM crew_messages WHERE id = $1 AND crew_id = $2`,
+    [mid, id],
+  );
+  if (!msg) return c.json({ error: 'not_found', detail: 'No message with that id in this crew.' }, 404);
+  if (msg.kind !== 'call') return c.json({ error: 'not_a_call', detail: 'Only a call can be copied.' }, 409);
+  if (msg.author_user_id === userId) {
+    return c.json({ error: 'own_call', detail: 'A caller cannot copy their own call.' }, 403);
+  }
+  const wallet = (await requireWallet(c)).address;
+
+  try {
+    const row = await one<{ created_at: Date }>(
+      `INSERT INTO crew_copies (message_id, user_id, wallet, signature, size_usd) VALUES ($1, $2, $3, $4, $5) RETURNING created_at`,
+      [mid, userId, wallet, body.signature, body.sizeUsd],
+    );
+    const count = await one<{ n: number }>(`SELECT count(*)::int AS n FROM crew_copies WHERE message_id = $1`, [mid]);
+    return c.json(
+      {
+        copy: {
+          messageId: mid,
+          wallet,
+          signature: body.signature,
+          sizeUsd: body.sizeUsd,
+          createdAt: row!.created_at.toISOString(),
+        },
+        copyCount: count!.n,
+      },
+      201,
+    );
+  } catch (e) {
+    const err = e as { code?: string; constraint?: string };
+    if (err.code === '23505') {
+      return err.constraint === 'crew_copies_signature_key'
+        ? c.json({ error: 'signature_used', detail: 'That trade is already recorded as a copy.' }, 409)
+        : c.json({ error: 'already_copied', detail: 'You already copied this call.' }, 409);
+    }
+    throw e;
+  }
+});

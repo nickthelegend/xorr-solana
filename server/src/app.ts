@@ -41,6 +41,7 @@ import { perpsRoutes } from './routes/perps.js';
 import { predictRoutes } from './routes/predict.js';
 import { memesRoutes } from './routes/memes.js';
 import { tradeRoutes } from './routes/trade.js';
+import { crewRoutes } from './routes/crews.js';
 import { tickRoutes } from './routes/tick.js';
 import { guardRequests } from './http/guards.js';
 import { requestId, currentRequestId, log } from './http/request-id.js';
@@ -209,3 +210,5 @@ app.route('/', perpsRoutes);
 app.route('/', predictRoutes);
 app.route('/', memesRoutes);
 app.route('/', tradeRoutes);
+// XORR Crew (2026-11-12): calls and chat over each member's own wallet. Every path needs a session.
+app.route('/', crewRoutes);
