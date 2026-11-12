@@ -1,0 +1,100 @@
+import { Connection, PublicKey } from '@solana/web3.js';
+
+export class MemeError extends Error {
+  constructor(
+    message: string,
+    readonly status: 400 | 409 | 502 = 502,
+  ) {
+    super(message);
+  }
+}
+export function mintKey(value: string): PublicKey {
+  try {
+    return new PublicKey(value);
+  } catch {
+    throw new MemeError('Invalid Solana mint', 400);
+  }
+}
+export function ownerKey(value: string): PublicKey {
+  const key = mintKey(value);
+  if (!PublicKey.isOnCurve(key.toBytes())) throw new MemeError('Invalid wallet public key', 400);
+  return key;
+}
+export async function connection(): Promise<Connection> {
+  const endpoint =
+    process.env.MEMES_RPC || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+  return cached(`mainnet:${endpoint}`, 300_000, async () => {
+    const conn = new Connection(
+      process.env.MEMES_RPC || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
+      {
+        commitment: 'confirmed',
+        disableRetryOnRateLimit: true,
+        fetch: async (url, options) => {
+          try {
+            return await fetch(url, { ...options, signal: AbortSignal.timeout(15_000) });
+          } catch {
+            throw new MemeError('Mainnet RPC unavailable');
+          }
+        },
+      },
+    );
+    try {
+      if ((await conn.getGenesisHash()) !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')
+        throw new MemeError('Memes require Solana mainnet-beta', 409);
+    } catch (e) {
+      if (e instanceof MemeError) throw e;
+      throw new MemeError('Mainnet RPC unavailable');
+    }
+    return conn;
+  });
+}
+export async function json<T>(url: string, label: string): Promise<T> {
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json;version=20230203' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new MemeError(`${label} HTTP ${response.status}`);
+    return (await response.json()) as T;
+  } catch (e) {
+    if (e instanceof MemeError) throw e;
+    throw new MemeError(`${label} unavailable`);
+  }
+}
+const cache = new Map<string, { expires: number; value: Promise<unknown> }>();
+/** Bounded, coalesced reads respect GeckoTerminal's minute cache. Errors are never cached. */
+export async function cached<T>(key: string, ttl: number, read: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = cache.get(key);
+  if (hit && hit.expires > now) return hit.value as Promise<T>;
+  for (const [k, v] of cache) if (v.expires <= now) cache.delete(k);
+  if (cache.size >= 200) cache.delete(cache.keys().next().value!);
+  const value = read().catch((error) => {
+    cache.delete(key);
+    throw error;
+  });
+  cache.set(key, { expires: now + ttl, value });
+  return value;
+}
+export function numberOrNull(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+export function rawAmount(value: string, decimals: number): bigint {
+  if (!/^\d+(\.\d+)?$/.test(value) || value.length > 60) throw new MemeError('Invalid amount', 400);
+  const [whole = '0', fraction = ''] = value.split('.');
+  if (fraction.length > decimals) throw new MemeError('Amount has too many decimals', 400);
+  const raw =
+    BigInt(whole) * 10n ** BigInt(decimals) + BigInt(fraction.padEnd(decimals, '0') || '0');
+  if (raw <= 0n || raw > 18446744073709551615n)
+    throw new MemeError('Amount outside u64 range', 400);
+  return raw;
+}
+export function sellAmount(balance: bigint, percent: number): bigint {
+  if (![25, 50, 100].includes(percent))
+    throw new MemeError('Sell percent must be 25, 50 or 100', 400);
+  const amount = (balance * BigInt(percent)) / 100n;
+  if (amount <= 0n) throw new MemeError('Insufficient token balance', 409);
+  return amount;
+}

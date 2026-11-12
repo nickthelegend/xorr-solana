@@ -90,3 +90,19 @@ creator share on markets it actually creates/controls; no funded mainnet XORR
 creator or market deployment is introduced here. The amended keeper rollout
 still requires separate work and explicit mainnet authorization. No synthetic
 creator revenue or traction is reported.
+
+## Step 4: memecoins
+
+Routable/migrated memes reuse the existing Jupiter Swap V2 referral mechanism,
+including actual acknowledgement and collection-account readiness. Unset or
+unapplied referrals show **0% XORR fee**, never invented revenue. Jupiter and
+route fees remain distinct from that line.
+
+Active Pump SOL bonding curves use the official SDK's protocol/creator fee
+calculation in the quoted output. The documented trade builders do not expose a
+general XORR integrator-fee parameter; no extra transfer or unauthorized creator
+fee is added. These trades therefore show **0% XORR fee**, with the provider fees
+explicitly described as included. No Pump referral revenue is claimed.
+See the [official Pump v3 trade contract](https://github.com/pump-fun/pump-public-docs/blob/main/docs/instructions/TRADE_V3.md).
+The review sheet and actual sender receipt both display the XORR fee, priority
+cost and Sender tip; base network fees and account rent remain additional.

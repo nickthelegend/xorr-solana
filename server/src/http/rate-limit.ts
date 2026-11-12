@@ -69,6 +69,7 @@ const WINDOW_MS = Number(process.env.RATE_LIMIT_WINDOW_MS ?? 60_000);
  * and leave the expensive one open.
  */
 const UPSTREAM_PATHS = [
+  '/memes/', // live safety reads, curve state and simulations consume upstream quota
   '/swap', // the quote, and the swap itself
   '/crosschain/quote', // the Fusion+ quoter — one metered 1inch call per question (PLAN.md 3.16)
   '/wallet/tokens', // 1inch's Balance and Token APIs on Base (PLAN.md 3.10)
