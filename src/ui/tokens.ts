@@ -174,6 +174,10 @@ const semantic = {
    */
   accent: '#3D6BFF',
   accentInk: '#FFFFFF',
+  /** The xorr.finance palette, for the agent mark: lavender rim and the mint point of the X. */
+  brandLavender: '#B7A6FF',
+  brandMint: '#0DD87E',
+  brandNight: '#030304',
   goldFill: '#F5CE5F',
   goldInk: '#1A1204',
   goldBg: 'rgba(245,206,95,0.14)',

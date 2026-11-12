@@ -18,6 +18,7 @@
  * every agent flashing "Not hired" on the way in.
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { AgentMark } from '@/ui/AgentMark';
 import { Platform, ScrollView, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 import type { Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -169,7 +170,10 @@ export function Messages({ onClose, onOpen, onOpenScreen, footerInset }: Message
               <Text color={chat.onHeading} style={chatType.title}>
                 {initial}
               </Text>
-            ) : null}
+            ) : (
+              // Signed out there is no initial to draw: the room shows whose room it is instead of an empty disc.
+              <AgentMark size={AVATAR} />
+            )}
           </Press>
           <View style={{ flex: 1 }} />
           <GlassButton

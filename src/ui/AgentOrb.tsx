@@ -63,13 +63,11 @@ import Svg, {
   Ellipse,
   FeGaussianBlur,
   Filter,
-  Path,
   RadialGradient,
-  Rect,
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
-import { agentGlyph, pathData, type GlyphShape } from '../design/agentGlyph';
+import { Icon, type IconName } from '../design/Icon';
 import type { Monogram } from '../design/gradients';
 import { FONTS } from './fonts';
 import { timing, useReducedMotion } from './motion';
@@ -89,6 +87,20 @@ export type OrbStatus = 'active' | 'new' | 'paused';
  * from a timer. See the choreography in this file's docblock.
  */
 export type AgentStage = 'thinking' | 'decided' | 'executing' | 'filled';
+
+/**
+ * What an agent's orb carries since 2026-11-12: an emblem of its job, not a cartoon face. The owner called the faces a
+ * toy; a trading desk's agents read as instruments. Unknown and user-made agents carry the spark.
+ */
+export function emblemFor(identity?: string): IconName {
+  const id = (identity ?? '').toLowerCase();
+  if (id.includes('momentum')) return 'activity';
+  if (id.includes('earning')) return 'assets';
+  if (id.includes('yield')) return 'sparkle';
+  if (id.includes('drawdown') || id.includes('guard')) return 'shield';
+  if (id.includes('strateg')) return 'strategies';
+  return 'sparkle';
+}
 
 export interface AgentOrbProps {
   gradient: Gradient;
@@ -131,8 +143,6 @@ const GRADIENT_R = '100.5%';
 const GRADIENT_C2_STOP = 0.74;
 
 const SPECULAR = { w: 0.28, h: 0.18, left: 0.24, top: 0.17, blur: 0.035 };
-const EYE = { w: 9 / 74, h: 13 / 74, top: 30 / 74, left: 21 / 74 };
-const SMILE = { w: 16 / 74, h: 7 / 74, bottom: 16 / 74 };
 const BADGE_OFFSET = { top: -8, left: -6 };
 
 /** The top of the breath. design.md's own suggestion: 1.5% — visible on a 104pt orb, invisible as a jump. */
@@ -148,53 +158,6 @@ const STATUS_LABEL: Readonly<Record<OrbStatus, string>> = {
   paused: 'Paused',
 };
 
-/**
- * One shape of a generated face, scaled from the glyph's 100-unit box to the orb.
- *
- * The glyph names two tones rather than colours, and they resolve here to tokens: white for the
- * face, black at low opacity for marks set into the sphere.
- */
-function GlyphPart({ shape, unit }: { shape: GlyphShape; unit: number }) {
-  const paint = shape.tone === 'ink' ? colors.ink : colors.bg;
-  switch (shape.kind) {
-    case 'rect':
-      return (
-        <Rect
-          x={shape.x * unit}
-          y={shape.y * unit}
-          width={shape.w * unit}
-          height={shape.h * unit}
-          rx={shape.r * unit}
-          fill={paint}
-          opacity={shape.opacity}
-        />
-      );
-    case 'circle':
-      return (
-        <Circle
-          cx={shape.cx * unit}
-          cy={shape.cy * unit}
-          r={shape.r * unit}
-          fill={paint}
-          opacity={shape.opacity}
-        />
-      );
-    case 'fill':
-      return <Path d={pathData(shape.d, unit)} fill={paint} opacity={shape.opacity} />;
-    case 'stroke':
-      return (
-        <Path
-          d={pathData(shape.d, unit)}
-          fill="none"
-          stroke={paint}
-          strokeWidth={shape.width * unit}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity={shape.opacity}
-        />
-      );
-  }
-}
 
 /**
  * The stage, drawn: a scale and an opacity for the orb to wear.
@@ -291,23 +254,6 @@ export function AgentOrb({
   const gradientId = `orb-g-${uid}`;
   const blurId = `orb-b-${uid}`;
 
-  const glyph = React.useMemo(
-    () => (face && identity !== undefined ? agentGlyph(identity) : undefined),
-    [face, identity],
-  );
-  const unit = size / 100;
-
-  const eyeW = EYE.w * size;
-  const eyeH = EYE.h * size;
-  const eyeY = EYE.top * size;
-  const eyeLeftX = EYE.left * size;
-  const eyeRightX = size - EYE.left * size - eyeW;
-
-  const smileW = SMILE.w * size;
-  const smileH = SMILE.h * size;
-  const smileX = (size - smileW) / 2;
-  const smileY = size - SMILE.bottom * size - smileH;
-  const smileR = Math.min(smileH, smileW / 2);
 
   const orb = (
     <Animated.View
@@ -335,8 +281,6 @@ export function AgentOrb({
 
         <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${gradientId})`} />
 
-        {/* Marks sit under the specular, so the highlight stays the brightest thing on the sphere. */}
-        {glyph?.marks.map((shape, i) => <GlyphPart key={`mark-${i}`} shape={shape} unit={unit} />)}
 
         {specular && (
           <Ellipse
@@ -350,40 +294,16 @@ export function AgentOrb({
           />
         )}
 
-        {glyph
-          ? glyph.face.map((shape, i) => <GlyphPart key={`face-${i}`} shape={shape} unit={unit} />)
-          : face && (
-              <>
-                <Rect
-                  x={eyeLeftX}
-                  y={eyeY}
-                  width={eyeW}
-                  height={eyeH}
-                  rx={eyeW / 2}
-                  fill={colors.ink}
-                />
-                <Rect
-                  x={eyeRightX}
-                  y={eyeY}
-                  width={eyeW}
-                  height={eyeH}
-                  rx={eyeW / 2}
-                  fill={colors.ink}
-                />
-                <Path
-                  d={
-                    `M ${smileX} ${smileY}` +
-                    ` H ${smileX + smileW}` +
-                    ` A ${smileR} ${smileR} 0 0 1 ${smileX + smileW - smileR} ${smileY + smileH}` +
-                    ` H ${smileX + smileR}` +
-                    ` A ${smileR} ${smileR} 0 0 1 ${smileX} ${smileY}` +
-                    ' Z'
-                  }
-                  fill={colors.ink}
-                />
-              </>
-            )}
       </Svg>
+
+      {face ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name={emblemFor(identity)} size={Math.round(size * 0.42)} color={colors.ink} strokeWidth={2.2} />
+        </View>
+      ) : null}
 
       {badge !== undefined && (
         <View

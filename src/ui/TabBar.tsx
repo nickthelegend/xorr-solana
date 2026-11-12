@@ -59,10 +59,8 @@ function SwapGlyph({ color }: { color: string }) {
 }
 
 /**
- * A chat bubble with the agents' face in it.
- *
- * The two dots and the smile are the same face the roster and the proposal cards draw: it is the agents you are talking
- * to, not a support inbox.
+ * Chats: a speech bubble with three dots — the agent and your crews live behind it (2026-11-12). The smiling face it
+ * used to carry read as a toy on a trading app.
  */
 function ChatGlyph({ color }: { color: string }) {
   return (
@@ -71,9 +69,9 @@ function ChatGlyph({ color }: { color: string }) {
         d="M21 11.5c0 4.14-4.03 7.5-9 7.5a10.5 10.5 0 0 1-2.6-.32L4.5 20.5l1.2-3.2A7.02 7.02 0 0 1 3 11.5C3 7.36 7.03 4 12 4s9 3.36 9 7.5Z"
         {...stroked(color)}
       />
-      <Circle cx={9.2} cy={11.2} r={1.2} fill={color} />
-      <Circle cx={14.8} cy={11.2} r={1.2} fill={color} />
-      <Path d="M9.3 14.2a3.4 3.4 0 0 0 5.4 0" {...stroked(color)} />
+      <Circle cx={8.2} cy={11.5} r={1.15} fill={color} />
+      <Circle cx={12} cy={11.5} r={1.15} fill={color} />
+      <Circle cx={15.8} cy={11.5} r={1.15} fill={color} />
     </Svg>
   );
 }
@@ -150,7 +148,7 @@ export function TabBar({
         <Item label="Trade" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
           <SwapGlyph color={tint('trade')} />
         </Item>
-        <Item label="Agent" place selected={active === 'agent'} onPress={onAgent} reduced={reduced}>
+        <Item label="Chats" place selected={active === 'agent'} onPress={onAgent} reduced={reduced}>
           <ChatGlyph color={tint('agent')} />
         </Item>
         <Item label="You" place selected={active === 'you'} onPress={onYou} reduced={reduced}>
