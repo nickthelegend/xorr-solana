@@ -56,6 +56,25 @@ async function localStars(): Promise<WatchItem[]> {
   return out.slice(0, 60);
 }
 
+/**
+ * Whether this device's stars were already offered to the server. The legacy lists are never written again and never
+ * cleared (the desktop's key also holds the sidebar), so without this an emptied list was refilled from them on every
+ * launch.
+ */
+const CARRIED_KEY = 'xorr:v2:watchlist-carried';
+
+async function carried(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(CARRIED_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+async function markCarried(): Promise<void> {
+  await AsyncStorage.setItem(CARRIED_KEY, '1').catch(() => undefined);
+}
+
 export const useWatchlist = create<State>()((set, get) => {
   /** Save `next`, keeping `prev` to put back if the server refuses. */
   async function save(next: WatchItem[], prev: WatchItem[]) {
@@ -83,10 +102,12 @@ export const useWatchlist = create<State>()((set, get) => {
       set({ loading: true, owner });
       try {
         let { items } = await me.watchlist();
-        if (!items.length) {
+        // Once per device: after the first read the server's list is the list, so one the person emptied stays empty.
+        if (!items.length && !(await carried())) {
           const local = await localStars();
           if (local.length) items = (await me.saveWatchlist(local)).items;
         }
+        await markCarried();
         if (get().owner === owner) set({ items, loaded: true, loading: false, error: undefined });
       } catch (e) {
         set({
