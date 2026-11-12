@@ -19,6 +19,7 @@ import {
   colors,
   pnlTone,
   price,
+  setupRequired,
   space,
 } from '@/ui';
 import { OrderSheet } from './OrderSheet';
@@ -127,7 +128,8 @@ export function TradePositions({
   }, [owner, kind, source, accepted]);
   useFreshOnReturn(state);
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
-  const failed = state.loading ? [] : (state.data?.filter((v) => v.error) ?? []);
+  // A venue that is not set up on this server says so once, on the list below; its positions line would only repeat it.
+  const failed = state.loading ? [] : (state.data?.filter((v) => v.error && !setupRequired(v.error)) ?? []);
   const [open, setOpen] = useState<Position>();
   // An empty book takes no room: the list below is what the person came for.
   if (!owner || (!state.loading && !state.error && !rows.length && !failed.length)) return null;

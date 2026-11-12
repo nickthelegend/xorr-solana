@@ -769,11 +769,19 @@ function Predict({ search }: { search: string }) {
       {failure && setupRequired(failure) ? (
         <SetupNotice
           error={failure}
-          what={source === 'xorr' ? 'XORR Markets are not running here' : 'These markets are not set up here'}
+          what={
+            source === 'xorr'
+              ? 'XORR Markets are not running here'
+              : setupRequired(failure)!.names.includes('PREDICT_REGION_SECRET')
+                ? 'Jupiter events need a region check'
+                : 'Jupiter events are not set up here'
+          }
           body={
             source === 'xorr'
               ? 'This server has no market keeper, so it has no hourly markets to list. The other tabs keep working.'
-              : 'This server is missing a provider key, so it cannot list these markets yet.'
+              : setupRequired(failure)!.names.includes('PREDICT_REGION_SECRET')
+                ? 'Prediction events are only open where they are allowed, and this server cannot check that yet, so they stay closed. XORR Markets and the other tabs keep working.'
+                : 'This server has no Jupiter key, so it cannot list these events yet. XORR Markets and the other tabs keep working.'
           }
         />
       ) : failure ? (
