@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { usePrivy, useLogin, useLoginWithEmail, useLoginWithOAuth, useWallets, useCreateWallet } from '@privy-io/react-auth';
 import { useCreateWallet as useCreateSolanaWallet } from '@privy-io/react-auth/solana';
 import { isSolana } from '@/chain';
+import { devAuthAvailable, useDevSession } from './devSession';
 import type { SocialProvider } from './socialLogins';
 import { pickEmbedded } from './embeddedWallet';
 import { alreadyHasWallet } from './alreadyHasWallet';
@@ -62,7 +63,9 @@ export function useAuth(): AuthState & {
     }
   }, [address, create, createSolana]);
 
-  return useMemo(
+  const devAddress = useDevSession((d) => d.address);
+  const endDev = useDevSession((d) => d.end);
+  const real = useMemo(
     () => ({
       ready,
       authenticated,
@@ -74,6 +77,17 @@ export function useAuth(): AuthState & {
     }),
     [ready, authenticated, user, address, logout, createWallet],
   );
+  if (devAuthAvailable && devAddress)
+    return {
+      ready: true,
+      authenticated: true,
+      userId: `did:xorr-dev:${devAddress}`,
+      address: devAddress,
+      email: 'developer@xorr.local',
+      logout: async () => endDev(),
+      createWallet: async () => devAddress,
+    };
+  return real;
 }
 
 export function useEmailLogin() {

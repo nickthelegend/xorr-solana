@@ -13,6 +13,7 @@ import {
   useLoginWithOAuth,
 } from '@privy-io/expo';
 import { isSolana } from '@/chain';
+import { devAuthAvailable, useDevSession } from './devSession';
 import { alreadyHasWallet } from './alreadyHasWallet';
 import type { SocialProvider } from './socialLogins';
 
@@ -54,7 +55,9 @@ export function useAuth(): AuthState & {
     return undefined;
   }, [address, create, solana]);
 
-  return useMemo(
+  const devAddress = useDevSession((d) => d.address);
+  const endDev = useDevSession((d) => d.end);
+  const real = useMemo(
     () => ({
       ready: isReady,
       authenticated: !!user,
@@ -66,6 +69,17 @@ export function useAuth(): AuthState & {
     }),
     [isReady, user, address, email?.address, logout, createWallet],
   );
+  if (devAuthAvailable && devAddress)
+    return {
+      ready: true,
+      authenticated: true,
+      userId: `did:xorr-dev:${devAddress}`,
+      address: devAddress,
+      email: 'developer@xorr.local',
+      logout: async () => endDev(),
+      createWallet: async () => devAddress,
+    };
+  return real;
 }
 
 /** Email OTP login — the flow the onboarding screen drives. */

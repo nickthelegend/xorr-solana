@@ -21,6 +21,7 @@ import { brand } from '@/design/brand';
 import { CoinHero } from '@/design/CoinHero';
 import { Button, Fill, Press, Screen, signIn, Text, colors, size, space } from '@/ui';
 import { Rise } from '@/ui/Rise';
+import { devAuthAvailable, useDevSession } from '@/auth/devSession';
 
 const WORDMARK = require('../../assets/brand/xorr-wordmark.png');
 /** The wordmark art is 833×166; drawn at the landing header's height. */
@@ -59,6 +60,19 @@ export default function Splash() {
           <Button label="Get started" variant="accent" onPress={() => router.push('/goals')} />
           {/* A wallet that already exists goes straight to the email step, not through the questions a new one answers. */}
           <Button label="Sign in" variant="ghost" onPress={signIn} style={{ marginTop: space.s10 }} />
+          {devAuthAvailable ? (
+            <Button
+              label="Developer sign-in"
+              variant="secondary"
+              testID="welcome-dev-signin"
+              style={{ marginTop: space.s10 }}
+              onPress={() => {
+                // Dev builds on a test chain only: a fresh local keypair stands in for an account (devSession.ts).
+                useDevSession.getState().start();
+                router.replace('/');
+              }}
+            />
+          ) : null}
           {/*
             A way in that costs nothing (2026-09-21).
             

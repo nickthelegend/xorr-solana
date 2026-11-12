@@ -5,6 +5,7 @@
  * the limits meaningless in a multi-user world: anyone could spend anyone's cap. This binds every
  * request to a verified Privy user, and `requireUser` is the only way a route reads that identity.
  */
+import { devUserFor } from './devSession.js';
 import type { Context, Next } from 'hono';
 import { log } from '../http/request-id.js';
 import { UnauthorizedError, verifyToken, type AuthedUser } from './privy.js';
@@ -164,6 +165,13 @@ export async function authMiddleware(c: Context, next: Next) {
   if (c.req.path.startsWith(AGENT_PREFIX)) {
     log.warn(`401 ${c.req.method} ${c.req.path}: not a known agent key`);
     return c.json({ error: 'unauthorized', detail: 'This surface needs an agent key.' }, 401);
+  }
+
+  // Developer sign-in: off unless XORR_DEV_AUTH=1, off on mainnet, off in production (`devSession.ts`).
+  const developer = devUserFor(bearer);
+  if (developer) {
+    c.set('user', developer);
+    return next();
   }
 
   try {
