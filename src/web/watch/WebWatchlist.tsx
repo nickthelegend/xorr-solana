@@ -17,6 +17,7 @@ import { alertSymbol } from '@/watch/quickAlert';
 import { QuickAlertSheet } from '@/watch/QuickAlertSheet';
 import {
   Badge,
+  Hoverable,
   IconBtn,
   Page,
   PageHead,
@@ -71,8 +72,15 @@ export function WebWatchlist() {
             : w.kind === 'stocks'
               ? logoProps(logos, w.market)
               : { uri: null, pending: false };
+        // The name is the row's link; the row's own controls sit beside it, never inside another button.
         return (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 + 2, minWidth: 0 }}>
+          <Hoverable
+            accessibilityRole="link"
+            accessibilityLabel={`${p?.name ?? w.name}, open in the terminal`}
+            onPress={() => router.push(tradeHref(w))}
+            hoverStyle={{ opacity: 0.8 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 + 2, minWidth: 0, borderRadius: 4 }}
+          >
             <AssetMark
               gradient={assetGradient(w.kind === 'perps' ? perpBase(w.market) : (p?.name ?? w.name))}
               {...mark}
@@ -82,7 +90,7 @@ export function WebWatchlist() {
               {p?.name ?? w.name}
             </WText>
             <Badge label={KIND[w.kind]} />
-          </View>
+          </Hoverable>
         );
       },
     },
@@ -181,8 +189,6 @@ export function WebWatchlist() {
             columns={columns}
             rows={rows}
             rowKey={(r) => watchKey(r.w)}
-            rowLabel={(r) => `${r.w.name}, open in the terminal`}
-            onRowPress={(r) => router.push(tradeHref(r.w))}
             rowHeight={48}
             empty={
               <WEmpty

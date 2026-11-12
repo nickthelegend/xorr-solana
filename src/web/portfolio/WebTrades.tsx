@@ -65,7 +65,13 @@ export function FillsTable({ fills, scroll = true }: { fills: Fill[]; scroll?: b
       label: 'Trade',
       flex: 1.6,
       render: (f) => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, minWidth: 0 }}>
+        <Hoverable
+          accessibilityRole="link"
+          accessibilityLabel={`${fillTitle(f)}, open the receipt`}
+          onPress={() => router.push(`/trades/${f.signature}` as Href)}
+          hoverStyle={{ opacity: 0.8 }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, minWidth: 0, borderRadius: 4 }}
+        >
           <Badge label={fillVerb(f).toUpperCase()} tone={BUYS.includes(f.side) ? 'up' : f.side === 'sell' || f.side === 'short' || f.side === 'no' ? 'down' : 'neutral'} />
           <WText role="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
             {`${fillMarket(f)}${f.leverage ? ` ${f.leverage}×` : ''}`}
@@ -73,7 +79,7 @@ export function FillsTable({ fills, scroll = true }: { fills: Fill[]; scroll?: b
           <WText role="micro" color={colors.ink40}>
             {KIND[f.kind]}
           </WText>
-        </View>
+        </Hoverable>
       ),
     },
     {
@@ -155,8 +161,6 @@ export function FillsTable({ fills, scroll = true }: { fills: Fill[]; scroll?: b
       columns={columns}
       rows={fills}
       rowKey={(f) => f.signature}
-      rowLabel={(f) => `${fillTitle(f)}, open the receipt`}
-      onRowPress={(f) => router.push(`/trades/${f.signature}` as Href)}
       initialSort={{ key: 'at', dir: 'desc' }}
       empty={
         <WEmpty
