@@ -8,15 +8,18 @@ import { Button, ErrorState, Text, colors, space, price } from '@/ui';
 import { OrderSheet } from './OrderSheet';
 import { venueName, type Asset, type Action } from './model';
 import { eligibilityHeaders } from './api';
+import { Hedge } from './Hedge';
 type Position = { asset: Asset; detail: string; claimable?: boolean };
 export function TradePositions({
   kind,
   accepted = false,
   source = 'pmamm',
+  title = 'Positions',
 }: {
   kind: 'perps' | 'predict';
   accepted?: boolean;
   source?: string;
+  title?: string;
 }) {
   const owner = useStore((s) => s.wallet?.address);
   const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
@@ -105,7 +108,7 @@ export function TradePositions({
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
   return (
     <View style={{ gap: space.s8 }}>
-      <Text variant="cardTitle">Positions</Text>
+      <Text variant="cardTitle">{title}</Text>
       {state.loading ? (
         <Text variant="secondary">Reading positions…</Text>
       ) : !owner ? (
@@ -150,6 +153,7 @@ export function TradePositions({
                   variant="ghost"
                   onPress={() => setOrder({ asset: p.asset, action: 'tpsl' })}
                 />
+                <Hedge asset={p.asset} onBuy={(asset, action) => setOrder({ asset, action })} />
               </>
             ) : p.claimable ? (
               <Button label="Claim" onPress={() => setOrder({ asset: p.asset, action: 'claim' })} />

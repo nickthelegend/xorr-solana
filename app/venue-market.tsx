@@ -29,6 +29,7 @@ import { usePredictionEligibility } from '@/trade/eligibility';
 import { tradeApi, eligibilityHeaders } from '@/trade/api';
 import { useMemePreferences } from '@/trade/storage';
 import { venueName, type Asset, type Action, type Kind } from '@/trade/model';
+import { xorrApi } from '@/trade/xorr';
 type Snapshot = {
   asset: Asset;
   price: number | null;
@@ -36,6 +37,8 @@ type Snapshot = {
   tradable: boolean;
   pool?: string;
   safety?: string;
+  resolved?: boolean;
+  oracleNotice?: string;
 };
 export default function AssetPage() {
   const params = useLocalSearchParams<{
@@ -43,6 +46,7 @@ export default function AssetPage() {
     venue?: string;
     market?: string;
     mint?: string;
+    cluster?: string;
   }>();
   const kind = params.kind as Kind,
     market = params.market ?? params.mint ?? '',
@@ -116,6 +120,22 @@ export default function AssetPage() {
         tradable: r.tradable === true,
       };
     }
+    if (params.cluster) {
+      if (!['devnet', 'mainnet-beta'].includes(params.cluster))
+        throw new Error('Unknown market cluster.');
+      const cluster = params.cluster as 'devnet' | 'mainnet-beta';
+      const result = await xorrApi.markets(cluster),
+        r = result.markets.find((m) => m.market === market);
+      if (!r) throw new Error('This market is not a verified XORR market.');
+      return {
+        asset: { kind, market, name: r.name, venue, cluster },
+        price: r.yesCents / 100,
+        stat: `YES ${r.yesCents.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢ · NO ${r.noCents.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢ · Ends ${new Date(r.endTs * 1000).toUTCString()}`,
+        tradable: cluster === 'mainnet-beta' && r.tradable,
+        resolved: r.resolved,
+        oracleNotice: result.oracleNotice,
+      };
+    }
     const r = await api.get<{
       name: string;
       yesCents: number;
@@ -129,7 +149,7 @@ export default function AssetPage() {
       stat: `YES ${r.yesCents.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢ · NO ${r.noCents.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢ · Liquidity ${price(r.effectiveLiquidityUsdc)}`,
       tradable: r.tradable,
     };
-  }, [kind, market, venue, accepted]);
+  }, [kind, market, venue, accepted, params.cluster]);
   const compliance = useAsync(
     () => (kind === 'predict' ? tradeApi.compliance(venue, accepted) : Promise.resolve(null)),
     [kind, venue, accepted],
@@ -258,6 +278,23 @@ export default function AssetPage() {
               </>
             ) : null}
             <Row title="Venue" value={venueName(data.asset.venue)} />
+            {data.asset.cluster === 'devnet' ? (
+              <Text variant="secondary">
+                Devnet preview · test mUSDC. Mainnet creation is BLOCKED pending Nick’s funded
+                creator wallet and approval.
+              </Text>
+            ) : null}
+            {data.oracleNotice ? <Text variant="secondarySm">{data.oracleNotice}</Text> : null}
+            {data.asset.cluster ? (
+              data.resolved ? (
+                <ResolutionEvidence market={market} cluster={data.asset.cluster} />
+              ) : (
+                <Text variant="secondarySm">
+                  Resolution evidence will appear after the oracle observation and resolution
+                  transaction are confirmed.
+                </Text>
+              )
+            ) : null}
             {!data.tradable ? (
               <Text variant="secondary">This market is closed or is not currently tradable.</Text>
             ) : null}
@@ -314,5 +351,48 @@ export default function AssetPage() {
         />
       ) : null}
     </Screen>
+  );
+}
+function ResolutionEvidence({ market, cluster }: { market: string; cluster: string }) {
+  const [show, setShow] = useState(false);
+  const state = useAsync(
+    () => (show ? xorrApi.evidence(market, cluster) : Promise.resolve(null)),
+    [market, cluster, show],
+  );
+  return (
+    <View style={{ gap: space.s12 }}>
+      <Button
+        label={show ? 'Hide published evidence' : 'Read published evidence'}
+        variant="ghost"
+        onPress={() => setShow(!show)}
+      />
+      {show ? (
+        state.error ? (
+          <ErrorState error={state.error} onRetry={state.reload} />
+        ) : state.loading ? (
+          <LoadingRows count={2} />
+        ) : (
+          state.data?.data.map((e, i) => (
+            <View key={i} style={{ gap: space.s8 }}>
+              <Text variant="secondary">
+                {e.outcome.toUpperCase()} · Pyth ${e.price} ± {e.confidence} ·{' '}
+                {new Date(e.publishTime * 1000).toUTCString()}
+              </Text>
+              <Button
+                label="Confirmed resolution transaction"
+                variant="ghost"
+                onPress={() => {
+                  void Linking.openURL(e.resolveTransaction);
+                }}
+              />
+              <Text variant="secondarySm">Public proof, including signed Pyth update bytes:</Text>
+              <Text variant="secondarySm" selectable>
+                {JSON.stringify(e, null, 2)}
+              </Text>
+            </View>
+          ))
+        )
+      ) : null}
+    </View>
   );
 }

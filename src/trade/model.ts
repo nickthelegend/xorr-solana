@@ -6,6 +6,7 @@ export type Asset = {
   market: string;
   name: string;
   venue: string;
+  cluster?: 'devnet' | 'mainnet-beta';
   maxLeverage?: number;
   position?: string;
   traderPdaIndex?: number;
@@ -36,6 +37,8 @@ export function orderFor(
   takeProfit?: number,
   stopLoss?: number,
 ): Order {
+  if (asset.cluster === 'devnet')
+    throw new Error('Devnet preview cannot trade with mainnet funds.');
   const base = { kind: asset.kind, market: asset.market, action, amount, slippageBps };
   if (asset.kind === 'perps')
     return {

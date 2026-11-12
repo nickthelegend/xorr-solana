@@ -15,6 +15,8 @@ import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { tradeApi, eligibilityHeaders, type Comparison } from '@/trade/api';
 import { venueName, type Asset, type Kind } from '@/trade/model';
+import { xorrApi } from '@/trade/xorr';
+import { XorrStats } from '@/trade/XorrStats';
 import {
   Button,
   EmptyState,
@@ -84,7 +86,12 @@ function useOpenAsset() {
   return (asset: Asset) =>
     router.push({
       pathname: '/venue-market',
-      params: { kind: asset.kind, venue: asset.venue, market: asset.market },
+      params: {
+        kind: asset.kind,
+        venue: asset.venue,
+        market: asset.market,
+        ...(asset.cluster ? { cluster: asset.cluster } : {}),
+      },
     });
 }
 function Stocks({ search }: { search: string }) {
@@ -352,12 +359,21 @@ function PerpRow({ row, venues }: { row: PerpMarket; venues: string[] }) {
 const CATEGORIES = ['crypto', 'sports', 'politics', 'culture'] as const;
 function Predict({ search }: { search: string }) {
   const open = useOpenAsset(),
-    [source, setSource] = useState<'pmamm' | 'jupiter'>('pmamm'),
+    [source, setSource] = useState<'xorr' | 'pmamm' | 'jupiter'>('xorr'),
     [category, setCategory] = useState('crypto');
+  const [cluster, setCluster] = useState<'devnet' | 'mainnet-beta'>('devnet');
   const { accepted, setAccepted } = usePredictionEligibility();
-  const compliance = useAsync(() => tradeApi.compliance(source, accepted), [source, accepted]);
+  const compliance = useAsync(
+    () => tradeApi.compliance(source === 'xorr' ? 'pmamm' : source, accepted),
+    [source, accepted],
+  );
+  const ours = useAsync(
+    () => (source === 'xorr' ? xorrApi.markets(cluster) : Promise.resolve(null)),
+    [source, cluster],
+  );
   const discoveryQuery = useDebounced(source === 'jupiter' ? search : '');
   const state = useAsync(async () => {
+    if (source === 'xorr') return [];
     if (source === 'pmamm')
       return (await shellApi.predictions()).markets.map((r) => ({
         market: r.market,
@@ -392,21 +408,52 @@ function Predict({ search }: { search: string }) {
       })),
     );
   }, [source, category, accepted, discoveryQuery]);
-  useFreshOnReturn(state);
-  const rows = state.data?.filter((r) => matches(`${r.name} ${r.market}`, search)) ?? [];
+  useFreshOnReturn(state, ours);
+  const rows =
+    (source === 'xorr'
+      ? ours.data?.markets.map((r) => ({ ...r, yes: r.yesCents, no: r.noCents }))
+      : state.data
+    )?.filter((r) => matches(`${r.name} ${r.market}`, search)) ?? [];
   const cents = (v: number | null) =>
     v == null ? 'Unavailable' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
   return (
     <ScrollView contentContainerStyle={{ gap: space.s16 }}>
-      <TradePositions kind="predict" source={source} accepted={accepted} />
       <Segmented
         height={space.s44}
         options={[
-          { value: 'pmamm', label: 'pm-AMM' },
+          { value: 'xorr', label: 'XORR Markets' },
+          { value: 'pmamm', label: 'All pm-AMM' },
           { value: 'jupiter', label: 'Jupiter events' },
         ]}
         value={source}
         onChange={setSource}
+      />
+      {source === 'xorr' ? (
+        <>
+          <Text variant="cardTitle">XORR Markets</Text>
+          <Text variant="secondarySm">
+            Recurring SOL, BTC, ETH and xStock reference markets · powered by pm-AMM and Pyth.
+          </Text>
+          <Text variant="secondarySm">
+            Devnet preview uses test mUSDC. Mainnet is BLOCKED until Nick funds a creator wallet and
+            approves it.
+          </Text>
+          <Segmented
+            height={space.s44}
+            options={[
+              { value: 'devnet', label: 'Devnet preview' },
+              { value: 'mainnet-beta', label: 'Mainnet' },
+            ]}
+            value={cluster}
+            onChange={setCluster}
+          />
+        </>
+      ) : null}
+      <TradePositions
+        kind="predict"
+        source={source === 'xorr' ? 'pmamm' : source}
+        title={source === 'xorr' ? 'Mainnet positions' : 'Positions'}
+        accepted={accepted}
       />
       <PillRow>
         {CATEGORIES.map((c) => (
@@ -428,7 +475,14 @@ function Predict({ search }: { search: string }) {
           require keeper activation.
         </Text>
       ) : null}
-      {state.error ? (
+      {(source === 'xorr' ? ours.error : state.error) ? (
+        <ErrorState
+          error={(source === 'xorr' ? ours.error : state.error)!}
+          onRetry={source === 'xorr' ? ours.reload : state.reload}
+        />
+      ) : source === 'xorr' && ours.loading ? (
+        <LoadingRows count={4} />
+      ) : state.error ? (
         <ErrorState error={state.error} onRetry={state.reload} />
       ) : state.loading ? (
         <LoadingRows count={4} />
@@ -440,13 +494,21 @@ function Predict({ search }: { search: string }) {
               accessibilityRole="button"
               accessibilityLabel={`Open ${r.name}`}
               onPress={() =>
-                open({ kind: 'predict', market: r.market, name: r.name, venue: source })
+                open({
+                  kind: 'predict',
+                  market: r.market,
+                  name: r.name,
+                  venue: source === 'xorr' ? 'pmamm' : source,
+                  ...(source === 'xorr' ? { cluster } : {}),
+                })
               }
               style={{ gap: space.s8, paddingBottom: space.s16 }}
             >
               <Text variant="cardTitle">{r.name}</Text>
               <Text variant="secondarySm" color={colors.ink55}>
-                {venueName(source)}
+                {source === 'xorr'
+                  ? `XORR · pm-AMM · ${cluster === 'devnet' ? 'Devnet preview' : 'Mainnet'}`
+                  : venueName(source)}
                 {r.tradable ? '' : ' · Not tradable'}
               </Text>
             </Press>
@@ -459,6 +521,10 @@ function Predict({ search }: { search: string }) {
       ) : (
         <EmptyState text={search ? 'No events match your search.' : 'No live markets reported.'} />
       )}
+      {source === 'xorr' && ours.data ? (
+        <Text variant="secondarySm">{ours.data.oracleNotice}</Text>
+      ) : null}
+      {source === 'xorr' ? <XorrStats key={cluster} cluster={cluster} /> : null}
       {compliance.error ? (
         <ErrorState error={compliance.error} onRetry={compliance.reload} />
       ) : compliance.data ? (

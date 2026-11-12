@@ -1,0 +1,49 @@
+{
+  "observedAt": "2026-11-12T09:31:38.379Z",
+  "viewport": {
+    "width": 375,
+    "height": 812
+  },
+  "checks": [
+    {
+      "screen": "xorr-markets",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "devnet-preview",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "mainnet-block",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "chain-stats",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "xorr-asset",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "resolution-evidence",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "perp-hedge",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    },
+    {
+      "screen": "hedge-order",
+      "status": "BLOCKED",
+      "reason": "Real authenticated app session required"
+    }
+  ]
+}

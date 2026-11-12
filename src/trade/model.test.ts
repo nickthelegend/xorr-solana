@@ -9,6 +9,18 @@ const asset: Asset = {
   subaccountIndex: 2,
 };
 describe('shared order review safety', () => {
+  it('refuses a devnet preview before it can become a mainnet order', () => {
+    expect(() =>
+      orderFor(
+        { kind: 'predict', venue: 'pmamm', market: 'market', name: 'Preview', cluster: 'devnet' },
+        'yes',
+        '25',
+        100,
+        2,
+        100,
+      ),
+    ).toThrow('Devnet preview');
+  });
   it('binds every reviewed input and the wallet to the prepared bytes', () => {
     const order = orderFor(asset, 'long', '25', 100, 2, 100);
     const key = reviewKey(order, 'owner'),
