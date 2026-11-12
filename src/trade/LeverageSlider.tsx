@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PanResponder, View } from 'react-native';
-import { colors, Pill, Press, radius, space, Text } from '@/ui';
+import { colors, Press, radius, space, Text } from '@/ui';
 
 const clamp = (v: number, max: number) => Math.max(1, Math.min(max, Math.round(v)));
 
@@ -26,19 +26,13 @@ export function LeverageSlider({
       onPanResponderMove: (e) => !disabled && onChange(at(e.nativeEvent.locationX)),
     });
   }, [width, max, onChange, disabled]);
-  const presets = [2, 5, 10, 20, 50].filter((v) => v < max).slice(0, 3).concat(max);
   const pct = max > 1 ? (value - 1) / (max - 1) : 0;
   return (
-    <View style={{ gap: space.s4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text variant="body" color={colors.ink55}>
-          Leverage
-        </Text>
-        <Text variant="cardTitleLg" figure="market">
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        <Text variant="cardTitleLg" figure="market" style={{ minWidth: 44 }} accessibilityLabel={`Leverage ${value} times`}>
           {value}×
         </Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <Press
           accessibilityRole="button"
           accessibilityLabel="Decrease leverage"
@@ -97,18 +91,6 @@ export function LeverageSlider({
             +
           </Text>
         </Press>
-      </View>
-      <View style={{ flexDirection: 'row', gap: space.s8 }}>
-        {presets.map((p) => (
-          <Pill
-            key={p}
-            label={p === max ? `Max ${p}×` : `${p}×`}
-            selected={value === p}
-            disabled={disabled}
-            style={{ flex: 1 }}
-            onPress={() => onChange(p)}
-          />
-        ))}
       </View>
     </View>
   );

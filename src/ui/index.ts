@@ -30,7 +30,7 @@ export {
   snap,
 } from './responsive';
 
-export { MINUS, money, percent, price, quantity, wholeMoney } from './format';
+export { MINUS, compactMoney, money, percent, price, quantity, wholeMoney } from './format';
 export {
   Text,
   Value,

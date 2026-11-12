@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, TextInput, View } from 'react-native';
+import { Linking, TextInput, View, useWindowDimensions } from 'react-native';
 import { Icon } from '@/design/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Buffer } from 'buffer';
@@ -24,6 +24,7 @@ import {
   Sheet,
   SheetCard,
   Text,
+  signIn,
   colors,
   space,
   price,
@@ -119,6 +120,7 @@ function SheetSession({
   const [editing, setEditing] = useState(false),
     [draft, setDraft] = useState<string[]>();
   const prefs = useMemePreferences();
+  const { height } = useWindowDimensions();
   const lock = useRef(false),
     alive = useRef(true);
   const pendingKey = `xorr:v2:pending:${signer.address ?? 'none'}`;
@@ -379,8 +381,17 @@ function SheetSession({
             prepared.quote.order?.estimatedTotalFeeUsd ??
             'Included in quote')
       : undefined;
-  const venueOptions = comparison.data?.alternatives.length
-    ? comparison.data.alternatives.map((v) => ({
+  // Best first, then the rest by entry price in the trader's favour, then the venues with no quote.
+  const ranked = (comparison.data?.alternatives ?? []).slice().sort((a, b) => {
+    const best = comparison.data?.best?.venue;
+    if (a.venue === best) return -1;
+    if (b.venue === best) return 1;
+    if (!a.ok || !a.quote) return 1;
+    if (!b.ok || !b.quote) return -1;
+    return action === 'short' ? b.quote.entryPrice - a.quote.entryPrice : a.quote.entryPrice - b.quote.entryPrice;
+  });
+  const venueOptions = ranked.length
+    ? ranked.map((v) => ({
         value: v.venue,
         label: venueName(v.venue),
         badge: comparison.data?.best?.venue === v.venue ? 'Best' : undefined,
@@ -426,6 +437,14 @@ function SheetSession({
         disabled={disabled}
         onCommit={confirm}
         style={{ backgroundColor: colors.control }}
+      />
+    ) : !signer.ready ? (
+      <Button
+        label="Sign in to trade"
+        onPress={() => {
+          onClose();
+          signIn();
+        }}
       />
     ) : (
       <Button
@@ -609,10 +628,10 @@ function SheetSession({
               <Text variant="secondary" color={colors.ink55}>
                 of spendable balance
               </Text>
-              <View style={{ flexDirection: 'row', gap: space.s8, alignSelf: 'stretch' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.s8 }}>
                 {([25, 50, 100] as const).map((v) => (
                   <Pill
-                    style={{ flex: 1, height: space.s44 }}
+                    style={{ minWidth: 80, height: space.s38 }}
                     key={v}
                     label={`${v}%`}
                     selected={percent === v}
@@ -624,9 +643,9 @@ function SheetSession({
             </View>
           ) : (
             <>
-              <View style={{ alignItems: 'center', paddingTop: space.s4 }}>
+              <View style={{ alignItems: 'center' }}>
                 <Text
-                  variant="heroAmount"
+                  variant={height < 740 && isPerpOpen ? 'priceMd' : 'heroAmount'}
                   figure="own"
                   numberOfLines={1}
                   adjustsFontSizeToFit
@@ -639,15 +658,15 @@ function SheetSession({
                 <Text variant="secondary" color={colors.ink55}>
                   {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
                     ? unit
-                    : asset.kind === 'perps'
-                      ? 'Position size before leverage'
+                    : isPerpOpen && /^\d+(\.\d+)?$/.test(amount)
+                      ? `USD · ${price(+amount * leverage)} position at ${leverage}×`
                       : 'USDC'}
                 </Text>
               </View>
-              <View style={{ flexDirection: 'row', gap: space.s8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.s8 }}>
                 {presets.map((v, i) => (
                   <Pill
-                    style={{ flex: 1, height: space.s44 }}
+                    style={{ minWidth: 72, height: space.s38 }}
                     key={i}
                     label={asset.kind === 'memes' ? `${v} SOL` : asset.kind === 'stocks' && action === 'sell' ? v : `$${v}`}
                     selected={amount === v}
@@ -657,7 +676,7 @@ function SheetSession({
                 ))}
                 {asset.kind === 'memes' ? (
                   <Pill
-                    style={{ height: space.s44, minWidth: space.s44 }}
+                    style={{ height: space.s38, minWidth: space.s44 }}
                     label={editing ? 'Done' : 'Edit'}
                     disabled={busy || !prefs.ready}
                     onPress={() => {
@@ -711,6 +730,7 @@ function SheetSession({
             </View>
           ) : null}
           <View>
+            {isPerpOpen ? (
             <DetailRow
               label="Venue"
               testID="order-venue"
@@ -720,8 +740,9 @@ function SheetSession({
                   <Text variant="rowPrimary">{venueName(venue)}</Text>
                 </View>
               }
-              onPress={isPerpOpen && comparison.data ? () => setPicker('venue') : undefined}
+              onPress={comparison.data ? () => setPicker('venue') : undefined}
             />
+            ) : null}
             {isPerpOpen ? (
               <DetailRow
                 label="Est. liquidation"
@@ -769,6 +790,7 @@ function SheetSession({
           {!special && !(asset.kind === 'memes' && action === 'sell') ? (
             <View pointerEvents={busy ? 'none' : 'auto'}>
               <Keypad
+                rowHeight={height < 740 ? (isPerpOpen ? 42 : 46) : 54}
                 onPress={(k) => {
                   if (!busy)
                     setAmount((v) =>

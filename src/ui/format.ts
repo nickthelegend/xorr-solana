@@ -55,3 +55,17 @@ export function percent(value: number, decimals = 1): string {
 export function quantity(value: number, decimals = 4): string {
   return base.quantity(value, decimals);
 }
+
+/**
+ * `$13.6M`, `$842K`, `$1.2B` for market caps and liquidity in a list, where cents are noise. Written by hand
+ * because Hermes ignores `notation: 'compact'` and prints every digit. Null is "not reported" and says so.
+ */
+export function compactMoney(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  const sign = v < 0 ? '−' : '';
+  const [n, unit]: [number, string] =
+    a >= 1e12 ? [a / 1e12, 'T'] : a >= 1e9 ? [a / 1e9, 'B'] : a >= 1e6 ? [a / 1e6, 'M'] : a >= 1e3 ? [a / 1e3, 'K'] : [a, ''];
+  const digits = n >= 100 || unit === '' ? 0 : 1;
+  return `${sign}$${n.toFixed(digits).replace(/\.0$/, '')}${unit}`;
+}

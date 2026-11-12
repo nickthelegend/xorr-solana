@@ -26,20 +26,22 @@ const GLYPH = 24;
 
 export interface KeypadProps {
   onPress: (key: KeypadKey) => void;
+  /** Row height. 56 by default; a sheet on a short phone passes less so the whole pad fits. */
+  rowHeight?: number;
   /** On the white sheet. */
   light?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
-export function Keypad({ onPress, light = false, style, testID }: KeypadProps) {
+export function Keypad({ onPress, rowHeight = ROW_H, light = false, style, testID }: KeypadProps) {
   const ink = light ? colors.sheet.ink : colors.ink;
   const pressBg = light ? colors.sheet.fill : colors.surfaceAlt;
 
   return (
     <View testID={testID} style={[{ flexDirection: 'row', flexWrap: 'wrap' }, style]}>
       {KEYPAD_KEYS.map((k) => (
-        <Key key={k} glyph={k} ink={ink} pressBg={pressBg} onPress={() => onPress(k)} />
+        <Key key={k} glyph={k} ink={ink} pressBg={pressBg} height={rowHeight} onPress={() => onPress(k)} />
       ))}
     </View>
   );
@@ -49,11 +51,13 @@ function Key({
   glyph,
   ink,
   pressBg,
+  height,
   onPress,
 }: {
   glyph: KeypadKey;
   ink: string;
   pressBg: string;
+  height: number;
   onPress: () => void;
 }) {
   const [pressed, setPressed] = React.useState(false);
@@ -67,7 +71,7 @@ function Key({
       accessibilityLabel={glyph === '⌫' ? 'Delete' : glyph}
       style={{
         width: '33.333%',
-        height: ROW_H,
+        height,
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: radius.tileSm,
