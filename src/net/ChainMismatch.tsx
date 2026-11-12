@@ -34,7 +34,7 @@ export function ChainMismatchScreen({ mismatch, onRecheck }: { mismatch: Mismatc
           <Text variant="cardTitleLg" color={colors.down} accessibilityRole="header">
             {mismatch.headline}
           </Text>
-          <Text variant="body" color={colors.ink45}>
+          <Text variant="body" color={colors.ink65}>
             {mismatch.detail}
           </Text>
 
@@ -48,15 +48,8 @@ export function ChainMismatchScreen({ mismatch, onRecheck }: { mismatch: Mismatc
             <Side label="Its server is on" chain={mismatch.server} />
           </View>
 
-          <Text variant="footnote" color={colors.ink55}>
-            {/*
-              Named variables, because the person reading this is the person who sets them. `src/chain.ts`
-              reads the first and `server/src/evm/chains.ts` reads the second, and the two are meant to be
-              the same name in the same environment.
-            */}
-            Point this build at the executor for its chain (EXPO_PUBLIC_API_URL), or set
-            EXPO_PUBLIC_XORR_CHAIN to the chain that executor serves. The app and the executor read the same
-            name from the same environment by design.
+          <Text variant="footnote" color={colors.ink45}>
+            Set EXPO_PUBLIC_XORR_CHAIN to the server’s chain.
           </Text>
 
           {mismatch.realMoney ? (

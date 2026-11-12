@@ -48,19 +48,10 @@ export default function Splash() {
       <View style={{ paddingHorizontal: space.gutter }}>
         <Rise index={1}>
           <Text variant="onboardingTitle" align="center">
-            {brand.TAGLINE}
+            Stocks, perps, predictions and memes
           </Text>
-          {/*
-            What it trades and the claim that separates it. The headline alone could have been any trading bot; someone
-            deciding in five seconds whether this is worth an account needs the nouns — xStocks, Solana, revoke.
-          */}
-          <Text
-            variant="secondary"
-            color={colors.ink55}
-            align="center"
-            style={{ marginTop: space.s10 }}
-          >
-            {brand.SUBLINE}
+          <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
+            One Solana app. You sign every trade.
           </Text>
         </Rise>
 
@@ -75,19 +66,20 @@ export default function Splash() {
             behind an email code, so anyone weighing up whether to open an account had to open one first. The xStocks
             market reads live without a session and is the most convincing thing here, so it is offered before the ask.
           */}
-          <Button
-            label="See the market first"
-            variant="ghost"
-            onPress={() => router.push('/xstocks')}
-            style={{ marginTop: space.s4 }}
+          <Press
+            onPress={() => router.push('/trade')}
+            accessibilityRole="link"
+            accessibilityLabel="Browse markets without an account"
+            hitHeight={size.hit}
             testID="welcome-see-market"
-          />
-          {/*
-            The two documents the sentence names, as links. It was plain text, so the first screen asked for agreement
-            to documents it gave no way to read. Each link keeps a full-size touch area without growing the line.
-          */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: space.s12 }}>
-            <Text variant="footnote" color={colors.ink55}>
+            style={{ alignSelf: 'center', marginTop: space.s6 }}
+          >
+            <Text variant="control" color={colors.ink70}>
+              Browse markets first
+            </Text>
+          </Press>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: space.s10 }}>
+            <Text variant="footnote" color={colors.ink38}>
               {'By continuing you agree to the '}
             </Text>
             <Press
@@ -96,11 +88,11 @@ export default function Splash() {
               accessibilityLabel="Read the Terms"
               hitHeight={size.hit}
             >
-              <Text variant="footnote" color={colors.ink}>
+              <Text variant="footnote" color={colors.ink65}>
                 Terms
               </Text>
             </Press>
-            <Text variant="footnote" color={colors.ink55}>
+            <Text variant="footnote" color={colors.ink38}>
               {' and '}
             </Text>
             <Press
@@ -109,13 +101,10 @@ export default function Splash() {
               accessibilityLabel="Read the Privacy Policy"
               hitHeight={size.hit}
             >
-              <Text variant="footnote" color={colors.ink}>
+              <Text variant="footnote" color={colors.ink65}>
                 Privacy Policy
               </Text>
             </Press>
-            <Text variant="footnote" color={colors.ink55}>
-              .
-            </Text>
           </View>
         </Rise>
       </View>

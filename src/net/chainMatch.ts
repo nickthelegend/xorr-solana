@@ -87,14 +87,10 @@ export function compareChains(input: {
     state: 'mismatch',
     app,
     server,
-    headline: 'This app and its server are on different chains.',
+    headline: 'Wrong network',
     detail: realMoney
-      ? `The app signs on ${here} and the server is on ${there}. One of those is real money, so nothing here ` +
-        'can be trusted to be about the other: balances, positions and permissions would all be read from one ' +
-        'chain and acted on the other. Nothing has been sent.'
-      : `The app signs on ${here} and the server is on ${there}. Balances, positions and permissions would be ` +
-        'read from one chain and acted on the other, so none of them would mean what they say. Nothing has ' +
-        'been sent.',
+      ? `The app is on ${here}, the server on ${there}. One is real money. Nothing has been sent.`
+      : `The app is on ${here}, the server on ${there}. Nothing has been sent.`,
     realMoney,
   };
 }

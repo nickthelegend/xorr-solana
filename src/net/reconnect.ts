@@ -112,7 +112,7 @@ export function reconnectBanner(state: ReconnectState, now: number): Banner | nu
  */
 function downDetail(state: ReconnectState, now: number): string {
   const safety =
-    'Screens may be out of date and anything you start will not go through. Your funds and your permission are on chain and unaffected — stopping your agents still works, because that is signed by you, not by us.';
+    'Screens may be out of date; new orders will not go through. Your funds and your permission are on chain — stopping your agents still works, signed by you, not by us.';
 
   const trying =
     state.nextAttemptAt === null
