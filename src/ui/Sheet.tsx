@@ -12,7 +12,8 @@
  * terms, how a number is estimated. A screen shows one short line and an info button; the words live one tap away.
  * `PickerSheet` is a list of options with a check on the chosen one (venue, slippage, cluster).
  */
-import React, { useEffect } from 'react';
+import React, { useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
+import { NavigationContext } from 'expo-router/react-navigation';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -68,9 +69,36 @@ export interface SheetProps {
   testID?: string;
 }
 
+/**
+ * Whether the screen this sheet was opened from is the one in view.
+ *
+ * A sheet is a native modal, drawn over everything, so a link or a push that opened another screen left the sheet on
+ * top of it: the call composer floating over Discover. Outside a screen (the Messages drawer at the root) there is no
+ * navigation to follow, and the sheet counts as in view.
+ */
+function useHostInView(): boolean {
+  const navigation = useContext(NavigationContext);
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      if (!navigation) return () => undefined;
+      const offFocus = navigation.addListener('focus', changed);
+      const offBlur = navigation.addListener('blur', changed);
+      return () => {
+        offFocus();
+        offBlur();
+      };
+    },
+    [navigation],
+  );
+  const read = useCallback(() => navigation?.isFocused() ?? true, [navigation]);
+  return useSyncExternalStore(subscribe, read, read);
+}
+
 export function Sheet(props: SheetProps) {
-  // Mounted fresh each time it opens, so the rise always starts from the bottom edge.
-  if (props.visible === false) return null;
+  const inView = useHostInView();
+  // Mounted fresh each time it opens, so the rise always starts from the bottom edge. Away while its screen is covered,
+  // and back, rising again, when that screen is in view: the screen still holds it open.
+  if (props.visible === false || !inView) return null;
   return <SheetBody {...props} />;
 }
 
