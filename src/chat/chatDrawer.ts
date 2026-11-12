@@ -54,7 +54,21 @@ type ChatDrawerState = {
   leave: (from: string, now?: number) => void;
   /** The screen in view changed: raise the drawer if this is the one it left from, recently enough. */
   returned: (pathname: string, now?: number) => void;
+  /**
+   * A link arrived from outside the app (a notification, a typed `xorr:///` address, another app). The person asked for
+   * that screen, so the drawer goes down and stays down rather than hiding it; `/bot` links are the drawer's own and
+   * raise it through the route.
+   */
+  linked: (url: string) => void;
 };
+
+/** The path of an incoming link, whichever shape it arrives in: `xorr:///trade`, `xorr://trade`, `https://x/trade`. */
+export function linkPath(url: string): string {
+  const rest = url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
+  const path = url.startsWith('http') ? rest.slice(rest.indexOf('/') >= 0 ? rest.indexOf('/') : rest.length) : rest;
+  const bare = (path.split(/[?#]/)[0] ?? '').replace(/^\/+/, '');
+  return `/${bare}`;
+}
 
 export const useChatDrawer = create<ChatDrawerState>((set, get) => ({
   open: false,
@@ -82,4 +96,8 @@ export const useChatDrawer = create<ChatDrawerState>((set, get) => ({
       const recent = s.leftAt !== null && now - s.leftAt <= RETURN_WITHIN_MS;
       return { open: recent, leftFrom: null, leftAt: null };
     }),
+  linked: (url) => {
+    if (linkPath(url).startsWith('/bot')) return;
+    set({ open: false, leftFrom: null, leftAt: null });
+  },
 }));

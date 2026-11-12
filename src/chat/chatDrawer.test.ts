@@ -3,7 +3,7 @@
  * back to the screen it rose over.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RETURN_WITHIN_MS, useChatDrawer } from './chatDrawer';
+import { RETURN_WITHIN_MS, linkPath, useChatDrawer } from './chatDrawer';
 
 const drawer = () => useChatDrawer.getState();
 
@@ -64,5 +64,28 @@ describe('useChatDrawer', () => {
     drawer().hide();
     drawer().returned('/', 10);
     expect(drawer().open).toBe(false);
+  });
+
+  it('goes down for a link from outside the app, and forgets the screen it left', () => {
+    drawer().show('Momentum Scout');
+    drawer().linked('xorr:///trade?kind=memes');
+    expect(drawer()).toMatchObject({ open: false, leftFrom: null });
+    drawer().returned('/', 10);
+    expect(drawer().open).toBe(false);
+  });
+
+  it('leaves its own /bot links to the route that raises it', () => {
+    drawer().show(null);
+    drawer().linked('xorr:///bot?agent=yield-keeper');
+    expect(drawer().open).toBe(true);
+  });
+});
+
+describe('linkPath', () => {
+  it('reads the path from every shape a link arrives in', () => {
+    expect(linkPath('xorr:///trade?kind=memes')).toBe('/trade');
+    expect(linkPath('xorr://crew/abc')).toBe('/crew/abc');
+    expect(linkPath('https://xorr.finance/bot?agent=x')).toBe('/bot');
+    expect(linkPath('xorr:///')).toBe('/');
   });
 });

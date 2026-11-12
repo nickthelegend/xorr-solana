@@ -20,7 +20,7 @@
  * your screen rather than a new one.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { BackHandler, Linking, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useDesktop } from '@/desktop/useDesktop';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -189,6 +189,13 @@ export function ChatSheet({ open, onClose }: ChatSheetProps) {
   useEffect(() => {
     returned(pathname);
   }, [pathname, returned]);
+
+  /* A link from outside (a notification, a typed address) is a screen the person asked for: the drawer gets out of its way. */
+  const linked = useChatDrawer((s) => s.linked);
+  useEffect(() => {
+    const sub = Linking.addEventListener('url', ({ url }) => linked(url));
+    return () => sub.remove();
+  }, [linked]);
 
   /* Android's back button steps back inside the drawer before it pops the route underneath it. */
   useEffect(() => {
