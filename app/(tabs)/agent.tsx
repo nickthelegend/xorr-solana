@@ -20,6 +20,7 @@ import { useAgentStatus } from '@/shell/AgentStatus';
 import { system } from '@/data/system';
 import { tradingLine, tradingNow } from '@/state/tradingNow';
 import { useNow } from '@/state/useNow';
+import { useStore } from '@/state/store';
 import {
   AgentMark,
   Button,
@@ -213,6 +214,10 @@ export default function Chats() {
 
 function CrewRow({ crew, onPress }: { crew: CrewSummary; onPress: () => void }) {
   const last = crew.lastMessage;
+  const me = useStore((s) => s.wallet?.address);
+  const mineShort = me ? `${me.slice(0, 4)}…${me.slice(-4)}` : null;
+  const who = (author: string) =>
+    mineShort && author.toLowerCase() === mineShort.toLowerCase() ? 'You' : author;
   return (
     <Press
       accessibilityRole="button"
@@ -238,10 +243,10 @@ function CrewRow({ crew, onPress }: { crew: CrewSummary; onPress: () => void }) 
         <Text variant="secondary" color={colors.ink55} numberOfLines={1}>
           {last
             ? last.kind === 'call'
-              ? `${last.author} made a call`
+              ? `${who(last.author)} made a call`
               : last.kind === 'system'
                 ? (last.text ?? '')
-                : `${last.author}: ${last.text ?? ''}`
+                : `${who(last.author)}: ${last.text ?? ''}`
             : `${crew.memberCount} member${crew.memberCount === 1 ? '' : 's'}`}
         </Text>
       </View>
@@ -253,7 +258,7 @@ function CrewRow({ crew, onPress }: { crew: CrewSummary; onPress: () => void }) 
         ) : null}
         {crew.callCount ? (
           <Text variant="secondarySm" color={colors.ink45}>
-            {crew.callCount} calls
+            {crew.callCount} call{crew.callCount === 1 ? '' : 's'}
           </Text>
         ) : null}
       </View>

@@ -2,11 +2,12 @@
  * The two pieces the Messages list and a conversation share: an agent's orb, and the glass circle every control in the
  * light room sits in.
  */
+import { emblemFor } from '@/ui/AgentOrb';
 import React from 'react';
 import { View } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
 import { agentGradient } from '@/design/gradients';
-import { AssetMark, Press } from '@/ui';
+import { AssetMark, Press, colors } from '@/ui';
 import { chat, chatShadow } from './theme';
 
 /** The glass controls' diameter, and their touch target. */
@@ -28,6 +29,17 @@ export function AgentAvatar({ name, size = 30 }: { name: string; size?: number }
       }}
     >
       <AssetMark gradient={agentGradient(name)} size={size - 4} />
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Icon
+          name={emblemFor(name)}
+          size={Math.round(size * 0.46)}
+          color={colors.ink}
+          strokeWidth={2.2}
+        />
+      </View>
       <View
         pointerEvents="none"
         style={{

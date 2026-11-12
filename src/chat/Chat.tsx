@@ -509,7 +509,7 @@ function Hero({ agent, line, mute }: { agent: ChatAgent; line?: string; mute: bo
             : `Just type your question — ${agent.name} ${lowerFirst(agent.role)}.`)}
       </Text>
       <Text color={chat.heading} align="center" style={[chatType.heading, { marginTop: space.s12 }]}>
-        {'What Can I Do For\nYou Today?'}
+        {'What can I do\nfor you today?'}
       </Text>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: space.s18 }}>
         <GlassOrb size={orb} tint={accentOf(agent)} />
