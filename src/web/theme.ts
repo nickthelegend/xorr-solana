@@ -10,9 +10,18 @@ import type { TextStyle } from 'react-native';
 import { alpha, colors, familyFor } from '@/ui';
 
 /** One role in the desktop type scale. Tabular figures everywhere: columns of prices must line up. */
-type Role = Pick<TextStyle, 'fontFamily' | 'fontWeight' | 'fontSize' | 'lineHeight' | 'letterSpacing' | 'textTransform'>;
+type Role = Pick<
+  TextStyle,
+  'fontFamily' | 'fontWeight' | 'fontSize' | 'lineHeight' | 'letterSpacing' | 'textTransform'
+>;
 
-const r = (weight: '400' | '500' | '600' | '700', fontSize: number, lineHeight: number, letterSpacing = 0, caps = false): Role => ({
+const r = (
+  weight: '400' | '500' | '600' | '700',
+  fontSize: number,
+  lineHeight: number,
+  letterSpacing = 0,
+  caps = false,
+): Role => ({
   fontFamily: familyFor(weight),
   fontWeight: weight,
   fontSize,

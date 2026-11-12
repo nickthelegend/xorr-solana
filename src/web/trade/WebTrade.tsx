@@ -29,7 +29,21 @@ import { usePositionBook, type Position } from '@/trade/Positions';
 import { venueName, type Action, type Asset } from '@/trade/model';
 import { AssetMark, colors, money, percent, price, setupRequired } from '@/ui';
 import type { ActivityEvent } from '@/data/types';
-import { Badge, Btn, Hoverable, IconBtn, Panel, SkeletonRows, TabStrip, Table, WEmpty, WError, WText, deltaColor, type Column } from '../kit';
+import {
+  Badge,
+  Btn,
+  Hoverable,
+  IconBtn,
+  Panel,
+  SkeletonRows,
+  TabStrip,
+  Table,
+  WEmpty,
+  WError,
+  WText,
+  deltaColor,
+  type Column,
+} from '../kit';
 import { perpBase, type MarketRef } from '../routes';
 import { useWebUi, watchId } from '../state';
 import { wcolor, wradius, wspace } from '../theme';
@@ -41,7 +55,9 @@ const KINDS: ListKind[] = ['stocks', 'perps', 'memes'];
 export function WebTrade() {
   const router = useRouter();
   const params = useLocalSearchParams<{ kind?: string; market?: string; venue?: string }>();
-  const kind: ListKind = KINDS.includes(params.kind as ListKind) ? (params.kind as ListKind) : 'perps';
+  const kind: ListKind = KINDS.includes(params.kind as ListKind)
+    ? (params.kind as ListKind)
+    : 'perps';
   // The list's tab follows the market in the address, and can also be switched on its own to browse.
   const [listKind, setListKind] = useState<ListKind>(kind);
   const [seenKind, setSeenKind] = useState<ListKind>(kind);
@@ -59,12 +75,23 @@ export function WebTrade() {
     const first: MarketRef | undefined =
       kind === 'perps'
         ? (() => {
-            const sol = perps.data?.rows.find((r) => perpBase(r.row.market) === 'SOL') ?? perps.data?.rows[0];
-            return sol ? { kind: 'perps', market: sol.row.market, venue: sol.venues[0] ?? 'phoenix' } : undefined;
+            const sol =
+              perps.data?.rows.find((r) => perpBase(r.row.market) === 'SOL') ?? perps.data?.rows[0];
+            return sol
+              ? { kind: 'perps', market: sol.row.market, venue: sol.venues[0] ?? 'phoenix' }
+              : undefined;
           })()
         : kind === 'stocks'
-          ? stocks.data?.rows[0] && { kind: 'stocks', market: stocks.data.rows[0].symbol, venue: 'jupiter' }
-          : memeFeed.data?.pools[0] && { kind: 'memes', market: memeFeed.data.pools[0].mint, venue: 'jupiter' };
+          ? stocks.data?.rows[0] && {
+              kind: 'stocks',
+              market: stocks.data.rows[0].symbol,
+              venue: 'jupiter',
+            }
+          : memeFeed.data?.pools[0] && {
+              kind: 'memes',
+              market: memeFeed.data.pools[0].mint,
+              venue: 'jupiter',
+            };
     if (first) router.setParams({ kind: first.kind, market: first.market, venue: first.venue });
   }, [params.market, kind, perps.data, stocks.data, memeFeed.data, router]);
 
@@ -72,7 +99,9 @@ export function WebTrade() {
   const venue = params.venue ?? (kind === 'perps' ? 'phoenix' : 'jupiter');
   const select = useCallback(
     (m: MarketRef) => {
-      prefetch(snapshotKey(m.kind, m.venue, m.market), () => loadSnapshot(m.kind, m.venue, m.market, undefined, false));
+      prefetch(snapshotKey(m.kind, m.venue, m.market), () =>
+        loadSnapshot(m.kind, m.venue, m.market, undefined, false),
+      );
       router.setParams({ kind: m.kind, market: m.market, venue: m.venue });
     },
     [router],
@@ -82,15 +111,24 @@ export function WebTrade() {
   const { width } = useWindowDimensions();
   const listDocked = width >= 1200;
   const [listOpen, setListOpen] = useState(false);
-  const list = <MarketList kind={listKind} onKind={setListKind} selected={market} onSelect={(m) => {
-    setListOpen(false);
-    select(m);
-  }} />;
+  const list = (
+    <MarketList
+      kind={listKind}
+      onKind={setListKind}
+      selected={market}
+      onSelect={(m) => {
+        setListOpen(false);
+        select(m);
+      }}
+    />
+  );
 
   // The phone keeps predictions as a Trade segment; the desktop gives them their own page.
   if (params.kind === 'predict') return <Redirect href="/predict" />;
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: wspace.x2, padding: wspace.x2, minHeight: 0 }}>
+    <View
+      style={{ flex: 1, flexDirection: 'row', gap: wspace.x2, padding: wspace.x2, minHeight: 0 }}
+    >
       {listDocked ? (
         <Panel flush style={{ width: 272 }}>
           {list}
@@ -98,14 +136,38 @@ export function WebTrade() {
       ) : null}
       {!listDocked && listOpen ? (
         <>
-          <Hoverable accessibilityRole="button" accessibilityLabel="Close markets" onPress={() => setListOpen(false)} hoverStyle={null} style={{ position: 'absolute', inset: 0, zIndex: 40, backgroundColor: wcolor.scrim } as never} />
-          <Panel flush style={{ position: 'absolute', left: wspace.x2, top: wspace.x2, bottom: wspace.x2, width: 300, zIndex: 41 }}>
+          <Hoverable
+            accessibilityRole="button"
+            accessibilityLabel="Close markets"
+            onPress={() => setListOpen(false)}
+            hoverStyle={null}
+            style={
+              { position: 'absolute', inset: 0, zIndex: 40, backgroundColor: wcolor.scrim } as never
+            }
+          />
+          <Panel
+            flush
+            style={{
+              position: 'absolute',
+              left: wspace.x2,
+              top: wspace.x2,
+              bottom: wspace.x2,
+              width: 300,
+              zIndex: 41,
+            }}
+          >
             {list}
           </Panel>
         </>
       ) : null}
       {market ? (
-        <Terminal key={`${kind}:${market}:${venue}`} kind={kind} market={market} venue={venue} onMarkets={listDocked ? undefined : () => setListOpen(true)} />
+        <Terminal
+          key={`${kind}:${market}:${venue}`}
+          kind={kind}
+          market={market}
+          venue={venue}
+          onMarkets={listDocked ? undefined : () => setListOpen(true)}
+        />
       ) : (
         <Panel style={{ flex: 1 }}>
           <SkeletonRows count={10} height={40} />
@@ -115,17 +177,40 @@ export function WebTrade() {
   );
 }
 
-function Terminal({ kind, market, venue, onMarkets }: { kind: ListKind; market: string; venue: string; onMarkets?: () => void }) {
-  const snap = useCachedAsync(snapshotKey(kind, venue, market), () => loadSnapshot(kind, venue, market, undefined, false), []);
+function Terminal({
+  kind,
+  market,
+  venue,
+  onMarkets,
+}: {
+  kind: ListKind;
+  market: string;
+  venue: string;
+  onMarkets?: () => void;
+}) {
+  const snap = useCachedAsync(
+    snapshotKey(kind, venue, market),
+    () => loadSnapshot(kind, venue, market, undefined, false),
+    [],
+  );
   const s = snap.data;
-  const asset: Asset = s?.asset ?? { kind, market, name: kind === 'memes' ? `${market.slice(0, 4)}…` : market, venue };
+  const asset: Asset = s?.asset ?? {
+    kind,
+    market,
+    name: kind === 'memes' ? `${market.slice(0, 4)}…` : market,
+    venue,
+  };
   const chartSymbol = kind === 'perps' ? perpBase(market) : kind === 'memes' ? s?.pool : market;
   const sides: Action[] = kind === 'perps' ? ['long', 'short'] : ['buy', 'sell'];
   // The ticket trades this market (and takes the venue's leverage cap once the snapshot lands), or a position someone
   // chose from the table below, which carries its own asset.
-  const [ticket, setTicket] = useState<{ asset?: Asset; action: Action; n: number }>({ action: sides[0]!, n: 0 });
+  const [ticket, setTicket] = useState<{ asset?: Asset; action: Action; n: number }>({
+    action: sides[0]!,
+    n: 0,
+  });
   const ticketAsset = ticket.asset ?? asset;
-  const openTicket = (a: Asset | undefined, action: Action) => setTicket((t) => ({ asset: a, action, n: t.n + 1 }));
+  const openTicket = (a: Asset | undefined, action: Action) =>
+    setTicket((t) => ({ asset: a, action, n: t.n + 1 }));
 
   return (
     <>
@@ -147,22 +232,54 @@ function Terminal({ kind, market, venue, onMarkets }: { kind: ListKind; market: 
           ) : snap.loading ? (
             <SkeletonRows count={8} height={36} />
           ) : (
-            <WEmpty icon="candles" title="No chart for this token" body="It has no pool with candles yet. The ticket still quotes it through Jupiter." />
+            <WEmpty
+              icon="candles"
+              title="No chart for this token"
+              body="It has no pool with candles yet. The ticket still quotes it through Jupiter."
+            />
           )}
         </Panel>
         <AccountTabs kind={kind} onAct={openTicket} />
       </View>
       <Panel flush style={{ width: 324 }}>
-        <View style={{ padding: wspace.x3, gap: wspace.x2 + 2, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <View
+          style={{
+            padding: wspace.x3,
+            gap: wspace.x2 + 2,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+          }}
+        >
           {ticket.action === 'close' || ticket.action === 'tpsl' || ticket.action === 'claim' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
               <WText role="h2" style={{ flex: 1 }}>
-                {ticket.action === 'close' ? 'Close position' : ticket.action === 'tpsl' ? 'Take profit and stop loss' : 'Claim'}
+                {ticket.action === 'close'
+                  ? 'Close position'
+                  : ticket.action === 'tpsl'
+                    ? 'Take profit and stop loss'
+                    : 'Claim'}
               </WText>
-              <Btn size="sm" variant="ghost" label="Back to order" onPress={() => openTicket(undefined, sides[0]!)} />
+              <Btn
+                size="sm"
+                variant="ghost"
+                label="Back to order"
+                onPress={() => openTicket(undefined, sides[0]!)}
+              />
             </View>
           ) : (
-            <View style={{ flexDirection: 'row', gap: wspace.x1 + 2, padding: 3, borderRadius: wradius.control, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.inputBorder }} accessibilityRole="tablist" accessibilityLabel="Order side">
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: wspace.x1 + 2,
+                padding: 3,
+                borderRadius: wradius.control,
+                backgroundColor: colors.inputBg,
+                borderWidth: 1,
+                borderColor: colors.inputBorder,
+              }}
+              accessibilityRole="tablist"
+              accessibilityLabel="Order side"
+            >
               {sides.map((side) => {
                 const on = ticket.action === side;
                 const buyish = side === 'buy' || side === 'long';
@@ -174,9 +291,19 @@ function Terminal({ kind, market, venue, onMarkets }: { kind: ListKind; market: 
                     accessibilityState={{ selected: on }}
                     onPress={() => openTicket(undefined, side)}
                     hoverStyle={on ? null : { backgroundColor: wcolor.hover }}
-                    style={{ flex: 1, height: 30, borderRadius: wradius.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (buyish ? colors.upBg : colors.downBg) : 'transparent' }}
+                    style={{
+                      flex: 1,
+                      height: 30,
+                      borderRadius: wradius.chip,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: on ? (buyish ? colors.upBg : colors.downBg) : 'transparent',
+                    }}
                   >
-                    <WText role="bodyStrong" color={on ? (buyish ? colors.up : colors.down) : colors.ink55}>
+                    <WText
+                      role="bodyStrong"
+                      color={on ? (buyish ? colors.up : colors.down) : colors.ink55}
+                    >
                       {side.charAt(0).toUpperCase() + side.slice(1)}
                     </WText>
                   </Hoverable>
@@ -201,7 +328,17 @@ function Terminal({ kind, market, venue, onMarkets }: { kind: ListKind; market: 
  * Name and badges on the first line, the price with the venue's stats under it; the star keeps the market on Home's
  * watchlist and Ask opens the agent with a question about it drafted.
  */
-function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; asset: Asset; snapState: AsyncState<Snapshot>; onMarkets?: () => void }) {
+function MarketHeader({
+  kind,
+  asset,
+  snapState,
+  onMarkets,
+}: {
+  kind: ListKind;
+  asset: Asset;
+  snapState: AsyncState<Snapshot>;
+  onMarkets?: () => void;
+}) {
   const s = snapState.data;
   const base = kind === 'perps' ? perpBase(asset.market) : asset.name;
   const logos = useLogos(kind === 'memes' ? [] : [base]);
@@ -209,7 +346,12 @@ function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; a
   const toggleWatch = useWebUi((st) => st.toggleWatch);
   const starred = watch.some((w) => watchId(w) === watchId({ kind, market: asset.market }));
   const ask = useChatDrawer((st) => st.ask);
-  const mark = kind === 'perps' ? perpLogoProps(logos, base) : kind === 'stocks' ? logoProps(logos, base) : { uri: null, pending: false };
+  const mark =
+    kind === 'perps'
+      ? perpLogoProps(logos, base)
+      : kind === 'stocks'
+        ? logoProps(logos, base)
+        : { uri: null, pending: false };
   return (
     <Panel bodyStyle={{ paddingVertical: wspace.x3, gap: wspace.x3 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3 }}>
@@ -220,9 +362,17 @@ function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; a
             <WText role="title" numberOfLines={1} style={{ flexShrink: 1 }}>
               {asset.name}
             </WText>
-            <Badge label={kind === 'perps' ? 'Perp' : kind === 'stocks' ? 'xStock' : 'Meme'} tone="neutral" />
+            <Badge
+              label={kind === 'perps' ? 'Perp' : kind === 'stocks' ? 'xStock' : 'Meme'}
+              tone="neutral"
+            />
             {kind === 'perps' ? <Badge label={venueName(asset.venue)} tone="brand" /> : null}
-            {s?.safety ? <Badge label={s.safety.badge} tone={/danger|risk|high|warn|fail/i.test(s.safety.badge) ? 'warn' : 'neutral'} /> : null}
+            {s?.safety ? (
+              <Badge
+                label={s.safety.badge}
+                tone={/danger|risk|high|warn|fail/i.test(s.safety.badge) ? 'warn' : 'neutral'}
+              />
+            ) : null}
           </View>
           <WText role="micro" color={colors.ink50} numberOfLines={1}>
             {s?.stat ?? ' '}
@@ -232,14 +382,21 @@ function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; a
           icon={starred ? 'starFilled' : 'star'}
           label={starred ? 'Remove from watchlist' : 'Add to watchlist'}
           active={starred}
-          onPress={() => toggleWatch({ kind, market: asset.market, venue: asset.venue, name: asset.name })}
+          onPress={() =>
+            toggleWatch({ kind, market: asset.market, venue: asset.venue, name: asset.name })
+          }
         />
         <Btn
           size="sm"
           icon="sparkle"
           label="Ask agent"
           tooltip="Opens the agent with a question drafted"
-          onPress={() => ask(DEFAULT_AGENT.name, `What do you make of ${kind === 'perps' ? `${base} perps` : asset.name} right now?`)}
+          onPress={() =>
+            ask(
+              DEFAULT_AGENT.name,
+              `What do you make of ${kind === 'perps' ? `${base} perps` : asset.name} right now?`,
+            )
+          }
         />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x5 }}>
@@ -252,7 +409,17 @@ function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; a
           </WText>
         </View>
         {(s?.rows ?? []).map(([k, v]) => (
-          <View key={k} style={{ gap: 1, paddingLeft: wspace.x4, borderLeftWidth: 1, borderLeftColor: colors.hairline, flexShrink: 1, minWidth: 0 }}>
+          <View
+            key={k}
+            style={{
+              gap: 1,
+              paddingLeft: wspace.x4,
+              borderLeftWidth: 1,
+              borderLeftColor: colors.hairline,
+              flexShrink: 1,
+              minWidth: 0,
+            }}
+          >
             <WText role="label" color={colors.ink40} numberOfLines={1}>
               {k}
             </WText>
@@ -262,7 +429,9 @@ function MarketHeader({ kind, asset, snapState, onMarkets }: { kind: ListKind; a
           </View>
         ))}
       </View>
-      {snapState.error ? <WError compact error={snapState.error} onRetry={snapState.reload} label="Market" /> : null}
+      {snapState.error ? (
+        <WError compact error={snapState.error} onRetry={snapState.reload} label="Market" />
+      ) : null}
     </Panel>
   );
 }
@@ -272,19 +441,49 @@ type BookRow =
   | { type: 'spot'; key: string; symbol: string; units: number; usd: number | null };
 
 /** Positions, open orders and history, the three tabs every terminal keeps under the chart. */
-function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action: Action) => void }) {
+function AccountTabs({
+  kind,
+  onAct,
+}: {
+  kind: ListKind;
+  onAct: (a: Asset, action: Action) => void;
+}) {
   const [tab, setTab] = useState<'positions' | 'orders' | 'history'>('positions');
   const address = useStore((st) => st.wallet?.address);
   const { state: book } = usePositionBook({ kind: 'perps' });
   const balance = useAsync(() => repos.portfolio.balance(), [address]);
-  const history = useAsync(() => (tab === 'history' ? repos.activity.list() : Promise.resolve(null)), [tab, address]);
-  const perpRows = useMemo(() => (book.loading ? [] : (book.data?.flatMap((v) => v.positions) ?? [])), [book.loading, book.data]);
-  const failedVenues = book.loading ? [] : (book.data?.filter((v) => v.error && !setupRequired(v.error)) ?? []);
-  const spot = useMemo(() => (balance.data?.holdings ?? []).filter((h) => h.units > 0 && !['USDC', 'SOL'].includes(h.symbol)), [balance.data]);
+  const history = useAsync(
+    () => (tab === 'history' ? repos.activity.list() : Promise.resolve(null)),
+    [tab, address],
+  );
+  const perpRows = useMemo(
+    () => (book.loading ? [] : (book.data?.flatMap((v) => v.positions) ?? [])),
+    [book.loading, book.data],
+  );
+  const failedVenues = book.loading
+    ? []
+    : (book.data?.filter((v) => v.error && !setupRequired(v.error)) ?? []);
+  const spot = useMemo(
+    () =>
+      (balance.data?.holdings ?? []).filter(
+        (h) => h.units > 0 && !['USDC', 'SOL'].includes(h.symbol),
+      ),
+    [balance.data],
+  );
   const rows: BookRow[] = useMemo(
     () => [
-      ...perpRows.map((p, i) => ({ type: 'perp' as const, key: `perp:${p.asset.venue}:${p.asset.market}:${i}`, p })),
-      ...spot.map((h) => ({ type: 'spot' as const, key: `spot:${h.symbol}`, symbol: h.symbol, units: h.units, usd: Number.isFinite(h.usd) ? h.usd : null })),
+      ...perpRows.map((p, i) => ({
+        type: 'perp' as const,
+        key: `perp:${p.asset.venue}:${p.asset.market}:${i}`,
+        p,
+      })),
+      ...spot.map((h) => ({
+        type: 'spot' as const,
+        key: `spot:${h.symbol}`,
+        symbol: h.symbol,
+        units: h.units,
+        usd: Number.isFinite(h.usd) ? h.usd : null,
+      })),
     ],
     [perpRows, spot],
   );
@@ -298,8 +497,12 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
       sort: (a, b) => name(a).localeCompare(name(b)),
       render: (r) => (
         <View style={{ minWidth: 0 }}>
-          <WText role="bodyStrong" numberOfLines={1}>{name(r)}</WText>
-          <WText role="micro" color={colors.ink45} numberOfLines={1}>{r.type === 'perp' ? r.p.detail : 'Wallet'}</WText>
+          <WText role="bodyStrong" numberOfLines={1}>
+            {name(r)}
+          </WText>
+          <WText role="micro" color={colors.ink45} numberOfLines={1}>
+            {r.type === 'perp' ? r.p.detail : 'Wallet'}
+          </WText>
         </View>
       ),
     },
@@ -308,9 +511,32 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
       label: 'Side',
       width: 64,
       render: (r) =>
-        r.type === 'perp' ? <Badge label={(r.p.side ?? '').toUpperCase() || 'OPEN'} tone={/long|buy|yes/i.test(r.p.side ?? '') ? 'up' : /short|sell|no/i.test(r.p.side ?? '') ? 'down' : 'neutral'} /> : <Badge label="SPOT" />,
+        r.type === 'perp' ? (
+          <Badge
+            label={(r.p.side ?? '').toUpperCase() || 'OPEN'}
+            tone={
+              /long|buy|yes/i.test(r.p.side ?? '')
+                ? 'up'
+                : /short|sell|no/i.test(r.p.side ?? '')
+                  ? 'down'
+                  : 'neutral'
+            }
+          />
+        ) : (
+          <Badge label="SPOT" />
+        ),
     },
-    { key: 'size', label: 'Size', width: 92, align: 'right', render: (r) => <WText role="num" figure="units" color={colors.ink70}>{r.type === 'spot' ? r.units.toLocaleString('en-US', { maximumFractionDigits: 4 }) : '—'}</WText> },
+    {
+      key: 'size',
+      label: 'Size',
+      width: 92,
+      align: 'right',
+      render: (r) => (
+        <WText role="num" figure="units" color={colors.ink70}>
+          {r.type === 'spot' ? r.units.toLocaleString('en-US', { maximumFractionDigits: 4 }) : '—'}
+        </WText>
+      ),
+    },
     {
       key: 'value',
       label: 'Value / P&L',
@@ -319,9 +545,21 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
       sort: (a, b) => (value(a) ?? -Infinity) - (value(b) ?? -Infinity),
       render: (r) =>
         r.type === 'perp' ? (
-          r.p.pnl == null ? <WText role="small" color={colors.ink45}>Unavailable</WText> : <WText role="num" figure="own" color={deltaColor(r.p.pnl)}>{`${r.p.pnl > 0 ? '+' : ''}${money(r.p.pnl)}`}</WText>
+          r.p.pnl == null ? (
+            <WText role="small" color={colors.ink45}>
+              Unavailable
+            </WText>
+          ) : (
+            <WText
+              role="num"
+              figure="own"
+              color={deltaColor(r.p.pnl)}
+            >{`${r.p.pnl > 0 ? '+' : ''}${money(r.p.pnl)}`}</WText>
+          )
         ) : (
-          <WText role="num" figure="own">{r.usd == null ? '—' : money(r.usd)}</WText>
+          <WText role="num" figure="own">
+            {r.usd == null ? '—' : money(r.usd)}
+          </WText>
         ),
     },
     {
@@ -336,7 +574,21 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
             <Btn size="sm" label="Close" onPress={() => onAct(r.p.asset, 'close')} />
           </View>
         ) : (
-          <Btn size="sm" label="Sell" onPress={() => onAct({ kind: r.symbol.endsWith('x') ? 'stocks' : 'memes', market: r.symbol, name: r.symbol, venue: 'jupiter' }, 'sell')} />
+          <Btn
+            size="sm"
+            label="Sell"
+            onPress={() =>
+              onAct(
+                {
+                  kind: r.symbol.endsWith('x') ? 'stocks' : 'memes',
+                  market: r.symbol,
+                  name: r.symbol,
+                  venue: 'jupiter',
+                },
+                'sell',
+              )
+            }
+          />
         ),
     },
   ];
@@ -375,7 +627,18 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
             columns={columns}
             rows={rows}
             rowKey={(r) => r.key}
-            empty={<WEmpty compact icon="candles" title="No open positions" body={kind === 'perps' ? 'Open a long or short from the ticket; it shows here with its live P&L.' : 'Buy from the ticket; holdings show here at their value.'} />}
+            empty={
+              <WEmpty
+                compact
+                icon="candles"
+                title="No open positions"
+                body={
+                  kind === 'perps'
+                    ? 'Open a long or short from the ticket; it shows here with its live P&L.'
+                    : 'Buy from the ticket; holdings show here at their value.'
+                }
+              />
+            }
           />
         )
       ) : tab === 'orders' ? (
@@ -398,10 +661,55 @@ function AccountTabs({ kind, onAct }: { kind: ListKind; onAct: (a: Asset, action
 
 function HistoryTable({ items }: { items: ActivityEvent[] }) {
   const columns: Column<ActivityEvent>[] = [
-    { key: 'at', label: 'Time', width: 130, sort: (a, b) => (a.at ?? 0) - (b.at ?? 0), render: (e) => <WText role="small" color={colors.ink55} figure="market">{e.at ? new Date(e.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : e.t}</WText> },
-    { key: 'action', label: 'Action', flex: 1, render: (e) => <WText role="bodyStrong" numberOfLines={1}>{e.action}</WText> },
-    { key: 'detail', label: 'Detail', flex: 2, render: (e) => <WText role="small" color={colors.ink55} numberOfLines={1}>{e.detail}</WText> },
-    { key: 'amount', label: 'Amount', width: 120, align: 'right', render: (e) => <WText role="num" figure="own">{e.amount || '—'}</WText> },
+    {
+      key: 'at',
+      label: 'Time',
+      width: 130,
+      sort: (a, b) => (a.at ?? 0) - (b.at ?? 0),
+      render: (e) => (
+        <WText role="small" color={colors.ink55} figure="market">
+          {e.at
+            ? new Date(e.at).toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : e.t}
+        </WText>
+      ),
+    },
+    {
+      key: 'action',
+      label: 'Action',
+      flex: 1,
+      render: (e) => (
+        <WText role="bodyStrong" numberOfLines={1}>
+          {e.action}
+        </WText>
+      ),
+    },
+    {
+      key: 'detail',
+      label: 'Detail',
+      flex: 2,
+      render: (e) => (
+        <WText role="small" color={colors.ink55} numberOfLines={1}>
+          {e.detail}
+        </WText>
+      ),
+    },
+    {
+      key: 'amount',
+      label: 'Amount',
+      width: 120,
+      align: 'right',
+      render: (e) => (
+        <WText role="num" figure="own">
+          {e.amount || '—'}
+        </WText>
+      ),
+    },
     {
       key: 'tx',
       label: 'Tx',
@@ -409,11 +717,26 @@ function HistoryTable({ items }: { items: ActivityEvent[] }) {
       align: 'right',
       render: (e) =>
         e.explorer && /^https?:/.test(e.explorer) ? (
-          <Hoverable accessibilityRole="link" accessibilityLabel="Open transaction" tooltip="Open in explorer" tooltipSide="left" onPress={() => void Linking.openURL(e.explorer!)} style={{ width: 24, height: 24, borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+          <Hoverable
+            accessibilityRole="link"
+            accessibilityLabel="Open transaction"
+            tooltip="Open in explorer"
+            tooltipSide="left"
+            onPress={() => void Linking.openURL(e.explorer!)}
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 4,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <Icon name="external" size={13} color={colors.ink55} />
           </Hoverable>
         ) : (
-          <WText role="small" color={colors.ink38}>—</WText>
+          <WText role="small" color={colors.ink38}>
+            —
+          </WText>
         ),
     },
   ];
@@ -423,8 +746,14 @@ function HistoryTable({ items }: { items: ActivityEvent[] }) {
       rows={items}
       rowKey={(e) => e.id}
       initialSort={{ key: 'at', dir: 'desc' }}
-      empty={<WEmpty compact icon="activity" title="Nothing traded yet" body="Every fill, with its transaction, lands here as it confirms." />}
+      empty={
+        <WEmpty
+          compact
+          icon="activity"
+          title="Nothing traded yet"
+          body="Every fill, with its transaction, lands here as it confirms."
+        />
+      }
     />
   );
 }
-

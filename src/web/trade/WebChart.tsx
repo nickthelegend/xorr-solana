@@ -19,13 +19,16 @@ import { wradius, wspace } from '../theme';
 
 const GUTTER = 72;
 const TIME_H = 24;
-const PAD_TOP = 12;
+const PAD_TOP = 28;
 const MIN_CANDLE_PX = 7;
 
 /** Axis labels: enough digits to tell two levels apart. */
 function axisPrice(p: number) {
   const digits = p >= 1000 ? 0 : p >= 1 ? 2 : p >= 0.01 ? 4 : 6;
-  return p.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return p.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
 /** Five round levels across [lo, hi]. */
@@ -35,22 +38,38 @@ function niceTicks(lo: number, hi: number, n = 5): number[] {
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n + 1) ?? raw;
   const out: number[] = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) out.push(Number(v.toPrecision(12)));
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step)
+    out.push(Number(v.toPrecision(12)));
   return out;
 }
 
-export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string; caption?: string }) {
+export function WebChart({
+  kind,
+  symbol,
+  caption,
+}: {
+  kind: Kind;
+  symbol: string;
+  caption?: string;
+}) {
   const [range, setRange] = useState<Range>('1W');
   const [mode, setMode] = useState<'candles' | 'line'>('candles');
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState<{ i: number; y: number } | null>(null);
   const plot = useRef<View>(null);
   // A cold history read answers 503 "warming" while the source is fetched; wait it out before showing a retry.
-  const state = useCachedAsync(chartKey(kind, symbol, range), () => waitOutWarming(() => loadChart(kind, symbol, range)), []);
+  const state = useCachedAsync(
+    chartKey(kind, symbol, range),
+    () => waitOutWarming(() => loadChart(kind, symbol, range)),
+    [],
+  );
   const plotW = Math.max(0, box.w - GUTTER);
   const plotH = Math.max(0, box.h - TIME_H);
   const maxCandles = Math.max(12, Math.min(160, Math.floor(plotW / MIN_CANDLE_PX)));
-  const { candles, times } = useMemo(() => fold(state.data ?? [], maxCandles), [state.data, maxCandles]);
+  const { candles, times } = useMemo(
+    () => fold(state.data ?? [], maxCandles),
+    [state.data, maxCandles],
+  );
   const n = candles.length;
   const lo = n ? Math.min(...candles.map((c) => c.low)) : 0;
   const hi = n ? Math.max(...candles.map((c) => c.high)) : 1;
@@ -89,41 +108,29 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
   const shown = hover ? candles[hover.i] : last;
   const shownTime = hover ? times[hover.i] : times.at(-1);
   const hoverPrice = hover ? yHi - ((hover.y - PAD_TOP) / (plotH - PAD_TOP)) * (yHi - yLo) : null;
-  const linePath = useMemo(() => (n ? candles.map((c, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(c.close).toFixed(1)}`).join(' ') : ''), [candles, n, step, plotH, yHi, yLo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const timeMarks = n >= 2 ? Array.from({ length: Math.min(6, n) }, (_, k) => Math.round((k * (n - 1)) / Math.max(1, Math.min(6, n) - 1))) : [];
+  const linePath = candles
+    .map((c, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(c.close).toFixed(1)}`)
+    .join(' ');
+  const timeMarks =
+    n >= 2
+      ? Array.from({ length: Math.min(6, n) }, (_, k) =>
+          Math.round((k * (n - 1)) / Math.max(1, Math.min(6, n) - 1)),
+        )
+      : [];
 
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3, minHeight: 36, paddingHorizontal: wspace.x4, paddingTop: wspace.x2 }}>
-        <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: wspace.x3, flexWrap: 'wrap' }}>
-          {shown ? (
-            <>
-              <WText role="small" color={colors.ink45} figure="market">
-                {shownTime != null ? chartTime(shownTime, range, true) : ''}
-              </WText>
-              {(
-                [
-                  ['O', shown.open],
-                  ['H', shown.high],
-                  ['L', shown.low],
-                  ['C', shown.close],
-                ] as const
-              ).map(([k, v]) => (
-                <WText key={k} role="small" color={colors.ink40} figure="market">
-                  {`${k} `}
-                  <WText role="num" figure="market" color={k === 'C' ? deltaColor(shown.close - shown.open) : colors.ink70}>
-                    {axisPrice(v)}
-                  </WText>
-                </WText>
-              ))}
-              {!hover && move != null ? (
-                <WText role="num" figure="market" color={deltaColor(move)}>
-                  {`${percent(move)} ${range === '1D' ? 'today' : range === '1W' ? 'this week' : 'this month'}`}
-                </WText>
-              ) : null}
-            </>
-          ) : null}
-        </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: wspace.x3,
+          minHeight: 40,
+          paddingHorizontal: wspace.x3,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
         <TabStrip
           boxed
           label="Chart type"
@@ -134,6 +141,7 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
           value={mode}
           onChange={setMode}
         />
+        <View style={{ flex: 1 }} />
         <TabStrip
           boxed
           label="Chart range"
@@ -149,22 +157,49 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
           }}
         />
       </View>
-      <View style={{ flex: 1, minHeight: 0, margin: wspace.x2, marginTop: wspace.x1 }} onLayout={(e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <View
+        style={{ flex: 1, minHeight: 0, margin: wspace.x2, marginTop: wspace.x1 }}
+        onLayout={(e: LayoutChangeEvent) =>
+          setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
+        }
+      >
         {state.error ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <WError error={state.error} onRetry={state.reload} label="Chart" />
           </View>
         ) : state.loading ? (
-          <Placeholder height={Math.max(120, box.h - 8)} color={colors.surfaceAlt} style={{ borderRadius: wradius.control }} />
+          <Placeholder
+            height={Math.max(120, box.h - 8)}
+            color={colors.surfaceAlt}
+            style={{ borderRadius: wradius.control }}
+          />
         ) : n < 2 ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>
-            <WEmpty icon="candles" title="Not enough trades in this range yet" body="Try a longer range. The chart only draws candles the source reported." />
+            <WEmpty
+              icon="candles"
+              title="Not enough trades in this range yet"
+              body="Try a longer range. The chart only draws candles the source reported."
+            />
           </View>
         ) : box.w > 0 ? (
-          <View ref={plot} style={{ width: box.w, height: box.h, cursor: 'crosshair' } as never} accessibilityLabel={`${range} price ${mode}`} accessibilityRole="image">
+          <View
+            ref={plot}
+            style={{ width: box.w, height: box.h, cursor: 'crosshair' } as never}
+            accessibilityLabel={`${range} price ${mode}`}
+            accessibilityRole="image"
+          >
             <Svg width={box.w} height={box.h}>
               {ticks.map((t, i) => (
-                <Line key={i} x1={0} x2={plotW} y1={y(t)} y2={y(t)} stroke={colors.hairlineStrong} strokeWidth={1} strokeDasharray="3 5" />
+                <Line
+                  key={i}
+                  x1={0}
+                  x2={plotW}
+                  y1={y(t)}
+                  y2={y(t)}
+                  stroke={colors.hairlineStrong}
+                  strokeWidth={1}
+                  strokeDasharray="3 5"
+                />
               ))}
               {mode === 'candles' ? (
                 <G>
@@ -176,31 +211,145 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
                     const bh = Math.max(1, Math.abs(y(c.open) - y(c.close)));
                     return (
                       <G key={i} opacity={hover && hover.i !== i ? 0.7 : 1}>
-                        <Line x1={x(i)} x2={x(i)} y1={y(c.high)} y2={y(c.low)} stroke={col} strokeWidth={1} />
-                        <Rect x={x(i) - bw / 2} y={top} width={bw} height={bh} fill={col} rx={step > 10 ? 1 : 0} />
+                        <Line
+                          x1={x(i)}
+                          x2={x(i)}
+                          y1={y(c.high)}
+                          y2={y(c.low)}
+                          stroke={col}
+                          strokeWidth={1}
+                        />
+                        <Rect
+                          x={x(i) - bw / 2}
+                          y={top}
+                          width={bw}
+                          height={bh}
+                          fill={col}
+                          rx={step > 10 ? 1 : 0}
+                        />
                       </G>
                     );
                   })}
                 </G>
               ) : (
                 <G>
-                  <Path d={`${linePath} L${x(n - 1).toFixed(1)} ${plotH} L${x(0).toFixed(1)} ${plotH} Z`} fill={alpha(move != null && move < 0 ? colors.down : colors.up, 0.08)} />
-                  <Path d={linePath} stroke={move != null && move < 0 ? colors.down : colors.up} strokeWidth={1.6} fill="none" />
+                  <Path
+                    d={`${linePath} L${x(n - 1).toFixed(1)} ${plotH} L${x(0).toFixed(1)} ${plotH} Z`}
+                    fill={alpha(move != null && move < 0 ? colors.down : colors.up, 0.08)}
+                  />
+                  <Path
+                    d={linePath}
+                    stroke={move != null && move < 0 ? colors.down : colors.up}
+                    strokeWidth={1.6}
+                    fill="none"
+                  />
                 </G>
               )}
-              {last ? <Line x1={0} x2={plotW} y1={y(last.close)} y2={y(last.close)} stroke={alpha(colors.ink, 0.35)} strokeWidth={1} strokeDasharray="2 3" /> : null}
+              {last ? (
+                <Line
+                  x1={0}
+                  x2={plotW}
+                  y1={y(last.close)}
+                  y2={y(last.close)}
+                  stroke={alpha(colors.ink, 0.35)}
+                  strokeWidth={1}
+                  strokeDasharray="2 3"
+                />
+              ) : null}
               {hover ? (
                 <G>
-                  <Line x1={x(hover.i)} x2={x(hover.i)} y1={0} y2={plotH} stroke={alpha(colors.ink, 0.35)} strokeWidth={1} strokeDasharray="4 4" />
-                  <Line x1={0} x2={plotW} y1={hover.y} y2={hover.y} stroke={alpha(colors.ink, 0.35)} strokeWidth={1} strokeDasharray="4 4" />
+                  <Line
+                    x1={x(hover.i)}
+                    x2={x(hover.i)}
+                    y1={0}
+                    y2={plotH}
+                    stroke={alpha(colors.ink, 0.35)}
+                    strokeWidth={1}
+                    strokeDasharray="4 4"
+                  />
+                  <Line
+                    x1={0}
+                    x2={plotW}
+                    y1={hover.y}
+                    y2={hover.y}
+                    stroke={alpha(colors.ink, 0.35)}
+                    strokeWidth={1}
+                    strokeDasharray="4 4"
+                  />
                 </G>
               ) : null}
-              <Line x1={plotW} x2={plotW} y1={0} y2={plotH} stroke={colors.hairline} strokeWidth={1} />
-              <Line x1={0} x2={box.w} y1={plotH} y2={plotH} stroke={colors.hairline} strokeWidth={1} />
+              <Line
+                x1={plotW}
+                x2={plotW}
+                y1={0}
+                y2={plotH}
+                stroke={colors.hairline}
+                strokeWidth={1}
+              />
+              <Line
+                x1={0}
+                x2={box.w}
+                y1={plotH}
+                y2={plotH}
+                stroke={colors.hairline}
+                strokeWidth={1}
+              />
             </Svg>
+            {/* The OHLC readout of the candle under the pointer, over the plot's top-left like a charting terminal. */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 2,
+                left: 6,
+                right: GUTTER + 6,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: wspace.x3,
+                flexWrap: 'wrap',
+              }}
+            >
+              {shown ? (
+                <>
+                  <WText role="small" color={colors.ink45} figure="market">
+                    {shownTime != null ? chartTime(shownTime, range, true) : ''}
+                  </WText>
+                  {(
+                    [
+                      ['O', shown.open],
+                      ['H', shown.high],
+                      ['L', shown.low],
+                      ['C', shown.close],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <WText key={k} role="small" color={colors.ink40} figure="market">
+                      {`${k} `}
+                      <WText
+                        role="num"
+                        figure="market"
+                        color={k === 'C' ? deltaColor(shown.close - shown.open) : colors.ink70}
+                      >
+                        {axisPrice(v)}
+                      </WText>
+                    </WText>
+                  ))}
+                  {!hover && move != null ? (
+                    <WText role="num" figure="market" color={deltaColor(move)}>
+                      {`${percent(move)} ${range === '1D' ? 'today' : range === '1W' ? 'this week' : 'this month'}`}
+                    </WText>
+                  ) : null}
+                </>
+              ) : null}
+            </View>
             {/* Axis labels as text, so they take the app's face and tabular figures. */}
             {ticks.map((t, i) => (
-              <WText key={i} role="micro" color={colors.ink40} figure="market" style={{ position: 'absolute', left: plotW + 8, top: y(t) - 7 }}>
+              <WText
+                key={i}
+                role="micro"
+                color={colors.ink40}
+                figure="market"
+                style={{ position: 'absolute', left: plotW + 8, top: y(t) - 7 }}
+              >
                 {axisPrice(t)}
               </WText>
             ))}
@@ -210,15 +359,47 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
                 role="micro"
                 color={colors.ink40}
                 figure="market"
-                style={{ position: 'absolute', top: plotH + 5, left: Math.max(0, Math.min(plotW - 56, x(ix) - 28)), width: 56, textAlign: 'center' }}
+                style={{
+                  position: 'absolute',
+                  top: plotH + 5,
+                  left: Math.max(0, Math.min(plotW - 56, x(ix) - 28)),
+                  width: 56,
+                  textAlign: 'center',
+                }}
               >
                 {chartTime(times[ix]!, range)}
               </WText>
             ))}
-            {last ? <AxisTag top={y(last.close)} left={plotW} text={fmtPrice(last.close)} tone={last.close >= last.open ? colors.candleUp : colors.candleDown} /> : null}
-            {hover && hoverPrice != null ? <AxisTag top={hover.y} left={plotW} text={axisPrice(hoverPrice)} tone={colors.control} /> : null}
+            {last ? (
+              <AxisTag
+                top={y(last.close)}
+                left={plotW}
+                text={fmtPrice(last.close)}
+                tone={last.close >= last.open ? colors.candleUp : colors.candleDown}
+              />
+            ) : null}
+            {hover && hoverPrice != null ? (
+              <AxisTag
+                top={hover.y}
+                left={plotW}
+                text={axisPrice(hoverPrice)}
+                tone={colors.control}
+              />
+            ) : null}
             {hover && times[hover.i] != null ? (
-              <View style={{ position: 'absolute', top: plotH + 2, left: Math.max(0, Math.min(plotW - 96, x(hover.i) - 48)), width: 96, height: 20, borderRadius: 4, backgroundColor: colors.control, alignItems: 'center', justifyContent: 'center' }}>
+              <View
+                style={{
+                  position: 'absolute',
+                  top: plotH + 2,
+                  left: Math.max(0, Math.min(plotW - 96, x(hover.i) - 48)),
+                  width: 96,
+                  height: 20,
+                  borderRadius: 4,
+                  backgroundColor: colors.control,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <WText role="micro" figure="market">
                   {chartTime(times[hover.i]!, range, true)}
                 </WText>
@@ -228,7 +409,11 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
         ) : null}
       </View>
       {caption ? (
-        <WText role="micro" color={colors.ink38} style={{ paddingHorizontal: wspace.x4, paddingBottom: wspace.x2 }}>
+        <WText
+          role="micro"
+          color={colors.ink38}
+          style={{ paddingHorizontal: wspace.x4, paddingBottom: wspace.x2 }}
+        >
           {caption}
         </WText>
       ) : null}
@@ -237,13 +422,34 @@ export function WebChart({ kind, symbol, caption }: { kind: Kind; symbol: string
 }
 
 /** A price on the axis: the last close in its candle's colour, the crosshair's level in grey. */
-function AxisTag({ top, left, text, tone }: { top: number; left: number; text: string; tone: string }) {
+function AxisTag({
+  top,
+  left,
+  text,
+  tone,
+}: {
+  top: number;
+  left: number;
+  text: string;
+  tone: string;
+}) {
   return (
-    <View style={{ position: 'absolute', top: top - 10, left: left + 2, height: 20, paddingHorizontal: 6, borderRadius: 4, backgroundColor: tone, justifyContent: 'center', minWidth: GUTTER - 6 }}>
+    <View
+      style={{
+        position: 'absolute',
+        top: top - 10,
+        left: left + 2,
+        height: 20,
+        paddingHorizontal: 6,
+        borderRadius: 4,
+        backgroundColor: tone,
+        justifyContent: 'center',
+        minWidth: GUTTER - 6,
+      }}
+    >
       <WText role="micro" color={colors.ink} figure="market" style={{ fontSize: 10.5 }}>
         {text}
       </WText>
     </View>
   );
 }
-

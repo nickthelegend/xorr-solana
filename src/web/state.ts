@@ -9,7 +9,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Kind } from '@/trade/model';
 
-export type WatchKey = { kind: Exclude<Kind, 'predict'>; market: string; venue: string; name: string };
+export type WatchKey = {
+  kind: Exclude<Kind, 'predict'>;
+  market: string;
+  venue: string;
+  name: string;
+};
 
 export const watchId = (w: Pick<WatchKey, 'kind' | 'market'>) => `${w.kind}:${w.market}`;
 

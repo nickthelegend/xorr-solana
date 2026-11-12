@@ -39,22 +39,43 @@ export type PredictRow = {
   resolved?: boolean;
 };
 
-const matches = (name: string, query: string) => name.toLowerCase().includes(query.trim().toLowerCase());
+const matches = (name: string, query: string) =>
+  name.toLowerCase().includes(query.trim().toLowerCase());
 
 /** "14:05 UTC" today, "Nov 14 14:05 UTC" otherwise. */
 export const endsAt = (ts: number) => {
   const d = new Date(ts * 1000);
   const hm = d.toISOString().slice(11, 16);
-  return d.toDateString() === new Date().toDateString() ? `${hm} UTC` : `${d.toUTCString().slice(5, 11)} ${hm} UTC`;
+  return d.toDateString() === new Date().toDateString()
+    ? `${hm} UTC`
+    : `${d.toUTCString().slice(5, 11)} ${hm} UTC`;
 };
 
-export const sourceOf = (chip: PredictChip): PredictSource => (chip === 'xorr' ? 'xorr' : chip === 'pmamm' ? 'pmamm' : 'jupiter');
+export const sourceOf = (chip: PredictChip): PredictSource =>
+  chip === 'xorr' ? 'xorr' : chip === 'pmamm' ? 'pmamm' : 'jupiter';
 
-export function usePredictList({ chip, cluster, search, accepted }: { chip: PredictChip; cluster: Cluster; search: string; accepted: boolean }) {
+export function usePredictList({
+  chip,
+  cluster,
+  search,
+  accepted,
+}: {
+  chip: PredictChip;
+  cluster: Cluster;
+  search: string;
+  accepted: boolean;
+}) {
   const source = sourceOf(chip);
   const category = source === 'jupiter' ? chip : 'crypto';
-  const compliance = useAsync(() => tradeApi.compliance(source === 'xorr' ? 'pmamm' : source, accepted), [source, accepted]);
-  const ours = useCachedAsync(`predict:ours:${source}:${cluster}`, () => (source === 'xorr' ? xorrApi.markets(cluster) : Promise.resolve(null)), []);
+  const compliance = useAsync(
+    () => tradeApi.compliance(source === 'xorr' ? 'pmamm' : source, accepted),
+    [source, accepted],
+  );
+  const ours = useCachedAsync(
+    `predict:ours:${source}:${cluster}`,
+    () => (source === 'xorr' ? xorrApi.markets(cluster) : Promise.resolve(null)),
+    [],
+  );
   const discoveryQuery = useDebounced(source === 'jupiter' ? search : '');
   const state = useAsync(async (): Promise<PredictRow[]> => {
     if (source === 'xorr') return [];

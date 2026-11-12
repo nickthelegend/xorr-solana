@@ -27,7 +27,9 @@ export function TicketDock({
   return (
     <View testID={testID} style={{ flex: 1, minHeight: 0 }}>
       {title || subtitle ? (
-        <View style={{ paddingHorizontal: space.s16, paddingTop: space.s12, paddingBottom: space.s4 }}>
+        <View
+          style={{ paddingHorizontal: space.s16, paddingTop: space.s12, paddingBottom: space.s4 }}
+        >
           {typeof title === 'string' ? (
             <Text variant="cardTitle" numberOfLines={1}>
               {title}
@@ -47,12 +49,26 @@ export function TicketDock({
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: space.s16, paddingTop: space.s10, paddingBottom: space.s16, gap: space.s12 }}
+        contentContainerStyle={{
+          paddingHorizontal: space.s16,
+          paddingTop: space.s10,
+          paddingBottom: space.s16,
+          gap: space.s12,
+        }}
       >
         {children}
       </ScrollView>
       {footer ? (
-        <View style={{ paddingHorizontal: space.s16, paddingTop: space.s10, paddingBottom: space.s16, gap: space.s10, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+        <View
+          style={{
+            paddingHorizontal: space.s16,
+            paddingTop: space.s10,
+            paddingBottom: space.s16,
+            gap: space.s10,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+          }}
+        >
           {footer}
         </View>
       ) : null}

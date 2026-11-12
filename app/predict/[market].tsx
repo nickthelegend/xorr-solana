@@ -17,7 +17,12 @@ export default function PredictMarketPage() {
       <Redirect
         href={{
           pathname: '/venue-market',
-          params: { kind: 'predict', market: p.market, venue: p.venue ?? 'pmamm', ...(p.cluster ? { cluster: p.cluster } : {}) },
+          params: {
+            kind: 'predict',
+            market: p.market,
+            venue: p.venue ?? 'pmamm',
+            ...(p.cluster ? { cluster: p.cluster } : {}),
+          },
         }}
       />
     </Screen>

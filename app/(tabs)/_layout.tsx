@@ -15,7 +15,7 @@ export default function TabsLayout() {
   const unread = useCrewUnread((s) => s.unread);
   const pathname = usePathname();
   const hidden = useChatDrawer((s) => s.raised);
-  // The desktop's sidebar is the navigation there; the phone's tab bar stays out of it.
+  // The desktop's sidebar is the navigation there; the phone's tab bar is not drawn.
   const desktop = useDesktopWindow();
   const hydrate = useThread((s) => s.hydrate);
   const readVoice = useVoice((s) => s.read);
@@ -26,17 +26,20 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Tabs
-        tabBar={() => (
-          <TabBar
-            active={activeTab(pathname)}
-            onHome={() => router.navigate('/')}
-            onTrade={() => router.navigate('/trade')}
-            onAgent={() => router.navigate('/agent')}
-            agentBadge={unread ? String(Math.min(unread, 99)) : undefined}
-            onYou={() => router.navigate('/you')}
-            hidden={hidden || desktop}
-          />
-        )}
+        // On a desktop window there is no tab bar at all: a hidden one still held its height under every page.
+        tabBar={() =>
+          desktop ? null : (
+            <TabBar
+              active={activeTab(pathname)}
+              onHome={() => router.navigate('/')}
+              onTrade={() => router.navigate('/trade')}
+              onAgent={() => router.navigate('/agent')}
+              agentBadge={unread ? String(Math.min(unread, 99)) : undefined}
+              onYou={() => router.navigate('/you')}
+              hidden={hidden}
+            />
+          )
+        }
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
       >
         <Tabs.Screen name="index" />

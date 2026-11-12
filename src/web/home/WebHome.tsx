@@ -29,7 +29,21 @@ import { todayChange } from '@/nav/home';
 import { useChatDrawer } from '@/chat/chatDrawer';
 import { DEFAULT_AGENT } from '@/chat/agents';
 import { AssetMark, alpha, colors, money, percent, price } from '@/ui';
-import { Badge, Btn, Hoverable, Page, Panel, SkeletonRows, TabStrip, Table, WEmpty, WError, WText, deltaColor, type Column } from '../kit';
+import {
+  Badge,
+  Btn,
+  Hoverable,
+  Page,
+  Panel,
+  SkeletonRows,
+  TabStrip,
+  Table,
+  WEmpty,
+  WError,
+  WText,
+  deltaColor,
+  type Column,
+} from '../kit';
 import { LineChart } from '../LineChart';
 import { marketHref, perpBase, tradeHref, type MarketRef } from '../routes';
 import { useWebUi, watchId } from '../state';
@@ -76,10 +90,29 @@ function usePriceBook() {
   const perps = useCachedAsync('perps:palette', () => shellApi.allPerps(), []);
   const feed = useCachedAsync('memes:palette', () => memes.feed('trending'), []);
   return useMemo(() => {
-    const m = new Map<string, { price: number | null; change: number | null; name?: string; venue?: string }>();
-    for (const r of stocks.data?.rows ?? []) m.set(`stocks:${r.symbol}`, { price: r.price, change: r.change24hPct, name: r.name.replace(/\s*xStock$/i, '') });
-    for (const { row, venues } of perps.data?.rows ?? []) m.set(`perps:${row.market}`, { price: row.markPrice, change: null, name: row.name, venue: venues[0] });
-    for (const p of feed.data?.pools ?? []) m.set(`memes:${p.mint}`, { price: p.priceUsd, change: p.change24hPct ?? null, name: p.symbol });
+    const m = new Map<
+      string,
+      { price: number | null; change: number | null; name?: string; venue?: string }
+    >();
+    for (const r of stocks.data?.rows ?? [])
+      m.set(`stocks:${r.symbol}`, {
+        price: r.price,
+        change: r.change24hPct,
+        name: r.name.replace(/\s*xStock$/i, ''),
+      });
+    for (const { row, venues } of perps.data?.rows ?? [])
+      m.set(`perps:${row.market}`, {
+        price: row.markPrice,
+        change: null,
+        name: row.name,
+        venue: venues[0],
+      });
+    for (const p of feed.data?.pools ?? [])
+      m.set(`memes:${p.mint}`, {
+        price: p.priceUsd,
+        change: p.change24hPct ?? null,
+        name: p.symbol,
+      });
     return { map: m, stocks, perps, feed };
   }, [stocks, perps, feed]);
 }
@@ -92,23 +125,61 @@ function Ticker() {
   const items: (MarketRef & { label: string; price: number | null; change: number | null })[] = [
     ...MAJORS.flatMap((b) => {
       const r = perps.data?.rows.find((x) => perpBase(x.row.market) === b);
-      return r ? [{ kind: 'perps' as const, market: r.row.market, venue: r.venues[0] ?? 'phoenix', label: `${b}-PERP`, price: r.row.markPrice, change: null }] : [];
+      return r
+        ? [
+            {
+              kind: 'perps' as const,
+              market: r.row.market,
+              venue: r.venues[0] ?? 'phoenix',
+              label: `${b}-PERP`,
+              price: r.row.markPrice,
+              change: null,
+            },
+          ]
+        : [];
     }),
     ...(stocks.data?.rows ?? [])
       .filter((r) => r.price != null)
       .slice(0, 6)
-      .map((r) => ({ kind: 'stocks' as const, market: r.symbol, venue: 'jupiter', label: r.symbol, price: r.price, change: r.change24hPct })),
+      .map((r) => ({
+        kind: 'stocks' as const,
+        market: r.symbol,
+        venue: 'jupiter',
+        label: r.symbol,
+        price: r.price,
+        change: r.change24hPct,
+      })),
   ];
   if (!items.length) return <View style={{ height: 36 }} />;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: wradius.control, borderWidth: 1, borderColor: wcolor.border, backgroundColor: wcolor.panel, overflow: 'hidden' }} accessibilityLabel="Market ticker">
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        height: 36,
+        borderRadius: wradius.control,
+        borderWidth: 1,
+        borderColor: wcolor.border,
+        backgroundColor: wcolor.panel,
+        overflow: 'hidden',
+      }}
+      accessibilityLabel="Market ticker"
+    >
       {items.map((t, i) => (
         <Hoverable
           key={`${t.kind}:${t.market}`}
           accessibilityRole="link"
           accessibilityLabel={`${t.label} ${t.price == null ? '' : price(t.price)}`}
           onPress={() => router.push(tradeHref(t))}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, height: 36, paddingHorizontal: wspace.x3, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.hairline }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: wspace.x2,
+            height: 36,
+            paddingHorizontal: wspace.x3,
+            borderLeftWidth: i ? 1 : 0,
+            borderLeftColor: colors.hairline,
+          }}
         >
           <WText role="smallStrong">{t.label}</WText>
           <WText role="num" figure="market" color={colors.ink70}>
@@ -136,7 +207,8 @@ function BalanceCard() {
   const today = useAsync(() => system.portfolioHistory('1D'), [address]);
   const agent = useAgentStatus();
   useFreshOnReturn(balance);
-  const change = !today.loading && !today.error ? todayChange(today.data?.points, new Date()) : null;
+  const change =
+    !today.loading && !today.error ? todayChange(today.data?.points, new Date()) : null;
   const b = balance.data;
   const invested = b ? Math.max(0, b.total - b.cash - b.agents) : null;
   return (
@@ -145,7 +217,13 @@ function BalanceCard() {
         <WText role="label" color={colors.ink45} style={{ flex: 1 }}>
           Total balance
         </WText>
-        <Btn size="sm" variant="ghost" label={hidden ? 'Show' : 'Hide'} accessibilityLabel={hidden ? 'Show balances' : 'Hide balances'} onPress={toggle} />
+        <Btn
+          size="sm"
+          variant="ghost"
+          label={hidden ? 'Show' : 'Hide'}
+          accessibilityLabel={hidden ? 'Show balances' : 'Hide balances'}
+          onPress={toggle}
+        />
       </View>
       <View style={{ gap: wspace.x1 }}>
         {balance.loading ? (
@@ -164,7 +242,9 @@ function BalanceCard() {
             {today.error ? 'Today’s change could not be read.' : 'No change recorded today yet.'}
           </WText>
         )}
-        {balance.error ? <WError compact error={balance.error} onRetry={balance.reload} label="Balance" /> : null}
+        {balance.error ? (
+          <WError compact error={balance.error} onRetry={balance.reload} label="Balance" />
+        ) : null}
       </View>
       {b ? (
         <View style={{ flexDirection: 'row', gap: wspace.x3 }}>
@@ -175,7 +255,16 @@ function BalanceCard() {
               ['Agent wallets', b.agents],
             ] as const
           ).map(([k, v]) => (
-            <View key={k} style={{ flex: 1, gap: 2, padding: wspace.x2 + 2, borderRadius: wradius.control, backgroundColor: colors.surfaceAlt }}>
+            <View
+              key={k}
+              style={{
+                flex: 1,
+                gap: 2,
+                padding: wspace.x2 + 2,
+                borderRadius: wradius.control,
+                backgroundColor: colors.surfaceAlt,
+              }}
+            >
               <WText role="micro" color={colors.ink45}>
                 {k}
               </WText>
@@ -187,17 +276,49 @@ function BalanceCard() {
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: wspace.x2 }}>
-        <Btn variant="primary" icon="plus" label="Deposit" onPress={() => router.push('/deposit')} style={{ flex: 1 }} />
-        <Btn icon="candles" label="Trade" onPress={() => router.push('/trade')} style={{ flex: 1 }} />
+        <Btn
+          variant="primary"
+          icon="plus"
+          label="Deposit"
+          onPress={() => router.push('/deposit')}
+          style={{ flex: 1 }}
+        />
+        <Btn
+          icon="candles"
+          label="Trade"
+          onPress={() => router.push('/trade')}
+          style={{ flex: 1 }}
+        />
         <Btn icon="send" label="Send" onPress={() => router.push('/send')} style={{ flex: 1 }} />
       </View>
       <Hoverable
         accessibilityRole="button"
         accessibilityLabel={`Agent ${agent.label}. Open agent`}
         onPress={() => router.push('/agent-home')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 + 2, height: 40, paddingHorizontal: wspace.x3, borderRadius: wradius.control, borderWidth: 1, borderColor: wcolor.border }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: wspace.x2 + 2,
+          height: 40,
+          paddingHorizontal: wspace.x3,
+          borderRadius: wradius.control,
+          borderWidth: 1,
+          borderColor: wcolor.border,
+        }}
       >
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: agent.label === 'Running' ? colors.brandMint : agent.label === 'Paused' ? colors.warn : colors.ink38 }} />
+        <View
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 4,
+            backgroundColor:
+              agent.label === 'Running'
+                ? colors.brandMint
+                : agent.label === 'Paused'
+                  ? colors.warn
+                  : colors.ink38,
+          }}
+        />
         <WText role="bodyStrong" style={{ flex: 1 }}>{`Agent ${agent.label.toLowerCase()}`}</WText>
         <WText role="small" color={colors.ink45}>
           {agent.data?.standing === 'none' ? 'Set its limits' : 'Open'}
@@ -205,7 +326,16 @@ function BalanceCard() {
         <Icon name="chevron" size={12} color={colors.ink38} />
       </Hoverable>
       {b?.cash === 0 ? (
-        <View style={{ padding: wspace.x3, borderRadius: wradius.control, backgroundColor: alpha(colors.accent, 0.08), borderWidth: 1, borderColor: alpha(colors.accent, 0.25), gap: wspace.x1 }}>
+        <View
+          style={{
+            padding: wspace.x3,
+            borderRadius: wradius.control,
+            backgroundColor: alpha(colors.accent, 0.08),
+            borderWidth: 1,
+            borderColor: alpha(colors.accent, 0.25),
+            gap: wspace.x1,
+          }}
+        >
           <WText role="bodyStrong">Add funds to start trading</WText>
           <WText role="small" color={colors.ink55}>
             Send USDC or SOL to your wallet on Solana. It shows here the moment it lands.
@@ -220,7 +350,9 @@ function ValueChart() {
   const address = useStore((s) => s.wallet?.address);
   const [range, setRange] = useState<Range>('1W');
   const history = useAsync(() => system.portfolioHistory(range), [range, address]);
-  const points = (history.data?.points ?? []).filter((p) => Number.isFinite(p.totalUsd)).map((p) => ({ at: p.at, value: p.totalUsd }));
+  const points = (history.data?.points ?? [])
+    .filter((p) => Number.isFinite(p.totalUsd))
+    .map((p) => ({ at: p.at, value: p.totalUsd }));
   const first = points[0]?.value;
   const last = points.at(-1)?.value;
   const pnl = first != null && last != null && points.length >= 2 ? last - first : null;
@@ -263,7 +395,14 @@ function ValueChart() {
           height={248}
           tone={pnl != null && pnl < 0 ? colors.down : colors.up}
           format={(v) => money(v)}
-          formatTime={(at) => new Date(at).toLocaleString('en-US', range === '1D' ? { hour: '2-digit', minute: '2-digit' } : { month: 'short', day: 'numeric' })}
+          formatTime={(at) =>
+            new Date(at).toLocaleString(
+              'en-US',
+              range === '1D'
+                ? { hour: '2-digit', minute: '2-digit' }
+                : { month: 'short', day: 'numeric' },
+            )
+          }
           emptyText="Not enough snapshots in this range yet. The value is recorded as you trade and every few minutes."
         />
       )}
@@ -276,7 +415,16 @@ function ValueChart() {
 
 /* ------------------------------------------------------------------ positions */
 
-type Holding = { key: string; name: string; type: 'Stock' | 'Token' | 'Perp' | 'Predict'; detail: string; value: number | null; pnl: number | null; href?: ReturnType<typeof marketHref>; side?: string };
+type Holding = {
+  key: string;
+  name: string;
+  type: 'Stock' | 'Token' | 'Perp' | 'Predict';
+  detail: string;
+  value: number | null;
+  pnl: number | null;
+  href?: ReturnType<typeof marketHref>;
+  side?: string;
+};
 
 function PositionsPanel() {
   const router = useRouter();
@@ -286,12 +434,44 @@ function PositionsPanel() {
   const { state: preds } = usePositionBook({ kind: 'predict', source: 'pmamm' });
   const rows: Holding[] = useMemo(() => {
     const out: Holding[] = [];
-    for (const h of (balance.data?.holdings ?? []).filter((x) => x.units > 0 && !['USDC', 'SOL'].includes(x.symbol)))
-      out.push({ key: `h:${h.symbol}`, name: h.symbol, type: h.symbol.endsWith('x') ? 'Stock' : 'Token', detail: `${h.units.toLocaleString('en-US', { maximumFractionDigits: 6 })} held`, value: Number.isFinite(h.usd) ? h.usd : null, pnl: null, href: h.symbol.endsWith('x') ? tradeHref({ kind: 'stocks', market: h.symbol, venue: 'jupiter' }) : undefined });
+    for (const h of (balance.data?.holdings ?? []).filter(
+      (x) => x.units > 0 && !['USDC', 'SOL'].includes(x.symbol),
+    ))
+      out.push({
+        key: `h:${h.symbol}`,
+        name: h.symbol,
+        type: h.symbol.endsWith('x') ? 'Stock' : 'Token',
+        detail: `${h.units.toLocaleString('en-US', { maximumFractionDigits: 6 })} held`,
+        value: Number.isFinite(h.usd) ? h.usd : null,
+        pnl: null,
+        href: h.symbol.endsWith('x')
+          ? tradeHref({ kind: 'stocks', market: h.symbol, venue: 'jupiter' })
+          : undefined,
+      });
     for (const v of perps.loading ? [] : (perps.data ?? []))
-      for (const p of v.positions) out.push({ key: `p:${v.venue}:${p.asset.market}`, name: p.asset.name, type: 'Perp', detail: p.detail, value: null, pnl: p.pnl ?? null, side: p.side, href: tradeHref({ kind: 'perps', market: p.asset.market, venue: p.asset.venue }) });
+      for (const p of v.positions)
+        out.push({
+          key: `p:${v.venue}:${p.asset.market}`,
+          name: p.asset.name,
+          type: 'Perp',
+          detail: p.detail,
+          value: null,
+          pnl: p.pnl ?? null,
+          side: p.side,
+          href: tradeHref({ kind: 'perps', market: p.asset.market, venue: p.asset.venue }),
+        });
     for (const v of preds.loading ? [] : (preds.data ?? []))
-      for (const p of v.positions) out.push({ key: `q:${p.asset.market}`, name: p.asset.name, type: 'Predict', detail: p.detail, value: null, pnl: null, side: p.side, href: marketHref({ kind: 'predict', market: p.asset.market, venue: p.asset.venue }) });
+      for (const p of v.positions)
+        out.push({
+          key: `q:${p.asset.market}`,
+          name: p.asset.name,
+          type: 'Predict',
+          detail: p.detail,
+          value: null,
+          pnl: null,
+          side: p.side,
+          href: marketHref({ kind: 'predict', market: p.asset.market, venue: p.asset.venue }),
+        });
     return out;
   }, [balance.data, perps.loading, perps.data, preds.loading, preds.data]);
   const failed = [
@@ -308,18 +488,74 @@ function PositionsPanel() {
       sort: (a, b) => a.name.localeCompare(b.name),
       render: (r) => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, minWidth: 0 }}>
-          <AssetMark gradient={assetGradient(r.type === 'Perp' ? perpBase(r.name) : r.name)} size={22} />
+          <AssetMark
+            gradient={assetGradient(r.type === 'Perp' ? perpBase(r.name) : r.name)}
+            size={22}
+          />
           <WText role="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
             {r.name}
           </WText>
-          {r.side ? <Badge label={r.side.toUpperCase()} tone={/long|yes/i.test(r.side) ? 'up' : /short|no/i.test(r.side) ? 'down' : 'neutral'} /> : null}
+          {r.side ? (
+            <Badge
+              label={r.side.toUpperCase()}
+              tone={/long|yes/i.test(r.side) ? 'up' : /short|no/i.test(r.side) ? 'down' : 'neutral'}
+            />
+          ) : null}
         </View>
       ),
     },
-    { key: 'type', label: 'Type', width: 80, sort: (a, b) => a.type.localeCompare(b.type), render: (r) => <WText role="small" color={colors.ink55}>{r.type}</WText> },
-    { key: 'detail', label: 'Holding', flex: 1.4, render: (r) => <WText role="small" color={colors.ink55} figure="units" numberOfLines={1}>{r.detail}</WText> },
-    { key: 'value', label: 'Value', width: 110, align: 'right', sort: (a, b) => (a.value ?? -Infinity) - (b.value ?? -Infinity), render: (r) => <WText role="num" figure="own">{r.value == null ? '—' : money(r.value)}</WText> },
-    { key: 'pnl', label: 'P&L', width: 110, align: 'right', sort: (a, b) => (a.pnl ?? -Infinity) - (b.pnl ?? -Infinity), render: (r) => (r.pnl == null ? <WText role="small" color={colors.ink38}>—</WText> : <WText role="num" figure="own" color={deltaColor(r.pnl)}>{`${r.pnl > 0 ? '+' : ''}${money(r.pnl)}`}</WText>) },
+    {
+      key: 'type',
+      label: 'Type',
+      width: 80,
+      sort: (a, b) => a.type.localeCompare(b.type),
+      render: (r) => (
+        <WText role="small" color={colors.ink55}>
+          {r.type}
+        </WText>
+      ),
+    },
+    {
+      key: 'detail',
+      label: 'Holding',
+      flex: 1.4,
+      render: (r) => (
+        <WText role="small" color={colors.ink55} figure="units" numberOfLines={1}>
+          {r.detail}
+        </WText>
+      ),
+    },
+    {
+      key: 'value',
+      label: 'Value',
+      width: 110,
+      align: 'right',
+      sort: (a, b) => (a.value ?? -Infinity) - (b.value ?? -Infinity),
+      render: (r) => (
+        <WText role="num" figure="own">
+          {r.value == null ? '—' : money(r.value)}
+        </WText>
+      ),
+    },
+    {
+      key: 'pnl',
+      label: 'P&L',
+      width: 110,
+      align: 'right',
+      sort: (a, b) => (a.pnl ?? -Infinity) - (b.pnl ?? -Infinity),
+      render: (r) =>
+        r.pnl == null ? (
+          <WText role="small" color={colors.ink38}>
+            —
+          </WText>
+        ) : (
+          <WText
+            role="num"
+            figure="own"
+            color={deltaColor(r.pnl)}
+          >{`${r.pnl > 0 ? '+' : ''}${money(r.pnl)}`}</WText>
+        ),
+    },
   ];
   const loading = balance.loading || perps.loading || preds.loading;
   return (
@@ -350,7 +586,18 @@ function PositionsPanel() {
           rowLabel={(r) => `${r.name}, ${r.type}`}
           onRowPress={(r) => r.href && router.push(r.href)}
           initialSort={{ key: 'value', dir: 'desc' }}
-          empty={<WEmpty icon="assets" title="Nothing held yet" body="Stocks, tokens, perps and predictions you hold show here together, with their value and live P&L." action={{ label: 'Open the terminal', icon: 'candles', onPress: () => router.push('/trade') }} />}
+          empty={
+            <WEmpty
+              icon="assets"
+              title="Nothing held yet"
+              body="Stocks, tokens, perps and predictions you hold show here together, with their value and live P&L."
+              action={{
+                label: 'Open the terminal',
+                icon: 'candles',
+                onPress: () => router.push('/trade'),
+              }}
+            />
+          }
         />
       )}
     </Panel>
@@ -365,33 +612,81 @@ function Watchlist() {
   const toggle = useWebUi((s) => s.toggleWatch);
   const prefs = useMemePreferences();
   const { map } = usePriceBook();
-  const memeMints = prefs.watchlist.filter((m) => !starred.some((w) => w.kind === 'memes' && w.market === m));
-  const missing = [...starred.filter((w) => w.kind === 'memes').map((w) => w.market), ...memeMints].filter((m) => !map.has(`memes:${m}`));
+  const memeMints = prefs.watchlist.filter(
+    (m) => !starred.some((w) => w.kind === 'memes' && w.market === m),
+  );
+  const missing = [
+    ...starred.filter((w) => w.kind === 'memes').map((w) => w.market),
+    ...memeMints,
+  ].filter((m) => !map.has(`memes:${m}`));
   const extra = useAsync(async () => {
     const res = await Promise.allSettled(missing.map((m) => memes.token(m)));
-    return Object.fromEntries(res.map((r, i) => [missing[i]!, r.status === 'fulfilled' ? { price: r.value.market?.priceUsd ?? null, name: r.value.market?.symbol ?? missing[i]! } : null]));
+    return Object.fromEntries(
+      res.map((r, i) => [
+        missing[i]!,
+        r.status === 'fulfilled'
+          ? { price: r.value.market?.priceUsd ?? null, name: r.value.market?.symbol ?? missing[i]! }
+          : null,
+      ]),
+    );
   }, [missing.join(',')]);
   const items = [
     ...starred,
-    ...memeMints.map((m) => ({ kind: 'memes' as const, market: m, venue: 'jupiter', name: extra.data?.[m]?.name ?? `${m.slice(0, 4)}…` })),
+    ...memeMints.map((m) => ({
+      kind: 'memes' as const,
+      market: m,
+      venue: 'jupiter',
+      name: extra.data?.[m]?.name ?? `${m.slice(0, 4)}…`,
+    })),
   ];
-  const logos = useLogos(items.filter((w) => w.kind !== 'memes').map((w) => (w.kind === 'perps' ? perpBase(w.market) : w.market)));
+  const logos = useLogos(
+    items
+      .filter((w) => w.kind !== 'memes')
+      .map((w) => (w.kind === 'perps' ? perpBase(w.market) : w.market)),
+  );
   return (
-    <Panel flush title="Watchlist" right={<WText role="small" color={colors.ink45}>{items.length ? `${items.length}` : ' '}</WText>}>
+    <Panel
+      flush
+      title="Watchlist"
+      right={
+        <WText role="small" color={colors.ink45}>
+          {items.length ? `${items.length}` : ' '}
+        </WText>
+      }
+    >
       {items.length ? (
         items.map((w) => {
-          const p = map.get(watchId(w)) ?? (w.kind === 'memes' ? extra.data?.[w.market] ?? undefined : undefined);
+          const p =
+            map.get(watchId(w)) ??
+            (w.kind === 'memes' ? (extra.data?.[w.market] ?? undefined) : undefined);
           const change = p && 'change' in p ? p.change : null;
-          const mark = w.kind === 'perps' ? perpLogoProps(logos, perpBase(w.market)) : w.kind === 'stocks' ? logoProps(logos, w.market) : { uri: null, pending: false };
+          const mark =
+            w.kind === 'perps'
+              ? perpLogoProps(logos, perpBase(w.market))
+              : w.kind === 'stocks'
+                ? logoProps(logos, w.market)
+                : { uri: null, pending: false };
           return (
             <Hoverable
               key={watchId(w)}
               accessibilityRole="link"
               accessibilityLabel={`${w.name}, open in the terminal`}
               onPress={() => router.push(tradeHref(w))}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 + 2, height: 44, paddingHorizontal: wspace.x4, borderBottomWidth: 1, borderBottomColor: colors.hairline }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: wspace.x2 + 2,
+                height: 44,
+                paddingHorizontal: wspace.x4,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
+              }}
             >
-              <AssetMark gradient={assetGradient(w.kind === 'perps' ? perpBase(w.market) : w.name)} {...mark} size={22} />
+              <AssetMark
+                gradient={assetGradient(w.kind === 'perps' ? perpBase(w.market) : w.name)}
+                {...mark}
+                size={22}
+              />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <WText role="bodyStrong" numberOfLines={1}>
                   {w.name}
@@ -402,7 +697,11 @@ function Watchlist() {
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <WText role="num" figure="market">
-                  {p?.price == null ? (extra.loading && w.kind === 'memes' ? ' ' : '—') : price(p.price)}
+                  {p?.price == null
+                    ? extra.loading && w.kind === 'memes'
+                      ? ' '
+                      : '—'
+                    : price(p.price)}
                 </WText>
                 {change != null ? (
                   <WText role="micro" figure="market" color={deltaColor(change)}>
@@ -411,7 +710,20 @@ function Watchlist() {
                 ) : null}
               </View>
               {starred.some((x) => watchId(x) === watchId(w)) ? (
-                <Hoverable accessibilityRole="button" accessibilityLabel={`Remove ${w.name} from the watchlist`} tooltip="Remove" tooltipSide="left" onPress={() => toggle(w)} style={{ width: 24, height: 24, borderRadius: 4, alignItems: 'center', justifyContent: 'center' }}>
+                <Hoverable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${w.name} from the watchlist`}
+                  tooltip="Remove"
+                  tooltipSide="left"
+                  onPress={() => toggle(w)}
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 4,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Icon name="starFilled" size={13} color={colors.brandLavender} />
                 </Hoverable>
               ) : null}
@@ -419,7 +731,13 @@ function Watchlist() {
           );
         })
       ) : (
-        <WEmpty compact icon="star" title="Your watchlist is empty" body="Star a stock, perp or meme in the terminal to keep its price here." action={{ label: 'Open the terminal', onPress: () => router.push('/trade') }} />
+        <WEmpty
+          compact
+          icon="star"
+          title="Your watchlist is empty"
+          body="Star a stock, perp or meme in the terminal to keep its price here."
+          action={{ label: 'Open the terminal', onPress: () => router.push('/trade') }}
+        />
       )}
     </Panel>
   );
@@ -431,12 +749,22 @@ function Movers() {
   const router = useRouter();
   const { stocks } = usePriceBook();
   const priced = (stocks.data?.rows ?? []).filter((r) => r.price != null && r.change24hPct != null);
-  const up = priced.slice().sort((a, b) => b.change24hPct! - a.change24hPct!).slice(0, 5);
-  const down = priced.slice().sort((a, b) => a.change24hPct! - b.change24hPct!).slice(0, 5);
+  const up = priced
+    .slice()
+    .sort((a, b) => b.change24hPct! - a.change24hPct!)
+    .slice(0, 5);
+  const down = priced
+    .slice()
+    .sort((a, b) => a.change24hPct! - b.change24hPct!)
+    .slice(0, 5);
   const logos = useLogos([...up, ...down].map((r) => r.symbol));
   const col = (title: string, list: typeof up) => (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <WText role="label" color={colors.ink40} style={{ paddingHorizontal: wspace.x4, paddingVertical: wspace.x2 }}>
+      <WText
+        role="label"
+        color={colors.ink40}
+        style={{ paddingHorizontal: wspace.x4, paddingVertical: wspace.x2 }}
+      >
         {title}
       </WText>
       {list.map((r) => (
@@ -444,8 +772,16 @@ function Movers() {
           key={r.symbol}
           accessibilityRole="link"
           accessibilityLabel={`${r.symbol} ${percent(r.change24hPct!)}`}
-          onPress={() => router.push(tradeHref({ kind: 'stocks', market: r.symbol, venue: 'jupiter' }))}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, height: 40, paddingHorizontal: wspace.x4 }}
+          onPress={() =>
+            router.push(tradeHref({ kind: 'stocks', market: r.symbol, venue: 'jupiter' }))
+          }
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: wspace.x2,
+            height: 40,
+            paddingHorizontal: wspace.x4,
+          }}
         >
           <AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={22} />
           <WText role="bodyStrong" style={{ flex: 1 }} numberOfLines={1}>
@@ -454,7 +790,12 @@ function Movers() {
           <WText role="num" figure="market" color={colors.ink70}>
             {price(r.price!)}
           </WText>
-          <WText role="num" figure="market" color={deltaColor(r.change24hPct)} style={{ width: 64, textAlign: 'right' }}>
+          <WText
+            role="num"
+            figure="market"
+            color={deltaColor(r.change24hPct)}
+            style={{ width: 64, textAlign: 'right' }}
+          >
             {percent(r.change24hPct!)}
           </WText>
         </Hoverable>
@@ -462,7 +803,13 @@ function Movers() {
     </View>
   );
   return (
-    <Panel flush title="Today’s movers" right={<Btn size="sm" variant="ghost" label="Discover" onPress={() => router.push('/discover')} />}>
+    <Panel
+      flush
+      title="Today’s movers"
+      right={
+        <Btn size="sm" variant="ghost" label="Discover" onPress={() => router.push('/discover')} />
+      }
+    >
       {stocks.error ? (
         <WError error={stocks.error} onRetry={stocks.reload} label="Movers" />
       ) : stocks.loading ? (
@@ -474,9 +821,18 @@ function Movers() {
           {col('Losers', down)}
         </View>
       ) : (
-        <WEmpty compact icon="markets" title="No stock moves reported yet today" body="xStock prices fill in as the market opens." />
+        <WEmpty
+          compact
+          icon="markets"
+          title="No stock moves reported yet today"
+          body="xStock prices fill in as the market opens."
+        />
       )}
-      <WText role="micro" color={colors.ink38} style={{ paddingHorizontal: wspace.x4, paddingBottom: wspace.x3 }}>
+      <WText
+        role="micro"
+        color={colors.ink38}
+        style={{ paddingHorizontal: wspace.x4, paddingBottom: wspace.x3 }}
+      >
         Tokenized US stocks on Solana, 24h change.
       </WText>
     </Panel>
@@ -491,7 +847,13 @@ function CrewFeed() {
   const ask = useChatDrawer((s) => s.ask);
   const calls = (feed.data?.calls ?? []).slice(0, 6);
   return (
-    <Panel flush title="Crew calls" right={<Btn size="sm" variant="ghost" label="All crews" onPress={() => router.push('/crew')} />}>
+    <Panel
+      flush
+      title="Crew calls"
+      right={
+        <Btn size="sm" variant="ghost" label="All crews" onPress={() => router.push('/crew')} />
+      }
+    >
       {feed.error ? (
         <WError error={feed.error} onRetry={feed.reload} label="Crew calls" />
       ) : feed.loading ? (
@@ -508,16 +870,33 @@ function CrewFeed() {
               accessibilityRole="link"
               accessibilityLabel={`${c.crew.name}: ${call.side} ${call.market}`}
               onPress={() => router.push(`/crew/${c.crew.id}` as never)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3, height: 52, paddingHorizontal: wspace.x4, borderBottomWidth: 1, borderBottomColor: colors.hairline }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: wspace.x3,
+                height: 52,
+                paddingHorizontal: wspace.x4,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.hairline,
+              }}
             >
               <Badge label={call.side.toUpperCase()} tone={buy ? 'up' : 'down'} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <WText role="bodyStrong" numberOfLines={1}>{`${call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market}${call.leverage ? ` ${call.leverage}×` : ''}`}</WText>
-                <WText role="micro" color={colors.ink45} numberOfLines={1}>{`${c.crew.name} · ${c.author.walletShort} · ${since(c.createdAt)}`}</WText>
+                <WText
+                  role="bodyStrong"
+                  numberOfLines={1}
+                >{`${call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market}${call.leverage ? ` ${call.leverage}×` : ''}`}</WText>
+                <WText
+                  role="micro"
+                  color={colors.ink45}
+                  numberOfLines={1}
+                >{`${c.crew.name} · ${c.author.walletShort} · ${since(c.createdAt)}`}</WText>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <WText role="num" figure="market" color={deltaColor(move)}>
-                  {move == null ? '—' : `${move >= 0 ? '+' : '−'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`}
+                  {move == null
+                    ? '—'
+                    : `${move >= 0 ? '+' : '−'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`}
                 </WText>
                 <WText role="micro" color={colors.ink40}>
                   {`${c.copyCount} copied`}
@@ -528,8 +907,19 @@ function CrewFeed() {
                 accessibilityLabel="Ask the agent about this call"
                 tooltip="Ask the agent"
                 tooltipSide="left"
-                onPress={() => ask(DEFAULT_AGENT.name, `My crew called ${call.side} ${call.kind === 'perps' ? `${call.market.replace(/[-/].*$/, '')} perps` : call.market}. What do you make of it right now?`)}
-                style={{ width: 26, height: 26, borderRadius: 6, alignItems: 'center', justifyContent: 'center' }}
+                onPress={() =>
+                  ask(
+                    DEFAULT_AGENT.name,
+                    `My crew called ${call.side} ${call.kind === 'perps' ? `${call.market.replace(/[-/].*$/, '')} perps` : call.market}. What do you make of it right now?`,
+                  )
+                }
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 6,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <Icon name="sparkle" size={13} color={colors.ink55} />
               </Hoverable>
@@ -537,7 +927,13 @@ function CrewFeed() {
           );
         })
       ) : (
-        <WEmpty compact icon="users" title="No calls from your crews yet" body="Join a crew and its callers’ trades land here with their live move." action={{ label: 'Find a crew', onPress: () => router.push('/crew') }} />
+        <WEmpty
+          compact
+          icon="users"
+          title="No calls from your crews yet"
+          body="Join a crew and its callers’ trades land here with their live move."
+          action={{ label: 'Find a crew', onPress: () => router.push('/crew') }}
+        />
       )}
     </Panel>
   );

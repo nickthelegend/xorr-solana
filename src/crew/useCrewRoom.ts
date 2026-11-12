@@ -20,8 +20,13 @@ export const WAIT_S = 25;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** One line saying what a message is, for a reply preview or the pinned banner. */
-export function preview(m: { kind: CrewMessage['kind'] | null; text: string | null; call: CrewCall | null }) {
-  if (m.kind === 'call' && m.call) return `Call: ${callTitle(m.call)}${m.text ? ` · ${m.text}` : ''}`;
+export function preview(m: {
+  kind: CrewMessage['kind'] | null;
+  text: string | null;
+  call: CrewCall | null;
+}) {
+  if (m.kind === 'call' && m.call)
+    return `Call: ${callTitle(m.call)}${m.text ? ` · ${m.text}` : ''}`;
   return m.text ?? '';
 }
 
@@ -38,8 +43,10 @@ export function useCrewRoom(id: string) {
   const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
   const nowOf = useMemo(() => {
     const map = new Map<string, number>();
-    for (const { row } of perps.data?.rows ?? []) if (row.markPrice != null) map.set(`perps:${row.market}`, row.markPrice);
-    for (const r of stocks.data?.rows ?? []) if (r.price != null) map.set(`stocks:${r.symbol}`, r.price);
+    for (const { row } of perps.data?.rows ?? [])
+      if (row.markPrice != null) map.set(`perps:${row.market}`, row.markPrice);
+    for (const r of stocks.data?.rows ?? [])
+      if (r.price != null) map.set(`stocks:${r.symbol}`, r.price);
     return (call: CrewCall) => map.get(`${call.kind}:${call.market}`) ?? null;
   }, [perps.data, stocks.data]);
 
@@ -120,7 +127,9 @@ export function useCrewRoom(id: string) {
         append(message);
         return message;
       } catch (e) {
-        throw new Error(apiReason(e) ?? (e instanceof Error ? e.message : 'The call was not posted.'));
+        throw new Error(
+          apiReason(e) ?? (e instanceof Error ? e.message : 'The call was not posted.'),
+        );
       }
     },
     [id, append],
@@ -139,11 +148,31 @@ export function useCrewRoom(id: string) {
   const recordCopy = useCallback(
     async (messageId: number, signature: string, sizeUsd: number | null) => {
       const r = await crewApi.copied(id, messageId, signature, sizeUsd);
-      setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, copyCount: r.copyCount, copiedByMe: true } : m)));
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, copyCount: r.copyCount, copiedByMe: true } : m,
+        ),
+      );
       return r;
     },
     [id],
   );
 
-  return { detail, messages, loaded, error, setError, pinned, setPinned, nowOf, pull, append, say, postCall, pin, recordCopy, role: detail.data?.myRole ?? null };
+  return {
+    detail,
+    messages,
+    loaded,
+    error,
+    setError,
+    pinned,
+    setPinned,
+    nowOf,
+    pull,
+    append,
+    say,
+    postCall,
+    pin,
+    recordCopy,
+    role: detail.data?.myRole ?? null,
+  };
 }

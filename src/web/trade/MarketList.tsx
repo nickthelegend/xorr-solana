@@ -19,8 +19,18 @@ import { perpBase, type MarketRef } from '../routes';
 import { wcolor, wradius, wspace } from '../theme';
 
 export type ListKind = 'stocks' | 'perps' | 'memes';
-type Row = MarketRef & { name: string; sub: string; price: number | null; change: number | null; volume: number | null; logo?: { uri: string | null; pending: boolean }; image?: string | null };
-type SortKey = 'name' | 'price' | 'change' | 'volume';
+type Row = MarketRef & {
+  name: string;
+  sub: string;
+  price: number | null;
+  change: number | null;
+  volume: number | null;
+  /** Perps: the venue's leverage cap, shown where a stock's 24h change would be. */
+  lev?: number;
+  logo?: { uri: string | null; pending: boolean };
+  image?: string | null;
+};
+type SortKey = 'name' | 'price' | 'change' | 'volume' | 'lev';
 
 /** The markets people come for first; the rest follow by how many venues list them. */
 const MAJORS = ['SOL', 'BTC', 'ETH', 'HYPE', 'JUP', 'BONK', 'WIF', 'XRP', 'DOGE', 'SUI'];
@@ -48,38 +58,74 @@ export function MarketList({
 
   const base: Row[] = useMemo(() => {
     if (kind === 'stocks')
-      return (stocks.data?.rows ?? []).map((r) => ({ kind: 'stocks', market: r.symbol, venue: 'jupiter', name: r.symbol, sub: r.name.replace(/\s*xStock$/i, ''), price: r.price, change: r.change24hPct, volume: r.liquidityUsd }));
+      return (stocks.data?.rows ?? []).map((r) => ({
+        kind: 'stocks',
+        market: r.symbol,
+        venue: 'jupiter',
+        name: r.symbol,
+        sub: r.name.replace(/\s*xStock$/i, ''),
+        price: r.price,
+        change: r.change24hPct,
+        volume: r.liquidityUsd,
+      }));
     if (kind === 'perps')
       return (perps.data?.rows ?? [])
         .slice()
-        .sort((a, b) => (MAJORS.indexOf(perpBase(a.row.market)) + 1 || 99) - (MAJORS.indexOf(perpBase(b.row.market)) + 1 || 99) || b.venues.length - a.venues.length)
+        .sort(
+          (a, b) =>
+            (MAJORS.indexOf(perpBase(a.row.market)) + 1 || 99) -
+              (MAJORS.indexOf(perpBase(b.row.market)) + 1 || 99) ||
+            b.venues.length - a.venues.length,
+        )
         .map(({ row, venues }: { row: PerpMarket; venues: string[] }) => ({
           kind: 'perps',
           market: row.market,
           venue: venues[0] ?? 'phoenix',
           name: row.market,
-          sub: `${venues.length > 1 ? `${venues.length} venues` : venueName(venues[0] ?? '')} · ${row.maxLeverage}×`,
+          sub: venues.length > 1 ? `${venues.length} venues` : venueName(venues[0] ?? ''),
           price: row.markPrice,
           change: null,
           volume: null,
+          lev: row.maxLeverage,
         }));
-    return (memeFeed.data?.pools ?? []).map((p) => ({ kind: 'memes', market: p.mint, venue: 'jupiter', name: p.symbol, sub: `MC ${compactMoney(p.marketCapUsd)}`, price: p.priceUsd, change: p.change24hPct ?? null, volume: p.volume24hUsd ?? null, image: p.imageUrl ?? null }));
+    return (memeFeed.data?.pools ?? []).map((p) => ({
+      kind: 'memes',
+      market: p.mint,
+      venue: 'jupiter',
+      name: p.symbol,
+      sub: `MC ${compactMoney(p.marketCapUsd)}`,
+      price: p.priceUsd,
+      change: p.change24hPct ?? null,
+      volume: p.volume24hUsd ?? null,
+      image: p.imageUrl ?? null,
+    }));
   }, [kind, stocks.data, perps.data, memeFeed.data]);
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
-    const hit = base.filter((r) => !t || `${r.name} ${r.sub} ${r.market}`.toLowerCase().includes(t));
+    const hit = base.filter(
+      (r) => !t || `${r.name} ${r.sub} ${r.market}`.toLowerCase().includes(t),
+    );
     if (!sort) return hit;
-    const val = (r: Row) => (sort.key === 'name' ? r.name : r[sort.key]);
+    const val = (r: Row) => (sort.key === 'name' ? r.name : (r[sort.key] ?? null));
     return hit.slice().sort((a, b) => {
-      const va = val(a), vb = val(b);
+      const va = val(a),
+        vb = val(b);
       if (va == null) return 1;
       if (vb == null) return -1;
-      return (typeof va === 'string' ? va.localeCompare(vb as string) : (va as number) - (vb as number)) * sort.dir;
+      return (
+        (typeof va === 'string'
+          ? va.localeCompare(vb as string)
+          : (va as number) - (vb as number)) * sort.dir
+      );
     });
   }, [base, q, sort]);
 
-  const logos = useLogos(kind === 'memes' ? [] : rows.slice(0, 80).map((r) => (kind === 'perps' ? perpBase(r.market) : r.market)));
+  const logos = useLogos(
+    kind === 'memes'
+      ? []
+      : rows.slice(0, 80).map((r) => (kind === 'perps' ? perpBase(r.market) : r.market)),
+  );
   const at = Math.min(cursor, rows.length - 1);
 
   // Up, Down and Enter while focus is anywhere in the list (the search box or a row).
@@ -112,7 +158,14 @@ export function MarketList({
         accessibilityLabel={`Sort by ${label}`}
         onPress={() => setSort(on ? (sort!.dir === -1 ? { key, dir: 1 } : null) : { key, dir: -1 })}
         hoverStyle={{ opacity: 1 }}
-        style={{ ...(width ? { width } : { flex: 1 }), flexDirection: 'row', alignItems: 'center', justifyContent: align === 'right' ? 'flex-end' : 'flex-start', gap: 3, height: 26 }}
+        style={{
+          ...(width ? { width } : { flex: 1 }),
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: align === 'right' ? 'flex-end' : 'flex-start',
+          gap: 3,
+          height: 26,
+        }}
       >
         <WText role="label" color={on ? colors.ink70 : colors.ink40}>
           {label}
@@ -128,7 +181,14 @@ export function MarketList({
 
   return (
     <View ref={box} style={{ flex: 1, minHeight: 0 }}>
-      <View style={{ padding: wspace.x3, gap: wspace.x2 + 2, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <View
+        style={{
+          padding: wspace.x3,
+          gap: wspace.x2 + 2,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
         <TabStrip
           label="Market type"
           tabs={[
@@ -145,11 +205,29 @@ export function MarketList({
           }}
           style={{ alignSelf: 'stretch', justifyContent: 'space-between' }}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, height: 32, paddingHorizontal: wspace.x2 + 2, borderRadius: wradius.control, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.inputBorder }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: wspace.x2,
+            height: 32,
+            paddingHorizontal: wspace.x2 + 2,
+            borderRadius: wradius.control,
+            backgroundColor: colors.inputBg,
+            borderWidth: 1,
+            borderColor: colors.inputBorder,
+          }}
+        >
           <Icon name="search" size={14} color={colors.ink40} />
           <TextInput
             accessibilityLabel={`Search ${kind}`}
-            placeholder={kind === 'memes' ? 'Search or paste a mint' : kind === 'perps' ? 'Search perps' : 'Search stocks'}
+            placeholder={
+              kind === 'memes'
+                ? 'Search or paste a mint'
+                : kind === 'perps'
+                  ? 'Search perps'
+                  : 'Search stocks'
+            }
             placeholderTextColor={colors.ink38}
             value={q}
             onChangeText={(t) => {
@@ -161,41 +239,89 @@ export function MarketList({
             style={[typeScale.body, { flex: 1, color: colors.ink, fontSize: 13, height: 30 }]}
           />
           {q ? (
-            <Hoverable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQ('')} style={{ width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
+            <Hoverable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              onPress={() => setQ('')}
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <Icon name="close" size={11} color={colors.ink45} />
             </Hoverable>
           ) : null}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, paddingHorizontal: wspace.x3, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: wspace.x2,
+          paddingHorizontal: wspace.x3,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
         {head('name', 'Market', 'left')}
         {head('price', 'Price', 'right', 82)}
-        {kind === 'perps' ? <View style={{ width: 58 }} /> : head('change', '24h', 'right', 58)}
+        {kind === 'perps' ? head('lev', 'Max', 'right', 58) : head('change', '24h', 'right', 58)}
       </View>
       <ScrollView style={{ flex: 1 }}>
         {kind === 'memes' && isMint(q) ? (
           <Hoverable
             accessibilityRole="button"
             accessibilityLabel="Open this mint"
-            onPress={() => onSelect({ kind: 'memes', market: q.trim(), venue: 'jupiter', name: `${q.trim().slice(0, 4)}…` })}
-            style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: wspace.x2, paddingHorizontal: wspace.x3, borderBottomWidth: 1, borderBottomColor: colors.hairline }}
+            onPress={() =>
+              onSelect({
+                kind: 'memes',
+                market: q.trim(),
+                venue: 'jupiter',
+                name: `${q.trim().slice(0, 4)}…`,
+              })
+            }
+            style={{
+              height: 44,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: wspace.x2,
+              paddingHorizontal: wspace.x3,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.hairline,
+            }}
           >
             <Icon name="plus" size={14} color={colors.ink55} />
             <WText role="bodyStrong" style={{ flex: 1 }}>
               Open this mint
             </WText>
-            <WText role="small" color={colors.ink45} figure="market">{`${q.trim().slice(0, 4)}…${q.trim().slice(-4)}`}</WText>
+            <WText
+              role="small"
+              color={colors.ink45}
+              figure="market"
+            >{`${q.trim().slice(0, 4)}…${q.trim().slice(-4)}`}</WText>
           </Hoverable>
         ) : null}
         {state.error && !rows.length ? (
-          <WError error={state.error} onRetry={state.reload} label={kind === 'memes' ? 'Memes' : kind === 'perps' ? 'Perps' : 'Stocks'} />
+          <WError
+            error={state.error}
+            onRetry={state.reload}
+            label={kind === 'memes' ? 'Memes' : kind === 'perps' ? 'Perps' : 'Stocks'}
+          />
         ) : state.loading ? (
           <SkeletonRows count={12} height={44} />
         ) : rows.length ? (
           rows.map((r, i) => {
             const on = r.market === selected;
             const focus = i === at;
-            const mark = kind === 'perps' ? perpLogoProps(logos, perpBase(r.market)) : kind === 'stocks' ? logoProps(logos, r.market) : { uri: r.image ?? null, pending: false };
+            const mark =
+              kind === 'perps'
+                ? perpLogoProps(logos, perpBase(r.market))
+                : kind === 'stocks'
+                  ? logoProps(logos, r.market)
+                  : { uri: r.image ?? null, pending: false };
             return (
               <Hoverable
                 key={`${r.kind}:${r.market}`}
@@ -216,7 +342,11 @@ export function MarketList({
                   borderLeftColor: on ? colors.brandLavender : focus ? colors.ink38 : 'transparent',
                 }}
               >
-                <AssetMark gradient={assetGradient(kind === 'perps' ? perpBase(r.market) : r.name)} {...mark} size={24} />
+                <AssetMark
+                  gradient={assetGradient(kind === 'perps' ? perpBase(r.market) : r.name)}
+                  {...mark}
+                  size={24}
+                />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <WText role="bodyStrong" numberOfLines={1}>
                     {r.name}
@@ -225,21 +355,44 @@ export function MarketList({
                     {r.sub}
                   </WText>
                 </View>
-                <WText role="num" figure="market" align="right" style={{ width: 82 }} numberOfLines={1}>
+                <WText
+                  role="num"
+                  figure="market"
+                  align="right"
+                  style={{ width: 82 }}
+                  numberOfLines={1}
+                >
                   {r.price == null ? '—' : price(r.price)}
                 </WText>
-                <WText role="num" figure="market" align="right" color={deltaColor(r.change)} style={{ width: 58 }} numberOfLines={1}>
-                  {kind === 'perps' ? '' : r.change == null ? '—' : percent(r.change)}
+                <WText
+                  role="num"
+                  figure="market"
+                  align="right"
+                  color={kind === 'perps' ? colors.ink55 : deltaColor(r.change)}
+                  style={{ width: 58 }}
+                  numberOfLines={1}
+                >
+                  {kind === 'perps' ? (r.lev ? `${r.lev}×` : '—') : r.change == null ? '—' : percent(r.change)}
                 </WText>
               </Hoverable>
             );
           })
         ) : (
-          <WEmpty compact icon="search" title={q ? `No ${kind} match "${q.trim()}"` : `No ${kind} listed right now`} body={q ? 'Check the ticker, or clear the search.' : undefined} action={q ? { label: 'Clear search', onPress: () => setQ('') } : undefined} />
+          <WEmpty
+            compact
+            icon="search"
+            title={q ? `No ${kind} match "${q.trim()}"` : `No ${kind} listed right now`}
+            body={q ? 'Check the ticker, or clear the search.' : undefined}
+            action={q ? { label: 'Clear search', onPress: () => setQ('') } : undefined}
+          />
         )}
       </ScrollView>
       {kind === 'perps' ? (
-        <WText role="micro" color={colors.ink38} style={{ padding: wspace.x3, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+        <WText
+          role="micro"
+          color={colors.ink38}
+          style={{ padding: wspace.x3, borderTopWidth: 1, borderTopColor: colors.hairline }}
+        >
           Perp venues publish no 24h change. The ticket compares every venue at your size.
         </WText>
       ) : null}

@@ -39,7 +39,13 @@ export function AgentDock() {
     <View
       role="complementary"
       accessibilityLabel="Agent"
-      style={{ width: wsize.agentDock, borderLeftWidth: 1, borderLeftColor: wcolor.border, backgroundColor: chat.groundTop, overflow: 'hidden' }}
+      style={{
+        width: wsize.agentDock,
+        borderLeftWidth: 1,
+        borderLeftColor: wcolor.border,
+        backgroundColor: chat.groundTop,
+        overflow: 'hidden',
+      }}
     >
       <DockContent key={room} onClose={hide} />
     </View>
@@ -70,5 +76,12 @@ function DockContent({ onClose }: { onClose: () => void }) {
       />
     );
   }
-  return <Messages onClose={onClose} onOpen={openConversation} onOpenScreen={openScreen} footerInset={wspace.x3} />;
+  return (
+    <Messages
+      onClose={onClose}
+      onOpen={openConversation}
+      onOpenScreen={openScreen}
+      footerInset={wspace.x3}
+    />
+  );
 }

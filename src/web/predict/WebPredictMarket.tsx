@@ -23,34 +23,71 @@ import { wcolor, wradius, wspace } from '../theme';
 import { SetupPanel, cents } from './WebPredict';
 
 export function WebPredictMarket() {
-  const p = useLocalSearchParams<{ market: string; venue?: string; cluster?: string; side?: string }>();
+  const p = useLocalSearchParams<{
+    market: string;
+    venue?: string;
+    cluster?: string;
+    side?: string;
+  }>();
   return <MarketPage key={`${p.market}:${p.venue}:${p.cluster ?? ''}`} />;
 }
 
 function MarketPage() {
   const router = useRouter();
-  const p = useLocalSearchParams<{ market: string; venue?: string; cluster?: string; side?: string }>();
+  const p = useLocalSearchParams<{
+    market: string;
+    venue?: string;
+    cluster?: string;
+    side?: string;
+  }>();
   const venue = p.venue ?? 'pmamm';
   const { accepted } = usePredictionEligibility();
-  const snap = useCachedAsync(snapshotKey('predict', venue, p.market, p.cluster, accepted), () => loadSnapshot('predict', venue, p.market, p.cluster, accepted), []);
+  const snap = useCachedAsync(
+    snapshotKey('predict', venue, p.market, p.cluster, accepted),
+    () => loadSnapshot('predict', venue, p.market, p.cluster, accepted),
+    [],
+  );
   const [side, setSide] = useState<'yes' | 'no'>(p.side === 'no' ? 'no' : 'yes');
   const [n, setN] = useState(0);
   const ask = useChatDrawer((s) => s.ask);
   const s = snap.data;
-  const evidence = useAsync(() => (s?.resolved && p.cluster ? xorrApi.evidence(p.market, p.cluster) : Promise.resolve(null)), [s?.resolved, p.market, p.cluster]);
+  const evidence = useAsync(
+    () =>
+      s?.resolved && p.cluster ? xorrApi.evidence(p.market, p.cluster) : Promise.resolve(null),
+    [s?.resolved, p.market, p.cluster],
+  );
   const setup = snap.error ? setupRequired(snap.error) : null;
   const odds = s?.yes == null ? null : Math.max(0, Math.min(100, s.yes));
 
   return (
     <Page maxWidth={1320}>
-      <Hoverable accessibilityRole="link" accessibilityLabel="All markets" onPress={() => router.navigate('/predict')} style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x1 + 2, alignSelf: 'flex-start', height: 26, paddingHorizontal: wspace.x2, marginLeft: -wspace.x2, borderRadius: wradius.chip }}>
+      <Hoverable
+        accessibilityRole="link"
+        accessibilityLabel="All markets"
+        onPress={() => router.navigate('/predict')}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: wspace.x1 + 2,
+          alignSelf: 'flex-start',
+          height: 26,
+          paddingHorizontal: wspace.x2,
+          marginLeft: -wspace.x2,
+          borderRadius: wradius.chip,
+        }}
+      >
         <Icon name="back" size={13} color={colors.ink55} />
         <WText role="smallStrong" color={colors.ink55}>
           All markets
         </WText>
       </Hoverable>
       {setup ? (
-        <SetupPanel names={setup.names} title="This market's source is not set up on this server" body="The server cannot read this market until the operator sets the value below. The rest of the app keeps working." onStatus={() => router.push('/service-status')} />
+        <SetupPanel
+          names={setup.names}
+          title="This market's source is not set up on this server"
+          body="The server cannot read this market until the operator sets the value below. The rest of the app keeps working."
+          onStatus={() => router.push('/service-status')}
+        />
       ) : snap.error ? (
         <Panel>
           <WError error={snap.error} onRetry={snap.reload} label="Market" />
@@ -66,9 +103,19 @@ function MarketPage() {
                   <View style={{ flexDirection: 'row', gap: wspace.x2, flexWrap: 'wrap' }}>
                     <Badge label={venueName(venue)} tone="brand" />
                     {p.cluster === 'devnet' ? <Badge label="Devnet preview" tone="warn" /> : null}
-                    {s.resolved ? <Badge label="Resolved" /> : !s.tradable ? <Badge label="Closed here" /> : <Badge label="Open" tone="live" />}
+                    {s.resolved ? (
+                      <Badge label="Resolved" />
+                    ) : !s.tradable ? (
+                      <Badge label="Closed here" />
+                    ) : (
+                      <Badge label="Open" tone="live" />
+                    )}
                   </View>
-                  <WText role="title" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30 }}>
+                  <WText
+                    role="title"
+                    accessibilityRole="header"
+                    style={{ fontSize: 24, lineHeight: 30 }}
+                  >
                     {s.asset.name}
                   </WText>
                   <WText role="body" color={colors.ink50}>
@@ -95,7 +142,17 @@ function MarketPage() {
               <Panel title="Market details" style={{ flex: 1 }}>
                 {(s?.rows ?? []).length ? (
                   (s?.rows ?? []).map(([k, v]) => (
-                    <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', height: 32, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+                    <View
+                      key={k}
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        height: 32,
+                        alignItems: 'center',
+                        borderBottomWidth: 1,
+                        borderBottomColor: colors.hairline,
+                      }}
+                    >
                       <WText role="small" color={colors.ink50}>
                         {k}
                       </WText>
@@ -122,7 +179,18 @@ function MarketPage() {
                   </WText>
                 ) : null}
                 {evidence.data?.data?.[0] ? (
-                  <Hoverable accessibilityRole="link" accessibilityLabel="Open the settlement transaction" onPress={() => void Linking.openURL(evidence.data!.data[0]!.sourceUrl)} style={{ marginTop: wspace.x2, flexDirection: 'row', alignItems: 'center', gap: wspace.x1 + 2, alignSelf: 'flex-start' }}>
+                  <Hoverable
+                    accessibilityRole="link"
+                    accessibilityLabel="Open the settlement transaction"
+                    onPress={() => void Linking.openURL(evidence.data!.data[0]!.sourceUrl)}
+                    style={{
+                      marginTop: wspace.x2,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: wspace.x1 + 2,
+                      alignSelf: 'flex-start',
+                    }}
+                  >
                     <WText role="smallStrong">{`Settled ${evidence.data.data[0]!.outcome}`}</WText>
                     <Icon name="external" size={12} color={colors.ink55} />
                   </Hoverable>
@@ -131,7 +199,18 @@ function MarketPage() {
             </View>
           </View>
           <Panel flush style={{ width: 360, minHeight: 520 }}>
-            <View style={{ flexDirection: 'row', gap: wspace.x1 + 2, margin: wspace.x3, padding: 3, borderRadius: wradius.control, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.inputBorder }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: wspace.x1 + 2,
+                margin: wspace.x3,
+                padding: 3,
+                borderRadius: wradius.control,
+                backgroundColor: colors.inputBg,
+                borderWidth: 1,
+                borderColor: colors.inputBorder,
+              }}
+            >
               {(['yes', 'no'] as const).map((sd) => {
                 const on = side === sd;
                 return (
@@ -145,9 +224,24 @@ function MarketPage() {
                       setN((x) => x + 1);
                     }}
                     hoverStyle={on ? null : { backgroundColor: wcolor.hover }}
-                    style={{ flex: 1, height: 32, borderRadius: wradius.chip, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (sd === 'yes' ? colors.upBg : colors.downBg) : 'transparent' }}
+                    style={{
+                      flex: 1,
+                      height: 32,
+                      borderRadius: wradius.chip,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: on
+                        ? sd === 'yes'
+                          ? colors.upBg
+                          : colors.downBg
+                        : 'transparent',
+                    }}
                   >
-                    <WText role="bodyStrong" figure="market" color={on ? (sd === 'yes' ? colors.up : colors.down) : colors.ink55}>
+                    <WText
+                      role="bodyStrong"
+                      figure="market"
+                      color={on ? (sd === 'yes' ? colors.up : colors.down) : colors.ink55}
+                    >
                       {`${sd === 'yes' ? 'Yes' : 'No'} ${cents(sd === 'yes' ? s?.yes : s?.no)}`}
                     </WText>
                   </Hoverable>
@@ -157,11 +251,24 @@ function MarketPage() {
             {snap.loading || !s ? (
               <SkeletonRows count={6} height={40} />
             ) : s.tradable ? (
-              <OrderSheet key={`${side}:${n}`} docked asset={s.asset} action={side} accepted={accepted} onClose={() => setN((x) => x + 1)} />
+              <OrderSheet
+                key={`${side}:${n}`}
+                docked
+                asset={s.asset}
+                action={side}
+                accepted={accepted}
+                onClose={() => setN((x) => x + 1)}
+              />
             ) : (
               <WEmpty
                 icon="target"
-                title={s.resolved ? 'This market has resolved' : p.cluster === 'devnet' ? 'Devnet preview: not tradable here' : 'Trading is closed for this market'}
+                title={
+                  s.resolved
+                    ? 'This market has resolved'
+                    : p.cluster === 'devnet'
+                      ? 'Devnet preview: not tradable here'
+                      : 'Trading is closed for this market'
+                }
                 body={
                   s.resolved
                     ? 'Winning shares can be claimed from your positions on the Predict page.'
@@ -169,7 +276,12 @@ function MarketPage() {
                       ? 'The preview trades test mUSDC on devnet, and your wallet here trades mainnet. Mainnet XORR Markets are not live yet.'
                       : 'The venue is not accepting orders on it right now.'
                 }
-                action={{ label: 'Ask the agent about it', icon: 'sparkle', onPress: () => ask(DEFAULT_AGENT.name, `What do you make of the market "${s.asset.name}"?`) }}
+                action={{
+                  label: 'Ask the agent about it',
+                  icon: 'sparkle',
+                  onPress: () =>
+                    ask(DEFAULT_AGENT.name, `What do you make of the market "${s.asset.name}"?`),
+                }}
               />
             )}
           </Panel>
@@ -179,14 +291,30 @@ function MarketPage() {
   );
 }
 
-function OutcomeBar({ label, value, tone }: { label: string; value: number | null | undefined; tone: string }) {
+function OutcomeBar({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number | null | undefined;
+  tone: string;
+}) {
   const v = value == null ? 0 : Math.max(0, Math.min(100, value));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3 }}>
       <WText role="smallStrong" style={{ width: 28 }}>
         {label}
       </WText>
-      <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.control, overflow: 'hidden' }}>
+      <View
+        style={{
+          flex: 1,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: colors.control,
+          overflow: 'hidden',
+        }}
+      >
         <View style={{ width: `${v}%`, height: 8, borderRadius: 4, backgroundColor: tone }} />
       </View>
       <WText role="num" figure="market" style={{ width: 52, textAlign: 'right' }}>
@@ -195,4 +323,3 @@ function OutcomeBar({ label, value, tone }: { label: string; value: number | nul
     </View>
   );
 }
-

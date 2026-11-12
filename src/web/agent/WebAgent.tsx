@@ -35,12 +35,46 @@ export function WebAgent() {
   const openScreen = (href: Href) => router.push(href);
   const draft = (text: string) => useChatDrawer.setState({ draft: text });
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: wspace.x2, padding: wspace.x2, minHeight: 0 }}>
-      <View key={`list:${room}`} style={{ width: 320, borderRadius: wradius.panel, overflow: 'hidden', borderWidth: 1, borderColor: wcolor.border, backgroundColor: chat.groundTop }}>
-        <Messages onClose={() => undefined} onOpen={setName} onOpenScreen={openScreen} footerInset={wspace.x3} />
+    <View
+      style={{ flex: 1, flexDirection: 'row', gap: wspace.x2, padding: wspace.x2, minHeight: 0 }}
+    >
+      <View
+        key={`list:${room}`}
+        style={{
+          width: 320,
+          borderRadius: wradius.panel,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor: wcolor.border,
+          backgroundColor: chat.groundTop,
+        }}
+      >
+        <Messages
+          onClose={() => undefined}
+          onOpen={setName}
+          onOpenScreen={openScreen}
+          footerInset={wspace.x3}
+        />
       </View>
-      <View key={`chat:${room}:${agent.id}`} style={{ flex: 1, minWidth: 0, borderRadius: wradius.panel, overflow: 'hidden', borderWidth: 1, borderColor: wcolor.border, backgroundColor: chat.groundTop }}>
-        <Chat agent={agent} onSwitchAgent={(a) => setName(a.name)} onOpenScreen={openScreen} headerTop={wspace.x2} footerInset={wspace.x3} />
+      <View
+        key={`chat:${room}:${agent.id}`}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          borderRadius: wradius.panel,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor: wcolor.border,
+          backgroundColor: chat.groundTop,
+        }}
+      >
+        <Chat
+          agent={agent}
+          onSwitchAgent={(a) => setName(a.name)}
+          onOpenScreen={openScreen}
+          headerTop={wspace.x2}
+          footerInset={wspace.x3}
+        />
       </View>
       <Panel style={{ width: 300 }} bodyStyle={{ gap: wspace.x5 }}>
         <View style={{ gap: wspace.x2 }}>
@@ -70,7 +104,18 @@ export function WebAgent() {
                 accessibilityLabel={`Put "${o}" in the composer`}
                 onPress={() => draft(o)}
                 hoverStyle={{ backgroundColor: wcolor.hoverStrong, borderColor: colors.pending }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2, minHeight: 36, paddingVertical: wspace.x2, paddingHorizontal: wspace.x3, borderRadius: wradius.control, borderWidth: 1, borderColor: wcolor.border, backgroundColor: colors.surfaceAlt }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: wspace.x2,
+                  minHeight: 36,
+                  paddingVertical: wspace.x2,
+                  paddingHorizontal: wspace.x3,
+                  borderRadius: wradius.control,
+                  borderWidth: 1,
+                  borderColor: wcolor.border,
+                  backgroundColor: colors.surfaceAlt,
+                }}
               >
                 <WText role="small" style={{ flex: 1 }}>
                   {o}
@@ -88,7 +133,19 @@ export function WebAgent() {
             Your agent
           </WText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: status.label === 'Running' ? colors.brandMint : status.label === 'Paused' ? colors.warn : colors.ink38 }} />
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor:
+                  status.label === 'Running'
+                    ? colors.brandMint
+                    : status.label === 'Paused'
+                      ? colors.warn
+                      : colors.ink38,
+              }}
+            />
             <WText role="bodyStrong">{status.label}</WText>
           </View>
           <WText role="small" color={colors.ink50}>
@@ -97,8 +154,18 @@ export function WebAgent() {
               : 'It trades only inside the limits you signed, and stops the moment you pause it.'}
           </WText>
           <View style={{ flexDirection: 'row', gap: wspace.x2 }}>
-            <Btn size="sm" label="Agent page" onPress={() => router.push('/agent-home')} style={{ flex: 1 }} />
-            <Btn size="sm" label="Limits" onPress={() => router.push('/delegate')} style={{ flex: 1 }} />
+            <Btn
+              size="sm"
+              label="Agent page"
+              onPress={() => router.push('/agent-home')}
+              style={{ flex: 1 }}
+            />
+            <Btn
+              size="sm"
+              label="Limits"
+              onPress={() => router.push('/delegate')}
+              style={{ flex: 1 }}
+            />
           </View>
         </View>
         <View style={{ gap: wspace.x1 + 2 }}>
@@ -106,8 +173,8 @@ export function WebAgent() {
             How it answers
           </WText>
           <WText role="small" color={colors.ink55}>
-            Prices, sizes and P&L are never typed by the model. When it names a market, a live quote card is drawn under the
-            message from the same reads the terminal uses.
+            Prices, sizes and P&L are never typed by the model. When it names a market, a live quote
+            card is drawn under the message from the same reads the terminal uses.
           </WText>
         </View>
       </Panel>

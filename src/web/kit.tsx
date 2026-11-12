@@ -8,7 +8,14 @@
  * pointer.
  */
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
 import { InlineError, Placeholder, Press, Text, colors, pnlTone, type PressProps } from '@/ui';
 import type { FigureKind } from '@/ui/mask';
@@ -66,7 +73,15 @@ type HoverProps = Omit<PressProps, 'children' | 'style'> & {
 };
 
 /** A `Press` that knows when the pointer is over it: a wash on hover, an optional tooltip, the focus ring from CSS. */
-export function Hoverable({ style, hoverStyle, tooltip, tooltipSide = 'bottom', children, disabled, ...rest }: HoverProps) {
+export function Hoverable({
+  style,
+  hoverStyle,
+  tooltip,
+  tooltipSide = 'bottom',
+  children,
+  disabled,
+  ...rest
+}: HoverProps) {
   const [hovered, setHovered] = useState(false);
   const on = hovered && !disabled;
   return (
@@ -75,7 +90,11 @@ export function Hoverable({ style, hoverStyle, tooltip, tooltipSide = 'bottom', 
       disabled={disabled}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
-      style={[style, on ? (hoverStyle ?? { backgroundColor: wcolor.hover }) : null, disabled ? { opacity: 0.45 } : null]}
+      style={[
+        style,
+        on ? (hoverStyle ?? { backgroundColor: wcolor.hover }) : null,
+        disabled ? { opacity: 0.45 } : null,
+      ]}
     >
       {typeof children === 'function' ? children(on) : children}
       {tooltip && on ? <Tooltip text={tooltip} side={tooltipSide} /> : null}
@@ -112,7 +131,12 @@ function Tooltip({ text, side }: { text: string; side: 'top' | 'bottom' | 'right
         place,
       ]}
     >
-      <WText role="micro" color={colors.ink} numberOfLines={1} style={{ whiteSpace: 'nowrap' } as TextStyle}>
+      <WText
+        role="micro"
+        color={colors.ink}
+        numberOfLines={1}
+        style={{ whiteSpace: 'nowrap' } as TextStyle}
+      >
         {text}
       </WText>
     </View>
@@ -179,15 +203,35 @@ export function Panel({
           {right}
         </View>
       ) : null}
-      <View style={[{ flex: 1, minHeight: 0 }, flush ? null : { padding: wspace.x4 }, bodyStyle]}>{children}</View>
+      <View style={[{ flex: 1, minHeight: 0 }, flush ? null : { padding: wspace.x4 }, bodyStyle]}>
+        {children}
+      </View>
     </View>
   );
 }
 
 /** A page body that scrolls, with the desktop gutters. */
-export function Page({ children, gap = wspace.x5, maxWidth = 1480 }: { children: React.ReactNode; gap?: number; maxWidth?: number }) {
+export function Page({
+  children,
+  gap = wspace.x5,
+  maxWidth = 1480,
+}: {
+  children: React.ReactNode;
+  gap?: number;
+  maxWidth?: number;
+}) {
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: wspace.x6, paddingBottom: wspace.x8 * 2, gap, width: '100%', maxWidth, alignSelf: 'center' }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{
+        padding: wspace.x6,
+        paddingBottom: wspace.x8 * 2,
+        gap,
+        width: '100%',
+        maxWidth,
+        alignSelf: 'center',
+      }}
+    >
       {children}
     </ScrollView>
   );
@@ -263,7 +307,17 @@ export function TabStrip<T extends string>({
               {t.label}
             </WText>
             {t.count != null && t.count > 0 ? (
-              <View style={{ minWidth: 18, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: on ? wcolor.selected : wcolor.hover, alignItems: 'center', justifyContent: 'center' }}>
+              <View
+                style={{
+                  minWidth: 18,
+                  height: 16,
+                  paddingHorizontal: 4,
+                  borderRadius: 8,
+                  backgroundColor: on ? wcolor.selected : wcolor.hover,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
                 <WText role="micro" color={colors.ink70}>
                   {t.count}
                 </WText>
@@ -305,8 +359,18 @@ export function Btn({
   testID?: string;
 }) {
   const skin: Record<BtnVariant, { bg: string; fg: string; border: string; hover: string }> = {
-    primary: { bg: colors.accent, fg: colors.accentInk, border: colors.accent, hover: colors.accent },
-    secondary: { bg: colors.control, fg: colors.ink, border: wcolor.borderStrong, hover: colors.controlPress },
+    primary: {
+      bg: colors.accent,
+      fg: colors.accentInk,
+      border: colors.accent,
+      hover: colors.accent,
+    },
+    secondary: {
+      bg: colors.control,
+      fg: colors.ink,
+      border: wcolor.borderStrong,
+      hover: colors.controlPress,
+    },
     ghost: { bg: 'transparent', fg: colors.ink70, border: 'transparent', hover: wcolor.hover },
     long: { bg: colors.up, fg: colors.upInk, border: colors.up, hover: colors.up },
     short: { bg: colors.down, fg: colors.accentInk, border: colors.down, hover: colors.down },
@@ -322,7 +386,10 @@ export function Btn({
       disabled={disabled || loading}
       onPress={onPress}
       tooltip={tooltip}
-      hoverStyle={{ backgroundColor: s.hover, opacity: variant === 'primary' || variant === 'long' || variant === 'short' ? 0.92 : 1 }}
+      hoverStyle={{
+        backgroundColor: s.hover,
+        opacity: variant === 'primary' || variant === 'long' || variant === 'short' ? 0.92 : 1,
+      }}
       style={[
         {
           height: h,
@@ -339,7 +406,11 @@ export function Btn({
         style,
       ]}
     >
-      {loading ? <ActivityIndicator size="small" color={s.fg} /> : icon ? <Icon name={icon} size={size === 'sm' ? 13 : 15} color={s.fg} /> : null}
+      {loading ? (
+        <ActivityIndicator size="small" color={s.fg} />
+      ) : icon ? (
+        <Icon name={icon} size={size === 'sm' ? 13 : 15} color={s.fg} />
+      ) : null}
       <WText role={size === 'lg' ? 'bodyStrong' : 'smallStrong'} color={s.fg} numberOfLines={1}>
         {label}
       </WText>
@@ -413,7 +484,13 @@ export function IconBtn({
 }
 
 /** A small label chip. `live` is the brand mint (a connection), never a profit. */
-export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neutral' | 'warn' | 'brand' | 'live' | 'accent' | 'up' | 'down' }) {
+export function Badge({
+  label,
+  tone = 'neutral',
+}: {
+  label: string;
+  tone?: 'neutral' | 'warn' | 'brand' | 'live' | 'accent' | 'up' | 'down';
+}) {
   const t = {
     neutral: [colors.neutralBg, colors.ink70],
     warn: [colors.warnBg, colors.warn],
@@ -424,8 +501,22 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
     down: [colors.downBg, colors.down],
   }[tone];
   return (
-    <View style={{ height: 18, paddingHorizontal: 6, borderRadius: wradius.chip, backgroundColor: t[0], justifyContent: 'center', alignSelf: 'flex-start' }}>
-      <WText role="micro" color={t[1]} numberOfLines={1} style={{ fontSize: 10.5, letterSpacing: 0.2 }}>
+    <View
+      style={{
+        height: 18,
+        paddingHorizontal: 6,
+        borderRadius: wradius.chip,
+        backgroundColor: t[0],
+        justifyContent: 'center',
+        alignSelf: 'flex-start',
+      }}
+    >
+      <WText
+        role="micro"
+        color={t[1]}
+        numberOfLines={1}
+        style={{ fontSize: 10.5, letterSpacing: 0.2 }}
+      >
         {label}
       </WText>
     </View>
@@ -435,7 +526,19 @@ export function Badge({ label, tone = 'neutral' }: { label: string; tone?: 'neut
 /** A keyboard hint: "⌘K" is spelled "Ctrl K" off a Mac. */
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ height: 18, minWidth: 18, paddingHorizontal: 5, borderRadius: 4, borderWidth: 1, borderColor: wcolor.borderStrong, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        height: 18,
+        minWidth: 18,
+        paddingHorizontal: 5,
+        borderRadius: 4,
+        borderWidth: 1,
+        borderColor: wcolor.borderStrong,
+        backgroundColor: colors.inputBg,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
       <WText role="micro" color={colors.ink55} style={{ fontSize: 10 }}>
         {children}
       </WText>
@@ -450,7 +553,8 @@ export function deltaColor(v: number | null | undefined): string {
   return t === 'up' ? colors.up : t === 'down' ? colors.down : colors.ink55;
 }
 
-export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '');
+export const isMac =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '');
 export const modKey = isMac ? 'Cmd' : 'Ctrl';
 
 /* ------------------------------------------------------------------ states */
@@ -470,8 +574,27 @@ export function WEmpty({
   compact?: boolean;
 }) {
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', gap: wspace.x2 + 2, paddingVertical: compact ? wspace.x5 : wspace.x8 + wspace.x4, paddingHorizontal: wspace.x5 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: wcolor.borderStrong, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: wspace.x2 + 2,
+        paddingVertical: compact ? wspace.x5 : wspace.x8 + wspace.x4,
+        paddingHorizontal: wspace.x5,
+      }}
+    >
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          borderWidth: 1,
+          borderColor: wcolor.borderStrong,
+          backgroundColor: colors.surfaceAlt,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <Icon name={icon} size={17} color={colors.ink55} />
       </View>
       <WText role="bodyStrong" align="center">
@@ -482,24 +605,60 @@ export function WEmpty({
           {body}
         </WText>
       ) : null}
-      {action ? <Btn label={action.label} icon={action.icon} onPress={action.onPress} size="sm" style={{ marginTop: wspace.x1 }} /> : null}
+      {action ? (
+        <Btn
+          label={action.label}
+          icon={action.icon}
+          onPress={action.onPress}
+          size="sm"
+          style={{ marginTop: wspace.x1 }}
+        />
+      ) : null}
     </View>
   );
 }
 
 /** A failed read inside a panel: the classified one-line reason with a retry, centred in the space the data would take. */
-export function WError({ error, onRetry, label, compact = false }: { error: Error; onRetry?: () => void; label?: string; compact?: boolean }) {
+export function WError({
+  error,
+  onRetry,
+  label,
+  compact = false,
+}: {
+  error: Error;
+  onRetry?: () => void;
+  label?: string;
+  compact?: boolean;
+}) {
   return (
-    <View style={{ justifyContent: 'center', paddingVertical: compact ? wspace.x2 : wspace.x6, paddingHorizontal: wspace.x2 }}>
+    <View
+      style={{
+        justifyContent: 'center',
+        paddingVertical: compact ? wspace.x2 : wspace.x6,
+        paddingHorizontal: wspace.x2,
+      }}
+    >
       <InlineError error={error} onRetry={onRetry} label={label} />
     </View>
   );
 }
 
 /** Rows of skeleton while a table loads: the shape of what is coming, never a spinner in an empty box. */
-export function SkeletonRows({ count = 6, height = wsize.row, gap = 6 }: { count?: number; height?: number; gap?: number }) {
+export function SkeletonRows({
+  count = 6,
+  height = wsize.row,
+  gap = 6,
+}: {
+  count?: number;
+  height?: number;
+  gap?: number;
+}) {
   return (
-    <View style={{ gap, padding: wspace.x3 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View
+      style={{ gap, padding: wspace.x3 }}
+      accessibilityLabel="Loading"
+      accessibilityRole="progressbar"
+    >
       {Array.from({ length: count }, (_, i) => (
         <Placeholder key={i} height={height - gap} width={`${100 - ((i * 13) % 30)}%`} />
       ))}
@@ -584,7 +743,13 @@ export function Table<T>({
           backgroundColor: selectedKey === k ? wcolor.selected : 'transparent',
         };
         return onRowPress ? (
-          <Hoverable key={k} accessibilityRole="button" accessibilityLabel={rowLabel?.(row) ?? `Row ${i + 1}`} onPress={() => onRowPress(row)} style={rowStyle}>
+          <Hoverable
+            key={k}
+            accessibilityRole="button"
+            accessibilityLabel={rowLabel?.(row) ?? `Row ${i + 1}`}
+            onPress={() => onRowPress(row)}
+            style={rowStyle}
+          >
             {inner}
           </Hoverable>
         ) : (
@@ -597,7 +762,17 @@ export function Table<T>({
   );
   return (
     <View testID={testID} style={{ flex: scroll ? 1 : undefined, minHeight: 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3, height: 32, paddingHorizontal: wspace.x4, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: wspace.x3,
+          height: 32,
+          paddingHorizontal: wspace.x4,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.hairline,
+        }}
+      >
         {columns.map((c) => {
           const active = sort?.key === c.key;
           const head = (
@@ -611,15 +786,31 @@ export function Table<T>({
                 <Hoverable
                   accessibilityRole="button"
                   accessibilityLabel={`Sort by ${c.label}${active ? (sort!.dir === 'asc' ? ', ascending' : ', descending') : ''}`}
-                  onPress={() => setSort(active ? { key: c.key, dir: sort!.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: 'desc' })}
+                  onPress={() =>
+                    setSort(
+                      active
+                        ? { key: c.key, dir: sort!.dir === 'asc' ? 'desc' : 'asc' }
+                        : { key: c.key, dir: 'desc' },
+                    )
+                  }
                   hoverStyle={{ opacity: 1 }}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 3, height: 24, borderRadius: 4 }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 3,
+                    height: 24,
+                    borderRadius: 4,
+                  }}
                 >
                   {(h) => (
                     <>
-                      {c.align === 'right' ? <SortGlyph active={active} dir={sort?.dir} hovered={h} /> : null}
+                      {c.align === 'right' ? (
+                        <SortGlyph active={active} dir={sort?.dir} hovered={h} />
+                      ) : null}
                       {head}
-                      {c.align === 'right' ? null : <SortGlyph active={active} dir={sort?.dir} hovered={h} />}
+                      {c.align === 'right' ? null : (
+                        <SortGlyph active={active} dir={sort?.dir} hovered={h} />
+                      )}
                     </>
                   )}
                 </Hoverable>
@@ -630,16 +821,41 @@ export function Table<T>({
           );
         })}
       </View>
-      {rows.length === 0 ? empty ?? null : scroll ? <ScrollView style={{ flex: 1 }}>{body}</ScrollView> : body}
+      {rows.length === 0 ? (
+        (empty ?? null)
+      ) : scroll ? (
+        <ScrollView style={{ flex: 1 }}>{body}</ScrollView>
+      ) : (
+        body
+      )}
     </View>
   );
 }
 
-function SortGlyph({ active, dir, hovered }: { active: boolean; dir?: 'asc' | 'desc'; hovered: boolean }) {
+function SortGlyph({
+  active,
+  dir,
+  hovered,
+}: {
+  active: boolean;
+  dir?: 'asc' | 'desc';
+  hovered: boolean;
+}) {
   if (!active && !hovered) return <View style={{ width: 10 }} />;
   return (
-    <View style={{ width: 10, alignItems: 'center', transform: [{ rotate: !active || dir === 'desc' ? '90deg' : '-90deg' }] }}>
-      <Icon name="chevron" size={10} color={active ? colors.ink70 : colors.ink38} strokeWidth={2.4} />
+    <View
+      style={{
+        width: 10,
+        alignItems: 'center',
+        transform: [{ rotate: !active || dir === 'desc' ? '90deg' : '-90deg' }],
+      }}
+    >
+      <Icon
+        name="chevron"
+        size={10}
+        color={active ? colors.ink70 : colors.ink38}
+        strokeWidth={2.4}
+      />
     </View>
   );
 }

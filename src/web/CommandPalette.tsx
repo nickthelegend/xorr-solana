@@ -20,7 +20,16 @@ import { useWebUi } from './state';
 import { wcolor, wradius, wspace } from './theme';
 import { WEB_NAV } from './WebShell';
 
-type Item = { id: string; group: string; title: string; sub?: string; right?: string; delta?: number | null; icon: IconName; href: Href };
+type Item = {
+  id: string;
+  group: string;
+  title: string;
+  sub?: string;
+  right?: string;
+  delta?: number | null;
+  icon: IconName;
+  href: Href;
+};
 
 const MAJORS = ['SOL', 'BTC', 'ETH', 'HYPE', 'JUP', 'BONK', 'WIF', 'XRP', 'DOGE', 'SUI'];
 
@@ -49,61 +58,97 @@ function PaletteBody() {
   const query = q.trim().toLowerCase();
 
   // Built from a query, so Enter can rank against exactly what is in the field even before the list re-renders.
-  const build = useCallback((query: string) => {
-    const out: Item[] = [];
-    const pages: Item[] = [
-      ...WEB_NAV.map((n) => ({ id: `page:${n.href}`, group: 'Pages', title: n.label, sub: n.hint, icon: n.icon, href: n.href as Href })),
-      { id: 'page:/deposit', group: 'Pages', title: 'Deposit', sub: 'Add funds to this wallet', icon: 'plus' as IconName, href: '/deposit' as Href },
-      { id: 'page:/send', group: 'Pages', title: 'Send', sub: 'Withdraw to another address', icon: 'send' as IconName, href: '/send' as Href },
-    ];
-    out.push(...pages.filter((p) => score(`${p.title} ${p.sub}`, query) > 0).slice(0, query ? 4 : 8));
-    const stockRows = (stocks.data?.rows ?? [])
-      .map((r) => ({ r, s: Math.max(score(r.symbol, query) + 1, score(r.name, query)) * (score(`${r.symbol} ${r.name}`, query) > 0 ? 1 : 0) }))
-      .filter((x) => x.s > 0)
-      .sort((a, b) => b.s - a.s)
-      .slice(0, query ? 6 : 4);
-    for (const { r } of stockRows)
-      out.push({
-        id: `stocks:${r.symbol}`,
-        group: 'Stocks',
-        title: r.symbol,
-        sub: r.name.replace(/\s*xStock$/i, ''),
-        right: r.price == null ? undefined : price(r.price),
-        delta: r.change24hPct,
-        icon: 'markets',
-        href: tradeHref({ kind: 'stocks', market: r.symbol, venue: 'jupiter' }),
-      });
-    const perpRows = (perps.data?.rows ?? [])
-      .filter(({ row }) => score(`${row.market} ${row.name ?? ''}`, query) > 0)
-      .sort((a, b) => {
-        const rank = (m: string) => (MAJORS.indexOf(perpBase(m)) + 1 || 99);
-        return query ? score(b.row.market, query) - score(a.row.market, query) || rank(a.row.market) - rank(b.row.market) : rank(a.row.market) - rank(b.row.market);
-      })
-      .slice(0, query ? 6 : 4);
-    for (const { row, venues } of perpRows)
-      out.push({
-        id: `perps:${row.market}`,
-        group: 'Perps',
-        title: row.market,
-        sub: `${row.name ?? 'Perpetual'} · up to ${row.maxLeverage}×`,
-        right: row.markPrice == null ? undefined : price(row.markPrice),
-        icon: 'candles',
-        href: tradeHref({ kind: 'perps', market: row.market, venue: venues[0] ?? 'phoenix' }),
-      });
-    const memeRows = (memeFeed.data?.pools ?? []).filter((p) => score(`${p.symbol} ${p.name} ${p.mint}`, query) > 0).slice(0, query ? 5 : 3);
-    for (const p of memeRows)
-      out.push({
-        id: `memes:${p.mint}`,
-        group: 'Memes',
-        title: p.symbol,
-        sub: p.name,
-        right: p.priceUsd == null ? undefined : price(p.priceUsd),
-        delta: p.change24hPct ?? null,
-        icon: 'sparkle',
-        href: tradeHref({ kind: 'memes', market: p.mint, venue: 'jupiter' }),
-      });
-    return out;
-  }, [stocks.data, perps.data, memeFeed.data]);
+  const build = useCallback(
+    (query: string) => {
+      const out: Item[] = [];
+      const pages: Item[] = [
+        ...WEB_NAV.map((n) => ({
+          id: `page:${n.href}`,
+          group: 'Pages',
+          title: n.label,
+          sub: n.hint,
+          icon: n.icon,
+          href: n.href as Href,
+        })),
+        {
+          id: 'page:/deposit',
+          group: 'Pages',
+          title: 'Deposit',
+          sub: 'Add funds to this wallet',
+          icon: 'plus' as IconName,
+          href: '/deposit' as Href,
+        },
+        {
+          id: 'page:/send',
+          group: 'Pages',
+          title: 'Send',
+          sub: 'Withdraw to another address',
+          icon: 'send' as IconName,
+          href: '/send' as Href,
+        },
+      ];
+      out.push(
+        ...pages.filter((p) => score(`${p.title} ${p.sub}`, query) > 0).slice(0, query ? 4 : 8),
+      );
+      const stockRows = (stocks.data?.rows ?? [])
+        .map((r) => ({
+          r,
+          s:
+            Math.max(score(r.symbol, query) + 1, score(r.name, query)) *
+            (score(`${r.symbol} ${r.name}`, query) > 0 ? 1 : 0),
+        }))
+        .filter((x) => x.s > 0)
+        .sort((a, b) => b.s - a.s)
+        .slice(0, query ? 6 : 4);
+      for (const { r } of stockRows)
+        out.push({
+          id: `stocks:${r.symbol}`,
+          group: 'Stocks',
+          title: r.symbol,
+          sub: r.name.replace(/\s*xStock$/i, ''),
+          right: r.price == null ? undefined : price(r.price),
+          delta: r.change24hPct,
+          icon: 'markets',
+          href: tradeHref({ kind: 'stocks', market: r.symbol, venue: 'jupiter' }),
+        });
+      const perpRows = (perps.data?.rows ?? [])
+        .filter(({ row }) => score(`${row.market} ${row.name ?? ''}`, query) > 0)
+        .sort((a, b) => {
+          const rank = (m: string) => MAJORS.indexOf(perpBase(m)) + 1 || 99;
+          return query
+            ? score(b.row.market, query) - score(a.row.market, query) ||
+                rank(a.row.market) - rank(b.row.market)
+            : rank(a.row.market) - rank(b.row.market);
+        })
+        .slice(0, query ? 6 : 4);
+      for (const { row, venues } of perpRows)
+        out.push({
+          id: `perps:${row.market}`,
+          group: 'Perps',
+          title: row.market,
+          sub: `${row.name ?? 'Perpetual'} · up to ${row.maxLeverage}×`,
+          right: row.markPrice == null ? undefined : price(row.markPrice),
+          icon: 'candles',
+          href: tradeHref({ kind: 'perps', market: row.market, venue: venues[0] ?? 'phoenix' }),
+        });
+      const memeRows = (memeFeed.data?.pools ?? [])
+        .filter((p) => score(`${p.symbol} ${p.name} ${p.mint}`, query) > 0)
+        .slice(0, query ? 5 : 3);
+      for (const p of memeRows)
+        out.push({
+          id: `memes:${p.mint}`,
+          group: 'Memes',
+          title: p.symbol,
+          sub: p.name,
+          right: p.priceUsd == null ? undefined : price(p.priceUsd),
+          delta: p.change24hPct ?? null,
+          icon: 'sparkle',
+          href: tradeHref({ kind: 'memes', market: p.mint, venue: 'jupiter' }),
+        });
+      return out;
+    },
+    [stocks.data, perps.data, memeFeed.data],
+  );
   const items = useMemo(() => build(query), [build, query]);
 
   const at = Math.min(cursor, Math.max(0, items.length - 1));
@@ -139,18 +184,59 @@ function PaletteBody() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, at]);
 
-  const failed = [stocks.error && 'Stocks', perps.error && 'Perps', memeFeed.error && 'Memes'].filter(Boolean) as string[];
+  const failed = [
+    stocks.error && 'Stocks',
+    perps.error && 'Perps',
+    memeFeed.error && 'Memes',
+  ].filter(Boolean) as string[];
   const loading = stocks.loading || perps.loading || memeFeed.loading;
   let lastGroup = '';
   return (
-    <View style={{ position: 'absolute', inset: 0, zIndex: 100, alignItems: 'center', paddingTop: 96 } as never}>
-      <Hoverable accessibilityRole="button" accessibilityLabel="Close search" onPress={close} hoverStyle={null} style={{ position: 'absolute', inset: 0, backgroundColor: wcolor.scrim } as never} />
+    <View
+      style={
+        {
+          position: 'absolute',
+          inset: 0,
+          zIndex: 100,
+          alignItems: 'center',
+          paddingTop: 96,
+        } as never
+      }
+    >
+      <Hoverable
+        accessibilityRole="button"
+        accessibilityLabel="Close search"
+        onPress={close}
+        hoverStyle={null}
+        style={{ position: 'absolute', inset: 0, backgroundColor: wcolor.scrim } as never}
+      />
       <View
         accessibilityRole="search"
         accessibilityViewIsModal
-        style={{ width: 620, maxHeight: 520, borderRadius: 14, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: wcolor.borderStrong, overflow: 'hidden', boxShadow: `0px 24px 64px ${alpha(colors.bg, 0.7)}` } as never}
+        style={
+          {
+            width: 620,
+            maxHeight: 520,
+            borderRadius: 14,
+            backgroundColor: colors.surfaceAlt,
+            borderWidth: 1,
+            borderColor: wcolor.borderStrong,
+            overflow: 'hidden',
+            boxShadow: `0px 24px 64px ${alpha(colors.bg, 0.7)}`,
+          } as never
+        }
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3, height: 52, paddingHorizontal: wspace.x4, borderBottomWidth: 1, borderBottomColor: colors.hairline }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: wspace.x3,
+            height: 52,
+            paddingHorizontal: wspace.x4,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+          }}
+        >
           <Icon name="search" size={17} color={colors.ink45} />
           <TextInput
             ref={input}
@@ -171,7 +257,11 @@ function PaletteBody() {
           />
           <Kbd>Esc</Kbd>
         </View>
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: wspace.x2 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={{ flexShrink: 1 }}
+          contentContainerStyle={{ padding: wspace.x2 }}
+          keyboardShouldPersistTaps="handled"
+        >
           {items.map((it, i) => {
             const head = it.group !== lastGroup ? it.group : null;
             lastGroup = it.group;
@@ -179,7 +269,15 @@ function PaletteBody() {
             return (
               <View key={it.id}>
                 {head ? (
-                  <WText role="label" color={colors.ink38} style={{ paddingHorizontal: wspace.x2 + 2, paddingTop: wspace.x3, paddingBottom: wspace.x1 + 2 }}>
+                  <WText
+                    role="label"
+                    color={colors.ink38}
+                    style={{
+                      paddingHorizontal: wspace.x2 + 2,
+                      paddingTop: wspace.x3,
+                      paddingBottom: wspace.x1 + 2,
+                    }}
+                  >
                     {head}
                   </WText>
                 ) : null}
@@ -190,17 +288,47 @@ function PaletteBody() {
                   onPress={() => choose(it)}
                   onHoverIn={() => setCursor(i)}
                   hoverStyle={null}
-                  style={{ height: 42, flexDirection: 'row', alignItems: 'center', gap: wspace.x3, paddingHorizontal: wspace.x2 + 2, borderRadius: wradius.control, backgroundColor: on ? wcolor.selected : 'transparent' }}
+                  style={{
+                    height: 42,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: wspace.x3,
+                    paddingHorizontal: wspace.x2 + 2,
+                    borderRadius: wradius.control,
+                    backgroundColor: on ? wcolor.selected : 'transparent',
+                  }}
                 >
-                  <View style={{ width: 26, height: 26, borderRadius: 7, backgroundColor: colors.control, alignItems: 'center', justifyContent: 'center' }}>
+                  <View
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 7,
+                      backgroundColor: colors.control,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
                     <Icon name={it.icon} size={14} color={on ? colors.ink : colors.ink55} />
                   </View>
-                  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: wspace.x2 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      flexDirection: 'row',
+                      alignItems: 'baseline',
+                      gap: wspace.x2,
+                    }}
+                  >
                     <WText role="bodyStrong" numberOfLines={1}>
                       {it.title}
                     </WText>
                     {it.sub ? (
-                      <WText role="small" color={colors.ink45} numberOfLines={1} style={{ flexShrink: 1 }}>
+                      <WText
+                        role="small"
+                        color={colors.ink45}
+                        numberOfLines={1}
+                        style={{ flexShrink: 1 }}
+                      >
                         {it.sub}
                       </WText>
                     ) : null}
@@ -211,7 +339,12 @@ function PaletteBody() {
                     </WText>
                   ) : null}
                   {it.delta != null ? (
-                    <WText role="num" figure="market" color={deltaColor(it.delta)} style={{ width: 64, textAlign: 'right' }}>
+                    <WText
+                      role="num"
+                      figure="market"
+                      color={deltaColor(it.delta)}
+                      style={{ width: 64, textAlign: 'right' }}
+                    >
                       {percent(it.delta)}
                     </WText>
                   ) : null}
@@ -239,7 +372,17 @@ function PaletteBody() {
             </WText>
           ) : null}
         </ScrollView>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x4, height: 36, paddingHorizontal: wspace.x4, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: wspace.x4,
+            height: 36,
+            paddingHorizontal: wspace.x4,
+            borderTopWidth: 1,
+            borderTopColor: colors.hairline,
+          }}
+        >
           <Hint keys="Up Down" label="Move" />
           <Hint keys="Enter" label="Open" />
           <Hint keys="Esc" label="Close" />
