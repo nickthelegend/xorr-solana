@@ -6,7 +6,9 @@ import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { Icon, type IconName } from '@/design/Icon';
+import { NotSignedIn } from '@/data/apiError';
 import {
+  Button,
   InlineError,
   MiniBadge,
   NavRow,
@@ -17,6 +19,7 @@ import {
   colors,
   radius,
   size,
+  signIn,
   space,
 } from '@/ui';
 import { successTap } from '@/ui/haptics';
@@ -55,6 +58,7 @@ export default function You() {
   useFreshOnReturn(wallet);
   const [copied, setCopied] = React.useState(false);
   const address = wallet.data?.address;
+  const signedOut = wallet.error instanceof NotSignedIn;
   return (
     <Screen tabBar testID="you-screen">
       <ScrollView
@@ -86,7 +90,9 @@ export default function You() {
               <Text variant="secondary" color={colors.ink55} figure="market" numberOfLines={1}>
                 {wallet.loading
                   ? 'Reading wallet…'
-                  : wallet.error
+                  : signedOut
+                    ? 'Not signed in'
+                    : wallet.error
                     ? 'Wallet unavailable'
                     : address
                       ? `${address.slice(0, 6)}…${address.slice(-6)}`
@@ -120,7 +126,11 @@ export default function You() {
               <Text variant="control">{copied ? 'Copied' : 'Copy address'}</Text>
             </Press>
           ) : null}
-          {wallet.error ? <InlineError error={wallet.error} onRetry={wallet.reload} /> : null}
+          {signedOut ? (
+            <Button label="Sign in" onPress={signIn} />
+          ) : wallet.error ? (
+            <InlineError error={wallet.error} onRetry={wallet.reload} />
+          ) : null}
         </SheetCard>
         {GROUPS.map((group) => (
           <View key={group.title}>

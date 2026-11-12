@@ -32,7 +32,7 @@ import { replayNote } from '@/markets/placed';
 import { Button } from './Button';
 import { emptyList, type EmptyListKey } from './emptyActions';
 import { Press } from './Press';
-import { SignInPrompt } from './SignIn';
+import { SignInPrompt, signIn } from './SignIn';
 import { Text } from './Text';
 import { duration, timing, useReducedMotion } from './motion';
 import { chart, colors, divider, radius, size, space } from './tokens';
@@ -406,8 +406,8 @@ export function InlineError({
   label?: string;
   testID?: string;
 }) {
-  if (error instanceof NotSignedIn) return <SignInPrompt testID={testID} />;
-  const failure = classify(error);
+  const signedOut = error instanceof NotSignedIn;
+  const failure = signedOut ? null : classify(error);
   return (
     <View
       testID={testID}
@@ -423,9 +423,13 @@ export function InlineError({
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.warn }} />
       <Text variant="secondary" color={colors.ink65} numberOfLines={2} style={{ flex: 1 }}>
         {label ? `${label} · ` : ''}
-        {failure.message}
+        {signedOut ? 'Sign in to see this' : failure!.message}
       </Text>
-      {onRetry && failure.retryable ? (
+      {signedOut ? (
+        <Press onPress={signIn} accessibilityRole="button" accessibilityLabel="Sign in" hitHeight={size.hit}>
+          <Text variant="control">Sign in</Text>
+        </Press>
+      ) : onRetry && failure!.retryable ? (
         <Press onPress={onRetry} accessibilityRole="button" accessibilityLabel="Retry" hitHeight={size.hit}>
           <Text variant="control">Retry</Text>
         </Press>

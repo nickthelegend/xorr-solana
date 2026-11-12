@@ -10,7 +10,10 @@ import { useNow } from '@/state/useNow';
 import { tradingLine, tradingNow } from '@/state/tradingNow';
 import { AgentStatus, useAgentStatus } from '@/shell/AgentStatus';
 import { agentAllowance, strategySummary } from '@/shell/agentSummary';
+import { NotSignedIn } from '@/data/apiError';
 import {
+  AgentOrb,
+  Button,
   Eyebrow,
   IconButton,
   InfoButton,
@@ -24,6 +27,7 @@ import {
   Text,
   colors,
   money,
+  signIn,
   space,
 } from '@/ui';
 
@@ -55,6 +59,23 @@ export default function Agent() {
     !look.error && look.data?.looked ? look.data : null,
   );
   const [info, setInfo] = useState(false);
+  // Signed out, every read here refuses alike: one invitation, not one per card.
+  if ([runs.error, strategies.error, limits.error].some((e) => e instanceof NotSignedIn))
+    return (
+      <Screen tabBar testID="agent-screen">
+        <Text variant="screenTitle">Agent</Text>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s16 }}>
+          <AgentOrb gradient={colors.agent.momentum} size={104} face bloom />
+          <Text variant="titleLg" align="center">
+            An agent that trades inside your limits
+          </Text>
+          <Text variant="body" color={colors.ink55} align="center">
+            You set the strategy and the daily cap. Pause it, or revoke it on chain, any time.
+          </Text>
+          <Button label="Sign in" onPress={signIn} style={{ alignSelf: 'stretch' }} />
+        </View>
+      </Screen>
+    );
   return (
     <Screen tabBar testID="agent-screen">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
