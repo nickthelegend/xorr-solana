@@ -44,6 +44,8 @@ import { selectionTick } from './haptics';
 import { colors, divider, duration, radius, size, space } from './tokens';
 
 const SCRIM = 0.62;
+/** From this window width up, on the web, the sheet opens as a centred dialog. Matches the desktop app's breakpoint. */
+const DIALOG_MIN_WIDTH = 1024;
 const DRAG_SLOP = 8;
 const DISMISS_AFTER = 110;
 const DISMISS_VELOCITY = 900;
@@ -117,8 +119,11 @@ function SheetBody({
 }: SheetProps) {
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const travel = height;
+  // On a desktop window the sheet is a centred dialog (2026-11-13): a bottom sheet across a laptop screen is a phone
+  // gesture with no thumb to make it. Same body, same rise, no grabber.
+  const dialog = Platform.OS === 'web' && width >= DIALOG_MIN_WIDTH;
   const y = useSharedValue(travel);
   // Plain objects, built here: a worklet can capture a config but cannot call the JS function that makes one.
   const fallCfg = timing(duration.slow, reduced);
@@ -173,7 +178,7 @@ function SheetBody({
         </Animated.View>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1, justifyContent: 'flex-end' }}
+          style={{ flex: 1, justifyContent: dialog ? 'center' : 'flex-end' }}
           pointerEvents="box-none"
         >
           <Animated.View
@@ -182,14 +187,15 @@ function SheetBody({
             style={[
               {
                 width: '100%',
-                maxWidth: 520,
+                maxWidth: dialog ? 460 : 520,
                 alignSelf: 'center',
-                maxHeight: height * maxHeight,
+                maxHeight: height * (dialog ? Math.min(maxHeight, 0.86) : maxHeight),
                 backgroundColor: colors.surface,
                 borderTopLeftRadius: radius.sheet,
                 borderTopRightRadius: radius.sheet,
+                ...(dialog ? { borderBottomLeftRadius: radius.sheet, borderBottomRightRadius: radius.sheet } : null),
                 borderWidth: 1,
-                borderBottomWidth: 0,
+                borderBottomWidth: dialog ? 1 : 0,
                 borderColor: colors.cardBorder,
                 paddingBottom: footer ? 0 : Math.max(insets.bottom, space.s18),
               },
@@ -197,17 +203,19 @@ function SheetBody({
             ]}
           >
             <GestureDetector gesture={drag}>
-              <View style={{ paddingHorizontal: space.s20, paddingTop: space.s8 }}>
-                <View
-                  style={{
-                    alignSelf: 'center',
-                    width: 38,
-                    height: 5,
-                    borderRadius: radius.full,
-                    backgroundColor: colors.ink28,
-                    marginBottom: space.s10,
-                  }}
-                />
+              <View style={{ paddingHorizontal: space.s20, paddingTop: dialog ? space.s14 : space.s8 }}>
+                {dialog ? null : (
+                  <View
+                    style={{
+                      alignSelf: 'center',
+                      width: 38,
+                      height: 5,
+                      borderRadius: radius.full,
+                      backgroundColor: colors.ink28,
+                      marginBottom: space.s10,
+                    }}
+                  />
+                )}
                 {title || showClose ? (
                   <View
                     style={{

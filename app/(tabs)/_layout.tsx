@@ -8,12 +8,15 @@ import { useChatDrawer } from '@/chat/chatDrawer';
 import { useThread } from '@/bot/thread';
 import { useVoice } from '@/chat/voice';
 import { activeTab } from '@/nav/shell';
+import { useDesktopWindow } from '@/desktop/useDesktop';
 
 export default function TabsLayout() {
   const router = useRouter();
   const unread = useCrewUnread((s) => s.unread);
   const pathname = usePathname();
   const hidden = useChatDrawer((s) => s.raised);
+  // The desktop's sidebar is the navigation there; the phone's tab bar stays out of it.
+  const desktop = useDesktopWindow();
   const hydrate = useThread((s) => s.hydrate);
   const readVoice = useVoice((s) => s.read);
   useEffect(() => {
@@ -31,7 +34,7 @@ export default function TabsLayout() {
             onAgent={() => router.navigate('/agent')}
             agentBadge={unread ? String(Math.min(unread, 99)) : undefined}
             onYou={() => router.navigate('/you')}
-            hidden={hidden}
+            hidden={hidden || desktop}
           />
         )}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}

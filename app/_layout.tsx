@@ -17,7 +17,7 @@ import { BetaGuard } from '@/beta/BetaGuard';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppPrivyProvider } from '@/auth/PrivyProvider';
 import { PhoneFrame, colors, useReducedMotion } from '@/ui';
-import { DesktopShell } from '@/desktop/DesktopShell';
+import { WebShell } from '@/web/WebShell';
 import { useDesktop } from '@/desktop/useDesktop';
 import { useRegisterDevice } from '@/notifications/useRegisterDevice';
 import { useNotificationRoute } from '@/notifications/useNotificationRoute';
@@ -221,14 +221,13 @@ export default function RootLayout() {
 }
 
 /**
- * A laptop-sized browser window gets the desktop web app — sidebar, top bar, wide pages; anything narrower keeps the
- * phone layout in its column (2026-10-01). See `src/desktop/useDesktop.ts`.
+ * A browser window 1024px and wider gets the desktop web app (`src/web`): sidebar, top bar, desktop pages and the agent
+ * docked at the right edge, which replaces the chat drawer there. Anything narrower keeps the phone layout in its column.
  */
 function Frame({ children, overlay }: { children: React.ReactNode; overlay: React.ReactNode }) {
   const desktop = useDesktop();
-  // The chat drawer rides over the whole window on desktop, not inside a page's panel; on a phone it stays in the column.
   return desktop ? (
-    <DesktopShell overlay={overlay}>{children}</DesktopShell>
+    <WebShell>{children}</WebShell>
   ) : (
     <PhoneFrame>
       {children}

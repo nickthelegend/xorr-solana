@@ -11,8 +11,8 @@
 import { createContext, useContext } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
-/** A laptop's narrowest useful window; below it the top nav and two columns stop fitting. */
-export const DESKTOP_MIN_WIDTH = 1080;
+/** From here up the web draws the desktop app (2026-11-13: 1024, a small laptop or a tablet held sideways). */
+export const DESKTOP_MIN_WIDTH = 1024;
 
 /** Height of the top bar. */
 export const TOPBAR_HEIGHT = 68;

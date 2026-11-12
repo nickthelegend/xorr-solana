@@ -39,7 +39,15 @@ export type IconName =
   | 'waveform'
   | 'sparkle'
   | 'sun'
-  | 'moon';
+  | 'moon'
+  // Desktop navigation (2026-11-13): the sidebar's destinations and its collapse control.
+  | 'target'
+  | 'users'
+  | 'compass'
+  | 'inbox'
+  | 'sidebar'
+  | 'candles'
+  | 'external';
 
 export type IconProps = {
   name: IconName;
@@ -269,6 +277,62 @@ function render(name: IconName, c: Common, color: string) {
       );
     case 'shield':
       return <Path d="M12 3.5 L19 6.3 V11.5 C19 16.1 16 19.5 12 21 C8 19.5 5 16.1 5 11.5 V6.3 Z" {...c} />;
+    case 'target':
+      // Predict: an outcome to call.
+      return (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...c} />
+          <Circle cx={12} cy={12} r={4.5} {...c} />
+          <Circle cx={12} cy={12} r={1.2} fill={color} stroke="none" />
+        </>
+      );
+    case 'users':
+      // Crews: two people.
+      return (
+        <>
+          <Circle cx={9} cy={8.5} r={3.5} {...c} />
+          <Path d="M2.8 19.5c.6-3.2 3.1-5 6.2-5s5.6 1.8 6.2 5" {...c} />
+          <Path d="M15.5 5.3a3.4 3.4 0 0 1 0 6.4" {...c} />
+          <Path d="M17.8 14.8c1.9.6 3.1 2.2 3.4 4.7" {...c} />
+        </>
+      );
+    case 'compass':
+      return (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...c} />
+          <Path d="M15.5 8.5 L13.3 13.3 L8.5 15.5 L10.7 10.7 Z" {...c} />
+        </>
+      );
+    case 'inbox':
+      return (
+        <>
+          <Path d="M4 13.5 L6.2 5.6a1.5 1.5 0 0 1 1.4-1.1h8.8a1.5 1.5 0 0 1 1.4 1.1L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z" {...c} />
+          <Path d="M4 13.5h4.5l1 2h5l1-2H20" {...c} />
+        </>
+      );
+    case 'sidebar':
+      return (
+        <>
+          <Rect x={3.5} y={4.5} width={17} height={15} rx={2.5} {...c} />
+          <Path d="M9.5 4.5v15" {...c} />
+        </>
+      );
+    case 'candles':
+      return (
+        <>
+          <Path d="M7 3.5v17M17 3.5v17" {...c} />
+          <Rect x={4.8} y={7} width={4.4} height={8} rx={1} {...c} />
+          <Rect x={14.8} y={10} width={4.4} height={6} rx={1} {...c} />
+        </>
+      );
+    case 'external':
+      return (
+        <>
+          <Path d="M13.5 4.5h6v6" {...c} />
+          <Path d="M19.5 4.5 L11 13" {...c} />
+          <Path d="M17.5 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V8A1.5 1.5 0 0 1 6 6.5h4" {...c} />
+        </>
+      );
     case 'activity':
       return <Path d="M3 12h4 l2.5-6 l5 12 l2.5-6 H21" {...c} />;
     case 'chat':
