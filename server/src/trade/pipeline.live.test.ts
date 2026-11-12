@@ -2,6 +2,7 @@ import { Connection, PublicKey, SystemProgram, TransactionMessage, VersionedTran
 import { describe, expect, it } from 'vitest';
 import { prepareTrade, SENDER_TIP_ACCOUNT } from './pipeline.js';
 import { quoteJupiter, prepareJupiterTrade } from './jupiter.js';
+import { confirmTrade } from './sender.js';
 
 // Read-only mainnet RPC and unsigned simulation. This file never calls a sender or reads a private key.
 const conn = new Connection(process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com', 'confirmed');
@@ -23,6 +24,16 @@ describe.skipIf(!live)('shared execution core against real mainnet', () => {
     expect(result.fee.display).toBe('0% fee');
     expect(VersionedTransaction.deserialize(Buffer.from(result.transaction, 'base64')).signatures.every((s) => s.every((b) => b === 0))).toBe(true);
   }, 45_000);
+
+  it('confirms a real existing mainnet signature without sending a transaction', async () => {
+    const signatures = await conn.getSignaturesForAddress(SENDER_TIP_ACCOUNT, { limit: 5 }, 'confirmed');
+    const signature = signatures.find((s) => !s.err);
+    expect(signature).toBeDefined();
+    const { lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+    const result = await confirmTrade(conn, signature!.signature, lastValidBlockHeight, 15_000);
+    expect(result.err).toBeNull();
+    expect(result.slot).toBeGreaterThan(0);
+  }, 25_000);
 
   it.skipIf(!hasJupiter)('quotes real USDC → NVDAx via Swap V2 (Setup required: JUPITER_API_KEY)', async () => {
     const order = await quoteJupiter({ inputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',

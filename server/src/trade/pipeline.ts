@@ -73,7 +73,7 @@ export async function prepareTrade(params: {
   }));
   const legacy = transaction.message.version === 'legacy';
   const candidate = compileTrade(message, [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_COMPUTE_UNITS }),
-    ...instructions], tables, legacy);
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }), ...instructions], tables, legacy);
   const simulation = await conn.simulateTransaction(candidate, { sigVerify: false, commitment: 'confirmed' });
   if (simulation.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(simulation.value.err)}`);
   const computeUnits = computeUnitLimit(simulation.value.unitsConsumed);
