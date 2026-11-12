@@ -717,9 +717,11 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
       : (await query<MessageRow>(`${MESSAGE_SELECT} ORDER BY m.id DESC LIMIT $3`, [id, userId, limit])).reverse();
 
   let rows = await read();
+  let pinnedId = crew.pinned_message_id;
   /*
    * Held, not polled: with nothing new, wait for a post to this crew (on any copy of the server) or for the time to run
-   * out, then read once more. No database connection is held while waiting.
+   * out, then read once more. No database connection is held while waiting. A pin wakes the crew too, and answers the
+   * read with the new pin, or the room would show the old banner until the hold ran out.
    */
   if (after != null && wait > 0 && rows.length === 0) {
     const deadline = Date.now() + wait * 1000;
@@ -728,11 +730,17 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
       const woken = await waitForCrew(id, deadline - Date.now(), signal);
       rows = await read();
       if (!woken) break;
+      const now = await one<{ pinned_message_id: string | null }>(`SELECT pinned_message_id FROM crews WHERE id = $1`, [id]);
+      if (!now) break;
+      if (String(now.pinned_message_id) !== String(pinnedId)) {
+        pinnedId = now.pinned_message_id;
+        break;
+      }
     }
   }
 
-  const pinned = crew.pinned_message_id
-    ? await one<MessageRow>(`${MESSAGE_SELECT} AND m.id = $3`, [id, userId, crew.pinned_message_id])
+  const pinned = pinnedId
+    ? await one<MessageRow>(`${MESSAGE_SELECT} AND m.id = $3`, [id, userId, pinnedId])
     : undefined;
 
   return c.json({

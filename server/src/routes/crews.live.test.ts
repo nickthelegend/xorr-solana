@@ -539,6 +539,19 @@ describe('real time, replies and pins (2026-11-13)', () => {
     expect((await post('owner', `/crews/${room}/pin`, { messageId: null })).status).toBe(200);
     expect((await get('carol', `/crews/${room}/messages`)).body.pinned).toBeNull();
   });
+
+  it('answers a held read at once when the pin changes, with the new pin and no messages', async () => {
+    const msg = await post('owner', `/crews/${room}/messages`, { text: 'Pin me.' });
+    const after = msg.body.message.id;
+    const t0 = Date.now();
+    const held = get('carol', `/crews/${room}/messages?after=${after}&wait=10`);
+    await new Promise((r) => setTimeout(r, 400));
+    expect((await post('owner', `/crews/${room}/pin`, { messageId: after })).status).toBe(200);
+    const res = await held;
+    expect(res.body.messages).toEqual([]);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+    expect(res.body.pinned).toMatchObject({ id: after, text: 'Pin me.' });
+  }, 15_000);
 });
 
 describe('leaving', () => {
