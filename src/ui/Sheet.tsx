@@ -92,6 +92,8 @@ function SheetBody({
   const { height } = useWindowDimensions();
   const travel = height;
   const y = useSharedValue(travel);
+  // Plain objects, built here: a worklet can capture a config but cannot call the JS function that makes one.
+  const fallCfg = timing(duration.slow, reduced);
 
   /* eslint-disable react-hooks/immutability -- shared values are UI-thread mutable by design */
   useEffect(() => {
@@ -101,7 +103,7 @@ function SheetBody({
 
   function close() {
     if (!dismissable) return;
-    y.value = withTiming(travel, timing(duration.slow, reduced));
+    y.value = withTiming(travel, fallCfg);
     setTimeout(onClose, reduced ? 0 : duration.slow);
   }
 
@@ -114,10 +116,10 @@ function SheetBody({
     })
     .onEnd((e) => {
       if (e.translationY > DISMISS_AFTER || e.velocityY > DISMISS_VELOCITY) {
-        y.value = withTiming(travel, timing(duration.slow, reduced));
+        y.value = withTiming(travel, fallCfg);
         runOnJS(onClose)();
       } else {
-        y.value = withTiming(0, timing(duration.slow, reduced));
+        y.value = withTiming(0, fallCfg);
       }
     });
   /* eslint-enable react-hooks/immutability */
@@ -431,7 +433,7 @@ export function DetailRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: space.s8,
-        minHeight: size.hit,
+        minHeight: onPress || info ? size.hit : 34,
       }}
     >
       <Text variant="body" color={colors.ink55} numberOfLines={1}>
