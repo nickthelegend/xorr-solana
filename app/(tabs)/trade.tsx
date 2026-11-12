@@ -6,34 +6,49 @@ import { api } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
 import { useDebounced } from '@/data/useDebounced';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
+import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { system } from '@/data/system';
+import { assetGradient } from '@/design/gradients';
+import { Icon } from '@/design/Icon';
 import { memes, type MemePool } from '@/memes/api';
 import { shellApi, type PerpMarket } from '@/shell/api';
-import { OrderSheet, tradeInputStyle } from '@/trade/OrderSheet';
+import { OrderSheet } from '@/trade/OrderSheet';
 import { TradePositions } from '@/trade/Positions';
 import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { tradeApi, eligibilityHeaders, type Comparison } from '@/trade/api';
-import { venueName, type Asset, type Kind } from '@/trade/model';
+import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
 import { xorrApi } from '@/trade/xorr';
-import { XorrStats } from '@/trade/XorrStats';
 import {
+  AssetMark,
   Button,
+  DetailRow,
   EmptyState,
-  ErrorState,
+  InfoButton,
+  InfoSheet,
+  InlineError,
   LoadingRows,
+  MiniBadge,
   Pill,
   PillRow,
+  PickerSheet,
   Press,
   Row,
   Screen,
   Segmented,
   SheetCard,
   Text,
+  border,
   colors,
+  percent,
+  pnlTone,
   price,
+  radius,
+  size,
   space,
+  typeScale,
 } from '@/ui';
+
 const KINDS = [
   { value: 'stocks', label: 'Stocks' },
   { value: 'perps', label: 'Perps' },
@@ -42,6 +57,11 @@ const KINDS = [
 ] as const;
 const matches = (name: string, query: string) =>
   name.toLowerCase().includes(query.trim().toLowerCase());
+const compactUsd = (v: number | null | undefined) =>
+  v == null
+    ? '—'
+    : `$${new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v)}`;
+
 export default function Trade() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const router = useRouter();
@@ -51,7 +71,7 @@ export default function Trade() {
   return (
     <Screen tabBar>
       <Segmented
-        height={space.s44}
+        height={size.segThumb}
         options={KINDS}
         value={kind}
         onChange={(k) => {
@@ -59,15 +79,12 @@ export default function Trade() {
           setQuery({ kind: k, text: '' });
         }}
       />
-      <TextInput
-        accessibilityLabel="Search trade markets"
-        placeholder="Search"
-        placeholderTextColor={colors.ink65}
+      <SearchField
         value={search}
-        onChangeText={(text) => setQuery({ kind, text })}
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={[tradeInputStyle, { marginVertical: space.s16 }]}
+        onChange={(text) => setQuery({ kind, text })}
+        placeholder={
+          kind === 'memes' ? 'Search tokens or paste a mint' : kind === 'predict' ? 'Search events' : 'Search'
+        }
       />
       {kind === 'stocks' ? (
         <Stocks search={search} />
@@ -81,9 +98,52 @@ export default function Trade() {
     </Screen>
   );
 }
+
+function SearchField({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <View
+      style={[
+        border.input,
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.s8,
+          marginVertical: space.s12,
+          paddingHorizontal: space.s12,
+          height: size.hit,
+          borderRadius: radius.tile,
+          backgroundColor: colors.inputBg,
+        },
+      ]}
+    >
+      <Icon name="search" size={17} color={colors.ink45} />
+      <TextInput
+        accessibilityLabel="Search trade markets"
+        placeholder={placeholder}
+        placeholderTextColor={colors.ink45}
+        value={value}
+        onChangeText={onChange}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        clearButtonMode="while-editing"
+        style={[typeScale.body, { flex: 1, color: colors.ink, height: size.hit }]}
+      />
+    </View>
+  );
+}
+
 function useOpenAsset() {
   const router = useRouter();
-  return (asset: Asset) =>
+  return (asset: Asset, action?: Action) =>
     router.push({
       pathname: '/venue-market',
       params: {
@@ -91,49 +151,58 @@ function useOpenAsset() {
         venue: asset.venue,
         market: asset.market,
         ...(asset.cluster ? { cluster: asset.cluster } : {}),
+        ...(action ? { action } : {}),
       },
     });
 }
+
 function Stocks({ search }: { search: string }) {
   const open = useOpenAsset(),
     state = useAsync(() => system.xstocks(), []);
   useFreshOnReturn(state);
-  const rows = state.data?.rows.filter((r) => matches(`${r.symbol} ${r.name}`, search)) ?? [];
+  const all = state.data?.rows ?? [];
+  const logos = useLogos(all.map((r) => r.symbol));
+  const rows = all.filter((r) => matches(`${r.symbol} ${r.name}`, search));
   return (
-    <ScrollView>
+    <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: space.s26 }}>
       {state.error ? (
-        <ErrorState error={state.error} onRetry={state.reload} />
+        <InlineError error={state.error} onRetry={state.reload} />
       ) : state.loading ? (
-        <LoadingRows count={6} />
+        <LoadingRows count={7} />
       ) : rows.length ? (
         rows.map((r) => (
           <Row
             testID="trade-asset-row"
             key={r.address}
+            height={size.rowLg}
+            left={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={size.mark} />}
             title={r.symbol}
-            secondary={r.name}
-            value={r.price === null ? 'Price unavailable' : price(r.price)}
+            secondary={r.name.replace(/\s*xStock$/i, '')}
+            value={r.price === null ? 'No price' : price(r.price)}
+            delta={r.price !== null && r.change24hPct !== null ? percent(r.change24hPct) : undefined}
+            deltaTone={r.change24hPct !== null ? pnlTone(r.change24hPct) : undefined}
             figure="market"
-            onPress={() =>
-              open({ kind: 'stocks', market: r.symbol, name: r.symbol, venue: 'jupiter' })
-            }
+            onPress={() => open({ kind: 'stocks', market: r.symbol, name: r.symbol, venue: 'jupiter' })}
           />
         ))
       ) : (
-        <EmptyState text={search ? 'No stocks match your search.' : 'No stocks reported.'} />
+        <EmptyState text={search ? 'No stocks match.' : 'No stocks listed right now.'} />
       )}
     </ScrollView>
   );
 }
+
 function MemeList({ search }: { search: string }) {
   const router = useRouter(),
     open = useOpenAsset(),
     prefs = useMemePreferences();
   const [feed, setFeed] = useState<'trending' | 'new' | 'watchlist'>('trending');
   const [order, setOrder] = useState<{ asset: Asset; amount: string }>();
+  const [quick, setQuick] = useState<string>();
+  const [picking, setPicking] = useState(false);
+  const quickAmount = quick && prefs.presets.includes(quick) ? quick : prefs.presets[0];
   const state = useAsync(async () => {
-    if (feed !== 'watchlist')
-      return { pools: (await memes.feed(feed)).pools, errors: [] as Error[] };
+    if (feed !== 'watchlist') return { pools: (await memes.feed(feed)).pools, errors: [] as Error[] };
     if (!prefs.ready) return { pools: [] as MemePool[], errors: [] as Error[] };
     const results = await Promise.allSettled(prefs.watchlist.map((mint) => memes.token(mint)));
     const pools: MemePool[] = [],
@@ -159,60 +228,104 @@ function MemeList({ search }: { search: string }) {
     return { pools, errors };
   }, [feed, prefs.ready, prefs.watchlist.join(',')]);
   useFreshOnReturn(state);
-  const rows =
-    state.data?.pools.filter((r) => matches(`${r.symbol} ${r.name} ${r.mint}`, search)) ?? [];
+  const rows = state.data?.pools.filter((r) => matches(`${r.symbol} ${r.name} ${r.mint}`, search)) ?? [];
+  const isMint = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(search.trim());
   return (
-    <View style={{ flex: 1, gap: space.s12 }}>
-      <Segmented
-        height={space.s44}
-        options={[
-          { value: 'trending', label: 'Trending' },
-          { value: 'new', label: 'New' },
-          { value: 'watchlist', label: 'Watchlist' },
-        ]}
-        value={feed}
-        onChange={setFeed}
-      />
-      <ScrollView contentContainerStyle={{ gap: space.s8 }}>
-        {prefs.error ? <ErrorState error={prefs.error} /> : null}
+    <View style={{ flex: 1, gap: space.s8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        <View style={{ flex: 1 }}>
+          <PillRow>
+            {(['trending', 'new', 'watchlist'] as const).map((f) => (
+              <Pill
+                key={f}
+                label={f === 'trending' ? 'Trending' : f === 'new' ? 'New' : 'Watchlist'}
+                selected={feed === f}
+                onPress={() => setFeed(f)}
+              />
+            ))}
+          </PillRow>
+        </View>
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={`Quick buy amount ${quickAmount ?? ''} SOL`}
+          disabled={!prefs.ready}
+          onPress={() => setPicking(true)}
+          hitHeight={size.hit}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.s4,
+            height: size.pillH,
+            paddingHorizontal: space.s12,
+            borderRadius: radius.full,
+            backgroundColor: colors.control,
+          }}
+        >
+          <Text variant="control" color={colors.ink55}>
+            Quick buy
+          </Text>
+          <Text variant="control">{quickAmount ?? '—'} SOL</Text>
+        </Press>
+      </View>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: space.s26 }}>
+        {prefs.error ? <InlineError error={prefs.error} /> : null}
+        {isMint ? (
+          <Row
+            title="Open this mint"
+            secondary={`${search.trim().slice(0, 6)}…${search.trim().slice(-6)}`}
+            onPress={() => open({ kind: 'memes', market: search.trim(), name: search.trim(), venue: 'jupiter' })}
+            right={<Icon name="chevron" size={14} color={colors.ink38} />}
+          />
+        ) : null}
         {state.error ? (
-          <ErrorState error={state.error} onRetry={state.reload} />
+          <InlineError error={state.error} onRetry={state.reload} />
         ) : state.loading || (feed === 'watchlist' && !prefs.ready && !prefs.error) ? (
-          <LoadingRows count={5} />
+          <LoadingRows count={7} />
         ) : (
           <>
-            {state.data?.errors.map((e, i) => (
-              <ErrorState key={i} error={e} onRetry={state.reload} />
-            ))}
+            {state.data?.errors.map((e, i) => <InlineError key={i} error={e} onRetry={state.reload} />)}
             {rows.length ? (
               rows.map((r) => {
-                const asset: Asset = {
-                  kind: 'memes',
-                  market: r.mint,
-                  name: r.symbol,
-                  venue: 'jupiter',
-                };
+                const asset: Asset = { kind: 'memes', market: r.mint, name: r.symbol, venue: 'jupiter' };
+                const risky = !/safe|good|low/i.test(r.safety.badge);
                 return (
-                  <View key={`${r.pool}:${r.mint}`}>
-                    <Row
-                      testID="trade-asset-row"
-                      title={r.symbol}
-                      secondary={`Safety · ${r.safety.badge}`}
-                      value={r.priceUsd == null ? 'Price unavailable' : price(r.priceUsd)}
-                      figure="market"
-                      onPress={() => open(asset)}
-                    />
-                    <PillRow>
-                      {prefs.presets.map((v, i) => (
-                        <Pill
-                          style={{ height: space.s44, minWidth: space.s44 }}
-                          key={i}
-                          label={`${v} SOL`}
-                          onPress={() => setOrder({ asset, amount: v })}
-                        />
-                      ))}
-                    </PillRow>
-                  </View>
+                  <Row
+                    key={`${r.pool}:${r.mint}`}
+                    testID="trade-asset-row"
+                    height={size.rowLg}
+                    figure="market"
+                    left={<AssetMark gradient={assetGradient(r.symbol)} size={size.mark} />}
+                    title={
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                        <Text variant="rowPrimary" numberOfLines={1} style={{ flexShrink: 1 }}>
+                          {r.symbol}
+                        </Text>
+                        <MiniBadge label={r.safety.badge} tone={risky ? 'warn' : 'neutral'} />
+                      </View>
+                    }
+                    secondary={`${r.priceUsd == null ? 'No price' : price(r.priceUsd)} · MC ${compactUsd(r.marketCapUsd)}`}
+                    onPress={() => open(asset)}
+                    right={
+                      <Press
+                        accessibilityRole="button"
+                        accessibilityLabel={`Buy ${quickAmount} SOL of ${r.symbol}`}
+                        disabled={!quickAmount}
+                        onPress={() => quickAmount && setOrder({ asset, amount: quickAmount })}
+                        hitHeight={size.hit}
+                        style={{
+                          height: size.pillH,
+                          paddingHorizontal: space.s12,
+                          borderRadius: radius.full,
+                          backgroundColor: colors.ink,
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Text variant="control" color={colors.sheet.ink}>
+                          Buy {quickAmount}
+                        </Text>
+                      </Press>
+                    }
+                  />
                 );
               })
             ) : (
@@ -220,33 +333,34 @@ function MemeList({ search }: { search: string }) {
                 text={
                   feed === 'watchlist'
                     ? search
-                      ? 'No saved tokens match your search.'
+                      ? 'No saved tokens match.'
                       : state.data?.errors.length
-                        ? 'Saved tokens are currently unavailable.'
-                        : 'Save a token from its asset page to see it here.'
+                        ? 'Saved tokens are unavailable.'
+                        : 'Star a token to keep it here.'
                     : search
-                      ? 'No tokens match your search.'
-                      : 'No tokens reported.'
+                      ? 'No tokens match.'
+                      : 'No tokens right now.'
                 }
               />
             )}
           </>
         )}
-        {/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(search.trim()) ? (
-          <Button
-            label="Open token mint"
-            variant="ghost"
-            onPress={() =>
-              open({ kind: 'memes', market: search.trim(), name: search.trim(), venue: 'jupiter' })
-            }
-          />
-        ) : null}
-        <Button
-          label="Advanced token search"
-          variant="ghost"
-          onPress={() => router.push('/memes')}
-        />
+        <Button label="Advanced token search" variant="ghost" onPress={() => router.push('/memes')} />
       </ScrollView>
+      {picking ? (
+        <PickerSheet
+          title="Quick buy"
+          options={prefs.presets.map((v) => ({ value: v, label: `${v} SOL` }))}
+          value={quickAmount ?? ''}
+          onChange={setQuick}
+          onClose={() => setPicking(false)}
+          footer={
+            <Text variant="secondary" color={colors.ink45} style={{ paddingTop: space.s12 }}>
+              Edit presets from any meme order.
+            </Text>
+          }
+        />
+      ) : null}
       {order ? (
         <OrderSheet
           asset={order.asset}
@@ -258,50 +372,66 @@ function MemeList({ search }: { search: string }) {
     </View>
   );
 }
+
 function Perps({ search }: { search: string }) {
   const state = useAsync(async () => {
     const result = await shellApi.allPerps();
     return { ...result, errors: result.errors.map((e) => ({ ...e, error: new Error(e.error) })) };
   }, []);
   useFreshOnReturn(state);
-  const [limit, setLimit] = useState(8);
-  const rows =
-    state.data?.rows.filter(({ row }) => matches(`${row.market} ${row.name ?? ''}`, search)) ?? [];
+  const [limit, setLimit] = useState(10);
+  const rows = (state.data?.rows.filter(({ row }) => matches(`${row.market} ${row.name ?? ''}`, search)) ?? [])
+    .slice()
+    .sort((a, b) => {
+      const rank = (m: string) => {
+        const i = MAJORS.indexOf(m.replace(/[-/].*$/, '').toUpperCase());
+        return i < 0 ? MAJORS.length : i;
+      };
+      return rank(a.row.market) - rank(b.row.market) || b.venues.length - a.venues.length;
+    });
+  const logos = useLogos(rows.slice(0, limit).map((r) => r.row.market.replace(/[-/].*$/, '')));
   return (
-    <ScrollView contentContainerStyle={{ gap: space.s16 }}>
+    <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: space.s12, paddingBottom: space.s26 }}>
       <TradePositions kind="perps" />
-      <Text variant="secondarySm" color={colors.ink55}>
-        Best venue for 25 USDC · 2× long. Compare your size on the order sheet.
-      </Text>
       {state.error ? (
-        <ErrorState error={state.error} onRetry={state.reload} />
+        <InlineError error={state.error} onRetry={state.reload} />
       ) : state.loading ? (
-        <LoadingRows count={5} />
+        <LoadingRows count={7} />
       ) : (
-        <>
+        <View>
           {state.data?.errors.map((e) => (
-            <View key={e.venue}>
-              <Text variant="secondary">{venueName(e.venue)}</Text>
-              <ErrorState error={e.error} onRetry={state.reload} />
-            </View>
+            <InlineError key={e.venue} label={venueName(e.venue)} error={e.error} onRetry={state.reload} />
           ))}
           {rows.length ? (
             rows
               .slice(0, limit)
-              .map((r) => <PerpRow key={r.row.market} row={r.row} venues={r.venues} />)
+              .map((r) => <PerpRow key={r.row.market} row={r.row} venues={r.venues} logos={logos} />)
           ) : !state.data?.errors.length ? (
-            <EmptyState text="No perpetual markets match your search." />
+            <EmptyState text="No markets match." />
           ) : null}
           {rows.length > limit ? (
-            <Button label="More markets" variant="ghost" onPress={() => setLimit(limit + 8)} />
+            <Button label="More markets" variant="ghost" onPress={() => setLimit(limit + 10)} />
           ) : null}
-        </>
+        </View>
       )}
     </ScrollView>
   );
 }
-function PerpRow({ row, venues }: { row: PerpMarket; venues: string[] }) {
+
+/** The markets people come for first; everything else follows by how many venues list it. */
+const MAJORS = ['SOL', 'BTC', 'ETH', 'JUP', 'BONK', 'WIF', 'HYPE', 'XRP', 'DOGE', 'SUI', 'NVDA', 'TSLA', 'AAPL', 'XAU'];
+
+function PerpRow({
+  row,
+  venues,
+  logos,
+}: {
+  row: PerpMarket;
+  venues: string[];
+  logos: Record<string, string | null>;
+}) {
   const open = useOpenAsset();
+  // The best venue for a reference size (25 USD, 2×). The order sheet re-compares at the person's own size.
   const quote = useAsync(
     () =>
       api.get<Comparison>(
@@ -310,60 +440,63 @@ function PerpRow({ row, venues }: { row: PerpMarket; venues: string[] }) {
     [row.market],
   );
   const best = !quote.loading ? quote.data?.best : undefined;
+  const base = row.market.replace(/[-/].*$/, '');
   return (
-    <View>
-      <Row
-        testID="trade-asset-row"
-        title={row.market}
-        secondary={
-          best
-            ? `${venueName(best.venue)} · fee ${price(best.quote.fee)} · depth checked`
-            : quote.loading
-              ? 'Comparing venues…'
-              : 'Best venue unavailable · review your size'
-        }
-        value={
-          best
-            ? price(best.quote.entryPrice)
-            : row.markPrice == null
-              ? 'Price unavailable'
-              : price(row.markPrice)
-        }
-        figure="market"
-        onPress={() =>
-          open({
-            kind: 'perps',
-            market: row.market,
-            name: row.market,
-            venue: best?.venue ?? venues[0]!,
-            maxLeverage: row.maxLeverage,
-          })
-        }
-      />
-      {quote.error ? <ErrorState error={quote.error} onRetry={quote.reload} /> : null}
-      <PillRow>
-        {venues
-          .filter((v) => v !== best?.venue)
-          .map((v) => (
-            <Pill
-              key={v}
-              label={venueName(v)}
-              style={{ height: space.s44 }}
-              onPress={() =>
-                open({ kind: 'perps', market: row.market, name: row.market, venue: v })
-              }
-            />
-          ))}
-      </PillRow>
-    </View>
+    <Row
+      testID="trade-asset-row"
+      height={size.rowLg}
+      figure="market"
+      left={<AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={size.mark} />}
+      title={row.market}
+      secondary={
+        best
+          ? `${venueName(best.venue)}${venues.length > 1 ? ` · best of ${venues.length}` : ''} · ${row.maxLeverage}×`
+          : quote.loading
+            ? `${venues.length} venue${venues.length === 1 ? '' : 's'} · ${row.maxLeverage}×`
+            : `${venueName(venues[0]!)} · ${row.maxLeverage}×`
+      }
+      value={
+        best ? price(best.quote.entryPrice) : row.markPrice == null ? 'No price' : price(row.markPrice)
+      }
+      onPress={() =>
+        open({
+          kind: 'perps',
+          market: row.market,
+          name: row.market,
+          venue: best?.venue ?? venues[0]!,
+          maxLeverage: row.maxLeverage,
+        })
+      }
+    />
   );
 }
-const CATEGORIES = ['crypto', 'sports', 'politics', 'culture'] as const;
+
+const CHIPS = [
+  { value: 'xorr', label: 'XORR' },
+  { value: 'crypto', label: 'Crypto' },
+  { value: 'sports', label: 'Sports' },
+  { value: 'politics', label: 'Politics' },
+  { value: 'culture', label: 'Culture' },
+  { value: 'pmamm', label: 'pm-AMM' },
+] as const;
+type Chip = (typeof CHIPS)[number]['value'];
+const cents = (v: number | null) =>
+  v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
+const endsAt = (ts: number) => {
+  const d = new Date(ts * 1000);
+  const hm = d.toISOString().slice(11, 16);
+  return d.toDateString() === new Date().toDateString() ? `${hm} UTC` : `${d.toUTCString().slice(5, 11)} ${hm} UTC`;
+};
+
 function Predict({ search }: { search: string }) {
-  const open = useOpenAsset(),
-    [source, setSource] = useState<'xorr' | 'pmamm' | 'jupiter'>('xorr'),
-    [category, setCategory] = useState('crypto');
+  const router = useRouter(),
+    open = useOpenAsset();
+  const [chip, setChip] = useState<Chip>('xorr');
   const [cluster, setCluster] = useState<'devnet' | 'mainnet-beta'>('devnet');
+  const [info, setInfo] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const source: 'xorr' | 'pmamm' | 'jupiter' = chip === 'xorr' ? 'xorr' : chip === 'pmamm' ? 'pmamm' : 'jupiter';
+  const category = source === 'jupiter' ? chip : 'crypto';
   const { accepted, setAccepted } = usePredictionEligibility();
   const compliance = useAsync(
     () => tradeApi.compliance(source === 'xorr' ? 'pmamm' : source, accepted),
@@ -383,6 +516,7 @@ function Predict({ search }: { search: string }) {
         yes: r.yesCents,
         no: r.noCents,
         tradable: r.tradable,
+        meta: 'pm-AMM',
       }));
     const events = await api.get<{
       data: {
@@ -407,149 +541,201 @@ function Predict({ search }: { search: string }) {
         yes: m.pricing?.buyYesPriceUsd == null ? null : m.pricing.buyYesPriceUsd * 100,
         no: m.pricing?.buyNoPriceUsd == null ? null : m.pricing.buyNoPriceUsd * 100,
         tradable: m.tradable === true,
+        meta: e.title && e.title !== (m.title ?? m.question) ? e.title : 'Jupiter',
       })),
     );
   }, [source, category, accepted, discoveryQuery]);
   useFreshOnReturn(state, ours);
   const rows =
     (source === 'xorr'
-      ? ours.data?.markets.map((r) => ({ ...r, yes: r.yesCents, no: r.noCents }))
+      ? ours.data?.markets.map((r) => ({
+          ...r,
+          yes: r.yesCents,
+          no: r.noCents,
+          meta: r.resolved ? 'Resolved' : `Ends ${endsAt(r.endTs)}`,
+        }))
       : state.data
     )?.filter((r) => matches(`${r.name} ${r.market}`, search)) ?? [];
-  const cents = (v: number | null) =>
-    v == null ? 'Unavailable' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
+  const venue = source === 'xorr' ? 'pmamm' : source;
+  const failure = source === 'xorr' ? ours.error : state.error;
+  const loading = source === 'xorr' ? ours.loading : state.loading;
   return (
-    <ScrollView contentContainerStyle={{ gap: space.s16 }}>
-      <Segmented
-        height={space.s44}
-        options={[
-          { value: 'xorr', label: 'XORR Markets' },
-          { value: 'pmamm', label: 'All pm-AMM' },
-          { value: 'jupiter', label: 'Jupiter events' },
-        ]}
-        value={source}
-        onChange={setSource}
-      />
+    <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ gap: space.s12, paddingBottom: space.s26 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        <View style={{ flex: 1 }}>
+          <PillRow>
+            {CHIPS.map((c) => (
+              <Pill key={c.value} label={c.label} selected={chip === c.value} onPress={() => setChip(c.value)} />
+            ))}
+          </PillRow>
+        </View>
+        <InfoButton onPress={() => setInfo(true)} accessibilityLabel="About these markets" />
+      </View>
       {source === 'xorr' ? (
-        <>
-          <Text variant="cardTitle">XORR Markets</Text>
-          <Text variant="secondarySm">
-            Recurring SOL, BTC, ETH and xStock reference markets · powered by pm-AMM and Pyth.
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel="Choose network"
+          onPress={() => setPicking(true)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}
+        >
+          <Text variant="secondary" color={colors.ink55} style={{ flex: 1 }}>
+            Hourly SOL, BTC, ETH and stock markets
           </Text>
-          <Text variant="secondarySm">
-            Devnet preview uses test mUSDC. Mainnet is BLOCKED until Nick funds a creator wallet and
-            approves it.
-          </Text>
-          <Segmented
-            height={space.s44}
-            options={[
-              { value: 'devnet', label: 'Devnet preview' },
-              { value: 'mainnet-beta', label: 'Mainnet' },
-            ]}
-            value={cluster}
-            onChange={setCluster}
-          />
-        </>
+          <MiniBadge label={cluster === 'devnet' ? 'Devnet' : 'Mainnet'} tone={cluster === 'devnet' ? 'warn' : 'neutral'} />
+        </Press>
       ) : null}
-      <TradePositions
-        kind="predict"
-        source={source === 'xorr' ? 'pmamm' : source}
-        title={source === 'xorr' ? 'Mainnet positions' : 'Positions'}
-        accepted={accepted}
-      />
-      <PillRow>
-        {CATEGORIES.map((c) => (
-          <Pill
-            style={{ height: space.s44, minWidth: space.s44 }}
-            key={c}
-            label={c.charAt(0).toUpperCase() + c.slice(1)}
-            selected={source === 'jupiter' && category === c}
-            onPress={() => {
-              setCategory(c);
-              setSource('jupiter');
-            }}
-          />
-        ))}
-      </PillRow>
-      {source === 'pmamm' ? (
-        <Text variant="secondarySm" color={colors.ink55}>
-          Live pm-AMM markets · category is not recorded on chain. XORR-created mainnet markets
-          require keeper activation.
-        </Text>
+      {source === 'jupiter' && !state.error && compliance.data && !compliance.data.allowed ? (
+        <SheetCard padding={space.s14} style={{ gap: space.s10 }}>
+          <Text variant="rowPrimary">Confirm you can trade Jupiter events</Text>
+          <Button label="Review requirements" variant="secondary" onPress={() => setInfo(true)} />
+        </SheetCard>
       ) : null}
-      {(source === 'xorr' ? ours.error : state.error) ? (
-        <ErrorState
-          error={(source === 'xorr' ? ours.error : state.error)!}
-          onRetry={source === 'xorr' ? ours.reload : state.reload}
-        />
-      ) : source === 'xorr' && ours.loading ? (
-        <LoadingRows count={4} />
-      ) : state.error ? (
-        <ErrorState error={state.error} onRetry={state.reload} />
-      ) : state.loading ? (
-        <LoadingRows count={4} />
+      <TradePositions kind="predict" source={venue} title="Your positions" accepted={accepted} />
+      {failure ? (
+        <InlineError error={failure} onRetry={source === 'xorr' ? ours.reload : state.reload} />
+      ) : loading ? (
+        <LoadingRows count={4} height={120} />
       ) : rows.length ? (
-        rows.map((r) => (
-          <SheetCard key={r.market}>
-            <Press
-              testID="trade-asset-row"
-              accessibilityRole="button"
-              accessibilityLabel={`Open ${r.name}`}
-              onPress={() =>
-                open({
-                  kind: 'predict',
-                  market: r.market,
-                  name: r.name,
-                  venue: source === 'xorr' ? 'pmamm' : source,
-                  ...(source === 'xorr' ? { cluster } : {}),
-                })
-              }
-              style={{ gap: space.s8, paddingBottom: space.s16 }}
-            >
-              <Text variant="cardTitle">{r.name}</Text>
-              <Text variant="secondarySm" color={colors.ink55}>
-                {source === 'xorr'
-                  ? `XORR · pm-AMM · ${cluster === 'devnet' ? 'Devnet preview' : 'Mainnet'}`
-                  : venueName(source)}
-                {r.tradable ? '' : ' · Not tradable'}
-              </Text>
-            </Press>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s12 }}>
-              <Text variant="rowPrimary">YES {cents(r.yes)}</Text>
-              <Text variant="rowPrimary">NO {cents(r.no)}</Text>
-            </View>
-          </SheetCard>
-        ))
+        rows.map((r) => {
+          const asset: Asset = {
+            kind: 'predict',
+            market: r.market,
+            name: r.name,
+            venue,
+            ...(source === 'xorr' ? { cluster } : {}),
+          };
+          return (
+            <SheetCard key={r.market} padding={space.s16} style={{ gap: space.s12 }}>
+              <Press
+                testID="trade-asset-row"
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${r.name}`}
+                onPress={() => open(asset)}
+                style={{ gap: space.s6 }}
+              >
+                <Text variant="cardTitle" numberOfLines={3}>
+                  {r.name}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                  <Text variant="secondarySm" color={colors.ink45} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {r.meta}
+                  </Text>
+                  {!r.tradable ? <MiniBadge label="Closed" /> : null}
+                </View>
+              </Press>
+              <View style={{ flexDirection: 'row', gap: space.s10 }}>
+                <OutcomeButton side="yes" cents={r.yes} onPress={() => open(asset, 'yes')} disabled={!r.tradable} />
+                <OutcomeButton side="no" cents={r.no} onPress={() => open(asset, 'no')} disabled={!r.tradable} />
+              </View>
+            </SheetCard>
+          );
+        })
       ) : (
-        <EmptyState text={search ? 'No events match your search.' : 'No live markets reported.'} />
+        <EmptyState text={search ? 'No events match.' : 'No live markets right now.'} />
       )}
-      {source === 'xorr' && ours.data ? (
-        <Text variant="secondarySm">{ours.data.oracleNotice}</Text>
+      {source === 'xorr' ? (
+        <Row
+          title="Market activity"
+          secondary="Wallets, trades and volume, read from chain"
+          onPress={() => router.push({ pathname: '/stats', params: { cluster } })}
+          right={<Icon name="chevron" size={14} color={colors.ink38} />}
+        />
       ) : null}
-      {source === 'xorr' ? <XorrStats key={cluster} cluster={cluster} /> : null}
-      {compliance.error ? (
-        <ErrorState error={compliance.error} onRetry={compliance.reload} />
-      ) : compliance.data ? (
-        <>
-          <Text variant="secondarySm" color={colors.ink55}>
-            {compliance.data.text}
-          </Text>
-          <Button
-            label="Venue terms"
-            variant="ghost"
-            onPress={() => {
-              void Linking.openURL(compliance.data!.terms);
-            }}
-          />
+      {info ? (
+        <InfoSheet
+          title={source === 'xorr' ? 'XORR Markets' : source === 'pmamm' ? 'pm-AMM markets' : 'Jupiter events'}
+          lines={[
+            source === 'xorr'
+              ? 'Recurring hourly and daily markets on SOL, BTC, ETH and top xStocks, created by the XORR keeper on the pm-AMM and settled from the Pyth price at the end time.'
+              : null,
+            source === 'xorr' && cluster === 'devnet'
+              ? 'You are viewing the devnet preview, which uses test mUSDC. Mainnet XORR Markets are not live yet.'
+              : null,
+            source === 'xorr' ? ours.data?.oracleNotice : null,
+            source === 'pmamm'
+              ? 'Every live pm-AMM market on Solana. Categories are not recorded on chain.'
+              : null,
+            compliance.data?.text,
+          ]}
+          onClose={() => setInfo(false)}
+        >
+          {compliance.error ? <InlineError error={compliance.error} onRetry={compliance.reload} /> : null}
+          {compliance.data ? (
+            <Button
+              label="Venue terms"
+              variant="ghost"
+              onPress={() => {
+                void Linking.openURL(compliance.data!.terms);
+              }}
+            />
+          ) : null}
           {source === 'jupiter' ? (
             <Button
-              label={accepted ? 'Withdraw eligibility acceptance' : 'I meet Jupiter’s requirements'}
-              variant="secondary"
+              label={accepted ? 'Withdraw my eligibility confirmation' : 'I meet Jupiter’s requirements'}
+              variant={accepted ? 'ghost' : 'primary'}
               onPress={() => setAccepted(!accepted)}
             />
           ) : null}
-        </>
+          {source === 'xorr' ? (
+            <DetailRow
+              label="Network"
+              value={cluster === 'devnet' ? 'Devnet preview' : 'Mainnet'}
+              onPress={() => {
+                setInfo(false);
+                setPicking(true);
+              }}
+            />
+          ) : null}
+        </InfoSheet>
+      ) : null}
+      {picking ? (
+        <PickerSheet
+          title="Network"
+          value={cluster}
+          onChange={setCluster}
+          onClose={() => setPicking(false)}
+          options={[
+            { value: 'devnet', label: 'Devnet preview', detail: 'Test mUSDC · keeper running' },
+            { value: 'mainnet-beta', label: 'Mainnet', detail: 'USDC · not live yet' },
+          ]}
+        />
       ) : null}
     </ScrollView>
+  );
+}
+
+/** Yes / No with its price. Tinted by outcome the way every prediction venue does; the label always says which. */
+function OutcomeButton({
+  side,
+  cents: value,
+  onPress,
+  disabled,
+}: {
+  side: 'yes' | 'no';
+  cents: number | null;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const yes = side === 'yes';
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${yes ? 'Yes' : 'No'} at ${cents(value)}`}
+      disabled={disabled}
+      onPress={onPress}
+      style={{
+        flex: 1,
+        height: size.hit,
+        borderRadius: radius.square,
+        backgroundColor: yes ? colors.upBg : colors.downBg,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: disabled ? 0.45 : 1,
+      }}
+    >
+      <Text variant="control" color={yes ? colors.up : colors.down} figure="market">
+        {yes ? 'Yes' : 'No'} {cents(value)}
+      </Text>
+    </Press>
   );
 }
