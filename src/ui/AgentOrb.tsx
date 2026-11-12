@@ -423,47 +423,51 @@ export function AssetMark({
 
   return (
     <View testID={testID} style={[{ width: size, height: size }, style]}>
-      {waiting ? (
-        <Placeholder
-          height={size}
-          width={size}
-          color={colors.switchOff}
-          style={{ position: 'absolute', borderRadius: size / 2 }}
-        />
-      ) : (
-        <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          <Defs>
-            <RadialGradient id={gradientId} cx={GRADIENT_CX} cy={GRADIENT_CY} r={GRADIENT_R}>
-              <Stop offset={0} stopColor={gradient.c1} />
-              <Stop offset={GRADIENT_C2_STOP} stopColor={gradient.c2} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${gradientId})`} />
-          {monogram ? (
-            <>
-              <Circle
-                cx={size / 2}
-                cy={size / 2}
-                r={size / 2 - StyleSheet.hairlineWidth / 2}
-                fill="none"
-                stroke={colors.ink28}
-                strokeOpacity={MONOGRAM_RING_OPACITY}
-                strokeWidth={StyleSheet.hairlineWidth}
-              />
-              <SvgText
-                x={size / 2}
-                y={size / 2 + (letterSize * CAP_HEIGHT) / 2}
-                textAnchor="middle"
-                fontFamily={FONTS['800']}
-                fontSize={letterSize}
-                fill={monogram.ink}
-              >
-                {monogram.letters}
-              </SvgText>
-            </>
-          ) : null}
-        </Svg>
-      )}
+      {/*
+        One tree for every state (2026-11-13): the gradient always, the skeleton over it while the logo is on its way,
+        the logo on top. Swapping the pulsing skeleton for the gradient at the same child index, the moment a logo drew,
+        crashed Fabric mid-list ("Attempt to unmount a view which has a different index") on the Stocks tab. The skeleton
+        now stays mounted and is hidden rather than replaced.
+      */}
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <Defs>
+          <RadialGradient id={gradientId} cx={GRADIENT_CX} cy={GRADIENT_CY} r={GRADIENT_R}>
+            <Stop offset={0} stopColor={gradient.c1} />
+            <Stop offset={GRADIENT_C2_STOP} stopColor={gradient.c2} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${gradientId})`} />
+        {monogram ? (
+          <>
+            <Circle
+              cx={size / 2}
+              cy={size / 2}
+              r={size / 2 - StyleSheet.hairlineWidth / 2}
+              fill="none"
+              stroke={colors.ink28}
+              strokeOpacity={MONOGRAM_RING_OPACITY}
+              strokeWidth={StyleSheet.hairlineWidth}
+            />
+            <SvgText
+              x={size / 2}
+              y={size / 2 + (letterSize * CAP_HEIGHT) / 2}
+              textAnchor="middle"
+              fontFamily={FONTS['800']}
+              fontSize={letterSize}
+              fill={monogram.ink}
+            >
+              {monogram.letters}
+            </SvgText>
+          </>
+        ) : null}
+      </Svg>
+      <Placeholder
+        height={size}
+        width={size}
+        pulse={waiting}
+        color={colors.switchOff}
+        style={{ position: 'absolute', borderRadius: size / 2, display: waiting ? 'flex' : 'none' }}
+      />
       {showLogo ? (
         <Image
           source={{ uri }}
