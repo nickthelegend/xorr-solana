@@ -1,14 +1,26 @@
 /**
  * A crew room: chat, calls and copies.
  *
- * Messages poll every three seconds for anything newer than the last one shown. A call renders as a card with the live
+ * The room holds one read open at a time and the server answers it the moment anything newer is posted (2026-11-13; it
+ * polled every three seconds before). Press and hold a message to reply to it, pin it, copy it, or ask the agent about a
+ * call. A call renders as a card with the live
  * price of its market (perps and xStocks from the lists the Trade tab already keeps warm); Copy opens the person's own
  * order sheet at the call's side and leverage, and a confirmed transaction is recorded against the call with its
  * signature. Callers (and the owner) get the Call button beside the composer; everyone can chat.
  */
 import { toast } from '@/ui/Toast';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import {
+  AppState,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useChatDrawer } from '@/chat/chatDrawer';
+import { DEFAULT_AGENT } from '@/chat/agents';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiReason } from '@/data/apiError';
@@ -20,7 +32,7 @@ import { shellApi } from '@/shell/api';
 import { useStore } from '@/state/store';
 import { OrderSheet } from '@/trade/OrderSheet';
 import type { Action, Asset } from '@/trade/model';
-import { crewApi, since, type CrewCall, type CrewMessage } from '@/crew/api';
+import { callTitle, crewApi, since, type CrewCall, type CrewMessage } from '@/crew/api';
 import { CallCard } from '@/crew/CallCard';
 import { CallComposer } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
@@ -30,8 +42,10 @@ import {
   InlineError,
   LoadingRows,
   MiniBadge,
+  NavRow,
   Press,
   Screen,
+  Sheet,
   Text,
   border,
   colors,
@@ -41,7 +55,24 @@ import {
   typeScale,
 } from '@/ui';
 
-const POLL_MS = 3_000;
+/** How long one read is held open waiting for a post. Under the server's cap and the client's read timeout. */
+const WAIT_S = 25;
+/** Pause after a failed read, and between checks while the app is in the background. */
+const RETRY_MS = 3_000;
+/** The shortest gap between two reads, whatever the server does. */
+const MIN_TURN_MS = 1_500;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** One line saying what a message is, for a reply preview or the pinned banner. */
+function preview(m: {
+  kind: CrewMessage['kind'] | null;
+  text: string | null;
+  call: CrewCall | null;
+}) {
+  if (m.kind === 'call' && m.call)
+    return `Call: ${callTitle(m.call)}${m.text ? ` · ${m.text}` : ''}`;
+  return m.text ?? '';
+}
 
 export default function CrewRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,6 +91,11 @@ export default function CrewRoom() {
   const [composing, setComposing] = useState(false);
   const [copy, setCopy] = useState<CrewMessage>();
   const [joinBusy, setJoinBusy] = useState(false);
+  const [pinned, setPinned] = useState<CrewMessage | null>(null);
+  /** The message whose actions are open (press and hold). */
+  const [acting, setActing] = useState<CrewMessage>();
+  const [replyTo, setReplyTo] = useState<CrewMessage>();
+  const askAgent = useChatDrawer((s) => s.ask);
   const scroller = useRef<ScrollView>(null);
   const last = useRef(0);
   const role = detail.data?.myRole ?? null;
@@ -76,28 +112,53 @@ export default function CrewRoom() {
     return (call: CrewCall) => map.get(`${call.kind}:${call.market}`) ?? null;
   }, [perps.data, stocks.data]);
 
-  const pull = useCallback(async () => {
-    try {
-      const r = await crewApi.messages(id, last.current || undefined);
-      if (r.messages.length) {
-        last.current = r.messages.at(-1)!.id;
-        setMessages((prev) => {
-          const seen = new Set(prev.map((m) => m.id));
-          return [...prev, ...r.messages.filter((m) => !seen.has(m.id))];
-        });
+  /** One read; true when it answered. With `wait`, the server holds it until something newer is posted. */
+  const pull = useCallback(
+    async (wait = 0): Promise<boolean> => {
+      try {
+        const r = await crewApi.messages(id, last.current || undefined, wait);
+        if (r.messages.length) {
+          last.current = Math.max(last.current, r.messages.at(-1)!.id);
+          setMessages((prev) => {
+            const seen = new Set(prev.map((m) => m.id));
+            return [...prev, ...r.messages.filter((m) => !seen.has(m.id))];
+          });
+        }
+        if (r.pinned !== undefined) setPinned(r.pinned);
+        setError(undefined);
+        return true;
+      } catch (e) {
+        setError(e instanceof Error ? e : new Error('Messages unavailable'));
+        return false;
+      } finally {
+        setLoaded(true);
       }
-      setError(undefined);
-    } catch (e) {
-      setError(e instanceof Error ? e : new Error('Messages unavailable'));
-    } finally {
-      setLoaded(true);
-    }
-  }, [id]);
+    },
+    [id],
+  );
 
+  // One held read after another while the room is open and the app is in front; a failure waits before trying again.
   useEffect(() => {
-    void pull();
-    const t = setInterval(() => void pull(), POLL_MS);
-    return () => clearInterval(t);
+    let alive = true;
+    void (async () => {
+      await pull();
+      while (alive) {
+        if (AppState.currentState !== 'active' || !last.current) {
+          await sleep(RETRY_MS);
+          if (alive && AppState.currentState === 'active') await pull();
+          continue;
+        }
+        const t0 = Date.now();
+        const ok = await pull(WAIT_S);
+        if (!alive) break;
+        if (!ok) await sleep(RETRY_MS);
+        // A server that answers at once instead of holding (an older build, a proxy) must not turn this into a spin.
+        else if (Date.now() - t0 < MIN_TURN_MS) await sleep(MIN_TURN_MS);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
   }, [pull]);
 
   useEffect(() => {
@@ -109,7 +170,8 @@ export default function CrewRoom() {
     if (!text || sending) return;
     setSending(true);
     try {
-      const { message } = await crewApi.say(id, text);
+      const { message } = await crewApi.say(id, text, replyTo?.id);
+      setReplyTo(undefined);
       setDraft('');
       setComposerKey((k) => k + 1);
       last.current = Math.max(last.current, message.id);
@@ -173,6 +235,43 @@ export default function CrewRoom() {
         </Press>
       </View>
 
+      {pinned ? (
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={`Pinned: ${preview(pinned)}`}
+          onLongPress={() => setActing(pinned)}
+          onPress={() => setActing(pinned)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.s10,
+            minHeight: 44,
+            paddingHorizontal: space.gutter,
+            paddingVertical: space.s8,
+            backgroundColor: colors.surfaceAlt,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.hairline,
+          }}
+        >
+          <View
+            style={{
+              width: 3,
+              alignSelf: 'stretch',
+              borderRadius: 2,
+              backgroundColor: colors.accent,
+            }}
+          />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="secondarySm" color={colors.accent}>
+              Pinned · {pinned.author.walletShort}
+            </Text>
+            <Text variant="secondarySm" color={colors.ink} numberOfLines={1}>
+              {preview(pinned)}
+            </Text>
+          </View>
+        </Press>
+      ) : null}
+
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -201,7 +300,9 @@ export default function CrewRoom() {
             const mine = !!me && m.author.wallet === me;
             const prev = messages[i - 1];
             const showAuthor =
-              !mine && m.kind !== 'system' && prev?.author.wallet !== m.author.wallet;
+              !mine &&
+              m.kind !== 'system' &&
+              (prev?.kind === 'system' || prev?.author.wallet !== m.author.wallet);
             if (m.kind === 'system')
               return (
                 <Text
@@ -215,7 +316,13 @@ export default function CrewRoom() {
                 </Text>
               );
             return (
-              <View key={m.id} style={{ gap: space.s4, marginTop: showAuthor ? space.s8 : 0 }}>
+              <Press
+                key={m.id}
+                accessibilityHint="Press and hold for reply, pin and copy"
+                onLongPress={() => setActing(m)}
+                delayLongPress={320}
+                style={{ gap: space.s4, marginTop: showAuthor ? space.s8 : 0 }}
+              >
                 {showAuthor ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
                     <Text variant="secondarySm" color={colors.ink55} figure="market">
@@ -241,12 +348,34 @@ export default function CrewRoom() {
                       backgroundColor: mine ? colors.accent : colors.surfaceAlt,
                     }}
                   >
-                    <Text variant="body" color={mine ? colors.accentInk : colors.ink} selectable>
+                    {m.replyTo ? (
+                      <View
+                        style={{
+                          borderLeftWidth: 2,
+                          borderLeftColor: mine ? colors.accentInk : colors.accent,
+                          paddingLeft: space.s8,
+                          marginBottom: space.s6,
+                          opacity: 0.85,
+                        }}
+                      >
+                        <Text variant="secondarySm" color={mine ? colors.accentInk : colors.accent}>
+                          {m.replyTo.walletShort}
+                        </Text>
+                        <Text
+                          variant="secondarySm"
+                          color={mine ? colors.accentInk : colors.ink55}
+                          numberOfLines={2}
+                        >
+                          {preview(m.replyTo)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <Text variant="body" color={mine ? colors.accentInk : colors.ink}>
                       {m.text}
                     </Text>
                   </View>
                 )}
-              </View>
+              </Press>
             );
           })}
           {error && loaded ? <InlineError error={error} onRetry={() => void pull()} /> : null}
@@ -287,72 +416,103 @@ export default function CrewRoom() {
               />
             )
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s8 }}>
-              {role === 'owner' || role === 'caller' ? (
+            <View style={{ gap: space.s8 }}>
+              {replyTo ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+                  <View
+                    style={{
+                      width: 3,
+                      alignSelf: 'stretch',
+                      borderRadius: 2,
+                      backgroundColor: colors.accent,
+                    }}
+                  />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="tagSm" color={colors.accent}>
+                      Replying to {replyTo.author.walletShort}
+                    </Text>
+                    <Text variant="secondarySm" color={colors.ink55} numberOfLines={1}>
+                      {preview(replyTo)}
+                    </Text>
+                  </View>
+                  <Press
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel reply"
+                    hitHeight={size.hit}
+                    hitWidth={size.hit}
+                    onPress={() => setReplyTo(undefined)}
+                  >
+                    <Icon name="close" size={16} color={colors.ink55} />
+                  </Press>
+                </View>
+              ) : null}
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s8 }}>
+                {role === 'owner' || role === 'caller' ? (
+                  <Press
+                    accessibilityRole="button"
+                    accessibilityLabel="Post a call"
+                    onPress={() => setComposing(true)}
+                    style={{
+                      height: 44,
+                      paddingHorizontal: space.s14,
+                      borderRadius: radius.full,
+                      backgroundColor: colors.upBg,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: space.s6,
+                    }}
+                  >
+                    <Icon name="plus" size={16} color={colors.up} strokeWidth={2.6} />
+                    <Text variant="control" color={colors.up}>
+                      Call
+                    </Text>
+                  </Press>
+                ) : null}
+                <TextInput
+                  key={composerKey}
+                  accessibilityLabel="Message"
+                  placeholder="Message"
+                  placeholderTextColor={colors.ink45}
+                  value={draft}
+                  onChangeText={(t) => setDraft(t.slice(0, 500))}
+                  multiline
+                  style={[
+                    typeScale.body,
+                    border.input,
+                    {
+                      flex: 1,
+                      color: colors.ink,
+                      backgroundColor: colors.inputBg,
+                      borderRadius: 22,
+                      paddingHorizontal: space.s14,
+                      paddingTop: 11,
+                      paddingBottom: 11,
+                      minHeight: 44,
+                      maxHeight: 120,
+                    },
+                  ]}
+                />
                 <Press
                   accessibilityRole="button"
-                  accessibilityLabel="Post a call"
-                  onPress={() => setComposing(true)}
+                  accessibilityLabel="Send"
+                  disabled={!draft.trim() || sending}
+                  onPress={send}
                   style={{
+                    width: 44,
                     height: 44,
-                    paddingHorizontal: space.s14,
-                    borderRadius: radius.full,
-                    backgroundColor: colors.upBg,
-                    flexDirection: 'row',
+                    borderRadius: 22,
+                    backgroundColor: draft.trim() ? colors.accent : colors.control,
                     alignItems: 'center',
-                    gap: space.s6,
+                    justifyContent: 'center',
                   }}
                 >
-                  <Icon name="plus" size={16} color={colors.up} strokeWidth={2.6} />
-                  <Text variant="control" color={colors.up}>
-                    Call
-                  </Text>
+                  <Icon
+                    name="send"
+                    size={18}
+                    color={draft.trim() ? colors.accentInk : colors.ink38}
+                  />
                 </Press>
-              ) : null}
-              <TextInput
-                key={composerKey}
-                accessibilityLabel="Message"
-                placeholder="Message"
-                placeholderTextColor={colors.ink45}
-                value={draft}
-                onChangeText={(t) => setDraft(t.slice(0, 500))}
-                multiline
-                style={[
-                  typeScale.body,
-                  border.input,
-                  {
-                    flex: 1,
-                    color: colors.ink,
-                    backgroundColor: colors.inputBg,
-                    borderRadius: 22,
-                    paddingHorizontal: space.s14,
-                    paddingTop: 11,
-                    paddingBottom: 11,
-                    minHeight: 44,
-                    maxHeight: 120,
-                  },
-                ]}
-              />
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel="Send"
-                disabled={!draft.trim() || sending}
-                onPress={send}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  backgroundColor: draft.trim() ? colors.accent : colors.control,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon
-                  name="send"
-                  size={18}
-                  color={draft.trim() ? colors.accentInk : colors.ink38}
-                />
-              </Press>
+              </View>
             </View>
           )}
         </View>
@@ -412,6 +572,70 @@ export default function CrewRoom() {
           }}
         />
       ) : null}
+      <Sheet
+        visible={!!acting}
+        onClose={() => setActing(undefined)}
+        title={acting?.kind === 'call' ? 'Call' : 'Message'}
+        subtitle={acting ? `${acting.author.walletShort} · ${since(acting.createdAt)}` : undefined}
+      >
+        {acting ? (
+          <View>
+            {role ? (
+              <NavRow
+                icon="chat"
+                title="Reply"
+                onPress={() => {
+                  setReplyTo(acting);
+                  setActing(undefined);
+                }}
+              />
+            ) : null}
+            {role === 'owner' || role === 'caller' ? (
+              <NavRow
+                icon="star"
+                title={pinned?.id === acting.id ? 'Unpin' : 'Pin to the top'}
+                onPress={async () => {
+                  const target = pinned?.id === acting.id ? null : acting.id;
+                  setActing(undefined);
+                  try {
+                    await crewApi.pin(id, target);
+                    setPinned(target == null ? null : acting);
+                    toast.success(target == null ? 'Unpinned' : 'Pinned for the crew');
+                  } catch (e) {
+                    toast.error('Not pinned', apiReason(e) ?? undefined);
+                  }
+                }}
+              />
+            ) : null}
+            {acting.kind === 'call' && acting.call ? (
+              <NavRow
+                icon="sparkle"
+                title="Ask the agent about this call"
+                detail="Opens the chat with the question ready to send"
+                onPress={() => {
+                  const c = acting.call!;
+                  setActing(undefined);
+                  askAgent(
+                    DEFAULT_AGENT.name,
+                    `My crew called ${c.side} ${c.kind === 'memes' ? 'a memecoin' : c.kind === 'perps' ? `${c.market.replace(/[-/].*$/, '')} perps` : c.market}. What do you make of it right now?`,
+                  );
+                }}
+              />
+            ) : null}
+            {acting.text ? (
+              <NavRow
+                icon="copy"
+                title="Copy text"
+                onPress={async () => {
+                  await Clipboard.setStringAsync(acting.text ?? '');
+                  setActing(undefined);
+                  toast.success('Copied');
+                }}
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }

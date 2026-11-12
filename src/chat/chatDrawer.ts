@@ -31,6 +31,15 @@ type ChatDrawerState = {
   leftAt: number | null;
   /** Raise the drawer, on the list or on one agent's conversation. */
   show: (agent?: string | null) => void;
+  /**
+   * A question written for the person to send, from another screen (2026-11-13): "Ask the agent" on a crew call opens
+   * the conversation with it in the composer. Never sent on its own; the person reads it and taps send.
+   */
+  draft: string | null;
+  /** Raise one agent's conversation with a question ready in the composer. */
+  ask: (agent: string, draft: string) => void;
+  /** The composer took the draft. */
+  takeDraft: () => string | null;
   hide: () => void;
   setRaised: (raised: boolean) => void;
   openConversation: (agent: string) => void;
@@ -47,10 +56,17 @@ type ChatDrawerState = {
   returned: (pathname: string, now?: number) => void;
 };
 
-export const useChatDrawer = create<ChatDrawerState>((set) => ({
+export const useChatDrawer = create<ChatDrawerState>((set, get) => ({
   open: false,
   raised: false,
   agent: null,
+  draft: null,
+  ask: (agent, draft) => set({ open: true, agent, draft, leftFrom: null, leftAt: null }),
+  takeDraft: () => {
+    const d = get().draft;
+    if (d !== null) set({ draft: null });
+    return d;
+  },
   leftFrom: null,
   leftAt: null,
   show: (agent = null) => set({ open: true, agent, leftFrom: null, leftAt: null }),

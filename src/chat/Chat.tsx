@@ -39,6 +39,7 @@ import { repos } from '@/data';
 import { executorSentence, renderSegments, voice, type ThreadMessage } from '@/bot/message';
 import { ApiError, apiReason } from '@/data/apiError';
 import { MentionCards } from './MentionCards';
+import { useChatDrawer } from './chatDrawer';
 import {
   botProse,
   decisionMessage,
@@ -131,7 +132,16 @@ export function Chat({
   footerInset = 0,
 }: ChatProps) {
   const scroller = useRef<ScrollView>(null);
-  const [draft, setDraft] = useState('');
+  // A question another screen wrote for this conversation ("Ask the agent" on a crew call) starts in the composer.
+  const [draft, setDraft] = useState(() => useChatDrawer.getState().draft ?? '');
+  // Taken once shown, and taken again when one is written while this conversation is already open. Cleared in an effect:
+  // clearing the store while rendering would update the drawer mid-render.
+  useEffect(() => {
+    useChatDrawer.getState().takeDraft();
+    return useChatDrawer.subscribe((s) => {
+      if (s.draft !== null) setDraft(useChatDrawer.getState().takeDraft() ?? '');
+    });
+  }, []);
   const [thinking, setThinking] = useState(false);
   /** A decision is on its way to the executor. */
   const [deciding, setDeciding] = useState(false);

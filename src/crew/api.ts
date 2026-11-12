@@ -57,6 +57,14 @@ export type CrewMessage = {
   createdAt: string;
   copyCount: number;
   copiedByMe: boolean;
+  /** The message this one answers, as a short preview. */
+  replyTo?: {
+    id: number;
+    walletShort: string;
+    kind: CrewMessageKind | null;
+    text: string;
+    call: CrewCall | null;
+  } | null;
 };
 export type FeedCall = CrewMessage & { crew: { id: string; name: string; handle: string } };
 export type Leader = {
@@ -87,12 +95,18 @@ export const crewApi = {
     api.post<CrewDetail>(`/crews/${id(crew)}/role`, { userId, role }),
   rotateInvite: (crew: string) =>
     api.post<{ inviteCode: string }>(`/crews/${id(crew)}/invite/rotate`, {}),
-  messages: (crew: string, after?: number) =>
-    api.get<{ messages: CrewMessage[]; myRole: CrewRole | null }>(
-      `/crews/${id(crew)}/messages?limit=50${after ? `&after=${after}` : ''}`,
+  /** With `wait`, the server holds the read until something newer is posted or that many seconds pass. */
+  messages: (crew: string, after?: number, wait?: number) =>
+    api.get<{ messages: CrewMessage[]; myRole: CrewRole | null; pinned?: CrewMessage | null }>(
+      `/crews/${id(crew)}/messages?limit=50${after ? `&after=${after}` : ''}${after && wait ? `&wait=${wait}` : ''}`,
     ),
-  say: (crew: string, text: string) =>
-    api.post<{ message: CrewMessage }>(`/crews/${id(crew)}/messages`, { text }),
+  say: (crew: string, text: string, replyTo?: number) =>
+    api.post<{ message: CrewMessage }>(
+      `/crews/${id(crew)}/messages`,
+      replyTo ? { text, replyTo } : { text },
+    ),
+  pin: (crew: string, messageId: number | null) =>
+    api.post<{ pinnedMessageId: number | null }>(`/crews/${id(crew)}/pin`, { messageId }),
   call: (crew: string, call: CrewCall, text?: string) =>
     api.post<{ message: CrewMessage }>(
       `/crews/${id(crew)}/messages`,
