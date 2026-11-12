@@ -1,0 +1,645 @@
+{
+  "width": 375,
+  "observedAt": "2026-11-12T11:04:48.612Z",
+  "height": 812,
+  "uniqueTargets": 38,
+  "targets": [
+    {
+      "screen": "home",
+      "route": "/"
+    },
+    {
+      "screen": "agent",
+      "route": "/agent"
+    },
+    {
+      "screen": "agent-advanced",
+      "route": "/agent"
+    },
+    {
+      "screen": "you",
+      "route": "/you"
+    },
+    {
+      "screen": "all-tools",
+      "route": "/tools"
+    },
+    {
+      "screen": "open-tool",
+      "route": "/tool?route=%2Fasset%2F%5Bsymbol%5D"
+    },
+    {
+      "screen": "wallet",
+      "route": "/profile"
+    },
+    {
+      "screen": "deposit",
+      "route": "/deposit"
+    },
+    {
+      "screen": "withdraw",
+      "route": "/send"
+    },
+    {
+      "screen": "activity",
+      "route": "/activity"
+    },
+    {
+      "screen": "notifications",
+      "route": "/notifications"
+    },
+    {
+      "screen": "settings",
+      "route": "/settings"
+    },
+    {
+      "screen": "device",
+      "route": "/pad"
+    },
+    {
+      "screen": "terms",
+      "route": "/legal/terms"
+    },
+    {
+      "screen": "privacy",
+      "route": "/legal/privacy"
+    },
+    {
+      "screen": "risk",
+      "route": "/legal/risk"
+    },
+    {
+      "screen": "stocks-hub",
+      "route": "/trade?kind=stocks"
+    },
+    {
+      "screen": "stocks-asset",
+      "route": "/trade?kind=stocks"
+    },
+    {
+      "screen": "stocks-order",
+      "route": "/trade?kind=stocks"
+    },
+    {
+      "screen": "stocks-details",
+      "route": "/trade?kind=stocks"
+    },
+    {
+      "screen": "perps-hub",
+      "route": "/trade?kind=perps"
+    },
+    {
+      "screen": "perps-asset",
+      "route": "/trade?kind=perps"
+    },
+    {
+      "screen": "perps-order",
+      "route": "/trade?kind=perps"
+    },
+    {
+      "screen": "perps-details",
+      "route": "/trade?kind=perps"
+    },
+    {
+      "screen": "predict-hub",
+      "route": "/trade?kind=predict"
+    },
+    {
+      "screen": "predict-asset",
+      "route": "/trade?kind=predict"
+    },
+    {
+      "screen": "predict-order",
+      "route": "/trade?kind=predict"
+    },
+    {
+      "screen": "predict-details",
+      "route": "/trade?kind=predict"
+    },
+    {
+      "screen": "memes-hub",
+      "route": "/trade?kind=memes"
+    },
+    {
+      "screen": "memes-asset",
+      "route": "/trade?kind=memes"
+    },
+    {
+      "screen": "memes-order",
+      "route": "/trade?kind=memes"
+    },
+    {
+      "screen": "memes-details",
+      "route": "/trade?kind=memes"
+    },
+    {
+      "screen": "meme-watchlist",
+      "route": "/trade?kind=memes"
+    },
+    {
+      "screen": "meme-sell",
+      "route": "/trade?kind=memes"
+    },
+    {
+      "screen": "perp-positions",
+      "route": "/trade?kind=perps"
+    },
+    {
+      "screen": "perp-tpsl",
+      "route": "/trade?kind=perps"
+    },
+    {
+      "screen": "prediction-claim",
+      "route": "/trade?kind=predict"
+    },
+    {
+      "screen": "prediction-eligibility",
+      "route": "/trade?kind=predict"
+    }
+  ],
+  "motionPreferences": 2,
+  "results": [
+    {
+      "screen": "setup-required",
+      "reducedMotion": "no-preference",
+      "status": "SETUP_CAPTURED",
+      "file": "step11-setup-required-375.png",
+      "audit": {
+        "documentOverflow": false,
+        "smallTargets": [],
+        "overflow": [],
+        "runningAnimations": 0,
+        "reducedMotion": false
+      }
+    },
+    {
+      "screen": "home",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "agent",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "agent-advanced",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "you",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "all-tools",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "open-tool",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "wallet",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "deposit",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "withdraw",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "activity",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "notifications",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "settings",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "device",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "terms",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "privacy",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "risk",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-hub",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-asset",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-order",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-details",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-hub",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-asset",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-order",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-details",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-hub",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-asset",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-order",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-details",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-hub",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-asset",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-order",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-details",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "meme-watchlist",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "meme-sell",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perp-positions",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perp-tpsl",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "prediction-claim",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "prediction-eligibility",
+      "reducedMotion": "no-preference",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "setup-required",
+      "reducedMotion": "reduce",
+      "status": "SETUP_CAPTURED",
+      "file": "step11-setup-required-reduced-375.png",
+      "audit": {
+        "documentOverflow": false,
+        "smallTargets": [],
+        "overflow": [],
+        "runningAnimations": 0,
+        "reducedMotion": true
+      }
+    },
+    {
+      "screen": "home",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "agent",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "agent-advanced",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "you",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "all-tools",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "open-tool",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "wallet",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "deposit",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "withdraw",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "activity",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "notifications",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "settings",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "device",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "terms",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "privacy",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "risk",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-hub",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-asset",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-order",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "stocks-details",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-hub",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-asset",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-order",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perps-details",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-hub",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-asset",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-order",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "predict-details",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-hub",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-asset",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-order",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "memes-details",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "meme-watchlist",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "meme-sell",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perp-positions",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "perp-tpsl",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "prediction-claim",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    },
+    {
+      "screen": "prediction-eligibility",
+      "reducedMotion": "reduce",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID; authenticated app cannot mount."
+    }
+  ]
+}

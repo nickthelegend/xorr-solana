@@ -1,5 +1,7 @@
 # XORR v2 verification
 
+Latest: **Step 11 below** records the final polish run, current screenshots and actual test totals. Authenticated visual sign-off remains BLOCKED by runtime identity/session setup. Earlier sections are historical.
+
 Step 1, 2026-11-12, local branch `xorr-v2`. No push or deployment.
 
 | Check | Result |
@@ -583,3 +585,122 @@ its exact API child PID in `finally`; no task listeners or simulator were left
 running. No keys generated, wallet funds moved, transactions signed/sent,
 secrets/env files opened/printed/committed, features/tests deleted, xorrpad files
 changed, pushes or deployments occurred.
+
+
+## Step 11 — final polish (2026-11-12)
+
+Work stayed on local `xorr-v2`; no push or deployment. Read the November 12
+update before making changes. **This is not a completed authenticated visual
+sign-off:** no public Privy app ID or real signed-in session was supplied.
+Home, Trade, Agent, You, and the Stocks/Perps/Predict/Memes asset/order/Details
+paths remain **BLOCKED**. No authentication bypass, fixture session, fake market,
+position, price, fill or external API mock was introduced.
+
+| Check | Actual final result |
+| --- | --- |
+| Root `npm test -- --maxWorkers=1` with env-file loading disabled | **2,948 passed, 4 skipped, 0 failed**; **299 passed files + 1 wholly skipped file**. Existing tests retained. |
+| V2 real live checks, two complementary RPC runs | **45 passed, 43 BLOCKED/skipped, 0 failed; 88 distinct checks in 7 files**. Counts exclude repeated attempts and all unit tests. |
+| App and server typechecks | **Passed**. |
+| Changed client ESLint, capture-script formatting, diff whitespace | **Passed**. Mechanical UI detector: **no findings**; this does not prove authenticated UI quality. |
+| Expo web on port 8730 | **Ran**. New explicit setup screen replaces the root crash/blank screen without mounting authenticated children. |
+| iOS simulator build | **Passed** using Xcode 26.5 / iOS 26.5 and the current generated native project. A real app was installed and launched; this is additional to previous bundle exports. |
+| Web setup states at 375 × 812 | **2 new captures**, normal/reduced motion; **0 measured horizontal overflow**, 0 running browser animations. There are no app action targets on this configuration screen. **76 authenticated/conditional checks remain BLOCKED** (38 targets × 2 motion preferences). |
+| Existing screenshot refresh | **All 12 existing PNGs retaken**: six setup-blocker images and six public stats views at 375/1280 × 812. Identical public error-state PNG bytes can remain unchanged in Git; their refreshed request/audit manifest records this run. |
+| Public stats interaction | **6 captures, 0 failures**, real production read-only handler on 8731. Refresh, cluster switching, accessible selection, 44 px minimum visible controls, no auth headers and no horizontal overflow passed. Current creator setup errors remain visible; populated/empty economic activity is unverified. |
+| Native visual scope | Real missing-sign-in-setup state on iPhone SE (3rd generation), **375 × 667 points**. Authenticated tabs, sheets, keyboard behavior, fills and native position/claim states remain unverified. |
+
+Source fixes preserve the existing tokens, fonts and features: wrap long fee and
+raw-unit summaries; keep the order-sheet Close control outside its scroll area;
+respect the bottom safe area and iOS keyboard; explain invalid amounts, slippage
+and trigger prices beside the disabled review action; keep full prediction
+questions in the scrollable content; shorten the eligibility action without
+changing its acceptance logic; and prevent failed position reads from also
+claiming that there are no positions. These order/position changes have source,
+type and lint verification only, because their real authenticated path is blocked.
+
+### Live counts and provider limitations
+
+| File / surface | Passed | BLOCKED/skipped |
+| --- | ---: | ---: |
+| Execution core / xStocks quote and simulation gates | 2 | 2 |
+| All seven integrated perps venues | 18 | 11 |
+| Phoenix / Jupiter Perps detailed checks | 8 | 6 |
+| Jupiter predictions / pm-AMM | 5 | 9 |
+| XORR keeper / actual chain evidence | 4 | 6 |
+| Memecoin feeds / safety / Pump | 8 | 6 |
+| Real xorrpad desk | 0 | 3 |
+| **Distinct total** | **45** | **43** |
+
+No private keys are read; builds remain unsigned and simulations use
+`sigVerify:false`. No test sends a transaction or signs a venue message.
+Missing API credentials, funded public owners, registered venue accounts,
+tradable liquid pm-AMM markets, creator/oracle setup and a running hardware desk
+remain explicit blockers, not successful executions. The desk probe uses 8749
+for this task; no xorrpad repository was changed or backend started.
+
+Earlier attempts are retained in [step11-results.json](./step11-results.json).
+The concurrent native-build unit run had **2,943 passed / 5 failed / 4 skipped**
+(timeouts and subsequent assertions); the unchanged serial full rerun above
+passed. A default-RPC 88-check live run had **45 passed / 1 failed / 42 skipped**
+(`BlockhashNotFound`); an isolated repeat had **0 passed / 2 failed / 2 skipped**.
+PublicNode passed the execution core but rejects indexed pm-AMM reads without a
+personal token: applying it globally produced **39 passed / 6 failed / 43
+skipped**. A later default venue-only run hit a real RPC 429 on the Pump quote
+(**42 passed / 1 failed / 41 skipped**). Final verification uses PublicNode for
+execution-core simulation and memecoins, and the original public RPC for indexed
+pm-AMM reads. Assertions and test timeouts were not weakened. Final counts above
+combine exactly one successful execution-core run and one successful 84-check
+venue/hardware run; retries are not added to coverage.
+
+Reproduce final tests without reading/loading secret files:
+
+```sh
+XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=1
+EXPO_NO_DOTENV=1 npm run typecheck
+EXPO_NO_DOTENV=1 npm run typecheck --prefix server
+LIVE=1 XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null SOLANA_RPC_URL=https://solana-rpc.publicnode.com npx vitest run --config vitest.v2-live.config.mts server/src/trade/pipeline.live.test.ts
+LIVE=1 XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null MEMES_RPC=https://solana-rpc.publicnode.com XORRPAD_DESK_URL=http://127.0.0.1:8749 npx vitest run --config vitest.v2-live.config.mts --exclude server/src/trade/pipeline.live.test.ts
+```
+
+For web, run Expo with `EXPO_NO_DOTENV=1`,
+`EXPO_PUBLIC_XORR_CHAIN=solana-mainnet`,
+`EXPO_PUBLIC_API_URL=http://localhost:8731`,
+`EXPO_PACKAGER_PROXY_URL=http://localhost:8730`, and
+`CI=1 npx expo start --web --dev-client --localhost --port 8730`. Then:
+
+```sh
+node scripts/capture-v2-polish.mjs http://localhost:8730 step11
+node scripts/refresh-v2-setup-screens.mjs http://localhost:8730
+node scripts/capture-v2-stats.mjs http://localhost:8730
+```
+
+The stats runner starts only the production public read-only handler and stops
+its exact child PID in `finally`. It accepts both local hostnames for this
+preview only. The capture runner now waits for actual root mount/fonts, avoiding
+false screenshots of an empty startup frame. See [screen evidence](./screens/README.md)
+and the refreshed manifests. Simulator startup uses Expo's supported
+`--initialUrl` launch argument; development-menu onboarding flags affect only the
+SDK's developer overlay, never app authentication or market data.
+
+
+Native reproduction: generate iOS with `EXPO_NO_DOTENV=1 npx expo prebuild
+--platform ios`, then build the generated `ios/xorr.xcworkspace`, scheme `xorr`,
+Debug / `iphonesimulator`, destination the 375-point SE simulator, using
+`CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO`.
+This uses simulator ad-hoc signing and no certificate/private key. The first
+unsigned build ran but produced Expo's notification-keychain error toast;
+ad-hoc signing removed the visible toast on the final launch. Push registration
+is still unverified. Native raw evidence is **750 × 1334**, with a **375 × 667**
+half-size export; see [native manifest](./screens/step11-native.json). The iPhone
+13 mini probe was shut down after its profile showed 360 logical points; native
+375-point evidence uses the SE instead. Expo Go SDK 58 was incompatible with this
+SDK 57 project, so the actual current native project was built rather than
+upgrading the product or claiming Go success.
+
+
+Cleanup verified: the task's Expo/app PIDs were terminated, the three task-booted
+simulators were shut down, and no listeners remain on 8730–8749. Build/test
+processes and capture browsers exited. Generated native build output is ignored;
+no source outside XORR was changed. No secrets or secret files were opened,
+printed or committed; no wallet funds moved, transaction signed/sent, test or
+feature deleted, push or deployment performed.

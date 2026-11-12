@@ -1,0 +1,25 @@
+{
+  "observedAt": "2026-11-12T11:21:11.992985+00:00",
+  "device": "iPhone SE (3rd generation)",
+  "simulator": "95BFE862-A8D0-4646-A774-5CA13998A0FF",
+  "os": "iOS 26.5",
+  "logicalWidth": 375,
+  "logicalHeight": 667,
+  "pixelScale": 2,
+  "rawScreenshot": "step11-ios-setup-required-native.png",
+  "rawWidth": 750,
+  "rawHeight": 1334,
+  "screenshot": "step11-ios-setup-required-375.png",
+  "exportWidth": 375,
+  "exportHeight": 667,
+  "state": "SETUP_REQUIRED",
+  "setupRequired": "EXPO_PUBLIC_PRIVY_APP_ID",
+  "build": "Current generated native project; Xcode simulator build, ad-hoc signing (no certificate/key), installed and launched",
+  "launch": "--initialUrl http://localhost:8730 -EXDevMenuIsOnboardingFinished YES -EXDevMenuDisableAutoLaunch YES",
+  "notes": [
+    "Raw pixels retained; 375px export is a half-size resampling of the same actual screenshot.",
+    "Expo development-tools floating button remains visible.",
+    "Authenticated tabs and order sheets are blocked; native keyboard, funded lifecycle and push registration unverified.",
+    "Initial unsigned build logged an Expo notification-keychain error; simulator ad-hoc signing removed the visible error toast on final launch."
+  ]
+}

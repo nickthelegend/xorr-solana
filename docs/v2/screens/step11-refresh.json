@@ -1,0 +1,56 @@
+{
+  "observedAt": "2026-11-12T11:07:39.837Z",
+  "width": 375,
+  "height": 812,
+  "source": "Current real Expo web app; no auth bypass or API interception",
+  "results": [
+    {
+      "file": "step5-setup-required-375.png",
+      "route": "/you",
+      "reducedMotion": "no-preference",
+      "state": "SETUP_REQUIRED",
+      "errors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "file": "step6-setup-required-375.png",
+      "route": "/trade",
+      "reducedMotion": "no-preference",
+      "state": "SETUP_REQUIRED",
+      "errors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "file": "step7-setup-required-375.png",
+      "route": "/you",
+      "reducedMotion": "no-preference",
+      "state": "SETUP_REQUIRED",
+      "errors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "file": "step7-setup-required-reduced-375.png",
+      "route": "/you",
+      "reducedMotion": "reduce",
+      "state": "SETUP_REQUIRED",
+      "errors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "file": "step8-setup-required-375.png",
+      "route": "/trade?kind=predict",
+      "reducedMotion": "no-preference",
+      "state": "SETUP_REQUIRED",
+      "errors": [],
+      "horizontalOverflow": false
+    },
+    {
+      "file": "step9-runtime-blocked-375.png",
+      "route": "/trade?kind=perps",
+      "reducedMotion": "no-preference",
+      "state": "SETUP_REQUIRED",
+      "errors": [],
+      "horizontalOverflow": false
+    }
+  ]
+}

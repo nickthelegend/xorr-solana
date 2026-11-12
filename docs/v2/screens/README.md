@@ -1,6 +1,26 @@
 # XORR v2 screen evidence
 
-All captures use the real local Expo app at **375 × 812**, device scale 1, on
+## Step 11 — current evidence
+
+All **12 pre-existing PNGs were retaken** from the current Expo web app. The six
+legacy setup images now show the explicit missing-sign-in-configuration screen;
+the six public stats captures still show real creator-setup errors. Historical
+sections below describe the original captures; they are not current sign-off.
+
+- [Native setup, 375 × 667](./step11-ios-setup-required-375.png), [raw 750 × 1334 capture](./step11-ios-setup-required-native.png), [native manifest](./step11-native.json). The raw image was resampled to half size; Expo’s development-tools button remains visible.
+- [Web setup, 375 px](./step11-setup-required-375.png) and [reduced motion](./step11-setup-required-reduced-375.png).
+- [38 targets × 2 preferences](./step11-captures.json): **76 blocked**, **0 authenticated screen captures**, 2 setup captures; no measured setup-screen overflow.
+- [Legacy image refresh](./step11-refresh.json): six actual setup states, no browser errors or horizontal overflow.
+- [Public stats refresh](./step10-captures.json): six captures, real refresh and network-selection checks; no overflow or browser errors. Identical state captures can have unchanged PNG hashes.
+- [Actual tests and limitations](../TESTING.md#step-11--final-polish-2026-11-12), [portable totals](../step11-results.json).
+
+Authenticated tabs, all four order-sheet kinds, populated/empty financial states,
+claims, positions and wallet-signing behavior remain **BLOCKED** by
+`EXPO_PUBLIC_PRIVY_APP_ID` and a real signed-in session. Screenshots of setup
+failures do not prove these screens passed visual QA.
+
+
+Historical phone web captures use the real local Expo app at **375 × 812**, device scale 1, on
 localhost:8730. No sessions, accounts, market data, prices or fills were mocked.
 
 ## Step 7 — Agent, You and polish

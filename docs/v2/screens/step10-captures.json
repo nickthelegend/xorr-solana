@@ -1,6 +1,6 @@
 {
-  "observedAt": "2026-11-12T10:44:03.872Z",
-  "source": "Real exported app and production public stats handler; no mocks",
+  "observedAt": "2026-11-12T11:13:54.771Z",
+  "source": "Real running Expo app and production public stats handler; no mocks",
   "checks": [
     {
       "width": 375,
