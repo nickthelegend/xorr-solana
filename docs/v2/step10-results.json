@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-12",
+  "branch": "xorr-v2",
+  "implementationRange": "4cf58ab..79a07d5",
+  "submissionDocsRange": "79a07d5..23858f5",
+  "unit": {
+    "passed": 2948,
+    "skipped": 4,
+    "failed": 0,
+    "passedFiles": 299,
+    "skippedFiles": 1
+  },
+  "focusedAfterAccessibilityFix": {
+    "passed": 36,
+    "failed": 0,
+    "subsetOfUnitSuite": true
+  },
+  "live": {
+    "numPassedTests": 4,
+    "numPendingTests": 6,
+    "numFailedTests": 0
+  },
+  "checks": {
+    "appTypecheck": "passed",
+    "serverTypecheck": "passed",
+    "changedClientLint": "passed",
+    "uiDetectorFindings": 0,
+    "webExport": "passed",
+    "iosExport": "passed",
+    "iosSimulator": "unverified: no prepared native build",
+    "publicCaptures": 6,
+    "captureScope": "actual setup-required states only; not evidence of traction",
+    "finishReview": "ship, scoped to six web setup-required captures"
+  },
+  "blockers": [
+    "Dedicated XORR creator setup",
+    "PYTH_API_KEY for authenticated exact-time prices",
+    "Nick approval and funded creator for mainnet creation",
+    "Verified official event-window dates/existing-project eligibility",
+    "Actual submission form, owner/contact/recipient fields, public source publication and video URLs"
+  ],
+  "safety": {
+    "envFilesRead": false,
+    "secretsOpenedPrintedOrCommitted": false,
+    "newExternalApiMocks": false,
+    "transactionsSignedOrSent": false,
+    "pushed": false,
+    "deployed": false,
+    "xorrpadModified": false,
+    "taskProcessesStopped": true
+  }
+}

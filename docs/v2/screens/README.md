@@ -63,3 +63,13 @@ Step 9: [capture manifest](./step9-captures.json) records four BLOCKED targets
 [Actual 375px capture](./step9-runtime-blocked-375.png) is blank because the
 production export throws `Setup required: EXPO_PUBLIC_PRIVY_APP_ID` before app
 mount; it is not an authenticated perps-screen screenshot. No UI pass claimed.
+
+## Step 10: public stats
+
+[Capture manifest](./step10-captures.json) contains six real exported-app captures
+at 375 × 812 and 1280 × 812: `step10-mainnet-*`, `step10-devnet-*` and
+`step10-alias-*`. They show actual missing-creator responses from the production
+read-only stats handler, without Privy, invented metrics or API interception.
+These prove setup-state UI, public refresh and accessible network selection only;
+no successful XORR trading, settlement, populated totals or iOS runtime is claimed.
+The identical devnet/alias images at each width reflect the shared canonical page.

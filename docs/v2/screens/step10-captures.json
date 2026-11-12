@@ -1,0 +1,228 @@
+{
+  "observedAt": "2026-11-12T10:44:03.872Z",
+  "source": "Real exported app and production public stats handler; no mocks",
+  "checks": [
+    {
+      "width": 375,
+      "route": "/stats",
+      "screenshot": "step10-mainnet-375.png",
+      "mounted": true,
+      "setupRequired": "Setup required: XORR_MARKETS_MAINNET_CREATOR",
+      "cluster": "mainnet-beta",
+      "publicRequests": 2,
+      "refreshRequested": true,
+      "noAuthorization": true,
+      "errors": [],
+      "horizontalOverflow": false,
+      "controls": [
+        {
+          "text": "Mainnet",
+          "height": 48
+        },
+        {
+          "text": "Devnet preview",
+          "height": 48
+        },
+        {
+          "text": "Refresh chain stats",
+          "height": 54
+        },
+        {
+          "text": "Open source JSON",
+          "height": 44
+        },
+        {
+          "text": "Open XORR Predict",
+          "height": 44
+        }
+      ]
+    },
+    {
+      "width": 375,
+      "route": "/stats?cluster=devnet",
+      "screenshot": "step10-devnet-375.png",
+      "mounted": true,
+      "setupRequired": "Setup required: XORR_KEEPER_PUBLIC_KEY",
+      "cluster": "devnet",
+      "publicRequests": 2,
+      "refreshRequested": true,
+      "noAuthorization": true,
+      "errors": [],
+      "horizontalOverflow": false,
+      "controls": [
+        {
+          "text": "Mainnet",
+          "height": 48
+        },
+        {
+          "text": "Devnet preview",
+          "height": 48
+        },
+        {
+          "text": "Refresh chain stats",
+          "height": 54
+        },
+        {
+          "text": "Open source JSON",
+          "height": 44
+        },
+        {
+          "text": "Open XORR Predict",
+          "height": 44
+        }
+      ]
+    },
+    {
+      "width": 375,
+      "route": "/predict/stats?cluster=devnet",
+      "screenshot": "step10-alias-375.png",
+      "mounted": true,
+      "setupRequired": "Setup required: XORR_KEEPER_PUBLIC_KEY",
+      "cluster": "devnet",
+      "publicRequests": 3,
+      "refreshRequested": true,
+      "noAuthorization": true,
+      "errors": [],
+      "horizontalOverflow": false,
+      "controls": [
+        {
+          "text": "Mainnet",
+          "height": 48
+        },
+        {
+          "text": "Devnet preview",
+          "height": 48
+        },
+        {
+          "text": "Refresh chain stats",
+          "height": 54
+        },
+        {
+          "text": "Open source JSON",
+          "height": 44
+        },
+        {
+          "text": "Open XORR Predict",
+          "height": 44
+        }
+      ]
+    },
+    {
+      "width": 375,
+      "action": "cluster-tab",
+      "mainnetSelected": "true",
+      "devnetSelected": "false"
+    },
+    {
+      "width": 1280,
+      "route": "/stats",
+      "screenshot": "step10-mainnet-1280.png",
+      "mounted": true,
+      "setupRequired": "Setup required: XORR_MARKETS_MAINNET_CREATOR",
+      "cluster": "mainnet-beta",
+      "publicRequests": 2,
+      "refreshRequested": true,
+      "noAuthorization": true,
+      "errors": [],
+      "horizontalOverflow": false,
+      "controls": [
+        {
+          "text": "Mainnet",
+          "height": 48
+        },
+        {
+          "text": "Devnet preview",
+          "height": 48
+        },
+        {
+          "text": "Refresh chain stats",
+          "height": 54
+        },
+        {
+          "text": "Open source JSON",
+          "height": 44
+        },
+        {
+          "text": "Open XORR Predict",
+          "height": 44
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "route": "/stats?cluster=devnet",
+      "screenshot": "step10-devnet-1280.png",
+      "mounted": true,
+      "setupRequired": "Setup required: XORR_KEEPER_PUBLIC_KEY",
+      "cluster": "devnet",
+      "publicRequests": 2,
+      "refreshRequested": true,
+      "noAuthorization": true,
+      "errors": [],
+      "horizontalOverflow": false,
+      "controls": [
+        {
+          "text": "Mainnet",
+          "height": 48
+        },
+        {
+          "text": "Devnet preview",
+          "height": 48
+        },
+        {
+          "text": "Refresh chain stats",
+          "height": 54
+        },
+        {
+          "text": "Open source JSON",
+          "height": 44
+        },
+        {
+          "text": "Open XORR Predict",
+          "height": 44
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "route": "/predict/stats?cluster=devnet",
+      "screenshot": "step10-alias-1280.png",
+      "mounted": true,
+      "setupRequired": "Setup required: XORR_KEEPER_PUBLIC_KEY",
+      "cluster": "devnet",
+      "publicRequests": 3,
+      "refreshRequested": true,
+      "noAuthorization": true,
+      "errors": [],
+      "horizontalOverflow": false,
+      "controls": [
+        {
+          "text": "Mainnet",
+          "height": 48
+        },
+        {
+          "text": "Devnet preview",
+          "height": 48
+        },
+        {
+          "text": "Refresh chain stats",
+          "height": 54
+        },
+        {
+          "text": "Open source JSON",
+          "height": 44
+        },
+        {
+          "text": "Open XORR Predict",
+          "height": 44
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "action": "cluster-tab",
+      "mainnetSelected": "true",
+      "devnetSelected": "false"
+    }
+  ]
+}

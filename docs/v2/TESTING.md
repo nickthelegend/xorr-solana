@@ -516,3 +516,70 @@ check remains part of future deployment review. No deployment/push occurred.
 No secret/env files were loaded by these commands. Capture tooling serves only
 the real exported artifact on port 8730, adds no fabricated session/API responses,
 and closes browser/listener in finally. No task server or simulator remains.
+
+## Step 10 — hackathon pack and public pm-AMM traction (2026-11-12)
+
+Implementation: `4cf58ab..79a07d5`. Submission documents: `79a07d5..23858f5`.
+All are local November 12 changes; **the official event build-window start and
+existing-project eligibility are unverified**. No event-window eligibility is
+claimed. See [submission and full provenance](../hackathon/SUBMISSION.md),
+[mechanism rationale](../hackathon/WHY-PM-AMM.md), and
+[timed demos](../hackathon/DEMO-SCRIPT.md).
+
+| Check | Measured outcome |
+| --- | --- |
+| Root unit suite with env-file loading disabled | **2,948 passed, 4 skipped, 0 failed**; 299 passed files + 1 skipped file. Includes 3 new public-proof boundary/decimal-format cases. |
+| Focused post-accessibility-fix checks | **36 passed**, 4 files; subset of the root suite, not additional coverage to add to its total. |
+| Actual-chain keeper live suite | **4 passed, 6 BLOCKED/skipped, 0 failed**, 10 checks. Real devnet genesis/program/collateral, six Pyth identities, non-XORR history parsing/sample-signature shape and mainnet boundary passed. XORR-specific stats on both clusters, dedicated-creator discovery, signed exact-time price access and unsigned create/resolve simulations remain setup-blocked. |
+| App/server typechecks | **Passed** with env-file loading disabled. |
+| Changed client ESLint / formatting / diff whitespace | **Passed**. Existing tests and features retained. |
+| Mechanical UI detector | **No findings** on new routes and stats entry point. Final separate review caught and resolved a missing web `aria-selected` mapping. |
+| Solana web and iOS bundle exports | **Passed**, `/tmp/xorr-v2-step10-web` and `/tmp/xorr-v2-step10-ios`. Final web artifact verified to target the local real read-only handler on port 8731; bundle exports are not native simulator runtime. |
+| Public runtime / route alias | **6 real captures**: mainnet, devnet and `/predict/stats` alias at **375 × 812** and **1280 × 812**. Both routes mount without Privy identity/session. Real GETs reach the production stats handler and return actual creator-setup errors. No API interceptions, response fixtures, fabricated sessions or totals. |
+| Refresh / network selection / accessibility | Every captured route issues a real refresh request; no authorization header is sent. Both widths verify selected mainnet `aria-selected=true`, devnet `false` after a real tab switch. Visible controls are at least 44 px; no horizontal overflow or browser page errors. |
+| Finish review | **ship, scoped only to these six web setup-required states**. No populated, empty or incomplete-history screen was fabricated for visual QA. Their rendering, actual XORR economic traction, return-to-trading navigation and iOS native runtime remain unverified. |
+| Simulator / funded lifecycle / hardware | **Not verified**. This checkout has no prepared native iOS project/build and no simulator booted; no native runtime pass is inferred from export. Trading still needs real runtime identity and funded state. Creator/oracle setup blocks an XORR lifecycle; mainnet market creation still requires Nick’s approval and funding. Physical pairing/signing was not exercised. |
+
+Portable results: [summary](./step10-results.json),
+[actual-chain test report](./step10-live-results.json),
+[capture manifest](./screens/step10-captures.json),
+[public-page behavior and review scope](./PUBLIC-STATS.md).
+
+The stats scanner retains creator/PDA/collateral attribution, transaction
+deduplication, actual SPL creator-fee transfers and unavailable totals when
+creation proof/history is missing. Added public proof metadata includes creator,
+program, mint, confirmed commitment, explicit discovery scope and up to 20 real
+successful-signature Explorer links. Deallocated market accounts are not indexed;
+these are not guaranteed lifetime or event-window totals. Self-trades are included;
+unique signer wallets are not proof of unique people or organic acquisition.
+
+The first unit run caught repository-rule violations in the new transport
+location, route catalog and alias shell. Those were fixed to comply with the
+existing architecture; no tests were removed or weakened. A first cached web
+export did not inline the explicitly exported API URL. A clean export fixed it,
+and the artifact was checked before successful runtime captures. Early browser
+attempts are not counted as passing checks. Apparent missing regions in repeated
+image previews were independently checked against the actual PNG pixels and
+identical alias files; the final files are complete.
+
+Reproduce without reading secrets or loading env files:
+
+```sh
+XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4
+EXPO_NO_DOTENV=1 npm run typecheck
+EXPO_NO_DOTENV=1 npm run typecheck --prefix server
+cd server
+LIVE=1 npx vitest run --config vitest.predict.config.ts src/venues/predict/xorr.live.test.ts
+cd ..
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet EXPO_PUBLIC_API_URL=http://127.0.0.1:8731 npx expo export --clear --platform web --output-dir /tmp/xorr-v2-step10-web
+node scripts/capture-v2-stats.mjs /tmp/xorr-v2-step10-web
+EXPO_NO_DOTENV=1 EXPO_PUBLIC_XORR_CHAIN=solana-mainnet npx expo export --platform ios --output-dir /tmp/xorr-v2-step10-ios
+```
+
+The capture runner temporarily serves the real exported app on 8730 and only the
+production public stats handler on 8731. The full authenticated executor is not
+replaced or reconfigured. The harness closes its browser/listener and terminates
+its exact API child PID in `finally`; no task listeners or simulator were left
+running. No keys generated, wallet funds moved, transactions signed/sent,
+secrets/env files opened/printed/committed, features/tests deleted, xorrpad files
+changed, pushes or deployments occurred.

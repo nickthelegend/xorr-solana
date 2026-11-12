@@ -112,3 +112,17 @@ For the actual recording, use real runtime identity and a real wallet; request u
 ## Pre-filing fields to finalize
 
 Official form schema/window/time zone and existing-project eligibility; owner/team/contact fields; public reviewed source URL and eligible commit range; actual creator addresses and chain evidence; a real working lifecycle; recording URLs; any required legal/recipient declarations. These are transparently pending, so this pack is not represented as filing-ready. No deployment, push, registration, investment acceptance or submission was performed.
+
+
+## Exact step 10 local commits
+
+- Public stats implementation: `4cf58ab..79a07d575c06c73a0a75db820d8828f45b1e44a9`.
+- Initial submission documents: `79a07d5..23858f5` (November 12, 2026).
+- Verification records and this exact ledger follow in a separate local commit;
+  inspect `git log --format='%H %aI %s' 23858f5..xorr-v2` for its immutable hash.
+  These dates remain eligibility-unconfirmed, not certified in-window work.
+
+This run: 2,948 unit tests passed, 4 skipped; actual-chain suite 4 passed,
+6 setup-blocked. Six public web setup-state captures passed review. Both bundle
+exports passed; no iOS simulator or actual XORR lifecycle/traction pass is claimed.
+See [step 10 verification](../v2/TESTING.md#step-10--hackathon-pack-and-public-pm-amm-traction-2026-11-12).
