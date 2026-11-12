@@ -232,7 +232,65 @@ export function WebPredict() {
           />
         </Panel>
       )}
+      <Sources current={chip} onPick={setChip} />
     </Page>
+  );
+}
+
+/** The three places markets come from, each one click away; the one showing is marked. */
+const SOURCES: { chip: PredictChip; title: string; body: string }[] = [
+  {
+    chip: 'xorr',
+    title: 'XORR Markets',
+    body: 'Recurring hourly and daily markets on SOL, BTC, ETH and top xStocks, created by the XORR keeper on the pm-AMM and settled from the Pyth price at the end time.',
+  },
+  {
+    chip: 'pmamm',
+    title: 'pm-AMM',
+    body: 'Every live pm-AMM market on Solana. Categories are not recorded on chain, so they are listed together.',
+  },
+  {
+    chip: 'crypto',
+    title: 'Jupiter events',
+    body: 'Crypto, sports, politics and culture events listed by Jupiter. Orders are 5 to 250 USDC, where they are allowed.',
+  },
+];
+
+function Sources({ current, onPick }: { current: PredictChip; onPick: (c: PredictChip) => void }) {
+  const on = (c: PredictChip) =>
+    c === 'crypto' ? !['xorr', 'pmamm'].includes(current) : c === current;
+  return (
+    <View style={{ gap: wspace.x2, marginTop: wspace.x2 }}>
+      <WText role="label" color={colors.ink40}>
+        Where markets come from
+      </WText>
+      <View style={{ flexDirection: 'row', gap: wspace.x3 }}>
+        {SOURCES.map((src) => (
+          <Hoverable
+            key={src.chip}
+            accessibilityRole="button"
+            accessibilityLabel={`Show ${src.title}`}
+            accessibilityState={{ selected: on(src.chip) }}
+            onPress={() => onPick(src.chip)}
+            hoverStyle={{ borderColor: colors.pending }}
+            style={{
+              flex: 1,
+              padding: wspace.x4,
+              gap: wspace.x1 + 2,
+              borderRadius: wradius.panel,
+              borderWidth: 1,
+              borderColor: on(src.chip) ? alpha(colors.brandLavender, 0.4) : wcolor.border,
+              backgroundColor: on(src.chip) ? wcolor.brandSoft : wcolor.panel,
+            }}
+          >
+            <WText role="bodyStrong">{src.title}</WText>
+            <WText role="small" color={colors.ink55}>
+              {src.body}
+            </WText>
+          </Hoverable>
+        ))}
+      </View>
+    </View>
   );
 }
 
