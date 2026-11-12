@@ -1,0 +1,67 @@
+# Caddy in front of the XORR API copies (2026-11-13): TLS, round robin, health checks, gzip, a body limit, and timeouts
+# long enough for the crew room's held reads (up to 25 s, src/routes/crews.ts MAX_WAIT_S).
+
+{
+	# Caddy's own admin API stays on loopback inside the container.
+	admin localhost:2019
+
+	servers {
+		timeouts {
+			# A slow client sending headers or a body is cut off; a slow *answer* is governed by the proxy below.
+			read_header 10s
+			read_body 15s
+			# No write timeout: a held read writes its answer after up to 25 s, and a write deadline would count that.
+			idle 2m
+		}
+	}
+}
+
+{$XORR_DOMAIN} {
+	encode zstd gzip
+
+	# Nothing the app sends is near this (feedback is 2,000 characters, the RPC relay caps itself at 64 KB).
+	request_body {
+		max_size 1MB
+	}
+
+	# The worker serves only its probes and is not listed here. /ops/* stays reachable: it needs OPERATOR_TOKEN.
+	reverse_proxy api-1:8787 api-2:8787 {
+		lb_policy round_robin
+
+		# Passive failover: a copy that refuses a connection is skipped, and the request tries the other one
+		# (for up to 5 s, so a deploy's restart window does not surface as errors).
+		lb_try_duration 5s
+		lb_try_interval 250ms
+		fail_duration 30s
+		max_fails 3
+		# Passive failures are connection failures only. No unhealthy_status: the API itself answers 502/503/504 when an
+		# upstream (RPC, a venue) fails, and /health answers 503 when the RPC is down — counting those would pull every
+		# copy out together. No unhealthy_latency: a held read is slow by design.
+
+		# Active checks on readiness, not /health: /health calls the RPC, Pyth and Tessera, and a wobbling RPC would pull
+		# every copy out at once (src/routes/probes.ts). /readyz turns 503 the moment a copy starts draining.
+		health_uri /readyz
+		health_interval 5s
+		health_timeout 3s
+		health_status 200
+		health_passes 1
+		health_fails 2
+
+		transport http {
+			dial_timeout 3s
+			# Held reads answer after up to 25 s; 35 s leaves room for the database read that follows the wake.
+			response_header_timeout 35s
+			# Shorter than the server's keep-alive (HTTP_KEEPALIVE_TIMEOUT_MS, 65 s in src/index.ts), so Caddy never
+			# reuses a connection Node is about to close.
+			keepalive 60s
+		}
+
+		# Caddy replaces any X-Forwarded-For a client sends (it trusts no upstream proxy by default), so the first entry
+		# is the real client address the per-IP limit in src/app.ts reads.
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

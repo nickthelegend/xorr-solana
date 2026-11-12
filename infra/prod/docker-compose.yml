@@ -1,0 +1,131 @@
+# XORR production stack on one VM (2026-11-13): Postgres, a one-shot migration, two API copies, one worker, and Caddy
+# as the load balancer and TLS terminator. docs/INFRA.md explains when to use this and when one instance is enough.
+#
+#   cp infra/prod/.env.example infra/prod/.env     # fill in the values (names only in the example)
+#   docker compose -f infra/prod/docker-compose.yml up -d --build
+#
+# Everything reads infra/prod/.env (`env_file`). The database URL is set here, below, so a managed URL left in .env can
+# never point this stack's copies somewhere else by accident — to use a managed Postgres instead, see docs/INFRA.md.
+
+name: xorr
+
+x-server: &server
+  image: xorr-server:${XORR_IMAGE_TAG:-local}
+  build:
+    context: ../../server
+    dockerfile: Dockerfile
+  init: true
+  restart: unless-stopped
+  env_file: .env
+  environment: &server-env
+    NODE_ENV: production
+    PORT: "8787"
+    # Direct connections: the crew room's LISTEN and the scheduler's advisory lock both need a real session, which a
+    # transaction-mode pooler does not give (docs/INFRA.md). db/index.ts reads _UNPOOLED first, so both are set.
+    DATABASE_URL: postgres://xorr:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/prod/.env}@postgres:5432/xorr
+    DATABASE_URL_UNPOOLED: postgres://xorr:${POSTGRES_PASSWORD}@postgres:5432/xorr
+    PG_POOL_MAX: ${PG_POOL_MAX:-10}
+    # SIGTERM: /readyz turns 503 at once; keep serving this long so Caddy's next active check (every 5 s) sees it.
+    SHUTDOWN_READY_GRACE_MS: "6000"
+  # Readiness grace (6 s) + run drain (up to 10 s) + margin. Docker's default of 10 s would SIGKILL mid-drain.
+  stop_grace_period: 25s
+  depends_on:
+    postgres:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  networks: [backend]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: xorr
+      POSTGRES_DB: xorr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/prod/.env}
+    command:
+      # 3 servers x PG_POOL_MAX 10, + 1 readiness probe and 1 crew listener each, + the leader lock, + psql and backups.
+      - postgres
+      - -c
+      - max_connections=60
+      - -c
+      - shared_buffers=256MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xorr -d xorr"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    # No published port: only the stack reaches it. `docker compose exec postgres psql -U xorr` for a shell.
+
+  # Applies schema.sql and every pending migration, then exits 0. Each server waits for it to finish.
+  migrate:
+    image: xorr-server:${XORR_IMAGE_TAG:-local}
+    build:
+      context: ../../server
+      dockerfile: Dockerfile
+    init: true
+    restart: "no"
+    env_file: .env
+    environment:
+      <<: *server-env
+    command: ["node", "--import", "/opt/tsx/node_modules/tsx/dist/loader.mjs", "src/db/migrate.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+
+  # Two copies of the HTTP API. Named services, not `deploy.replicas`, so Caddy health-checks and fails over each one on
+  # its own (a single DNS name over both would be one upstream to Caddy).
+  api-1:
+    <<: *server
+    environment:
+      <<: *server-env
+      XORR_ROLE: api
+
+  api-2:
+    <<: *server
+    environment:
+      <<: *server-env
+      XORR_ROLE: api
+
+  # The scheduler (and the Mongo copy, where configured). Exactly one; the Postgres advisory lock would keep a second one
+  # standing by rather than ticking twice. It serves only /livez and /readyz, and Caddy never routes to it.
+  worker:
+    <<: *server
+    environment:
+      <<: *server-env
+      XORR_ROLE: worker
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      # The public hostname (DNS A record -> this VM). Caddy gets and renews its certificate itself.
+      XORR_DOMAIN: ${XORR_DOMAIN:?set XORR_DOMAIN in infra/prod/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api-1
+      - api-2
+    networks: [backend]
+
+networks:
+  backend: {}
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}

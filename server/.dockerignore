@@ -1,0 +1,30 @@
+# The image is built from server/ and gets only what it runs (see Dockerfile). Secrets never enter the build context:
+# production passes keys and tokens as environment variables (infra/prod/.env.example names them).
+.env
+.env.*
+.keys/
+*.key
+*.pem
+**/*keypair*.json
+
+# Installed in the image, never copied from the host (the host's tree has macOS binaries and dev deps).
+node_modules
+
+# Deploy-target and local leftovers.
+.vercel
+.railwayignore
+.vercelignore
+vercel.json
+railway.json
+coverage
+*.log
+.DS_Store
+
+# Not part of the running server.
+keeper/
+killswitch.ts
+sectionb.ts
+vitest*.config.ts
+**/*.test.ts
+Dockerfile
+.dockerignore

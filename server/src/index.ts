@@ -32,6 +32,20 @@ const workerHttp = new Hono();
 workerHttp.route('/', probes);
 const server = serve({ fetch: servesApi(role) ? app.fetch : workerHttp.fetch, port });
 
+/*
+ * Keep idle connections open longer than the load balancer does (2026-11-13). Node closes an idle keep-alive socket after
+ * 5 s by default; a proxy that keeps its upstream connections longer (Caddy, Railway's edge) can send the next request
+ * down a socket Node is closing at that instant, and the person gets a 502 for nothing. The proxy's idle timeout must be
+ * the shorter one: infra/prod/Caddyfile keeps upstream connections 60 s. Headers must be allowed a little longer still,
+ * or Node cuts a reused connection while it waits for the next request's headers.
+ */
+const KEEPALIVE_MS = intFromEnv('HTTP_KEEPALIVE_TIMEOUT_MS', 65_000);
+{
+  const http = server as import('node:http').Server;
+  http.keepAliveTimeout = KEEPALIVE_MS;
+  http.headersTimeout = KEEPALIVE_MS + 1_000;
+}
+
 /**
  * How long to keep serving after SIGTERM with `/readyz` already answering 503, so the load balancer's next health check
  * takes this instance out of rotation before it stops listening. 0 (the default) suits a single instance and Railway,
