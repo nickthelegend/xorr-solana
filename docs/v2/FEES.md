@@ -1,0 +1,45 @@
+# XORR v2 fees and execution — step 1
+
+All new execution code is Solana-only, in `server/src/trade/`. No billing or additional signing authority is introduced.
+
+## Jupiter Swap V2 integrator fee
+
+| Setting | Behaviour |
+| --- | --- |
+| `XORR_REFERRAL_ACCOUNT` unset | No XORR fee. Order sheets and new receipts explicitly show **0% fee**. |
+| `XORR_REFERRAL_ACCOUNT` set | Jupiter referral-program account, **not** a wallet or a token account. Must be a valid public key. |
+| `XORR_FEE_BPS` absent | 50 basis points = **0.5%**, provided the referral is configured and applied. |
+| `XORR_FEE_BPS=0` | Explicitly disable the XORR fee. |
+| Other `XORR_FEE_BPS` values | Whole numbers from 50 to 255, matching V2's referral range. Invalid configuration refuses the quote. |
+| `JUPITER_API_KEY` | Required for Swap V2. Missing credentials report `Setup required: JUPITER_API_KEY`. |
+
+The adapter calls `GET https://api.jup.ag/swap/v2/order` with `referralAccount` and `referralFee` only when enabled. Jupiter retains **20% of the integrator fee**, leaving XORR 80%; the user pays the quoted total, not an additional 20%. At 50 bps, the split is nominally 40 bps to XORR and 10 bps to Jupiter, before token rounding. [Jupiter fee and referral documentation](https://developers.jup.ag/docs/swap/order-and-execute#fees).
+
+Initialize the referral token account for each fee mint through Jupiter's referral dashboard/SDK. This task creates no accounts and sends no setup transactions. A positive fee line requires the response's referral account, total fee rate, positive reported amount and fee mint to match, plus an initialized on-chain referral token account. The adapter checks both current ATA and legacy PDA derivations. Missing collection accounts show zero XORR fee instead of claiming revenue. [Jupiter Referral SDK](https://github.com/TeamRaccoons/referral).
+
+**0% fee means zero XORR fee.** Jupiter's own default platform fee may still apply when no referral is active; the existing venue-fee line reports that separately. Pool fees, price impact, slippage and Solana network costs remain distinct. Fee amounts retain the provider's raw units and mint; no dollar amount is invented for an unknown fee token.
+
+## Shared execution
+
+1. `quoteJupiter` requests a real quote. Only Metis routes are eligible: these can execute directly on-chain without a market-maker signature or managed `/execute` call. The adapter requests v0, retaining compatibility with the installed SDK and wallets.
+2. `prepareJupiterTrade` obtains the actual taker's transaction. A refreshed quote cannot lower the approved minimum output or raise its fee rate. Owner sales remain legacy transactions. Agent sales retain their existing seeded USDC destination accounts.
+3. `prepareTrade` decompiles legacy/v0 instructions, resolves actual lookup tables and anchors a fresh blockhash. It simulates unsigned bytes with `sigVerify:false`, adds 20% CU headroom (maximum 1,400,000), and estimates priority price from the 75th percentile of recent writable-account fees. Priority cost is capped at 1,000,000 lamports. Fork/local preparation retains zero priority fee.
+4. The final message, including its priority budget and any Sender tip, is simulated again **before signing**. The user signs through the existing Privy/external-wallet flow. Agents retain their existing delegation/cap checks; the pipeline reads no signing keys.
+5. `sendTrade` verifies all Ed25519 signatures and the exact prepared message. Mainnet plus `HELIUS_API_KEY` uses Helius Sender's SWQOS-only tier with a **5,000 lamport tip**. Otherwise it uses the existing RPC. The tip is visible in preparation/receipt metadata and is signed with the trade. [Helius Sender tiers and requirements](https://www.helius.dev/docs/sending-transactions/sender).
+6. Sender failure falls back to RPC with **identical signed bytes**, retaining one signature. Confirmation subscribes by websocket, recovers missed notifications with status reads, and uses the prepared transaction's actual expiry height. Listeners and timers are cleaned up. Uncertain confirmation returns the signature for reconciliation; it never rebuilds the order or triggers an automatic refund.
+
+Receipts include the fee line, CU limit and measured consumption, priority price/cost, tip, actual sender, signature/slot, timestamps and `timeToLandedMs`. The timing is measured with a monotonic clock from first submission to observed **confirmed** status, excluding wallet approval time. It is not a guarantee of latency.
+
+## Existing xStocks compatibility
+
+Both existing Jupiter builders now use shared preparation; delegated swaps use the shared sender. Owner sale preparation returns an expiring, wallet-bound `tradeId`. After the wallet signs, `/xstocks/sell/send` accepts only the exact simulated message. Repeated sends for that handle share one promise. Handles last ten minutes and are bounded to 1,000; after a restart/expiry, request fresh preparation.
+
+The existing quote defaults, fork AMM pins/slippage, owner signing, agent caps, destinations, position booking, notifications and endpoints are retained. Forks and keyless/unconfigured deployments retain their V1 quote/build routes. On mainnet, configuring `JUPITER_API_KEY` or a referral selects V2; an enabled V2 setup never silently falls back to a fee-free quote after failure. Existing clients without a trade handle retain their wallet broadcast path.
+
+Buy/sell results and manual/agent audit records carry the shared receipt. Run receipts read that recorded metadata. Historical transactions without it say **Fee not recorded**; today's configuration cannot establish a historical fee. A missing post-trade balance read is pending accounting, never a quoted output reported as a fill.
+
+## Other venues
+
+Phoenix, Jupiter Perps, Jupiter Prediction, pm-AMM and Pump bonding curves are outside step 1. No additional XORR fee or referral collection is implemented for them here. Their actual documented mechanisms must be verified when each adapter is added; the Jupiter swap referral must not be represented as applying to them.
+
+See [TESTING.md](./TESTING.md) for the real verification counts and remaining setup blockers. No transaction is broadcast by tests.
