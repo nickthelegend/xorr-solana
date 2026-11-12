@@ -89,6 +89,8 @@ export const crewApi = {
   get: (crew: string) => api.get<CrewDetail>(`/crews/${id(crew)}`),
   join: (crew: string, code?: string) =>
     api.post<CrewDetail>(`/crews/${id(crew)}/join`, code ? { code } : {}),
+  /** Join an invite-only crew from its code alone; the code names the crew. */
+  redeem: (code: string) => api.post<CrewDetail>('/crews/redeem', { code }),
   leave: (crew: string) =>
     api.post<{ left: true; crewDeleted: boolean }>(`/crews/${id(crew)}/leave`, {}),
   setRole: (crew: string, userId: string, role: 'caller' | 'member') =>

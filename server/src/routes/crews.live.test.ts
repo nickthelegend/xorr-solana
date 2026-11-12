@@ -194,6 +194,22 @@ describe('joining and the invite code', () => {
     expect(joined.body.members).toHaveLength(2);
   });
 
+  it('joins an invite-only crew from the code alone, and refuses a code that is no crew\'s', async () => {
+    // Its own crew, so the joins here leave the shared crews' counts and messages as the later tests expect them.
+    const made = await post('dave', '/crews', { handle: handle('redeem'), name: 'Redeem', privacy: 'invite' });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const code = made.body.inviteCode as string;
+    expect((await post('carol', '/crews/redeem', { code: 'nope' })).status).toBe(400);
+    const missing = await post('carol', '/crews/redeem', { code: 'zzzzzzzzz0' });
+    expect(missing.status, JSON.stringify(missing.body)).toBe(404);
+    expect(missing.body).toMatchObject({ error: 'invalid_code' });
+    const joined = await post('carol', '/crews/redeem', { code: ` ${code.toUpperCase()} ` });
+    expect(joined.status, JSON.stringify(joined.body)).toBe(200);
+    expect(joined.body).toMatchObject({ myRole: 'member' });
+    expect(joined.body.crew.id).toBe(made.body.crew.id);
+    expect((await post('carol', '/crews/redeem', { code })).body).toMatchObject({ error: 'already_member' });
+  });
+
   it('has no invite code to rotate on a public crew', async () => {
     const res = await post('owner', `/crews/${pub}/invite/rotate`);
     expect(res.status).toBe(409);

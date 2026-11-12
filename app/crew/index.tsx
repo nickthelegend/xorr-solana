@@ -10,6 +10,7 @@ import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
 import { crewApi, type CrewSummary } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
+import { JoinWithCodeRow } from '@/crew/JoinWithCode';
 import {
   BackButton,
   Button,
@@ -92,6 +93,7 @@ export default function DiscoverCrews() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingTop: space.s12, paddingBottom: space.s30, gap: space.s10 }}
       >
+        {tab === 'crews' && !query ? <JoinWithCodeRow /> : null}
         {tab === 'crews' ? (
           list.error ? (
             <InlineError error={list.error} onRetry={list.reload} />
@@ -135,7 +137,7 @@ export default function DiscoverCrews() {
                     {l.walletShort}
                   </Text>
                   <Text variant="secondarySm" color={colors.ink45}>
-                    {l.calls} calls · {l.crews} crew{l.crews === 1 ? '' : 's'}
+                    {plural(l.calls, 'call')} · {plural(l.crews, 'crew')}
                   </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
@@ -172,7 +174,7 @@ function CrewCard({ crew, onOpen }: { crew: CrewSummary; onOpen: () => void }) {
               {crew.name}
             </Text>
             <Text variant="secondarySm" color={colors.ink45}>
-              @{crew.handle} · {crew.memberCount} members · {crew.callCount} calls
+              @{crew.handle} · {plural(crew.memberCount, 'member')} · {plural(crew.callCount, 'call')}
             </Text>
           </View>
           {crew.myRole ? (
@@ -215,4 +217,9 @@ function CrewCard({ crew, onOpen }: { crew: CrewSummary; onOpen: () => void }) {
       </SheetCard>
     </Press>
   );
+}
+
+/** "1 call", "3 calls". */
+function plural(n: number, word: string): string {
+  return `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 }

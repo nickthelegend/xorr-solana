@@ -457,23 +457,16 @@ crewRoutes.get('/crews/:id', async (c) => {
   return out ? c.json(out) : notFound(c);
 });
 
-crewRoutes.post('/crews/:id/join', async (c) => {
-  const id = crewId.parse(c.req.param('id'));
-  const body = z
-    .object({ code: z.string().trim().toLowerCase().max(32).optional() })
-    .strict()
-    .parse(await c.req.json().catch(() => ({})));
-  const { userId } = requireUser(c);
-  const wallet = (await requireWallet(c)).address;
-
-  const refused = await tx(async (client) => {
+/** Join a crew, by id, with the invite code an invite-only crew asks for. Refusals come back as a status and a sentence. */
+async function joinCrew(id: string, code: string | undefined, userId: string, wallet: string) {
+  return tx(async (client) => {
     // Locked, so two joins at member 199 cannot both become member 200.
     const { rows } = await client.query<CrewRow>(`SELECT * FROM crews WHERE id = $1 FOR UPDATE`, [id]);
     const crew = rows[0];
     if (!crew) return { status: 404 as const, error: 'not_found', detail: 'No crew with that id.' };
     if (crew.privacy === 'invite') {
-      if (!body.code) return { status: 403 as const, error: 'invite_required', detail: 'This crew is invite-only. Ask its owner for the code.' };
-      if (body.code !== crew.invite_code) return { status: 403 as const, error: 'invalid_code', detail: 'That invite code is not this crew’s.' };
+      if (!code) return { status: 403 as const, error: 'invite_required', detail: 'This crew is invite-only. Ask its owner for the code.' };
+      if (code !== crew.invite_code) return { status: 403 as const, error: 'invalid_code', detail: 'That invite code is not this crew’s.' };
     }
     const already = await client.query(`SELECT 1 FROM crew_members WHERE crew_id = $1 AND user_id = $2`, [id, userId]);
     if (already.rowCount) return { status: 409 as const, error: 'already_member', detail: 'You are already in this crew.' };
@@ -489,6 +482,38 @@ crewRoutes.post('/crews/:id/join', async (c) => {
     await systemMessage(client, id, userId, wallet, `${walletShort(wallet)} joined`);
     return undefined;
   });
+}
+
+const inviteCode = z.string().trim().toLowerCase().max(32).optional();
+
+crewRoutes.post('/crews/:id/join', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const body = z
+    .object({ code: inviteCode })
+    .strict()
+    .parse(await c.req.json().catch(() => ({})));
+  const { userId } = requireUser(c);
+  const wallet = (await requireWallet(c)).address;
+  const refused = await joinCrew(id, body.code, userId, wallet);
+  if (refused) return c.json({ error: refused.error, detail: refused.detail }, refused.status);
+  return c.json(await detail(id, userId));
+});
+
+/**
+ * Join with nothing but the code an owner shared ("Crew code: abcd123456"): the code names its crew, so the person who
+ * was sent it needs no link and no id. A code that is no crew's current one is refused the same way however it misses,
+ * so codes cannot be probed for which crews exist.
+ */
+crewRoutes.post('/crews/redeem', async (c) => {
+  const body = z
+    .object({ code: z.string().trim().toLowerCase().regex(/^[a-z0-9]{10}$/, 'An invite code is 10 letters and numbers.') })
+    .strict()
+    .parse(await c.req.json().catch(() => ({})));
+  const { userId } = requireUser(c);
+  const wallet = (await requireWallet(c)).address;
+  const id = (await one<{ id: string }>(`SELECT id FROM crews WHERE invite_code = $1`, [body.code]))?.id;
+  if (!id) return c.json({ error: 'invalid_code', detail: 'No crew has that invite code. Check it with whoever sent it.' }, 404);
+  const refused = await joinCrew(id, body.code, userId, wallet);
   if (refused) return c.json({ error: refused.error, detail: refused.detail }, refused.status);
   return c.json(await detail(id, userId));
 });

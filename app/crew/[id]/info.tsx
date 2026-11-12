@@ -101,7 +101,7 @@ export default function CrewInfo() {
                     variant="accent"
                     onPress={() =>
                       void Share.share({
-                        message: `Join ${d.crew.name} on XORR. Crew code: ${d.inviteCode}`,
+                        message: `Join ${d.crew.name} on XORR: open Crews, tap Have an invite code, and enter ${d.inviteCode}`,
                       })
                     }
                   />
@@ -157,7 +157,7 @@ export default function CrewInfo() {
             </View>
             <DetailRow
               label="Created"
-              value={new Date(d.crew.createdAt).toLocaleDateString('en-US')}
+              value={longDate(d.crew.createdAt)}
             />
             {problem ? (
               <Text variant="secondary" color={colors.down}>
@@ -203,4 +203,11 @@ export default function CrewInfo() {
       ) : null}
     </Screen>
   );
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Nov 12, 2026": unambiguous wherever the reader lives, unlike 11/12/2026. */
+function longDate(iso: string): string {
+  const d = new Date(iso);
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 }
