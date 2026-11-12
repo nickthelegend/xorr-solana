@@ -32,7 +32,10 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
     links: [
       ['Deposit', '/deposit', 'plus'],
       ['Withdraw', '/send', 'send'],
-      ['Activity', '/activity', 'activity'],
+      ['Trade history', '/trades', 'activity', 'Every fill, with its receipt'],
+      ['Portfolio', '/portfolio', 'assets', 'Value over time, allocation and P&L'],
+      ['Watchlist', '/watchlist', 'star'],
+      ['Agent activity', '/activity', 'bot'],
     ],
   },
   {

@@ -8,7 +8,7 @@
  * address (`/trade?kind=perps&market=SOL&venue=phoenix`), so a link or a reload opens the same one.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
@@ -16,7 +16,6 @@ import { prefetch, useCachedAsync } from '@/data/cache';
 import { system } from '@/data/system';
 import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
-import { Icon } from '@/design/Icon';
 import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
 import { useStore } from '@/state/store';
@@ -28,7 +27,6 @@ import { OrderSheet } from '@/trade/OrderSheet';
 import { usePositionBook, type Position } from '@/trade/Positions';
 import { venueName, type Action, type Asset } from '@/trade/model';
 import { AssetMark, colors, money, percent, price, setupRequired } from '@/ui';
-import type { ActivityEvent } from '@/data/types';
 import {
   Badge,
   Btn,
@@ -46,6 +44,8 @@ import {
 } from '../kit';
 import { perpBase, type MarketRef } from '../routes';
 import { useWatchlist } from '@/watch/watchlist';
+import { me } from '@/data/me';
+import { FillsTable } from '../portfolio/WebTrades';
 import { alertSymbol } from '@/watch/quickAlert';
 import { QuickAlertSheet } from '@/watch/QuickAlertSheet';
 import { wcolor, wradius, wspace } from '../theme';
@@ -467,8 +467,9 @@ function AccountTabs({
   const address = useStore((st) => st.wallet?.address);
   const { state: book } = usePositionBook({ kind: 'perps' });
   const balance = useAsync(() => repos.portfolio.balance(), [address]);
+  // Your own trades, booked as the chain confirmed them (`GET /trade/fills`), not the agent's audit trail.
   const history = useAsync(
-    () => (tab === 'history' ? repos.activity.list() : Promise.resolve(null)),
+    () => (tab === 'history' ? me.fills() : Promise.resolve(null)),
     [tab, address],
   );
   const perpRows = useMemo(
@@ -668,107 +669,9 @@ function AccountTabs({
       ) : history.loading ? (
         <SkeletonRows count={4} />
       ) : (
-        <HistoryTable items={history.data ?? []} />
+        <FillsTable fills={history.data?.fills ?? []} />
       )}
     </Panel>
   );
 }
 
-function HistoryTable({ items }: { items: ActivityEvent[] }) {
-  const columns: Column<ActivityEvent>[] = [
-    {
-      key: 'at',
-      label: 'Time',
-      width: 130,
-      sort: (a, b) => (a.at ?? 0) - (b.at ?? 0),
-      render: (e) => (
-        <WText role="small" color={colors.ink55} figure="market">
-          {e.at
-            ? new Date(e.at).toLocaleString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
-            : e.t}
-        </WText>
-      ),
-    },
-    {
-      key: 'action',
-      label: 'Action',
-      flex: 1,
-      render: (e) => (
-        <WText role="bodyStrong" numberOfLines={1}>
-          {e.action}
-        </WText>
-      ),
-    },
-    {
-      key: 'detail',
-      label: 'Detail',
-      flex: 2,
-      render: (e) => (
-        <WText role="small" color={colors.ink55} numberOfLines={1}>
-          {e.detail}
-        </WText>
-      ),
-    },
-    {
-      key: 'amount',
-      label: 'Amount',
-      width: 120,
-      align: 'right',
-      render: (e) => (
-        <WText role="num" figure="own">
-          {e.amount || '—'}
-        </WText>
-      ),
-    },
-    {
-      key: 'tx',
-      label: 'Tx',
-      width: 60,
-      align: 'right',
-      render: (e) =>
-        e.explorer && /^https?:/.test(e.explorer) ? (
-          <Hoverable
-            accessibilityRole="link"
-            accessibilityLabel="Open transaction"
-            tooltip="Open in explorer"
-            tooltipSide="left"
-            onPress={() => void Linking.openURL(e.explorer!)}
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: 4,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="external" size={13} color={colors.ink55} />
-          </Hoverable>
-        ) : (
-          <WText role="small" color={colors.ink38}>
-            —
-          </WText>
-        ),
-    },
-  ];
-  return (
-    <Table
-      columns={columns}
-      rows={items}
-      rowKey={(e) => e.id}
-      initialSort={{ key: 'at', dir: 'desc' }}
-      empty={
-        <WEmpty
-          compact
-          icon="activity"
-          title="Nothing traded yet"
-          body="Every fill, with its transaction, lands here as it confirms."
-        />
-      }
-    />
-  );
-}

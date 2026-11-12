@@ -47,29 +47,3 @@ export const me = {
   watchlist: () => api.get<{ items: WatchItem[] }>('/watchlist/items'),
   saveWatchlist: (items: WatchItem[]) => api.put<{ items: WatchItem[] }>('/watchlist/items', { items }),
 };
-
-/** "Bought", "Sold", "Opened long" — a fill's side in a word or two. */
-export function fillVerb(f: Pick<Fill, 'kind' | 'side'>): string {
-  switch (f.side) {
-    case 'buy':
-      return 'Bought';
-    case 'sell':
-      return 'Sold';
-    case 'long':
-      return 'Opened long';
-    case 'short':
-      return 'Opened short';
-    case 'close':
-      return 'Closed';
-    case 'tpsl':
-      return 'Set TP/SL';
-    case 'yes':
-      return 'Bought Yes';
-    case 'no':
-      return 'Bought No';
-    case 'claim':
-      return 'Claimed';
-    default:
-      return f.side;
-  }
-}
