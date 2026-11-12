@@ -106,6 +106,34 @@ describe('the scheduler lock', () => {
     expect(await holders(name)).toBe(1);
   });
 
+  it('tells a leader still starting up that it was stood down, so it does not go on to start the scheduler', async () => {
+    const name = `test:${randomUUID()}`;
+    let term: AbortSignal | undefined;
+    let release!: () => void;
+    const starting = new Promise<void>((r) => (release = r));
+    let deposed = false;
+    const a = new LeaderLock({
+      name,
+      retryMs: 150,
+      log: quiet,
+      // index.ts reconciles interrupted runs here before it starts the scheduler: an await the session can die during.
+      onElected: async (signal?: AbortSignal) => {
+        term = signal;
+        await starting;
+      },
+      onDeposed: () => void (deposed = true),
+    });
+    made.push(a);
+    const started = a.start();
+    await until(() => a.isLeader());
+    await query(`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = $1`, [`xorr-leader ${name}`]);
+    await until(() => deposed);
+    release();
+    await started;
+    // The term it was elected for is over; starting the scheduler now would tick beside whoever leads next.
+    expect(term?.aborted).toBe(true);
+  });
+
   it('refuses an external tick while a scheduler leads, and allows it once the lock is free', async () => {
     const leader = lock(schedulerLockName());
     await leader.start();

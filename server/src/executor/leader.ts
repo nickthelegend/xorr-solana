@@ -39,7 +39,12 @@ export type LeaderOptions = {
   retryMs?: number;
   /** Client-side bound on each lock query, so a half-open connection cannot hang the check. */
   queryTimeoutMs?: number;
-  onElected?: () => void | Promise<void>;
+  /**
+   * Called once per term of leadership. `term` aborts the moment that term ends (the session died, or `stop()`), so work
+   * started after an await inside here can check it: a leader stood down while it was still starting up must not go on
+   * to start the scheduler beside whoever leads next.
+   */
+  onElected?: (term: AbortSignal) => void | Promise<void>;
   onDeposed?: (reason: string) => void;
   log?: Logger;
 };
@@ -50,6 +55,8 @@ export class LeaderLock {
   private stopped = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private attempting: Promise<void> | undefined;
+  /** Aborted when the current term of leadership ends. */
+  private term: AbortController | undefined;
   private readonly retryMs: number;
   private readonly queryTimeoutMs: number;
   private readonly log: Logger;
@@ -120,8 +127,10 @@ export class LeaderLock {
       );
       if (rows[0]?.ok && !this.stopped && this.client === client) {
         this.leader = true;
+        const term = new AbortController();
+        this.term = term;
         this.log.info(`[leader] ${this.opts.name}: this process now leads (pid ${process.pid})`);
-        await this.opts.onElected?.();
+        await this.opts.onElected?.(term.signal);
       }
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e);
@@ -139,9 +148,15 @@ export class LeaderLock {
     void client.end().catch(() => undefined);
     if (this.leader) {
       this.leader = false;
+      this.endTerm();
       this.log.warn(`[leader] ${this.opts.name}: leadership lost (${reason})`);
       this.opts.onDeposed?.(reason);
     }
+  }
+
+  private endTerm(): void {
+    this.term?.abort();
+    this.term = undefined;
   }
 
   /** Give the lock back and stop competing. Call after the work it guards has drained. */
@@ -156,6 +171,7 @@ export class LeaderLock {
     client.on('error', () => undefined);
     const wasLeader = this.leader;
     this.leader = false;
+    this.endTerm();
     if (wasLeader) {
       await client
         .query('SELECT pg_advisory_unlock($1::int, hashtext($2))', [LOCK_CLASS, this.opts.name])

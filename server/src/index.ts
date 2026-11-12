@@ -138,8 +138,8 @@ if (runsScheduler(role)) {
     name: schedulerLockName(),
     retryMs: intFromEnv('SCHEDULER_LEADER_RETRY_MS', 15_000),
     log,
-    onElected: async () => {
-      if (shuttingDown) return;
+    onElected: async (term) => {
+      if (shuttingDown || term.aborted) return;
       setSchedulerState('leader');
       /*
        * Heal anything the last shutdown could not. Before the scheduler starts, so a tick cannot race a row that is about
@@ -149,7 +149,9 @@ if (runsScheduler(role)) {
       await reconcileInterruptedRuns().catch((e: unknown) =>
         log.error('reconcile failed:', e instanceof Error ? e.message : e),
       );
-      if (shuttingDown) return;
+      // Stood down while reconciling: whoever leads next runs the scheduler, not this process as well.
+      if (shuttingDown || term.aborted) return;
+      stopSchedulerWork();
       scheduler = startScheduler();
       // Copy the database into MongoDB Atlas on a schedule, where a destination is configured.
       stopMirror = startMirrorSchedule();
