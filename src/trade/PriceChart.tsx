@@ -18,6 +18,7 @@ import {
   Pill,
   Press,
   Text,
+  chart,
   colors,
   price as fmtPrice,
   radius,
@@ -35,6 +36,72 @@ function axisPrice(p: number) {
 
 export type Range = '1D' | '1W' | '1M';
 const DAYS: Record<Range, number> = { '1D': 1, '1W': 7, '1M': 30 };
+const SPAN: Record<Range, string> = { '1D': 'past day', '1W': 'past week', '1M': 'past month' };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A candle's time on the axis and in the readout: the hour inside a day, the date across days. Phone-local time. */
+export function chartTime(ms: number, range: Range, withHour = false): string {
+  const d = new Date(ms);
+  const hour = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (range === '1D') return hour;
+  const day = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+  return withHour ? `${day} ${hour}` : day;
+}
+
+/** Three times under the plot, first, middle and last candle, aligned to the plot rather than the price gutter. */
+function TimeAxis({ times, range, gutter }: { times: number[]; range: Range; gutter: number }) {
+  if (times.length < 2) return null;
+  const marks = [times[0]!, times[Math.floor((times.length - 1) / 2)]!, times.at(-1)!];
+  return (
+    <View
+      style={{ flexDirection: 'row', justifyContent: 'space-between', paddingRight: gutter }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {marks.map((t, i) => (
+        <Text key={i} variant="secondarySm" color={colors.ink40} figure="market">
+          {chartTime(t, range)}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The tapped candle: its time, then open, high, low and close. One line that shrinks to fit rather than wraps, because a
+ * readout that grows a second line pushes the chart down under the finger that is reading it.
+ */
+function Readout({ candle, time, range }: { candle: Candle; time?: number; range: Range }) {
+  const cells: [string, number][] = [
+    ['O', candle.open],
+    ['H', candle.high],
+    ['L', candle.low],
+    ['C', candle.close],
+  ];
+  const tone = candle.close >= candle.open ? colors.up : colors.down;
+  return (
+    <Text
+      variant="secondarySm"
+      figure="market"
+      color={colors.ink55}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      style={{ flex: 1 }}
+    >
+      {time != null ? chartTime(time, range, true) : ''}
+      {cells.map(([k, v]) => (
+        <Text key={k} variant="secondarySm" figure="market" color={colors.ink40}>
+          {`   ${k} `}
+          <Text variant="secondarySm" figure="market" color={k === 'C' ? tone : colors.ink70}>
+            {axisPrice(v)}
+          </Text>
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
 const MAX_CANDLES = 24;
 const CHART_H = 200;
 
@@ -121,14 +188,20 @@ export function PriceChart({
     <View style={{ gap: space.s10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 18 }}>
         {pick ? (
-          <Text variant="secondarySm" color={colors.ink70} figure="market">
-            O {fmtPrice(pick.open)} · H {fmtPrice(pick.high)} · L {fmtPrice(pick.low)} · C{' '}
-            {fmtPrice(pick.close)}
-          </Text>
+          <Readout candle={pick} time={times[selected!]} range={range} />
         ) : move != null ? (
-          <Text variant="secondarySm" color={up ? colors.up : colors.down} figure="market">
-            {`${move >= 0 ? '+' : '−'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 2 })}% · ${range}`}
-          </Text>
+          <>
+            <Text variant="secondarySm" color={up ? colors.up : colors.down} figure="market">
+              {`${move >= 0 ? '+' : '−'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`}
+              <Text variant="secondarySm" color={colors.ink45}>{` ${SPAN[range]}`}</Text>
+            </Text>
+            <View style={{ flex: 1 }} />
+            {mode === 'candles' ? (
+              <Text variant="secondarySm" color={colors.ink38}>
+                Tap a candle to read it
+              </Text>
+            ) : null}
+          </>
         ) : null}
       </View>
       <View style={{ height: CHART_H, justifyContent: 'center' }}>
@@ -171,6 +244,9 @@ export function PriceChart({
           />
         )}
       </View>
+      {!state.error && !state.loading && candles.length >= 2 ? (
+        <TimeAxis times={times} range={range} gutter={mode === 'candles' ? chart.axisWidth : 0} />
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         {(Object.keys(DAYS) as Range[]).map((r) => (
           <Pill
