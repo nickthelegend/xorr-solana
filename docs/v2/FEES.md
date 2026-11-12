@@ -65,3 +65,28 @@ used for increase/decrease/TP/SL expose no integrator-fee input. No XORR revenue
 is charged or claimed. API quotes and positions use micro-USD; the adapter
 converts displayed monetary values to USD. Anonymous liquidation/fee quotes are
 estimates; owner-specific build quotes come from Jupiter's real simulation.
+
+## Step 3: Jupiter Prediction and pm-AMM
+
+Prediction responses carry a separate **0% XORR fee** line. Jupiter Swap referral
+configuration does not apply to these adapters.
+
+[Jupiter's Prediction order schema](https://developers.jup.ag/docs/api-reference/prediction/create-order)
+documents estimated protocol, venue and total fees in micro-USD, plus protected
+buy/sell prices. The adapter preserves these exact fields from the real build.
+The documented request schema has no integrator/referral-fee input; no additional
+XORR collection is added or claimed. [Claims](https://developers.jup.ag/docs/prediction/claim-payouts)
+have no venue claim fee. Actual Solana rent, priority costs and any shared Sender
+tip remain separate. Without a funded public owner, the order builder can refuse
+even a quote; no fee amount is invented for the failed build.
+
+[pm-AMM](https://predict-pm-amm.dev/#3-whats-deployed) charges **2% on the USDC
+leg**, split equally between the protocol DAO and market creator: 1% of the USDC
+leg each. The port includes both on-chain fee recipient accounts, and quotes
+deduct the fee on input for buys and output for sells. Winning-token redemption
+has no claim fee. This is automatic creator monetization for the market's actual
+authority, not a referral fee on someone else's market. XORR only earns that
+creator share on markets it actually creates/controls; no funded mainnet XORR
+creator or market deployment is introduced here. The amended keeper rollout
+still requires separate work and explicit mainnet authorization. No synthetic
+creator revenue or traction is reported.

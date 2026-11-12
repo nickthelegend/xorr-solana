@@ -112,3 +112,76 @@ HTTP-403 verification blockers, Flash's official wind-down, and Percolator's
 unconfirmed production mainnet. This two-adapter task does not complete the
 amended all-venue rollout. Phoenix Flight fee collection also remains an
 explicit follow-up in [FEES.md](./FEES.md); no revenue is invented.
+
+## Step 3 — prediction adapters (2026-11-12)
+
+| Check | Actual result |
+| --- | --- |
+| Root `XORR_TEST_NO_ENV_FILE=1 DOTENV_CONFIG_PATH=/dev/null npm test -- --maxWorkers=4` | **2,890 passed, 4 skipped**; 289 files passed, 1 skipped. |
+| Same server `npm test` command | **1,515 passed, 4 skipped**; 167 files passed, 1 skipped (subset of root). |
+| Server `npm run typecheck` | **Passed**. |
+| Standalone prediction config with `LIVE=1` | **16 passed, 9 skipped/BLOCKED** in 2 files: **5 real live checks**, **11 local request/region/amount boundary checks**. |
+
+The standalone command from `server/` is:
+
+```sh
+LIVE=1 DOTENV_CONFIG_PATH=/dev/null ./node_modules/.bin/vitest run --config vitest.predict.config.ts
+```
+
+No secret files were opened or loaded. No new external mocks, fake data/fills,
+signatures, sends, markets, funded wallets or provider accounts were created.
+The existing tests/features were retained. No background server, listener or
+process requiring cleanup was started; test/CLI processes exited normally.
+
+Real observations and passes:
+
+- Actual test egress region is **IN**, verified through Cloudflare trace; live
+  HTTP tests sign that real region using an ephemeral local test assertion key.
+  They do not forge a permitted region for a restricted connection.
+- Jupiter keyless discovery returns events/markets from **Polymarket, Kalshi and
+  Forecast (`bisonfi`)**. Omitting provider explicitly queries all three feeds.
+- Jupiter returns real separate YES/NO buy/sell cents, event rules/detail and
+  public-wallet positions. Missing Forecast prices remain null.
+- Mainnet chain discovery returns **10 pm-AMM USDC markets, 0 tradable**.
+  Resolved-market YES + NO spot cents sum to 100. Actual SPL token and LP
+  positions are read for the public probe.
+- In-process HTTP routes serialize actual Kalshi events, Jupiter positions,
+  pm-AMM markets and positions, without a server or authentication fixture.
+  Existing production app auth still guards the mounted router.
+
+The nine explicit skips are blockers, not successful quotes or simulations:
+
+1. Polymarket quote/buy: real provider build returns `INSUFFICIENT_FUNDS` for
+   the public probe. **Setup required: PREDICT_TEST_OWNER**, a public wallet
+   funded with SOL and USDC. No transaction was returned to simulate.
+2. Kalshi quote/buy: real provider returns **`kalshi_buys_disabled`**, even
+   though global trading status is active. The adapter surfaces this per-provider
+   block rather than treating Kalshi discovery as evidence of executable buys.
+3. Forecast quote/buy: no tradable round in the sampled real first page.
+4. Jupiter sell: **Setup required: PREDICT_TEST_OWNER** with open contracts.
+5. Jupiter claim: same public owner with a claimable winning position.
+6. pm-AMM both-side buy/sell quotes: no unexpired liquid mainnet USDC market.
+7. pm-AMM unsigned buy simulation: same missing market blocker.
+8. pm-AMM unsigned sell simulation: same missing market blocker.
+9. pm-AMM claim simulation: **Setup required: PMAMM_TEST_OWNER** with winning
+   tokens and enough SOL. That variable is a public address, never a key.
+
+With a live market/funded public owner, the existing live tests require final
+unsigned bytes to simulate on mainnet with `sigVerify:false`; they never send.
+No successful funded prediction quote or transaction simulation is claimed for
+this run. A provider-supplied co-signature or missing/wider slippage protection
+also blocks a build rather than weakening the signing or price guarantees.
+
+Production Jupiter access additionally needs **PREDICT_REGION_SECRET and a
+geolocating edge** to issue expiring HMAC region assertions. Unknown, spoofed,
+expired, restricted or subdivision-incomplete regions fail closed with 451.
+The incorporated Terms' additional prohibited localities are enforced alongside
+the API's US/KR restriction; the user must represent eligibility under those
+Terms. See the [adapter contract](../../server/src/venues/predict/README.md) for
+header format, sources and the distinction between representation and KYC.
+pm-AMM exposes its own published risk notice and does not invent a country list.
+
+No client screens were introduced by this server adapter task, so no new 375px
+screen captures or simulator claims are made. The amended specification's
+keeper/Pyth evidence, hedge UI and chain-only `/predict/stats` are separate work;
+mainnet market creation remains unauthorized/unfunded and was not attempted.
