@@ -22,6 +22,12 @@ export type PredictionPosition = PredictionMarket & {
   claimableUsdcRaw: string;
 };
 export const shellApi = {
+  perpVenues: () => api.get<{ venues: { id: string; label: string }[] }>('/perps/venues'),
+  allPerps: () =>
+    api.get<{
+      rows: { row: PerpMarket; venues: string[] }[];
+      errors: { venue: string; error: string }[];
+    }>('/perps/markets'),
   perps: (venue: string) =>
     api.get<{ markets: PerpMarket[] }>(`/perps/${encodeURIComponent(venue)}/markets`),
   predictions: () => api.get<{ markets: PredictionMarket[] }>('/predict/pmamm/markets'),

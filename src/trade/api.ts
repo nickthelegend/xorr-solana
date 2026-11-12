@@ -4,6 +4,10 @@ export type Fee = { display: string; amount?: string | null; mint?: string | nul
 export type Prepared = {
   tradeId: string;
   transaction: string;
+  signing?: 'external' | 'message';
+  messageToSign?: string;
+  expiresAt?: number;
+  simulation?: string;
   signWith: string;
   venue: string;
   fee: Fee;
@@ -27,6 +31,14 @@ export type Prepared = {
   message?: string;
 };
 export type Receipt = { signature: string; timeToLandedMs: number; fee: Fee; transport: string };
+export type MessageResult = {
+  status: 'submitted' | 'unknown' | 'rejected' | 'reviewed';
+  venue: string;
+  clientOrderId: string;
+  orderId?: string | null;
+  message: string;
+  fee?: Fee;
+};
 export type Compliance = {
   allowed: boolean;
   text: string;
@@ -37,6 +49,10 @@ export type Compliance = {
 export const eligibilityHeaders = (accepted: boolean) =>
   accepted ? { 'x-xorr-prediction-eligibility': 'accepted' } : undefined;
 export const tradeApi = {
+  sendMessage: (tradeId: string, signature: string) =>
+    api.post<MessageResult>('/trade/message/send', { tradeId, signature }),
+  messageStatus: (tradeId: string) =>
+    api.get<MessageResult>(`/trade/message/status/${encodeURIComponent(tradeId)}`),
   prepare: (order: Order, accepted: boolean) =>
     api.post<Prepared>('/trade/prepare', order, undefined, eligibilityHeaders(accepted)),
   send: (tradeId: string, transaction: string, accepted: boolean) =>

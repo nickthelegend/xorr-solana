@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { shellApi } from '@/shell/api';
 import { api } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
@@ -25,7 +26,8 @@ export function TradePositions({
   const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
   const state = useAsync(async () => {
     if (!owner) return null;
-    const venues = kind === 'perps' ? ['phoenix', 'jupperps'] : [source];
+    const venues =
+      kind === 'perps' ? (await shellApi.perpVenues()).venues.map((v) => v.id) : [source];
     return Promise.all(
       venues.map(async (venue) => {
         try {

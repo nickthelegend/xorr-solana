@@ -8,7 +8,8 @@
 import { useCallback } from 'react';
 import { Buffer } from 'buffer';
 import { PublicKey, VersionedTransaction, type Transaction } from '@solana/web3.js';
-import { useSignTransaction, useWallets } from '@privy-io/react-auth/solana';
+import { useSignTransaction, useSignMessage, useWallets } from '@privy-io/react-auth/solana';
+import bs58 from 'bs58';
 import { useAuth } from '@/auth/useAuth';
 import { CANCELLED, isUserCancel } from './walletError';
 import {
@@ -34,12 +35,14 @@ export type SolanaSigner = {
    */
   signAndSend: (tx: Transaction, prepared?: Prepared) => Promise<string>;
   signPrepared: (base64: string) => Promise<string>;
+  signVenueMessage: (base64: string) => Promise<string>;
 };
 
 export function useSolanaSigner(): SolanaSigner {
   const { address } = useAuth();
   const { ready, wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
+  const { signMessage } = useSignMessage();
   const wallet = address ? wallets.find((w) => w.address === address) : undefined;
 
   const signAndSend = useCallback(
@@ -48,10 +51,12 @@ export function useSolanaSigner(): SolanaSigner {
       const conn = solanaConnection();
       const once = async () => {
         const prepared = already ?? (await prepareForSigning(conn, tx, new PublicKey(address)));
-        const signed = await signTransaction({ transaction: unsignedBytes(tx), wallet }).catch((e: unknown) => {
-          // Privy reports a closed sheet as "Failed to connect to wallet"; every caller shows this message as it is.
-          throw isUserCancel(e) ? new Error(CANCELLED, { cause: e }) : e;
-        });
+        const signed = await signTransaction({ transaction: unsignedBytes(tx), wallet }).catch(
+          (e: unknown) => {
+            // Privy reports a closed sheet as "Failed to connect to wallet"; every caller shows this message as it is.
+            throw isUserCancel(e) ? new Error(CANCELLED, { cause: e }) : e;
+          },
+        );
         return broadcastSigned(conn, signed.signedTransaction, prepared);
       };
       /*
@@ -71,17 +76,37 @@ export function useSolanaSigner(): SolanaSigner {
         once,
         (e) => isStaleBlockhash(e) && !(e instanceof Error && e.message === CANCELLED),
         already ? 1 : SIGN_ATTEMPTS,
-      )
+      );
     },
     [address, wallet, signTransaction],
   );
 
-  const signPrepared = useCallback(async (base64: string) => {
-    if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
-    const bytes = Buffer.from(base64, 'base64'), tx = VersionedTransaction.deserialize(bytes);
-    if (tx.message.staticAccountKeys[0]?.toBase58() !== address || tx.message.header.numRequiredSignatures !== 1 || tx.signatures.some((s) => s.some((b) => b !== 0))) throw new Error('Trade signer does not match your wallet.');
-    const signed = await signTransaction({ transaction: new Uint8Array(bytes), wallet });
-    return Buffer.from(signed.signedTransaction).toString('base64');
-  }, [wallet, address, signTransaction]);
-  return { address, ready: ready && !!wallet, signAndSend, signPrepared };
+  const signPrepared = useCallback(
+    async (base64: string) => {
+      if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
+      const bytes = Buffer.from(base64, 'base64'),
+        tx = VersionedTransaction.deserialize(bytes);
+      if (
+        tx.message.staticAccountKeys[0]?.toBase58() !== address ||
+        tx.message.header.numRequiredSignatures !== 1 ||
+        tx.signatures.some((s) => s.some((b) => b !== 0))
+      )
+        throw new Error('Trade signer does not match your wallet.');
+      const signed = await signTransaction({ transaction: new Uint8Array(bytes), wallet });
+      return Buffer.from(signed.signedTransaction).toString('base64');
+    },
+    [wallet, address, signTransaction],
+  );
+  const signVenueMessage = useCallback(
+    async (base64: string) => {
+      if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
+      const result = await signMessage({
+        message: new Uint8Array(Buffer.from(base64, 'base64')),
+        wallet,
+      });
+      return bs58.encode(result.signature);
+    },
+    [wallet, address, signMessage],
+  );
+  return { address, ready: ready && !!wallet, signAndSend, signPrepared, signVenueMessage };
 }

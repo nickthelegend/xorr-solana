@@ -260,26 +260,8 @@ function MemeList({ search }: { search: string }) {
 }
 function Perps({ search }: { search: string }) {
   const state = useAsync(async () => {
-    const results = await Promise.allSettled(['phoenix', 'jupperps'].map((v) => shellApi.perps(v)));
-    const grouped = new Map<string, { row: PerpMarket; venues: string[] }>(),
-      errors: { venue: string; error: Error }[] = [];
-    results.forEach((r, i) => {
-      const venue = ['phoenix', 'jupperps'][i]!;
-      if (r.status === 'rejected') {
-        errors.push({
-          venue,
-          error: r.reason instanceof Error ? r.reason : new Error('Markets unavailable'),
-        });
-        return;
-      }
-      r.value.markets.forEach((m) => {
-        const key = m.market;
-        const hit = grouped.get(key);
-        if (hit) hit.venues.push(venue);
-        else grouped.set(key, { row: m, venues: [venue] });
-      });
-    });
-    return { rows: [...grouped.values()], errors };
+    const result = await shellApi.allPerps();
+    return { ...result, errors: result.errors.map((e) => ({ ...e, error: new Error(e.error) })) };
   }, []);
   useFreshOnReturn(state);
   const [limit, setLimit] = useState(8);
@@ -340,7 +322,13 @@ function PerpRow({ row, venues }: { row: PerpMarket; venues: string[] }) {
               ? 'Comparing venues…'
               : 'Best venue unavailable · review your size'
         }
-        value={row.markPrice == null ? 'Price unavailable' : price(row.markPrice)}
+        value={
+          best
+            ? price(best.quote.entryPrice)
+            : row.markPrice == null
+              ? 'Price unavailable'
+              : price(row.markPrice)
+        }
         figure="market"
         onPress={() =>
           open({
@@ -353,6 +341,20 @@ function PerpRow({ row, venues }: { row: PerpMarket; venues: string[] }) {
         }
       />
       {quote.error ? <ErrorState error={quote.error} onRetry={quote.reload} /> : null}
+      <PillRow>
+        {venues
+          .filter((v) => v !== best?.venue)
+          .map((v) => (
+            <Pill
+              key={v}
+              label={venueName(v)}
+              style={{ height: space.s44 }}
+              onPress={() =>
+                open({ kind: 'perps', market: row.market, name: row.market, venue: v })
+              }
+            />
+          ))}
+      </PillRow>
     </View>
   );
 }

@@ -38,7 +38,7 @@ import {
   type Action,
   type Asset,
 } from './model';
-import { tradeApi, type Comparison, type Prepared, type Receipt } from './api';
+import { tradeApi, type Comparison, type Prepared, type Receipt, type MessageResult } from './api';
 import { useMemePreferences } from './storage';
 import { LeverageSlider } from './LeverageSlider';
 export const tradeInputStyle = [
@@ -111,6 +111,7 @@ function SheetSession({
   const [prepared, setPrepared] = useState<Prepared & { key: string; at: number }>();
   const [busy, setBusy] = useState(false),
     [problem, setProblem] = useState('');
+  const [messageResult, setMessageResult] = useState<MessageResult>();
   const [receipt, setReceipt] = useState<Receipt>(),
     [pending, setPending] = useState<string>();
   const [trackingReady, setTrackingReady] = useState(false),
@@ -161,7 +162,9 @@ function SheetSession({
     sl ? Number(sl) : undefined,
   );
   const key = reviewKey(order, signer.address),
-    reviewed = usableReview(prepared, key, clock);
+    reviewed =
+      usableReview(prepared, key, clock) &&
+      (prepared?.expiresAt == null || clock < prepared.expiresAt);
   const valid =
     Number.isInteger(Number(slippage)) &&
     /^\d+$/.test(slippage) &&
@@ -212,6 +215,7 @@ function SheetSession({
     setProblem('');
     setPrepared(undefined);
     setReceipt(undefined);
+    setMessageResult(undefined);
     try {
       if (CHAIN_KEY !== 'solana-mainnet') throw new Error('Switch to Solana Mainnet to trade.');
       const result = await tradeApi.prepare(order, accepted);
@@ -232,11 +236,34 @@ function SheetSession({
     }
   }
   async function confirm() {
-    if (lock.current || disabled || !usableReview(prepared, key, Date.now())) return;
+    if (
+      lock.current ||
+      disabled ||
+      !usableReview(prepared, key, Date.now()) ||
+      (prepared?.expiresAt != null && Date.now() >= prepared.expiresAt)
+    )
+      return;
     lock.current = true;
     setBusy(true);
     setProblem('');
     try {
+      if (prepared!.signing === 'message') {
+        if (!prepared!.messageToSign) throw new Error('Venue message unavailable. Review again.');
+        const signature = await signer.signVenueMessage(prepared!.messageToSign);
+        if (!alive.current) return;
+        const tracking = `message:${prepared!.tradeId}`;
+        await AsyncStorage.setItem(pendingKey, tracking);
+        setPending(tracking);
+        const result = await tradeApi.sendMessage(prepared!.tradeId, signature);
+        setPrepared(undefined);
+        setMessageResult(result);
+        if (result.status !== 'unknown') {
+          await AsyncStorage.removeItem(pendingKey);
+          setPending(undefined);
+          onDone?.();
+        }
+        return;
+      }
       const signed = await signer.signPrepared(prepared!.transaction);
       if (!alive.current) return;
       // Signatures are persisted BEFORE sending. A lost response never becomes a second trade.
@@ -265,6 +292,21 @@ function SheetSession({
     lock.current = true;
     setBusy(true);
     try {
+      if (pending?.startsWith('message:')) {
+        const result = await tradeApi.messageStatus(pending.slice(8));
+        setMessageResult(result);
+        if (
+          result.status === 'submitted' ||
+          result.status === 'rejected' ||
+          result.status === 'reviewed'
+        ) {
+          await AsyncStorage.removeItem(pendingKey);
+          setPending(undefined);
+          onDone?.();
+        }
+        return;
+      }
+
       const result = await tradeApi.status(pending);
       if (result.status === 'pending')
         setProblem('Confirmation pending. Check again before placing another order.');
@@ -454,6 +496,9 @@ function SheetSession({
                       : price(liquidationPrice)
                   }
                 />
+                {quote && 'collateralNote' in quote && quote.collateralNote ? (
+                  <Text variant="secondarySm">{String(quote.collateralNote)}</Text>
+                ) : null}
                 {quote?.liquidationBasis ? (
                   <Text variant="secondarySm" color={colors.ink55}>
                     {quote.liquidationBasis}
@@ -518,15 +563,18 @@ function SheetSession({
               value={reviewed ? prepared!.fee.display : 'Available after review'}
             />
             <Row title="Venue" value={venueName(reviewed ? prepared!.venue : venue)} />
+            {reviewed && prepared?.message ? (
+              <Text variant="secondarySm">{prepared.message}</Text>
+            ) : null}
             {reviewed && prepared?.quote ? (
               <>
                 <Row
                   title="Venue fee"
                   value={
                     (prepared.quote.fee ?? prepared.quote.openFeeUsd) != null
-                      ? `${prepared.quote.fee ?? prepared.quote.openFeeUsd} USDC`
+                      ? `${prepared.quote.fee ?? prepared.quote.openFeeUsd} ${asset.kind === 'perps' ? 'USD' : 'USDC'}`
                       : prepared.quote.feeRaw != null
-                        ? `${Number(prepared.quote.feeRaw) / 1e6} USDC`
+                        ? `${Number(prepared.quote.feeRaw) / 1e6} ${asset.kind === 'perps' ? 'USD' : 'USDC'}`
                         : (prepared.quote.venueFees ??
                           prepared.quote.order?.estimatedTotalFeeUsd ??
                           'Included in quote; not itemized')
@@ -593,7 +641,7 @@ function SheetSession({
                     ) : null}
                   </>
                 ) : null}
-                {reviewed ? (
+                {reviewed && prepared?.signing !== 'message' ? (
                   <>
                     {prepared?.quote?.minimumOutRaw ? (
                       <Row
@@ -625,10 +673,28 @@ function SheetSession({
                 {problem}
               </Text>
             ) : null}
+            {messageResult ? (
+              <View style={{ gap: space.s8 }}>
+                <Text variant="secondary">{messageResult.message}</Text>
+                <Text variant="secondarySm">
+                  {venueName(messageResult.venue)} ·{' '}
+                  {messageResult.orderId ?? messageResult.clientOrderId}
+                </Text>
+                <Row title="XORR fee" value={messageResult.fee?.display ?? '0% fee'} />
+              </View>
+            ) : null}
             {pending ? (
               <>
-                <Text variant="secondary">Pending on Solana · {pending}</Text>
-                <Button label="Check confirmation" loading={busy} onPress={check} />
+                <Text variant="secondary">
+                  {pending.startsWith('message:')
+                    ? 'Venue submission needs review'
+                    : `Pending on Solana · ${pending}`}
+                </Text>
+                <Button
+                  label={pending.startsWith('message:') ? 'Check submission' : 'Check confirmation'}
+                  loading={busy}
+                  onPress={check}
+                />
               </>
             ) : receipt ? (
               <>
@@ -663,7 +729,7 @@ function SheetSession({
             )}
             {prepared && !reviewed ? (
               <Text variant="secondarySm">
-                The order changed or the review expired. Get fresh simulated bytes before signing.
+                The order changed or the review expired. Review a fresh order before signing.
               </Text>
             ) : null}
           </ScrollView>

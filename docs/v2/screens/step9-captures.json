@@ -1,0 +1,25 @@
+{
+  "width": 375,
+  "checks": [
+    {
+      "screen": "perps-best-venue-list",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "perps-alternatives",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "perps-wallet-message-review",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    },
+    {
+      "screen": "perps-submission-status",
+      "status": "BLOCKED",
+      "reason": "Setup required: EXPO_PUBLIC_PRIVY_APP_ID"
+    }
+  ]
+}

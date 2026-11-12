@@ -6,25 +6,26 @@ import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useStore } from '@/state/store';
 import { Button, ErrorState, Press, Price, Text, colors, money, space } from '@/ui';
+import { venueName } from '@/trade/model';
 import { shellApi } from './api';
 
 export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
   const router = useRouter();
   const address = useStore((s) => s.wallet?.address);
   const positions = useAsync(async () => {
-    if (!address) return [];
+    if (!address) return null;
     // Each source settles independently: an unavailable venue never hides another one's holdings.
+    const venues = (await shellApi.perpVenues()).venues.map((v) => v.id);
     const results = await Promise.allSettled([
       repos.portfolio.balance(),
-      shellApi.perpPositions('phoenix', address),
-      shellApi.perpPositions('jupperps', address),
+      ...venues.map((v) => shellApi.perpPositions(v, address)),
       shellApi.predictionPositions(address),
     ]);
-    return results;
+    return { results, venues };
   }, [address]);
   useFreshOnReturn(positions);
   const rows: { key: string; title: string; detail: string; href: string; value?: number }[] = [];
-  const results = positions.loading ? undefined : positions.data;
+  const results = positions.loading ? undefined : positions.data?.results;
   if (!only && results?.[0]?.status === 'fulfilled') {
     const balance = results[0].value as Awaited<ReturnType<typeof repos.portfolio.balance>>;
     for (const h of (balance?.holdings ?? []).filter(
@@ -39,11 +40,8 @@ export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
       });
   }
   if (only !== 'predict')
-    for (const [i, venue] of [
-      [1, 'Phoenix'],
-      [2, 'Jupiter'],
-    ] as const) {
-      const result = results?.[i];
+    for (const [offset, venue] of (positions.data?.venues ?? []).entries()) {
+      const result = results?.[offset + 1];
       if (result?.status === 'fulfilled')
         for (const p of (
           result.value as {
@@ -53,14 +51,15 @@ export function PositionsStrip({ only }: { only?: 'perps' | 'predict' }) {
           rows.push({
             key: `${venue}:${p.market}:${rows.length}`,
             title: `${p.market} ${p.side}`,
-            detail: `${venue} · Perps`,
+            detail: `${venueName(venue)} · Perps`,
             href: '/trade?kind=perps',
             value: p.unrealizedPnlUsd ?? undefined,
           });
         }
     }
-  if (only !== 'perps' && results?.[3]?.status === 'fulfilled') {
-    const data = results[3].value as Awaited<ReturnType<typeof shellApi.predictionPositions>>;
+  const prediction = results?.[(positions.data?.venues.length ?? 0) + 1];
+  if (only !== 'perps' && prediction?.status === 'fulfilled') {
+    const data = prediction.value as Awaited<ReturnType<typeof shellApi.predictionPositions>>;
     for (const p of data.data)
       rows.push({
         key: p.market,

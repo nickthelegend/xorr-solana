@@ -69,6 +69,11 @@ export const venueName = (v: string) =>
   ({
     phoenix: 'Phoenix',
     jupperps: 'Jupiter Perps',
+    pacifica: 'Pacifica',
+    adrena: 'Adrena',
+    velocity: 'Velocity',
+    bullet: 'Bullet',
+    bulk: 'Bulk',
     pmamm: 'pm-AMM',
     jupiter: 'Jupiter',
     pump: 'Pump',
@@ -80,5 +85,7 @@ export function amountUnit(asset: Asset, action: Action) {
       : 'SOL'
     : asset.kind === 'stocks' && action === 'sell'
       ? `${asset.market} shares`
-      : 'USDC';
+      : asset.kind === 'perps'
+        ? 'USD sizing budget'
+        : 'USDC';
 }
