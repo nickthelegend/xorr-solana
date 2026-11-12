@@ -1,4 +1,6 @@
 import React from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { toast } from '@/ui/Toast';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -60,7 +62,7 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
   },
 ];
 
-export default function You() {
+function PhoneYou() {
   const router = useRouter();
   const wallet = useAsync(() => repos.wallet.current(), []);
   useFreshOnReturn(wallet);
@@ -171,4 +173,10 @@ export default function You() {
       </ScrollView>
     </Screen>
   );
+}
+
+/** On a desktop window, this is a section of the Settings page (`src/web/settings`). */
+export default function You() {
+  const desktop = useDesktop();
+  return desktop ? <WebSettings section={'account'} /> : <PhoneYou />;
 }

@@ -6,8 +6,10 @@
  * "Not granted", and the session row signs in.
  */
 import React, { useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings, type SettingsSection } from '@/web/settings/WebSettings';
 import { ScrollView, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useAuth } from '@/auth/useAuth';
 import {
@@ -41,7 +43,7 @@ import { VersionRow } from '@/about/VersionRow';
 const SETTING_ROW = 54;
 const TONE_OPTIONS = TONES.map((t) => ({ value: t.id, label: t.label }));
 
-export default function Settings() {
+function PhoneSettings() {
   const router = useRouter();
   const goBack = useGoBack();
   // The store's `wallet` is only ever set by the onboarding screen, so deep-linking here —
@@ -362,5 +364,16 @@ export default function Settings() {
         </ScrollView>
       </Fill>
     </Screen>
+  );
+}
+
+/** On a desktop window, the Settings page with its sections (`src/web/settings`); `?section=` picks one. */
+export default function Settings() {
+  const desktop = useDesktop();
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  return desktop ? (
+    <WebSettings section={(section as SettingsSection | undefined) ?? 'account'} />
+  ) : (
+    <PhoneSettings />
   );
 }

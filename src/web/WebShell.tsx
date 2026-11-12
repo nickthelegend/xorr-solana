@@ -4,8 +4,9 @@
  * edge of any page that opens it.
  *
  * Pages with a desktop layout of their own (`WIDE`) get the whole content area. Every other screen, a phone screen with
- * no desktop version, renders in a centred phone-width column, where `useDesktop()` answers false and it draws its
- * phone layout, so nothing that works on a phone breaks on a laptop. Signed out, or on the way in, the window is a split:
+ * no desktop version yet, renders as a document page: the content area's full height, a readable 840px measure under the
+ * desktop's own gutters and panel edge, never the phone's 480px rounded frame (2026-11-13). There `useDesktop()` answers
+ * false and the screen draws its phone layout, so nothing that works on a phone breaks on a laptop. Signed out, or on the way in, the window is a split:
  * what xorr is on the left, the phone's own sign-in steps on the right.
  */
 import React, { useEffect, useState } from 'react';
@@ -43,8 +44,15 @@ export const WEB_NAV: NavItem[] = [
     label: 'Home',
     href: '/',
     icon: 'home',
-    match: (p) => p === '/' || p === '/portfolio',
+    match: (p) => p === '/',
     hint: 'Balance, P&L and positions',
+  },
+  {
+    label: 'Portfolio',
+    href: '/portfolio',
+    icon: 'activity',
+    match: (p) => p === '/portfolio' || p.startsWith('/trades'),
+    hint: 'Value over time, allocation, P&L and trade history',
   },
   {
     label: 'Trade',
@@ -75,6 +83,13 @@ export const WEB_NAV: NavItem[] = [
     hint: 'Movers across every market',
   },
   {
+    label: 'Watchlist',
+    href: '/watchlist',
+    icon: 'star',
+    match: (p) => p === '/watchlist',
+    hint: 'Markets you starred',
+  },
+  {
     label: 'Agent',
     href: '/agent',
     icon: 'sparkle',
@@ -86,20 +101,35 @@ export const WEB_NAV: NavItem[] = [
     href: '/inbox',
     icon: 'inbox',
     match: (p) => p === '/inbox',
-    hint: 'Calls and alerts',
+    hint: 'Calls, fired alerts and agent actions',
   },
   {
     label: 'Settings',
     href: '/settings',
     icon: 'gear',
-    match: (p) => p === '/settings' || p === '/you' || p === '/profile',
-    hint: 'Wallet, security, notifications',
+    match: (p) => SETTINGS_PATHS.includes(p),
+    hint: 'Wallet, notifications, alerts, invites',
   },
+];
+
+/** The screens that open as a section of the desktop Settings page (`src/web/settings`). */
+const SETTINGS_PATHS = [
+  '/settings',
+  '/you',
+  '/notifications',
+  '/alerts',
+  '/invite',
+  '/feedback',
+  '/service-status',
 ];
 
 /** Paths whose screen draws a desktop layout of its own. A page joins this list in the change that gives it one. */
 export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/',
+  (p) => SETTINGS_PATHS.includes(p),
+  (p) => p === '/discover' || p === '/inbox' || p === '/watchlist' || p === '/portfolio',
+  (p) => p === '/trades' || /^\/trades\/[^/]+$/.test(p),
+  (p) => /^\/u\/[^/]+$/.test(p),
   (p) => p === '/trade',
   (p) => p === '/predict' || (/^\/predict\/[^/]+$/.test(p) && p !== '/predict/stats'),
   (p) => p === '/crew' || (/^\/crew\/[^/]+$/.test(p) && p !== '/crew/new'),
@@ -109,6 +139,9 @@ export const WIDE: ((p: string) => boolean)[] = [
 function isOnboarding(p: string): boolean {
   return ['/welcome', '/wallet', '/goals', '/fund', '/delegate', '/proposal', '/beta'].includes(p);
 }
+
+/** A phone screen with no desktop layout reads at this measure: wide enough for a desk, never stretched. */
+const DOC_WIDTH = 840;
 
 const short = (a?: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '');
 
@@ -184,15 +217,25 @@ export function WebShell({ children }: { children: React.ReactNode }) {
             {wide ? (
               children
             ) : (
-              <View style={{ flex: 1, alignItems: 'center', paddingVertical: wspace.x5 }}>
+              <View
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingHorizontal: wspace.x6,
+                  paddingTop: wspace.x5,
+                }}
+              >
                 <View
                   style={{
                     flex: 1,
-                    width: 480,
-                    borderRadius: 20,
+                    width: '100%',
+                    maxWidth: DOC_WIDTH,
+                    borderTopLeftRadius: wradius.panel,
+                    borderTopRightRadius: wradius.panel,
                     overflow: 'hidden',
                     backgroundColor: colors.bg,
                     borderWidth: 1,
+                    borderBottomWidth: 0,
                     borderColor: wcolor.border,
                   }}
                 >

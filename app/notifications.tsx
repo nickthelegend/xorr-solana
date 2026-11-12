@@ -10,6 +10,8 @@
  * them here would let the list drift from what actually sends.
  */
 import React, { useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
@@ -31,7 +33,7 @@ import { errorText } from '@/data/apiError';
 import { system, type NotificationPref } from '@/data/system';
 import { useRegisterDevice } from '@/notifications/useRegisterDevice';
 
-export default function Notifications() {
+function PhoneNotifications() {
   const goBack = useGoBack();
   const { data, loading, error, reload, settledAt } = useAsync(() => system.notificationPrefs(), []);
   /*
@@ -148,4 +150,10 @@ export default function Notifications() {
       </Fill>
     </Screen>
   );
+}
+
+/** On a desktop window, this is a section of the Settings page (`src/web/settings`). */
+export default function Notifications() {
+  const desktop = useDesktop();
+  return desktop ? <WebSettings section={'notifications'} /> : <PhoneNotifications />;
 }

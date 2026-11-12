@@ -5,6 +5,8 @@
  * happened without the tester having to. Open while the beta gate is up too: "I can't get in" is feedback.
  */
 import React, { useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { Platform, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Constants from 'expo-constants';
@@ -44,7 +46,7 @@ function appVersion(): string {
   return appCommit ? `${v} (${shortCommit(appCommit)})` : v;
 }
 
-export default function Feedback() {
+function PhoneFeedback() {
   const back = useGoBack();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const [kind, setKind] = useState<FeedbackKind>('bug');
@@ -136,4 +138,10 @@ export default function Feedback() {
       </ScrollView>
     </Screen>
   );
+}
+
+/** On a desktop window, this is a section of the Settings page (`src/web/settings`). */
+export default function Feedback() {
+  const desktop = useDesktop();
+  return desktop ? <WebSettings section={'feedback'} /> : <PhoneFeedback />;
 }

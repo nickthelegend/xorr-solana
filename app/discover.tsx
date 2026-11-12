@@ -6,6 +6,8 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebDiscover } from '@/web/discover/WebDiscover';
 import { useCachedAsync } from '@/data/cache';
 import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { system } from '@/data/system';
@@ -37,7 +39,7 @@ import {
 
 const MAJORS = ['SOL', 'BTC', 'ETH', 'HYPE'];
 
-export default function Discover() {
+function PhoneDiscover() {
   const router = useRouter();
   const back = useGoBack();
   const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
@@ -203,7 +205,7 @@ export default function Discover() {
             ))}
           </Rail>
         </Section>
-        <Section title="Crews to join" onAll={() => router.push('/crew')}>
+        <Section title="Crews to join" onAll={() => router.push('/crew/leaderboard')}>
           {crews.error ? <InlineError error={crews.error} onRetry={crews.reload} /> : null}
           {(crews.data?.crews ?? []).slice(0, 4).map((c) => (
             <Press
@@ -319,4 +321,10 @@ function MoverCard({
       </SheetCard>
     </Press>
   );
+}
+
+/** On a desktop window, the markets overview (`src/web/discover`). */
+export default function Discover() {
+  const desktop = useDesktop();
+  return desktop ? <WebDiscover /> : <PhoneDiscover />;
 }

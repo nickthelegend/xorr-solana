@@ -5,6 +5,8 @@
  * back: the counts are read off the server each time, never kept here.
  */
 import React from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { ScrollView, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
@@ -32,7 +34,7 @@ import {
 } from '@/ui';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 
-export default function Invite() {
+function PhoneInvite() {
   const router = useRouter();
   const back = useGoBack();
   const me = useAsync(() => beta.me(), []);
@@ -187,4 +189,10 @@ function Action({
       <Text variant="control">{label}</Text>
     </Press>
   );
+}
+
+/** On a desktop window, this is a section of the Settings page (`src/web/settings`). */
+export default function Invite() {
+  const desktop = useDesktop();
+  return desktop ? <WebSettings section={'invite'} /> : <PhoneInvite />;
 }

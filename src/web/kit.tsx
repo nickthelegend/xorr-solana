@@ -572,6 +572,50 @@ export function Badge({
   );
 }
 
+/** An on/off switch at pointer size. The track is the accent when on; the label is for a screen reader. */
+export function WSwitch({
+  value,
+  onChange,
+  label,
+  disabled,
+}: {
+  value: boolean;
+  onChange: (next: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Hoverable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      onPress={() => onChange(!value)}
+      hoverStyle={{ opacity: 0.9 }}
+      style={{
+        width: 36,
+        height: 20,
+        borderRadius: 10,
+        padding: 2,
+        justifyContent: 'center',
+        alignItems: value ? 'flex-end' : 'flex-start',
+        backgroundColor: value ? colors.accent : colors.control,
+        borderWidth: 1,
+        borderColor: value ? colors.accent : wcolor.borderStrong,
+      }}
+    >
+      <View
+        style={{
+          width: 14,
+          height: 14,
+          borderRadius: 7,
+          backgroundColor: value ? colors.accentInk : colors.ink55,
+        }}
+      />
+    </Hoverable>
+  );
+}
+
 /** A keyboard hint: "⌘K" is spelled "Ctrl K" off a Mac. */
 export function Kbd({ children }: { children: React.ReactNode }) {
   return (

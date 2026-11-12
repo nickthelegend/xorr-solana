@@ -7,6 +7,8 @@
  * public `/health`, so it works signed out and while the beta gate is up.
  */
 import React from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { beta } from '@/data/beta';
@@ -35,7 +37,7 @@ function toneColor(tone: Tone): string {
   return tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.warn;
 }
 
-export default function ServiceStatus() {
+function PhoneServiceStatus() {
   const router = useRouter();
   const back = useGoBack();
   // When the answer arrived, measured here: the report itself carries no time of its own.
@@ -133,4 +135,10 @@ function Fact({ label, value }: { label: string; value: string }) {
       </Text>
     </View>
   );
+}
+
+/** On a desktop window, this is a section of the Settings page (`src/web/settings`). */
+export default function ServiceStatus() {
+  const desktop = useDesktop();
+  return desktop ? <WebSettings section={'status'} /> : <PhoneServiceStatus />;
 }

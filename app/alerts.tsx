@@ -9,6 +9,8 @@
  * "0 of 0 on" and saying a wallet nobody named has no alerts.
  */
 import React, { useCallback, useRef, useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { ScrollView, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -74,7 +76,7 @@ type Pref = { kind: string; label: string; detail: string; enabled: boolean };
 type Pending = { at: number | undefined; on: Record<string, boolean> };
 const NOTHING_PENDING: Pending = { at: undefined, on: {} };
 
-export default function Alerts() {
+function PhoneAlerts() {
   const goBack = useGoBack();
   const router = useRouter();
   const { data, loading, error, reload, settledAt } = useAsync(() => repos.alerts.list(), []);
@@ -267,4 +269,10 @@ export default function Alerts() {
       )}
     </Screen>
   );
+}
+
+/** On a desktop window, this is a section of the Settings page (`src/web/settings`). */
+export default function Alerts() {
+  const desktop = useDesktop();
+  return desktop ? <WebSettings section={'alerts'} /> : <PhoneAlerts />;
 }

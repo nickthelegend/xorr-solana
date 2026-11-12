@@ -86,7 +86,7 @@ export function WebHome() {
 }
 
 /** Prices by market, from the lists the terminal keeps warm: `stocks:NVDAx`, `perps:SOL`, `memes:<mint>`. */
-function usePriceBook() {
+export function usePriceBook() {
   const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
   const perps = useCachedAsync('perps:palette', () => shellApi.allPerps(), []);
   const feed = useCachedAsync('memes:palette', () => memes.feed('trending'), []);
