@@ -19,6 +19,10 @@ export type MemePool = {
   fdvUsd: number | null;
   liquidityUsd: number | null;
   createdAt: string | null;
+  /** The token's logo as GeckoTerminal serves it, or null; never a placeholder. */
+  imageUrl: string | null;
+  change24hPct: number | null;
+  volume24hUsd: number | null;
   safety: { badge: string; score: number | null };
 };
 function poolRows(doc: Document): MemePool[] {
@@ -40,6 +44,12 @@ function poolRows(doc: Document): MemePool[] {
       liquidityUsd: numberOrNull(p.attributes.reserve_in_usd),
       createdAt:
         typeof p.attributes.pool_created_at === 'string' ? p.attributes.pool_created_at : null,
+      imageUrl:
+        typeof token?.image_url === 'string' && /^https:\/\//.test(token.image_url) ? token.image_url : null,
+      change24hPct: numberOrNull(
+        (p.attributes.price_change_percentage as Record<string, unknown> | undefined)?.h24,
+      ),
+      volume24hUsd: numberOrNull((p.attributes.volume_usd as Record<string, unknown> | undefined)?.h24),
       safety: { badge: 'Unchecked' as const, score: null },
     };
   });

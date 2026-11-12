@@ -7,6 +7,10 @@ export type MemePool = {
   priceUsd: number | null;
   marketCapUsd: number | null;
   liquidityUsd: number | null;
+  imageUrl?: string | null;
+  change24hPct?: number | null;
+  volume24hUsd?: number | null;
+  createdAt?: string | null;
   safety: { badge: string; score: number | null };
 };
 export type TokenPage = {
