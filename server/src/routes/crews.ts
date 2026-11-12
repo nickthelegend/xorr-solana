@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { one, query, tx } from '../db/index.js';
 import { requireUser } from '../auth/middleware.js';
 import { requireWallet } from './wallet-context.js';
+import { announce, waitForCrew } from '../crew/live.js';
 
 export const crewRoutes = new Hono();
 
@@ -38,6 +39,7 @@ type CrewRow = {
   privacy: 'public' | 'invite';
   owner_user_id: string;
   invite_code: string | null;
+  pinned_message_id: string | null;
   created_at: Date;
 };
 
@@ -63,7 +65,57 @@ type MessageRow = {
   created_at: Date;
   copy_count: number;
   copied_by_me: boolean;
+  reply_to: string | null;
+  reply_wallet: string | null;
+  reply_kind: 'text' | 'call' | 'system' | null;
+  reply_text: string | null;
+  reply_call: Record<string, unknown> | null;
 };
+
+/** The longest a read may hold waiting for a new message (2026-11-13). Under the load balancer's and the client's timeouts. */
+const MAX_WAIT_S = 25;
+
+/**
+ * Every message read selects the same columns: the author's role, copies, and a preview of the message it replies to.
+ * `$1` is the crew and `$2` the reader.
+ */
+const MESSAGE_SELECT = `
+    SELECT m.*, cm.role AS author_role,
+           (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
+           EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $2) AS copied_by_me,
+           r.author_wallet AS reply_wallet, r.kind AS reply_kind, r.text AS reply_text, r.call AS reply_call
+      FROM crew_messages m
+      LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
+      LEFT JOIN crew_messages r ON r.id = m.reply_to AND r.crew_id = m.crew_id
+     WHERE m.crew_id = $1`;
+
+function toMessage(m: MessageRow) {
+  return {
+    id: Number(m.id),
+    kind: m.kind,
+    text: m.text,
+    call: m.call,
+    author: {
+      userId: m.author_user_id,
+      wallet: m.author_wallet,
+      walletShort: walletShort(m.author_wallet),
+      role: m.author_role,
+    },
+    createdAt: m.created_at.toISOString(),
+    copyCount: m.copy_count,
+    copiedByMe: m.copied_by_me,
+    replyTo:
+      m.reply_to != null && m.reply_wallet != null
+        ? {
+            id: Number(m.reply_to),
+            walletShort: walletShort(m.reply_wallet),
+            kind: m.reply_kind,
+            text: (m.reply_text ?? '').slice(0, 140),
+            call: m.reply_call,
+          }
+        : null,
+  };
+}
 
 /** `7xKX…9fQa` — how a wallet is named in a crew. */
 export function walletShort(address: string): string {
@@ -136,9 +188,10 @@ export const CallInput = z
     }
   });
 
+const replyTo = z.number().int().positive().optional();
 const NewMessage = z.union([
-  z.object({ call: CallInput, text: z.string().trim().max(500).optional() }).strict(),
-  z.object({ text: z.string().trim().min(1).max(500) }).strict(),
+  z.object({ call: CallInput, text: z.string().trim().max(500).optional(), replyTo }).strict(),
+  z.object({ text: z.string().trim().min(1).max(500), replyTo }).strict(),
 ]);
 
 /**
@@ -528,6 +581,8 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
   const id = crewId.parse(c.req.param('id'));
   const after = z.coerce.number().int().min(0).optional().parse(c.req.query('after') ?? undefined);
   const limit = z.coerce.number().int().min(1).max(100).default(50).parse(c.req.query('limit') ?? undefined);
+  /** Seconds to hold for something newer than `after` (2026-11-13). Zero, the default, answers at once as before. */
+  const wait = z.coerce.number().int().min(0).max(MAX_WAIT_S).default(0).parse(c.req.query('wait') ?? undefined);
   const { userId } = requireUser(c);
   const crew = await summary(id, userId);
   if (!crew) return notFound(c);
@@ -539,36 +594,60 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
    * Ascending either way. With `after`, the next page forward from that id — the poll. Without it, the latest `limit`
    * messages — what a chat opens on — still oldest first.
    */
-  const select = `
-    SELECT m.*, cm.role AS author_role,
-           (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
-           EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $2) AS copied_by_me
-      FROM crew_messages m
-      LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
-     WHERE m.crew_id = $1`;
-  const rows =
+  const read = async () =>
     after != null
-      ? await query<MessageRow>(`${select} AND m.id > $3 ORDER BY m.id ASC LIMIT $4`, [id, userId, after, limit])
-      : (await query<MessageRow>(`${select} ORDER BY m.id DESC LIMIT $3`, [id, userId, limit])).reverse();
+      ? await query<MessageRow>(`${MESSAGE_SELECT} AND m.id > $3 ORDER BY m.id ASC LIMIT $4`, [id, userId, after, limit])
+      : (await query<MessageRow>(`${MESSAGE_SELECT} ORDER BY m.id DESC LIMIT $3`, [id, userId, limit])).reverse();
+
+  let rows = await read();
+  /*
+   * Held, not polled: with nothing new, wait for a post to this crew (on any copy of the server) or for the time to run
+   * out, then read once more. No database connection is held while waiting.
+   */
+  if (after != null && wait > 0 && rows.length === 0) {
+    const deadline = Date.now() + wait * 1000;
+    const signal = c.req.raw.signal;
+    while (rows.length === 0 && Date.now() < deadline && !signal?.aborted) {
+      const woken = await waitForCrew(id, deadline - Date.now(), signal);
+      rows = await read();
+      if (!woken) break;
+    }
+  }
+
+  const pinned = crew.pinned_message_id
+    ? await one<MessageRow>(`${MESSAGE_SELECT} AND m.id = $3`, [id, userId, crew.pinned_message_id])
+    : undefined;
 
   return c.json({
-    messages: rows.map((m) => ({
-      id: Number(m.id),
-      kind: m.kind,
-      text: m.text,
-      call: m.call,
-      author: {
-        userId: m.author_user_id,
-        wallet: m.author_wallet,
-        walletShort: walletShort(m.author_wallet),
-        role: m.author_role,
-      },
-      createdAt: m.created_at.toISOString(),
-      copyCount: m.copy_count,
-      copiedByMe: m.copied_by_me,
-    })),
+    messages: rows.map(toMessage),
     myRole: crew.my_role,
+    pinned: pinned ? toMessage(pinned) : null,
   });
+});
+
+/**
+ * Pin one message to the top of the room, or clear the pin with `messageId: null` (2026-11-13). The owner and callers
+ * decide what the crew sees first, the same people who may post calls.
+ */
+crewRoutes.post('/crews/:id/pin', async (c) => {
+  const id = crewId.parse(c.req.param('id'));
+  const { messageId } = z
+    .object({ messageId: z.number().int().positive().nullable() })
+    .strict()
+    .parse(await c.req.json());
+  const { userId } = requireUser(c);
+  const crew = await summary(id, userId);
+  if (!crew) return notFound(c);
+  if (crew.my_role !== 'owner' && crew.my_role !== 'caller') {
+    return c.json({ error: 'callers_only', detail: 'Only the owner and callers pin messages.' }, 403);
+  }
+  if (messageId != null) {
+    const exists = await one(`SELECT 1 FROM crew_messages WHERE id = $1 AND crew_id = $2`, [messageId, id]);
+    if (!exists) return c.json({ error: 'not_found', detail: 'That message is not in this crew.' }, 404);
+  }
+  await query(`UPDATE crews SET pinned_message_id = $2 WHERE id = $1`, [id, messageId]);
+  await announce(id, query);
+  return c.json({ pinnedMessageId: messageId });
 });
 
 crewRoutes.post('/crews/:id/messages', async (c) => {
@@ -586,6 +665,10 @@ crewRoutes.post('/crews/:id/messages', async (c) => {
     return c.json({ error: 'members_only', detail: 'Join this crew to post in it.' }, 403);
   }
   const call = 'call' in body ? body.call : null;
+  if (body.replyTo != null) {
+    const parent = await one(`SELECT 1 FROM crew_messages WHERE id = $1 AND crew_id = $2`, [body.replyTo, id]);
+    if (!parent) return c.json({ error: 'not_found', detail: 'The message you replied to is not in this crew.' }, 404);
+  }
   if (call && me.role === 'member') {
     return c.json({ error: 'callers_only', detail: 'Only the owner and callers post calls. Anyone in the crew can chat.' }, 403);
   }
@@ -609,29 +692,18 @@ crewRoutes.post('/crews/:id/messages', async (c) => {
   // The current wallet, the same as every other route reads. A member whose account has since lost every wallet row
   // keeps posting under the address they joined with rather than being refused mid-conversation.
   const wallet = (await requireWallet(c).catch(() => undefined))?.address ?? me.wallet;
-  const row = await one<{ id: string; created_at: Date }>(
-    `INSERT INTO crew_messages (crew_id, author_user_id, author_wallet, kind, text, call)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-    [id, userId, wallet, call ? 'call' : 'text', body.text ?? '', call ? JSON.stringify(call) : null],
+  const row = await one<{ id: string }>(
+    `INSERT INTO crew_messages (crew_id, author_user_id, author_wallet, kind, text, call, reply_to)
+     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+    [id, userId, wallet, call ? 'call' : 'text', body.text ?? '', call ? JSON.stringify(call) : null, body.replyTo ?? null],
   );
   recent.push(now);
   posts.set(userId, recent);
+  // Wake every held read of this crew, on this copy of the server and the others.
+  await announce(id, query);
 
-  return c.json(
-    {
-      message: {
-        id: Number(row!.id),
-        kind: call ? 'call' : 'text',
-        text: body.text ?? '',
-        call,
-        author: { userId, wallet, walletShort: walletShort(wallet), role: me.role },
-        createdAt: row!.created_at.toISOString(),
-        copyCount: 0,
-        copiedByMe: false,
-      },
-    },
-    201,
-  );
+  const saved = await one<MessageRow>(`${MESSAGE_SELECT} AND m.id = $3`, [id, userId, row!.id]);
+  return c.json({ message: toMessage(saved!) }, 201);
 });
 
 crewRoutes.post('/crews/:id/messages/:mid/copies', async (c) => {

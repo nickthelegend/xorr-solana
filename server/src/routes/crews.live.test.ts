@@ -16,6 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { pool, query } from '../db/index.js';
 import { authMiddleware } from '../auth/middleware.js';
 import { errorResponse } from '../http/errors.js';
+import { stopListener } from '../crew/live.js';
 import { crewRoutes, MAX_MEMBERS, MESSAGE_LIMIT, resetCrewRateLimit, walletShort } from './crews.js';
 
 const run = randomUUID().slice(0, 8);
@@ -80,6 +81,7 @@ afterAll(async () => {
   // Cascades to members, messages and copies.
   await query(`DELETE FROM crews WHERE owner_user_id = ANY($1)`, [ids]);
   await query(`DELETE FROM wallets WHERE user_id = ANY($1)`, [ids]);
+  await stopListener();
   await pool.end();
 });
 
@@ -409,6 +411,61 @@ describe('lists and the leaderboard', () => {
     });
     expect(leaders.find((l) => l.userId === users.bob)).toMatchObject({ calls: 1, copies: 0 });
     expect(leaders.find((l) => l.userId === users.carol)).toBeUndefined();
+  });
+});
+
+describe('real time, replies and pins (2026-11-13)', () => {
+  let room = '';
+  beforeAll(async () => {
+    const res = await post('owner', '/crews', { handle: handle('live'), name: 'Live room', privacy: 'public' });
+    room = res.body.crew.id;
+    expect((await post('carol', `/crews/${room}/join`)).status).toBe(200);
+  });
+
+  it('holds a read with wait until a post arrives, then returns it at once', async () => {
+    const first = await get('carol', `/crews/${room}/messages`);
+    const after = first.body.messages.at(-1).id;
+    const t0 = Date.now();
+    const held = get('carol', `/crews/${room}/messages?after=${after}&wait=10`);
+    await new Promise((r) => setTimeout(r, 400));
+    const sent = await post('owner', `/crews/${room}/messages`, { text: 'Opening bell' });
+    expect(sent.status).toBe(201);
+    const res = await held;
+    expect(res.status).toBe(200);
+    expect(res.body.messages.map((m: { text: string }) => m.text)).toEqual(['Opening bell']);
+    expect(Date.now() - t0).toBeLessThan(5_000);
+  });
+
+  it('answers an empty page after the wait when nothing is posted', async () => {
+    const latest = (await get('carol', `/crews/${room}/messages`)).body.messages.at(-1).id;
+    const t0 = Date.now();
+    const res = await get('carol', `/crews/${room}/messages?after=${latest}&wait=1`);
+    expect(res.body.messages).toEqual([]);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(900);
+  });
+
+  it('refuses a wait longer than the cap', async () => {
+    expect((await get('carol', `/crews/${room}/messages?after=1&wait=120`)).status).toBe(400);
+  });
+
+  it('carries a preview of the message a reply answers, and refuses a reply into another crew', async () => {
+    const call = await post('owner', `/crews/${room}/messages`, { call: perpCall });
+    const reply = await post('carol', `/crews/${room}/messages`, { text: 'In at that entry?', replyTo: call.body.message.id });
+    expect(reply.status, JSON.stringify(reply.body)).toBe(201);
+    expect(reply.body.message.replyTo).toMatchObject({ id: call.body.message.id, walletShort: walletShort(wallets.owner), kind: 'call' });
+    const elsewhere = await post('owner', '/crews', { handle: handle('other'), name: 'Other', privacy: 'public' });
+    const stray = await post('owner', `/crews/${elsewhere.body.crew.id}/messages`, { text: 'hi', replyTo: call.body.message.id });
+    expect(stray.status).toBe(404);
+  });
+
+  it('lets the owner pin a message, shows it on every read, and refuses a member', async () => {
+    const msg = await post('owner', `/crews/${room}/messages`, { text: 'Rules: size small.' });
+    expect((await post('carol', `/crews/${room}/pin`, { messageId: msg.body.message.id })).status).toBe(403);
+    expect((await post('owner', `/crews/${room}/pin`, { messageId: msg.body.message.id })).status).toBe(200);
+    const read = await get('carol', `/crews/${room}/messages`);
+    expect(read.body.pinned).toMatchObject({ id: msg.body.message.id, text: 'Rules: size small.' });
+    expect((await post('owner', `/crews/${room}/pin`, { messageId: null })).status).toBe(200);
+    expect((await get('carol', `/crews/${room}/messages`)).body.pinned).toBeNull();
   });
 });
 
