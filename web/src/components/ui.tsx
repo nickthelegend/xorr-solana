@@ -1,0 +1,347 @@
+"use client";
+/** The terminal's small parts: buttons, tabs, avatars, sparklines and the loading, empty and error states. */
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { describe } from "@/lib/errors";
+import { tone } from "@/lib/format";
+import { THEME } from "@/lib/theme";
+import { Icon, type IconName } from "./Icon";
+
+export function cx(...c: (string | false | null | undefined)[]) {
+  return c.filter(Boolean).join(" ");
+}
+
+/** The XORR mark: four bars of the X meeting at a cross-shaped gap, the mint point off the lower-right arm. */
+export function Mark({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="14 18 72 62" role="img" aria-label="XORR">
+      <polygon points="19.5,25.5 30.1,25.5 47.8,43.3 47.8,48 41.9,48" fill="#ffffff" />
+      <polygon points="69.8,25.5 80.4,25.5 57.8,48 51.9,48 51.9,43.3" fill="#ffffff" />
+      <polygon points="41.9,51.9 47.8,51.9 47.8,56.5 30.6,73.1 20.3,73.1" fill="#ffffff" />
+      <polygon points="51.9,51.9 57.8,51.9 78.5,73.1 68.4,73.1 51.9,56.5" fill="#ffffff" />
+      <circle cx="81.4" cy="68.3" r="3.9" fill="#0dd87e" />
+    </svg>
+  );
+}
+
+type BtnKind = "primary" | "grey" | "ghost" | "outline" | "buy" | "danger";
+const BTN: Record<BtnKind, string> = {
+  primary: "bg-blue text-white font-semibold hover:bg-blue-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]",
+  grey: "bg-chip text-ink font-semibold hover:bg-[#26272a]",
+  ghost: "text-ink-2 hover:text-ink hover:bg-white/5",
+  outline: "border border-line-strong text-ink-2 hover:text-ink hover:bg-white/5",
+  buy: "bg-blue text-white font-semibold hover:bg-blue-hover",
+  danger: "border border-down/40 text-down hover:bg-down/10",
+};
+
+export function Button({
+  kind = "primary",
+  size = "md",
+  className,
+  icon,
+  children,
+  ...rest
+}: {
+  kind?: BtnKind;
+  size?: "sm" | "md" | "lg";
+  icon?: IconName;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      className={cx(
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+        size === "sm" && "h-7 px-2.5 text-[12px]",
+        size === "md" && "h-8 px-3 text-[13px]",
+        size === "lg" && "h-11 px-4 text-[14px]",
+        BTN[kind],
+        className,
+      )}
+      {...rest}
+    >
+      {icon && <Icon name={icon} size={size === "lg" ? 16 : 14} />}
+      {children}
+    </button>
+  );
+}
+
+export function IconButton({
+  icon,
+  label,
+  active,
+  className,
+  ...rest
+}: { icon: IconName; label: string; active?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cx(
+        "inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors",
+        active ? "bg-white/10 text-ink" : "text-ink-2 hover:bg-white/5 hover:text-ink",
+        className,
+      )}
+      {...rest}
+    >
+      <Icon name={icon} size={16} />
+    </button>
+  );
+}
+
+/** Text tabs. "pill": a dark-blue tint behind periwinkle text (timeframes); "plain": white when active (page tabs). */
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  items,
+  kind = "plain",
+  className,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  items: readonly (T | { value: T; label: ReactNode })[];
+  kind?: "plain" | "pill" | "underline";
+  className?: string;
+}) {
+  return (
+    <div role="tablist" className={cx("flex items-center gap-1", className)}>
+      {items.map((it) => {
+        const v = typeof it === "string" ? it : it.value;
+        const label = typeof it === "string" ? it : it.label;
+        const on = v === value;
+        return (
+          <button
+            key={v}
+            role="tab"
+            aria-selected={on}
+            type="button"
+            onClick={() => onChange(v)}
+            className={cx(
+              "whitespace-nowrap transition-colors",
+              kind === "pill" && "h-7 rounded px-2.5 text-[12px] font-medium",
+              kind === "pill" && (on ? "bg-peri-tint text-peri" : "text-mute hover:text-ink"),
+              kind === "plain" && "h-8 rounded-md px-3 text-[13px] font-medium",
+              kind === "plain" && (on ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink"),
+              kind === "underline" && "relative h-9 px-3 text-[13px] font-medium",
+              kind === "underline" && (on ? "text-ink" : "text-mute hover:text-ink"),
+            )}
+          >
+            {label}
+            {kind === "underline" && on && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-ink" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A coloured figure: green when it rose, red when it fell, muted when flat or unknown. */
+export function Change({ value, children, className }: { value: number | null | undefined; children: ReactNode; className?: string }) {
+  const t = tone(value);
+  return (
+    <span className={cx("num", t === "up" ? "text-up" : t === "down" ? "text-down" : "text-mute", className)}>{children}</span>
+  );
+}
+
+const AVATAR_TINTS = ["#1d2b5c", "#173c33", "#3d1f3a", "#3b2d14", "#1f2f3d", "#2c1f4a"];
+
+/** A token's image, or its initial on a tint chosen from its name, with an optional corner badge. */
+export function TokenAvatar({
+  src,
+  name,
+  size = 48,
+  badge,
+  ring = "#2a2a2a",
+}: {
+  src?: string | null;
+  name: string;
+  size?: number;
+  badge?: ReactNode;
+  ring?: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  const tint = AVATAR_TINTS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_TINTS.length];
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
+      <span
+        className="flex h-full w-full items-center justify-center overflow-hidden rounded-[6px] border"
+        style={{ borderColor: ring, background: tint }}
+      >
+        {src && !broken ? (
+          <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" onError={() => setBroken(true)} />
+        ) : (
+          <span className="font-semibold text-white/85" style={{ fontSize: size * 0.4 }}>
+            {name.replace(/^\$/, "").slice(0, 1).toUpperCase() || "?"}
+          </span>
+        )}
+      </span>
+      {badge && (
+        <span className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-bg bg-raise text-[9px]">
+          {badge}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** An area sparkline from a series of closes. Draws nothing for fewer than two points, rather than a fake line. */
+export function Sparkline({
+  points,
+  width = 120,
+  height = 40,
+  className,
+}: {
+  points: number[] | null | undefined;
+  width?: number;
+  height?: number;
+  className?: string;
+}) {
+  const clean = (points ?? []).filter(Number.isFinite);
+  if (clean.length < 2) return <span className={cx("text-[11px] text-faint", className)}>No history</span>;
+  const min = Math.min(...clean);
+  const max = Math.max(...clean);
+  const span = max - min || 1;
+  const xy = clean.map((p, i) => [(i / (clean.length - 1)) * width, height - 3 - ((p - min) / span) * (height - 6)] as const);
+  const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  const up = clean[clean.length - 1]! >= clean[0]!;
+  const color = up ? THEME.up : THEME.down;
+  const id = `sp${Math.round(clean[0]! * 1000) % 100000}${clean.length}${up ? "u" : "d"}`;
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={className} aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.32" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${line}L${width},${height}L0,${height}Z`} fill={`url(#${id})`} />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.3" />
+    </svg>
+  );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <span className={cx("skeleton block", className)} />;
+}
+
+/** Centred muted text, a circular icon, and at most one blue action. */
+export function Empty({
+  icon = "chart",
+  title,
+  detail,
+  action,
+  className,
+}: {
+  icon?: IconName;
+  title: string;
+  detail?: ReactNode;
+  action?: { label: string; onClick?: () => void; href?: string };
+  className?: string;
+}) {
+  return (
+    <div className={cx("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-line-strong bg-white/[0.04] text-mute">
+        <Icon name={icon} size={22} />
+      </span>
+      <p className="text-[13px] font-medium text-ink-2">{title}</p>
+      {detail && <p className="max-w-sm text-[12px] leading-relaxed text-mute">{detail}</p>}
+      {action &&
+        (action.href ? (
+          <Link
+            href={action.href}
+            className="mt-1 inline-flex h-8 items-center rounded-md bg-blue px-3 text-[13px] font-semibold text-white hover:bg-blue-hover"
+          >
+            {action.label}
+          </Link>
+        ) : (
+          <Button className="mt-1" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        ))}
+    </div>
+  );
+}
+
+/** A failure in the server's own words, with a retry; a Setup required read says exactly what is missing. */
+export function Failure({ error, onRetry, compact, className }: { error: unknown; onRetry?: () => void; compact?: boolean; className?: string }) {
+  const f = describe(error);
+  const setup = f.kind === "setup";
+  if (compact)
+    return (
+      <div className={cx("flex items-start gap-2 rounded-md border px-3 py-2 text-[12px]", setup ? "border-warn/30 bg-warn/5 text-warn" : "border-down/25 bg-down/5 text-down", className)}>
+        <Icon name={setup ? "lock" : "alert"} size={14} className="mt-px shrink-0" />
+        <span className="min-w-0 break-words">
+          <b className="font-semibold">{f.title}.</b> <span className="text-ink-2">{f.detail}</span>
+        </span>
+        {onRetry && !setup && (
+          <button type="button" onClick={onRetry} className="ml-auto shrink-0 text-ink-2 underline-offset-2 hover:underline">
+            Retry
+          </button>
+        )}
+      </div>
+    );
+  return (
+    <div className={cx("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+      <span
+        className={cx(
+          "flex h-14 w-14 items-center justify-center rounded-full border",
+          setup ? "border-warn/30 bg-warn/5 text-warn" : "border-down/30 bg-down/5 text-down",
+        )}
+      >
+        <Icon name={setup ? "lock" : "alert"} size={22} />
+      </span>
+      <p className="text-[13px] font-semibold text-ink">{f.title}</p>
+      <p className="max-w-md break-words text-[12px] leading-relaxed text-mute">{f.detail}</p>
+      {onRetry && !setup && (
+        <Button className="mt-1" onClick={onRetry} icon="refresh">
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function CopyButton({ value, label = "Copy", className }: { value: string; label?: string; className?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        void navigator.clipboard?.writeText(value).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 1200);
+        });
+      }}
+      className={cx("inline-flex items-center text-mute transition-colors hover:text-ink", className)}
+    >
+      <Icon name={done ? "check" : "copy"} size={12} />
+    </button>
+  );
+}
+
+export function Badge({ children, tone: t = "mute", className }: { children: ReactNode; tone?: "mute" | "up" | "down" | "warn" | "peri" | "cyan"; className?: string }) {
+  const map = {
+    mute: "bg-white/[0.06] text-ink-2",
+    up: "bg-up/10 text-up",
+    down: "bg-down/10 text-down",
+    warn: "bg-warn/10 text-warn",
+    peri: "bg-peri-tint text-peri",
+    cyan: "bg-cyan/10 text-cyan",
+  } as const;
+  return (
+    <span className={cx("inline-flex h-[18px] items-center gap-1 rounded px-1.5 text-[11px] font-medium leading-none", map[t], className)}>
+      {children}
+    </span>
+  );
+}
+
+/** A dense panel: near-black, separated from its neighbours by the page's 1px gutter rather than a border. */
+export function Panel({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLElement>) {
+  return (
+    <section className={cx("rounded-[6px] bg-panel", className)} {...rest}>
+      {children}
+    </section>
+  );
+}
