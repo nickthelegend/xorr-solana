@@ -6,6 +6,11 @@ import { requireWallet } from './wallet-context.js';
 import { mainnetConnection } from '../venues/perps/shared.js';
 import { venueOf, venueIds } from '../venues/perps/index.js';
 import { registerMessage, submitMessage, messageStatus } from '../venues/perps/message-orders.js';
+import {
+  registerCosigned,
+  submitCosigned,
+  cosignedStatus,
+} from '../venues/perps/cosigned-orders.js';
 import { jupiter, pmamm } from '../venues/predict/index.js';
 import { gate, verifiedCountry } from '../venues/predict/compliance.js';
 import { rawAmount, PredictionError } from '../venues/predict/shared.js';
@@ -194,22 +199,26 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       subaccountIndex: input.subaccountIndex,
       slippageBps: input.slippageBps,
     };
-    const result =
+    const build = () =>
       input.action === 'close'
-        ? await venue.buildClose(base)
+        ? venue.buildClose(base)
         : input.action === 'tpsl'
-          ? await venue.buildTpsl({
+          ? venue.buildTpsl({
               ...base,
               takeProfit: input.takeProfit,
               stopLoss: input.stopLoss,
             })
-          : await venue.buildOpen({
+          : venue.buildOpen({
               ...base,
               side: input.action,
               usd: Number(input.amount),
               leverage: input.leverage,
             });
-    if ('signing' in result && result.signing === 'message') return c.json(await registerMessage(result));
+    const result = await build();
+    if ('signing' in result && result.signing === 'message')
+      return c.json(await registerMessage(result));
+    if ('signing' in result && result.signing === 'cosigned')
+      return c.json(await registerCosigned(result));
     prepared = result;
     fill = {
       kind: 'perps',
@@ -346,6 +355,24 @@ tradeRoutes.post('/trade/message/send', async (c) => {
     .parse(await c.req.json());
   return c.json(await submitMessage(await wallet(c), input.tradeId, input.signature));
 });
+/** Venue co-signed transactions (Jupiter Perps keeper, Phoenix registration): see cosigned-orders.ts. */
+tradeRoutes.post('/trade/cosigned/send', async (c) => {
+  const input = z
+    .object({
+      tradeId: z.string().uuid(),
+      transaction: z
+        .string()
+        .min(1)
+        .max(2000)
+        .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+    })
+    .strict()
+    .parse(await c.req.json());
+  return c.json(await submitCosigned(await wallet(c), input.tradeId, input.transaction));
+});
+tradeRoutes.get('/trade/cosigned/status/:tradeId', async (c) =>
+  c.json(await cosignedStatus(await wallet(c), z.string().uuid().parse(c.req.param('tradeId')))),
+);
 tradeRoutes.get('/trade/message/status/:tradeId', async (c) =>
   c.json(await messageStatus(await wallet(c), z.string().uuid().parse(c.req.param('tradeId')))),
 );

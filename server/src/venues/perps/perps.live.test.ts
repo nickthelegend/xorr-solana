@@ -6,6 +6,7 @@ import * as jupiter from './jupiter.js';
 import { assertUnsigned, mainnetConnection } from './shared.js';
 import { SENDER_TIP_ACCOUNT } from '../../trade/pipeline.js';
 import { perpsRoutes } from '../../routes/perps.js';
+import { venueIds } from './index.js';
 
 const publicProbe = SENDER_TIP_ACCOUNT.toBase58(); // Existing public account; no private key is accessed.
 const phoenixOwner = process.env.PHOENIX_AUTHORITY || publicProbe;
@@ -20,11 +21,20 @@ function blocked(t: TestContext, reason: string) {
   t.skip(reason);
 }
 async function checkPrepared(
-  result: { unsignedTx: string; computeUnits: number; signWith: string },
+  result:
+    | { unsignedTx: string; computeUnits: number; signWith: string }
+    | { signing: 'cosigned'; transaction: string; computeUnits: number; signWith: string },
   rpc: string,
 ) {
-  const tx = VersionedTransaction.deserialize(Buffer.from(result.unsignedTx, 'base64'));
-  assertUnsigned(tx, result.signWith);
+  const cosigned = 'signing' in result && result.signing === 'cosigned';
+  const tx = VersionedTransaction.deserialize(
+    Buffer.from('unsignedTx' in result ? result.unsignedTx : result.transaction, 'base64'),
+  );
+  if (cosigned) {
+    // Venue co-signed (Jupiter keeper): the wallet is fee payer and its slot is still empty.
+    expect(tx.message.staticAccountKeys[0]?.toBase58()).toBe(result.signWith);
+    expect(tx.signatures[0]!.every((b) => b === 0)).toBe(true);
+  } else assertUnsigned(tx, result.signWith);
   expect(result.computeUnits).toBeGreaterThan(0);
   const sim = await (
     await mainnetConnection(rpc)
@@ -279,7 +289,7 @@ describe.skipIf(process.env.LIVE !== '1')(
       );
       const result = (await response.json()) as { best: unknown; alternatives: unknown[] };
       expect(result.best).toBeTruthy();
-      expect(result.alternatives).toHaveLength(7);
+      expect(result.alternatives).toHaveLength(venueIds.length);
     }, 60000);
   },
 );

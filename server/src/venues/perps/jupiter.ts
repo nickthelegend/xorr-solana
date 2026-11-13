@@ -15,6 +15,18 @@ import { decompileTrade } from '../../trade/pipeline.js';
 import { BorshAccountsCoder, type Idl, type BN } from '@anchor-lang/core';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
 import { toMicroUsd, fromMicroUsd } from './jupiter-units.js';
+import { simulateCosigned, type CosignedCandidate } from './cosigned-orders.js';
+/** Programs a Jupiter `/v2` order transaction may invoke; anything else fails closed. */
+const JUPITER_PROGRAMS = new Set([
+  'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu',
+  'ComputeBudget111111111111111111111111111111',
+  '11111111111111111111111111111111',
+  'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+  // Closes and TP/SL carry a signed oracle price: Ed25519 verification plus Jupiter's Doves oracle.
+  'Ed25519SigVerify111111111111111111111111111',
+  'DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e',
+]);
 export const id = 'jupperps',
   label = 'Jupiter Perps';
 export const PROGRAM = new PublicKey('PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu');
@@ -396,34 +408,62 @@ type BuildResponse = {
   txMetadata: { blockhash: string; lastValidBlockHeight: string };
   positionPubkey?: string;
 };
-async function unsigned(result: BuildResponse, owner: string) {
+function quoteOf(result: BuildResponse) {
+  return result.quote
+    ? {
+        entryPrice: fromMicroUsd(result.quote.averagePriceUsd),
+        liquidationPrice: fromMicroUsd(result.quote.liquidationPriceUsd),
+        notionalUsd: fromMicroUsd(result.quote.positionSizeUsd),
+        collateralUsd: fromMicroUsd(result.quote.positionCollateralUsd),
+        openFeeUsd: fromMicroUsd(result.quote.openFeeUsd),
+        closeFeeUsd: fromMicroUsd(result.quote.closeFeeUsd),
+        raw: result.quote,
+        rawUsdUnit: 'micro-USD',
+      }
+    : undefined;
+}
+/**
+ * Jupiter `/v2` returns transactions that a Jupiter keeper co-signs: the wallet signs the bytes
+ * unchanged and Jupiter's `transaction/execute` adds its signature and broadcasts (the official
+ * CLI's flow). Those are simulated as built and returned as `signing: 'cosigned'`. A wallet-only
+ * transaction still goes through the shared budget/simulation/sender path.
+ */
+async function unsigned(
+  result: BuildResponse,
+  owner: string,
+  action: string,
+): Promise<
+  | (Omit<CosignedCandidate, 'expiresAt'> & { position?: string; venue: 'jupperps' })
+  | (Awaited<ReturnType<typeof prepareUnsigned>> & {
+      quote: ReturnType<typeof quoteOf>;
+      position?: string;
+      venue: string;
+    })
+> {
   const tx = VersionedTransaction.deserialize(Buffer.from(result.serializedTxBase64, 'base64'));
-  if (result.requireKeeperSignature && tx.message.header.numRequiredSignatures > 1)
-    throw new Error(
-      'Jupiter TP/SL requires a keeper co-signature; direct wallet simulation is blocked',
-    );
-  assertUnsigned(tx, owner);
-  const { message } = await decompileTrade(tx, await mainnetConnection('JUPPERPS_RPC'));
+  const conn = await mainnetConnection('JUPPERPS_RPC');
+  const { message } = await decompileTrade(tx, conn);
   if (!message.instructions.some((ix) => ix.programId.equals(PROGRAM)))
     throw new Error('invalid Jupiter Perps transaction program');
+  if (tx.message.header.numRequiredSignatures > 1) {
+    const sim = await simulateCosigned(result.serializedTxBase64, owner, conn, JUPITER_PROGRAMS);
+    return {
+      signing: 'cosigned',
+      venue: 'jupperps',
+      signWith: owner,
+      transaction: result.serializedTxBase64,
+      coSigners: sim.coSigners,
+      submit: {},
+      action,
+      computeUnits: sim.unitsConsumed,
+      simulation: { sigVerify: false, ok: true, unitsConsumed: sim.unitsConsumed },
+      quote: quoteOf(result),
+      position: result.positionPubkey,
+    };
+  }
+  assertUnsigned(tx, owner);
   const prepared = await prepareUnsigned(tx, owner, 'JUPPERPS_RPC');
-  return {
-    ...prepared,
-    quote: result.quote
-      ? {
-          entryPrice: fromMicroUsd(result.quote.averagePriceUsd),
-          liquidationPrice: fromMicroUsd(result.quote.liquidationPriceUsd),
-          notionalUsd: fromMicroUsd(result.quote.positionSizeUsd),
-          collateralUsd: fromMicroUsd(result.quote.positionCollateralUsd),
-          openFeeUsd: fromMicroUsd(result.quote.openFeeUsd),
-          closeFeeUsd: fromMicroUsd(result.quote.closeFeeUsd),
-          raw: result.quote,
-          rawUsdUnit: 'micro-USD',
-        }
-      : undefined,
-    position: result.positionPubkey,
-    venue: id,
-  };
+  return { ...prepared, quote: quoteOf(result), position: result.positionPubkey, venue: id };
 }
 export async function buildOpen(input: OpenInput) {
   const owner = walletKey(input.owner || input.authority, 'JUPPERPS_AUTHORITY');
@@ -438,7 +478,7 @@ export async function buildOpen(input: OpenInput) {
     maxSlippageBps: String(bps),
     walletAddress: owner,
   });
-  return unsigned(result, owner);
+  return unsigned(result, owner, 'increase-position');
 }
 export async function buildClose(input: CloseInput) {
   const owner = walletKey(input.owner || input.authority, 'JUPPERPS_AUTHORITY');
@@ -452,6 +492,7 @@ export async function buildClose(input: CloseInput) {
       maxSlippageBps: String(bps),
     }),
     owner,
+    'decrease-position',
   );
 }
 export async function buildTpsl(input: TriggerInput) {
@@ -469,5 +510,6 @@ export async function buildTpsl(input: TriggerInput) {
       tpsl: legs,
     }),
     owner,
+    'create-tpsl',
   );
 }

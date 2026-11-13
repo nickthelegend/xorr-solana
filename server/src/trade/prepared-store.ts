@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { one, query } from '../db/index.js';
 import { THIS_CHAIN } from '../db/chain-scope.js';
 
-export type OrderKind = 'trade' | 'message';
+export type OrderKind = 'trade' | 'message' | 'cosigned';
 export type StoredOrder<Body, Outcome> = {
   id: string;
   owner: string;
