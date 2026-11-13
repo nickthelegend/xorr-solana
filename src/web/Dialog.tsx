@@ -1,6 +1,6 @@
 /**
- * Short tasks on the desktop open as a dialog over the page they were asked from (2026-11-13): Deposit, Send, New crew
- * and New alert. Each keeps its own address, so a link, a reload and the back button work as they do for any page; the
+ * Short tasks on the desktop open as a dialog over the page they were asked from (2026-11-13): Deposit, Send, New crew,
+ * New alert and Recovery. Each keeps its own address, so a link, a reload and the back button work as they do for any page; the
  * route is presented as a transparent modal on a desktop window (`app/_layout.tsx`), so the page underneath stays drawn
  * behind the scrim. Opened straight from a link there is nothing underneath, and the dialog sits over the empty desk.
  *
@@ -15,7 +15,7 @@ import { Hoverable, IconBtn, WText } from './kit';
 import { wcolor, wradius, wspace } from './theme';
 
 /** Routes that open as a dialog on a desktop window. Route names as the Stack knows them, and the paths they answer. */
-export const DIALOG_ROUTES = ['deposit', 'send', 'crew/new', 'alerts/new'] as const;
+export const DIALOG_ROUTES = ['deposit', 'send', 'crew/new', 'alerts/new', 'recovery'] as const;
 export const isDialogPath = (p: string) => DIALOG_ROUTES.some((r) => p === `/${r}`);
 
 export function WDialog({

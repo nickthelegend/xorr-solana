@@ -30,8 +30,14 @@ import { usePrivyIdentity } from '@/auth/usePrivyIdentity';
 import { useStore } from '@/state/store';
 import { useKeyExport } from '@/wallet/useKeyExport';
 import { errorText } from '@/data/apiError';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebRecovery } from '@/web/money/WebRecovery';
 
-export default function Recovery() {
+export default function RecoveryRoute() {
+  return useDesktop() ? <WebRecovery /> : <Recovery />;
+}
+
+function Recovery() {
   const goBack = useGoBack();
   const signedOut = useSignedOut();
   const { email } = usePrivyIdentity();
