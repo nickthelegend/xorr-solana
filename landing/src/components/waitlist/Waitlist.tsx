@@ -22,8 +22,9 @@ const EASE = [0.16, 1, 0.3, 1] as const;
  * One waitlist state for the page. The hero and the closing section both show the form; joining in one shows your place
  * in both, and the live count is read once and shared.
  */
-type State = { total: number | null; place: Place | null; fresh: boolean; checked: boolean };
-let state: State = { total: null, place: null, fresh: false, checked: false };
+/** `down`: the last count read failed, so the page does not call the line open. */
+type State = { total: number | null; place: Place | null; fresh: boolean; checked: boolean; down: boolean };
+let state: State = { total: null, place: null, fresh: false, checked: false, down: false };
 const listeners = new Set<() => void>();
 function set(next: Partial<State>) {
   state = { ...state, ...next };
@@ -34,7 +35,7 @@ function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
-const SERVER_STATE: State = { total: null, place: null, fresh: false, checked: false };
+const SERVER_STATE: State = { total: null, place: null, fresh: false, checked: false, down: false };
 
 let started = false;
 function start() {
@@ -42,8 +43,8 @@ function start() {
   started = true;
   const refresh = () =>
     waitlistTotal()
-      .then((total) => set({ total: Math.max(total, state.place?.total ?? 0) }))
-      .catch(() => undefined);
+      .then((total) => set({ total: Math.max(total, state.place?.total ?? 0), down: false }))
+      .catch(() => set({ down: true }));
   void refresh();
   // A live line: the count moves while the page is open.
   setInterval(refresh, 20_000);
@@ -66,7 +67,7 @@ function useWaitlist() {
 }
 
 export function Waitlist({ className = "" }: { className?: string }) {
-  const { total, place, fresh } = useWaitlist();
+  const { total, place, fresh, down } = useWaitlist();
   return (
     <div className={`flex w-full max-w-[520px] flex-col items-center ${className}`}>
       <AnimatePresence mode="wait" initial={false}>
@@ -91,7 +92,7 @@ export function Waitlist({ className = "" }: { className?: string }) {
             className="flex w-full flex-col items-center"
           >
             <JoinForm />
-            <LiveCount total={total} />
+            <LiveCount total={total} down={down} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -188,7 +189,14 @@ function JoinForm() {
   );
 }
 
-function LiveCount({ total }: { total: number | null }) {
+function LiveCount({ total, down }: { total: number | null; down: boolean }) {
+  if (down && total === null)
+    return (
+      <p className="mt-4 flex min-h-5 items-center gap-2 text-[13px] text-ink/55">
+        <span className="inline-flex size-2 shrink-0 rounded-full bg-ink/30" />
+        The waitlist is not answering right now. Try again in a minute.
+      </p>
+    );
   return (
     <p className="mt-4 flex h-5 items-center gap-2 text-[13px] text-ink/55">
       <span className="relative flex size-2">

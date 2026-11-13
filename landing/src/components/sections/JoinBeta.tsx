@@ -14,7 +14,7 @@ import { XorrMark } from "@/components/XorrMark";
 /*
  * The two honest ways in, matching the app's gate (app/beta.tsx, src/beta/BetaGuard.tsx): with a code, sign in to the
  * web app and enter it when asked, or at /beta; without one, join this site's waitlist (src/app/api/waitlist).
- * The launch batch of 321 codes is server/scripts/beta-codes.ts's `--count 321 --label "launch 321"`.
+ * The first round is 321 people (the launch plan); codes are minted by server/scripts/beta-codes.ts.
  */
 const WITH_CODE = [
   { title: "Open the web app", body: "On a desktop or a phone, in any modern browser." },
@@ -82,7 +82,7 @@ export function JoinBeta() {
         </h2>
         <Reveal delay={0.35}>
           <p className="mt-4 max-w-lg text-pretty text-[15px] leading-relaxed text-ink/60">
-            XORR opens with a first batch of 321 invite codes, and every member gets a few more to share. Two ways in:
+            The closed beta opens to 321 people first, and every member gets a few invite codes to share. Two ways in:
           </p>
         </Reveal>
       </div>

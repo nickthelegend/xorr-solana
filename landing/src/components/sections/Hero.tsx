@@ -92,6 +92,11 @@ export function Hero() {
         style={{ y: copyY, opacity: copyOpacity }}
         className="relative z-10 mt-auto flex w-full flex-col items-center px-5 pb-[max(48px,8vh)] pt-10 text-center sm:px-6"
       >
+        {/* A soft dark pool under the words, so the headline reads over the coins at every window shape. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[88%] bg-[radial-gradient(58%_52%_at_50%_58%,rgba(4,5,8,0.72),rgba(4,5,8,0.4)_48%,transparent_78%)]"
+        />
         <Reveal immediate delay={0.35} className="mb-6 flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border border-lime/30 bg-black/55 py-1 pl-1 pr-3.5 text-[12.5px] text-ink/90 backdrop-blur-md">
             <span className="rounded-full bg-[linear-gradient(135deg,#e6ff94,#c8f53c)] px-2 py-0.5 text-[11px] font-semibold text-[#0c1003]">Winner</span>
@@ -105,7 +110,7 @@ export function Hero() {
             Invite only, for now
           </a>
         </Reveal>
-        <h1 className="max-w-4xl text-balance font-display text-[clamp(2.35rem,6vw,5.2rem)] font-medium leading-[1.03] tracking-[-0.045em] text-ink">
+        <h1 className="max-w-4xl text-balance [text-shadow:0_2px_28px_rgba(0,0,0,0.6)] font-display text-[clamp(2.35rem,6vw,5.2rem)] font-medium leading-[1.03] tracking-[-0.045em] text-ink">
           <BlurWords immediate delay={0.55} text={"Stocks, perps, predictions\nand memes. One Solana app."} />
         </h1>
         <Reveal immediate delay={1.1}>
