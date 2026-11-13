@@ -78,18 +78,16 @@ function takerRate(c: VelocityClient, m: ReturnType<typeof marketOf>) {
 }
 export async function perpMarkets() {
   return usingClient(probe, 0, async (c) =>
-    c
-      .getPerpMarketAccounts()
-      .map((m) => ({
-        market: symbolOf(m),
-        name: decodeName(m.name),
-        marketIndex: m.marketIndex,
-        status: Object.keys(m.status)[0],
-        markPrice: Number(c.getMMOracleDataForPerpMarket(m.marketIndex).price.toString()) / 1e6,
-        maxLeverage: 10_000 / m.marginRatioInitial,
-        takerFeeRate: takerRate(c, m),
-        collateral: 'USDT',
-      })),
+    c.getPerpMarketAccounts().map((m) => ({
+      market: symbolOf(m),
+      name: decodeName(m.name),
+      marketIndex: m.marketIndex,
+      status: Object.keys(m.status)[0],
+      markPrice: Number(c.getMMOracleDataForPerpMarket(m.marketIndex).price.toString()) / 1e6,
+      maxLeverage: 10_000 / m.marginRatioInitial,
+      takerFeeRate: takerRate(c, m),
+      collateral: 'USDT',
+    })),
   );
 }
 export async function price(market: string) {
@@ -187,6 +185,8 @@ export async function positions(owner: string, options: AccountInput = {}) {
       }));
   });
 }
+/** Place-and-take matching varies with the book between simulation and landing: 2.5× headroom. */
+const MATCHING_COMPUTE_MARGIN = 2.5;
 async function prepare(c: VelocityClient, owner: string, instructions: TransactionInstruction[]) {
   const luts = await c.fetchAllLookupTableAccounts();
   const tx = new VersionedTransaction(
@@ -196,7 +196,7 @@ async function prepare(c: VelocityClient, owner: string, instructions: Transacti
       recentBlockhash: (await c.connection.getLatestBlockhash()).blockhash,
     }).compileToV0Message(luts),
   );
-  return prepareUnsigned(tx, owner, 'VELOCITY_RPC');
+  return prepareUnsigned(tx, owner, 'VELOCITY_RPC', { computeMargin: MATCHING_COMPUTE_MARGIN });
 }
 export async function buildOpen(input: OpenInput) {
   const owner = walletKey(input.owner ?? input.authority, 'VELOCITY_AUTHORITY'),
@@ -299,5 +299,71 @@ export async function buildTpsl(input: TriggerInput) {
       ),
     );
     return prepare(c, owner, instructions);
+  });
+}
+
+/** USDT is Velocity's quote spot market 0 (SDK `MainnetSpotMarkets`). */
+export const USDT_MARKET_INDEX = 0;
+const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+/** Account state for onboarding: user account present and USDT collateral deposited. */
+export async function accountState(owner: string, options: AccountInput = {}) {
+  const authority = new PublicKey(walletKey(owner, 'VELOCITY_AUTHORITY')),
+    subaccount = index(options);
+  return usingClient(authority, subaccount, async (c) => {
+    const key = getUserAccountPublicKeySync(PROGRAM, authority, subaccount);
+    if (!(await c.connection.getAccountInfo(key)))
+      return { subaccountIndex: subaccount, initialized: false, usdtDeposit: 0, collateralUsd: 0 };
+    await loadUser(c, authority, subaccount);
+    const user = c.getUser(subaccount);
+    return {
+      subaccountIndex: subaccount,
+      initialized: true,
+      // Signed: a negative balance is a USDT borrow against other collateral.
+      usdtDeposit: user.getTokenAmount(USDT_MARKET_INDEX).toNumber() / 1e6,
+      collateralUsd: user.getTotalCollateral().toNumber() / 1e6,
+    };
+  });
+}
+function usdtAmount(usdt: number) {
+  if (!Number.isFinite(usdt) || usdt <= 0 || usdt > 1e7) throw new Error('invalid usdt amount');
+  return new BN(Math.round(usdt * 1e6).toString());
+}
+/**
+ * Unsigned onboarding transaction: creates the Velocity user (and its stats account for
+ * sub-account 0) and deposits USDT from the wallet's associated token account in one step,
+ * through the SDK's own `createInitializeUserAccountAndDepositCollateralIxs`. When the user
+ * already exists it is a plain USDT deposit.
+ */
+export async function buildOnboardDeposit(input: { owner: string; usdt: number } & AccountInput) {
+  const owner = walletKey(input.owner, 'VELOCITY_AUTHORITY'),
+    authority = new PublicKey(owner),
+    subaccount = index(input),
+    amount = usdtAmount(input.usdt);
+  return usingClient(authority, subaccount, async (c) => {
+    const spot = c.getSpotMarketAccount(USDT_MARKET_INDEX);
+    if (!spot || spot.mint.toBase58() !== USDT_MINT)
+      throw new Error('unexpected Velocity USDT spot market');
+    const ata = await c.getAssociatedTokenAccount(USDT_MARKET_INDEX, false, undefined, authority);
+    const exists = await c.connection.getAccountInfo(
+      getUserAccountPublicKeySync(PROGRAM, authority, subaccount),
+    );
+    if (exists) await loadUser(c, authority, subaccount);
+    const instructions = exists
+      ? await c.getDepositTxnIx(amount, USDT_MARKET_INDEX, ata, subaccount, false, { authority })
+      : (
+          await c.createInitializeUserAccountAndDepositCollateralIxs(
+            amount,
+            ata,
+            USDT_MARKET_INDEX,
+            subaccount,
+          )
+        ).ixs;
+    return {
+      venue: id,
+      step: exists ? 'deposit' : 'initialize_and_deposit',
+      subaccountIndex: subaccount,
+      usdt: input.usdt,
+      ...(await prepare(c, owner, instructions)),
+    };
   });
 }
