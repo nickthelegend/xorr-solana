@@ -52,13 +52,13 @@ import { winRate } from '@/state/derived';
 import { labelFigure, setupFor } from '@/strategies/ladder';
 import { agentKinds, agentStrategiesOf, policyLines, STATE_LABEL, useHireAgent, useLookNow } from '@/agents/useAgentActions';
 import { useDesktop } from '@/desktop/useDesktop';
-import { DesktopAgent } from '@/desktop/pages/DesktopAgent';
+import { WebAgentDetail } from '@/web/agent/WebAgentDetail';
 
 const ORB = 84 as const;
 
-/** The desktop web draws its own two-column page at laptop widths (2026-10-01); the phone layout is unchanged. */
+/** A desktop window gets the agent's page in the desktop app's parts (`src/web/agent`); the phone layout is unchanged. */
 export default function AgentDetail() {
-  return useDesktop() ? <DesktopAgent /> : <MobileAgentDetail />;
+  return useDesktop() ? <WebAgentDetail /> : <MobileAgentDetail />;
 }
 
 function MobileAgentDetail() {

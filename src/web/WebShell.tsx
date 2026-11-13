@@ -125,6 +125,9 @@ const SETTINGS_PATHS = [
   '/service-status',
 ];
 
+/** The phone screens under `/agent/` that are not an agent's id. */
+const AGENT_SUBSCREENS = ['basket', 'policy', 'risk', 'strategies', 'wallet'];
+
 /** Paths whose screen draws a desktop layout of its own. A page joins this list in the change that gives it one. */
 export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/',
@@ -143,6 +146,8 @@ export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/risk',
   (p) => p === '/stats',
   (p) => p === '/agent/new',
+  // One agent; its phone-only sub-screens (`/agent/wallet`, `/agent/policy`, ...) keep the document frame.
+  (p) => /^\/agent\/[^/]+$/.test(p) && !AGENT_SUBSCREENS.includes(p.slice('/agent/'.length)),
   (p) => /^\/legal\/[^/]+$/.test(p),
   // A dialog draws its own scrim over the page underneath, which keeps its own layout.
   isDialogPath,
