@@ -10,6 +10,8 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebRuns } from '@/web/agent/WebRuns';
 import {
   ErrorState,
   Fill,
@@ -36,7 +38,13 @@ function toneFor(status: StrategyRunRow['status']): string {
   return colors.warn;
 }
 
-export default function RunDetail() {
+/** A desktop window opens the runs table with this run read out beside it (`src/web/agent`). */
+export default function RunRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return useDesktop() ? <WebRuns selected={id} /> : <RunDetail />;
+}
+
+function RunDetail() {
   const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id: string }>();
   /*

@@ -14,6 +14,8 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebRuns } from '@/web/agent/WebRuns';
 import {
   EmptyState,
   ErrorState,
@@ -56,7 +58,12 @@ function matches(run: StrategyRunRow, filter: (typeof FILTERS)[number]): boolean
   return run.status === 'blocked';
 }
 
-export default function Runs() {
+/** A desktop window gets the runs table with the selected run beside it (`src/web/agent`). */
+export default function RunsRoute() {
+  return useDesktop() ? <WebRuns /> : <Runs />;
+}
+
+function Runs() {
   const goBack = useGoBack();
   const router = useRouter();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
