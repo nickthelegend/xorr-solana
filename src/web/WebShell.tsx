@@ -28,6 +28,7 @@ import { CommandPalette } from './CommandPalette';
 import { Hoverable, IconBtn, Kbd, WText, modKey } from './kit';
 import { WebMark } from './Mark';
 import { SignInSplit } from './SignInSplit';
+import { isDialogPath } from './Dialog';
 import { useWebUi } from './state';
 import { wcolor, wradius, wsize, wspace } from './theme';
 
@@ -134,6 +135,8 @@ export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/predict' || (/^\/predict\/[^/]+$/.test(p) && p !== '/predict/stats'),
   (p) => p === '/crew' || (/^\/crew\/[^/]+$/.test(p) && p !== '/crew/new'),
   (p) => p === '/agent',
+  // A dialog draws its own scrim over the page underneath, which keeps its own layout.
+  isDialogPath,
 ];
 
 function isOnboarding(p: string): boolean {

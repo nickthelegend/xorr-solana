@@ -18,7 +18,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppPrivyProvider } from '@/auth/PrivyProvider';
 import { PhoneFrame, colors, useReducedMotion } from '@/ui';
 import { WebShell } from '@/web/WebShell';
-import { useDesktop } from '@/desktop/useDesktop';
+import { useDesktop, useDesktopWindow } from '@/desktop/useDesktop';
+import { DIALOG_ROUTES } from '@/web/Dialog';
 import { useRegisterDevice } from '@/notifications/useRegisterDevice';
 import { useNotificationRoute } from '@/notifications/useNotificationRoute';
 import { useAgentTradeAlerts } from '@/notifications/useAgentTradeAlerts';
@@ -251,6 +252,8 @@ function Frame({ children, overlay }: { children: React.ReactNode; overlay: Reac
 /** The navigator itself, so a hidden route can render nothing while the guard navigates away. */
 function AppRoutes() {
   const reduced = useReducedMotion();
+  // A desktop window opens the short tasks as a dialog over the page they were asked from (`src/web/Dialog.tsx`).
+  const desktopWindow = useDesktopWindow();
   return (
         <Stack
           screenLayout={hiddenScreenLayout}
@@ -289,6 +292,17 @@ function AppRoutes() {
           <Stack.Screen name="agent/strategies" options={{ presentation: 'modal' }} />
           {/* Swap rises from the bottom, from the tab bar's centre: a sheet over the screen it was asked from. */}
           <Stack.Screen name="swap" options={{ presentation: 'modal' }} />
+          {DIALOG_ROUTES.map((name) => (
+            <Stack.Screen
+              key={name}
+              name={name}
+              options={
+                desktopWindow
+                  ? { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }
+                  : {}
+              }
+            />
+          ))}
         </Stack>
   );
 }
