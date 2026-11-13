@@ -485,6 +485,7 @@ function SheetSession({
       <HoldButton
         key={key}
         label="Hold to confirm"
+        ramp
         accessibilityHint="Hold to review this transaction in your wallet and sign"
         loading={busy}
         disabled={disabled}

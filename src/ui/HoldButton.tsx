@@ -21,16 +21,26 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
 import { Press } from './Press';
 import { Text } from './Text';
-import { heavyTap } from './haptics';
-import { HOLD_IDLE, holdRemaining, holdStep, type HoldEvent, type HoldState } from './holdToCommit';
+import { chargeTap, heavyTap } from './haptics';
+import { HOLD_IDLE, HOLD_MS, holdRemaining, holdStep, type HoldEvent, type HoldState } from './holdToCommit';
 import { duration, holdFill, timing, useReducedMotion } from './motion';
 import { alpha, colors, radius, size, space } from './tokens';
 
 /** The fill: the button's own red, deepened, so the white label keeps its contrast as the fill passes under it. */
 const FILL = alpha(colors.bg, 0.24);
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** The charge ring beside the label: its size, stroke and circumference. */
+const RING = 22;
+const RING_STROKE = 2.5;
+const RING_R = (RING - RING_STROKE) / 2;
+const RING_C = 2 * Math.PI * RING_R;
+/** The two beats of the ramp, as shares of the hold; the commit's heavy tap is the third. */
+const RAMP = [1 / 3, 2 / 3] as const;
 
 export interface HoldButtonProps {
   label: string;
@@ -46,6 +56,12 @@ export interface HoldButtonProps {
   disabled?: boolean;
   /** §5: 52–56. The stop is the tall one. */
   height?: number;
+  /**
+   * The order commit's hold (2026-11-13): a ring beside the label charges with the hold, and the phone beats twice on
+   * the way (light, then medium) before the commit's heavy tap, so the finger feels the order getting closer to sent.
+   * Under reduced motion the ring is full at once and the beats still come: they are timing, not movement.
+   */
+  ramp?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -86,6 +102,7 @@ export function HoldButton({
   loading = false,
   disabled = false,
   height = size.buttonLg,
+  ramp = false,
   style,
   testID,
 }: HoldButtonProps) {
@@ -95,11 +112,12 @@ export function HoldButton({
   const fill = useSharedValue(0);
   const machine = useRef<HoldState>(HOLD_IDLE);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const beats = useRef<ReturnType<typeof setTimeout>[]>([]);
   // The handler and the motion setting as of the latest render, for a timer an earlier render armed.
-  const latest = useRef({ onCommit, reduced });
+  const latest = useRef({ onCommit, reduced, ramp });
   useEffect(() => {
-    latest.current = { onCommit, reduced };
-  }, [onCommit, reduced]);
+    latest.current = { onCommit, reduced, ramp };
+  }, [onCommit, reduced, ramp]);
 
   const send = useCallback(
     function send(event: HoldEvent): void {
@@ -109,7 +127,10 @@ export function HoldButton({
       const stillness = latest.current.reduced;
 
       if (state.phase === 'holding') {
-        if (before.phase !== 'holding') fill.value = withTiming(1, holdFill(stillness));
+        if (before.phase !== 'holding') {
+          fill.value = withTiming(1, holdFill(stillness));
+          if (latest.current.ramp) beats.current = RAMP.map((share, i) => setTimeout(() => chargeTap(i), share * HOLD_MS));
+        }
         // Armed as the hold begins, and again when the timer fired a moment early.
         if ((before.phase !== 'holding' || event.type === 'elapsed') && 'at' in event) {
           clearTimeout(timer.current);
@@ -117,6 +138,8 @@ export function HoldButton({
         }
       } else if (before.phase === 'holding') {
         clearTimeout(timer.current);
+        beats.current.forEach(clearTimeout);
+        beats.current = [];
         // Let go too soon, or switched off: the fill runs back, and nothing was sent.
         if (state.phase === 'idle') fill.value = withTiming(0, timing(duration.fast, stillness));
       }
@@ -138,10 +161,15 @@ export function HoldButton({
   }, [off, send]);
   useEffect(() => {
     const pending = timer;
-    return () => clearTimeout(pending.current);
+    const pendingBeats = beats;
+    return () => {
+      clearTimeout(pending.current);
+      pendingBeats.current.forEach(clearTimeout);
+    };
   }, []);
 
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: RING_C * (1 - fill.value) }));
   const ink = disabled ? colors.ink35 : colors.ink;
 
   return (
@@ -173,7 +201,24 @@ export function HoldButton({
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' }}>
         <Animated.View style={[{ height: '100%', backgroundColor: FILL }, fillStyle]} />
       </View>
-      {loading ? <ActivityIndicator size="small" color={ink} /> : null}
+      {loading ? (
+        <ActivityIndicator size="small" color={ink} />
+      ) : ramp ? (
+        <Svg width={RING} height={RING} style={{ transform: [{ rotate: '-90deg' }] }}>
+          <Circle cx={RING / 2} cy={RING / 2} r={RING_R} fill="none" stroke={alpha(colors.bg, 0.25)} strokeWidth={RING_STROKE} />
+          <AnimatedCircle
+            cx={RING / 2}
+            cy={RING / 2}
+            r={RING_R}
+            fill="none"
+            stroke={ink}
+            strokeWidth={RING_STROKE}
+            strokeLinecap="round"
+            strokeDasharray={[RING_C, RING_C]}
+            animatedProps={ringProps}
+          />
+        </Svg>
+      ) : null}
       <Text variant="button" color={ink} numberOfLines={1}>
         {label}
       </Text>
