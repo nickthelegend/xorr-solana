@@ -452,14 +452,25 @@ export default function CrewsPage() {
             </div>
           ) : current ? (
             <Room key={current} crew={current} />
+          ) : mine.data ? (
+            <div className="flex h-full flex-col items-center justify-center">
+              <Empty
+                icon="users"
+                title="No crew room yet"
+                detail="Crews share calls you can copy from your own wallet. Join one with a code, or start your own."
+                action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}
+              />
+              {(discover.data?.crews.length ?? 0) > 0 && (
+                <button type="button" onClick={() => setTab("discover")} className="-mt-6 text-[12px] text-peri hover:underline">
+                  Or browse {discover.data!.crews.length} public crew{discover.data!.crews.length === 1 ? "" : "s"}
+                </button>
+              )}
+            </div>
           ) : (
-            <Empty
-              icon="users"
-              title="No crew room yet"
-              detail="Crews share calls you can copy from your own wallet. Join one with a code, or start your own."
-              action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}
-              className="h-full"
-            />
+            <div className="space-y-2 p-4">
+              <Skeleton className="h-10" />
+              <Skeleton className="h-10 w-2/3" />
+            </div>
           )}
         </section>
       </div>

@@ -24,6 +24,11 @@ type Turn =
   | { role: "agent"; text: string | null; mentions: Mention[]; model?: string; note?: string; at: number; failed?: boolean };
 
 const STORE = "xorr:web:chat";
+const SUGGESTIONS = [
+  "What is moving on the tape right now?",
+  "Which xStock looks strongest today, and why?",
+  "Any meme here you would not touch?",
+];
 
 function loadTurns(): Record<string, Turn[]> {
   try {
@@ -75,8 +80,8 @@ export function ChatHub({ onClose, seed, agent: initialAgent }: { onClose: () =>
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
 
-  async function send() {
-    const text = draft.trim();
+  async function send(preset?: string) {
+    const text = (preset ?? draft).trim();
     if (!text || busy) return;
     if (text.length < 3) return;
     const history = turns
@@ -125,21 +130,24 @@ export function ChatHub({ onClose, seed, agent: initialAgent }: { onClose: () =>
           <Icon name="close" size={16} />
         </button>
       </div>
-      <div className="scroll flex gap-1 overflow-x-auto border-b border-line px-2 py-2">
+      <div role="tablist" aria-label="Agent" className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
         {PERSONAS.map((p) => {
           const a = roster.data?.find((r) => (r.personaId ?? r.id) === p && !r.custom);
           return (
             <button
               key={p}
               type="button"
+              role="tab"
+              aria-selected={p === persona}
+              title={a?.name ?? p}
               onClick={() => setPersona(p)}
               className={cx(
-                "flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px]",
+                "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-1.5 py-1 text-[12px]",
                 p === persona ? "bg-white/[0.08] text-ink" : "text-mute hover:text-ink",
               )}
             >
               <AgentFace agent={a} size={18} />
-              {a?.name ?? p}
+              <span className="truncate">{(a?.name ?? p).split(/[ -]/)[0]}</span>
             </button>
           );
         })}
@@ -151,6 +159,20 @@ export function ChatHub({ onClose, seed, agent: initialAgent }: { onClose: () =>
             <p className="text-[13px] font-medium">{agent?.name ?? "Agent"}</p>
             <p className="max-w-[280px] text-[12px] text-mute">{agent?.role ?? "Loading the roster"}</p>
             <p className="max-w-[280px] text-[11px] text-faint">Replies come from a language model reading XORR&apos;s live market tape.</p>
+            <div className="mt-3 flex w-full max-w-[320px] flex-col gap-1.5">
+              {SUGGESTIONS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={busy}
+                  onClick={(e) => void send(e.currentTarget.dataset.q)}
+                  data-q={q}
+                  className="rounded-md border border-line-strong px-3 py-2 text-left text-[12px] text-ink-2 transition-colors hover:border-peri/50 hover:text-ink disabled:opacity-50"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {turns.map((t, i) =>

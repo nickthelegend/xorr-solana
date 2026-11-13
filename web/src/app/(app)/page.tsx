@@ -243,7 +243,7 @@ const Card = memo(function Card(p: RowProps) {
         <PairInfo r={r} starred={p.starred} onStar={p.onStar} />
         <BuyButton r={r} amount={amount} />
       </div>
-      <div className="mt-2 grid grid-cols-4 gap-2 text-[12px]">
+      <div className="mt-2 grid grid-cols-[1.15fr_0.85fr_0.95fr_1.25fr] gap-2 text-[12px]">
         <div className="min-w-0">
           <div className="text-faint">{r.marketCap != null ? "MC" : "Price"}</div>
           <div className="num truncate">{r.marketCap != null ? compactUsd(r.marketCap) : price(r.price)}</div>

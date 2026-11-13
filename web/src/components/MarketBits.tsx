@@ -84,7 +84,7 @@ export function Txns({ buys, sells, className }: { buys: number | null; sells: n
   return (
     <div className={cx("num leading-tight", className)}>
       <div className="text-[13px]">{compactNumber((buys ?? 0) + (sells ?? 0))}</div>
-      <div className="text-[11px]">
+      <div className="whitespace-nowrap text-[11px]">
         <span className="text-up">{compactNumber(buys)}</span>
         <span className="text-faint"> / </span>
         <span className="text-down">{compactNumber(sells)}</span>

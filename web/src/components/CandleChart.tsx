@@ -49,7 +49,18 @@ export function CandleChart({ rows, className }: { rows: Candle[]; className?: s
       priceFormat: { type: "custom", minMove: 1e-10, formatter: (p: number) => fmtAxis(p) },
     });
     chart.current = c;
+    // A chart first laid out at zero width (a stacked phone layout settling) fits its candles again once it has a size.
+    let lastWidth = 0;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e?.contentRect.width ?? 0);
+      if (w > 0 && Math.abs(w - lastWidth) > 40) {
+        lastWidth = w;
+        c.timeScale().fitContent();
+      }
+    });
+    ro.observe(host.current);
     return () => {
+      ro.disconnect();
       c.remove();
       chart.current = null;
       series.current = null;

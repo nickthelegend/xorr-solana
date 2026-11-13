@@ -120,7 +120,7 @@ function Arena() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-px lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-4">
         {[
           { icon: "robot" as IconName, label: "Agents on the board", sub: "the four plus any you made that traded", value: board.data ? String(rows.length) : "—" },
           { icon: "candles" as IconName, label: "Trades", sub: "by every agent on this wallet", value: board.data ? String(totalTrades) : "—" },

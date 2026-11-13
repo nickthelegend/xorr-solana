@@ -27,7 +27,19 @@ export function ValueChart({ points, className }: { points: { at: number; totalU
       lineWidth: 2,
     });
     chart.current = c;
-    return () => c.remove();
+    let lastWidth = 0;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e?.contentRect.width ?? 0);
+      if (w > 0 && Math.abs(w - lastWidth) > 40) {
+        lastWidth = w;
+        c.timeScale().fitContent();
+      }
+    });
+    ro.observe(host.current);
+    return () => {
+      ro.disconnect();
+      c.remove();
+    };
   }, []);
   useEffect(() => {
     const seen = new Set<number>();

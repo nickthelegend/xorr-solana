@@ -140,7 +140,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
       <Popover open={open} onClose={onClose} className="w-[340px]">
         <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
           <span className="text-[12px] font-semibold">Wallets</span>
-          {bal.data && <span className="num text-[11px] text-mute">Total {fmtPrice(bal.data.usd)}</span>}
+          <span className="text-[11px] text-mute">{wallets.data ? `${wallets.data.length} on this account` : ""}</span>
         </div>
         {wallets.error ? (
           <Failure error={wallets.error} compact onRetry={wallets.reload} className="m-3" />

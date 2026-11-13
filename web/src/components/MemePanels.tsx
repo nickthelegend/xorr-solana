@@ -325,7 +325,12 @@ export function TokenInfoPanel({
               value={info.launchpad ? (info.launchpad.completed ? "Graduated" : info.launchpad.graduationPct != null ? `${info.launchpad.graduationPct.toFixed(0)}%` : "On curve") : "—"}
               tone={info.launchpad?.completed ? "up" : undefined}
             />
-            <Fact label="XORR safety" value={safety ? `${safety.badge} ${safety.score}${safety.incomplete ? "*" : ""}` : "—"} title={safety?.incomplete ? "Some on-chain checks could not be read" : undefined} />
+            <Fact
+              label="XORR safety"
+              value={safety ? `${safety.score}/100${safety.incomplete ? "*" : ""}` : "—"}
+              tone={safety ? (safety.score >= 70 ? "up" : safety.score >= 40 ? "warn" : "down") : undefined}
+              title={safety ? `${safety.badge}${safety.incomplete ? "; some on-chain checks could not be read" : ""}` : undefined}
+            />
           </dl>
           {info.holders && <Distribution h={info.holders} className="mt-3" />}
           {info.categories.length > 0 && (
