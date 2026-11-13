@@ -115,7 +115,7 @@ export function OrderTicket({
           onClick={() => setSide("buy")}
           className={cx(
             "h-9 rounded-md text-[13px] font-semibold transition-colors",
-            side === "buy" ? "bg-blue text-white" : "border border-line-strong text-ink-2 hover:text-ink",
+            side === "buy" ? "bg-btn text-btn-ink" : "border border-line-strong text-ink-2 hover:text-ink",
           )}
         >
           {kind === "perps" ? "Long" : "Buy"}

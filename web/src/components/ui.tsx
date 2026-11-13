@@ -26,11 +26,11 @@ export function Mark({ size = 22 }: { size?: number }) {
 
 type BtnKind = "primary" | "grey" | "ghost" | "outline" | "buy" | "danger";
 const BTN: Record<BtnKind, string> = {
-  primary: "bg-blue text-white font-semibold hover:bg-blue-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.18)]",
+  primary: "bg-btn text-btn-ink font-semibold hover:bg-btn-hover",
   grey: "bg-chip text-ink font-semibold hover:bg-[#26272a]",
   ghost: "text-ink-2 hover:text-ink hover:bg-white/5",
   outline: "border border-line-strong text-ink-2 hover:text-ink hover:bg-white/5",
-  buy: "bg-blue text-white font-semibold hover:bg-blue-hover",
+  buy: "bg-btn text-btn-ink font-semibold hover:bg-btn-hover",
   danger: "border border-down/40 text-down hover:bg-down/10",
 };
 
@@ -249,7 +249,7 @@ export function Empty({
         (action.href ? (
           <Link
             href={action.href}
-            className="mt-1 inline-flex h-8 items-center rounded-md bg-blue px-3 text-[13px] font-semibold text-white hover:bg-blue-hover"
+            className="mt-1 inline-flex h-8 items-center rounded-md bg-btn px-3 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
           >
             {action.label}
           </Link>

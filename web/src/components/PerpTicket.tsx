@@ -46,7 +46,7 @@ function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
             <span
               className={cx(
                 "mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
-                s.done ? "bg-up/20 text-up" : s.id === nextId ? "bg-blue text-white" : "bg-white/10 text-mute",
+                s.done ? "bg-up/20 text-up" : s.id === nextId ? "bg-btn text-btn-ink" : "bg-white/10 text-mute",
               )}
             >
               {s.done ? <Icon name="check" size={10} /> : i + 1}
@@ -129,7 +129,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
             onClick={() => setSide(s)}
             className={cx(
               "h-9 rounded-md text-[13px] font-semibold capitalize",
-              side === s ? (s === "long" ? "bg-blue text-white" : "bg-down text-white") : "border border-line-strong text-ink-2 hover:text-ink",
+              side === s ? (s === "long" ? "bg-btn text-btn-ink" : "bg-down text-white") : "border border-line-strong text-ink-2 hover:text-ink",
             )}
           >
             {s}

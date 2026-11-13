@@ -401,7 +401,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
           <button
             type="button"
             onClick={onDeposit}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-blue px-2.5 text-[13px] font-semibold text-white hover:bg-blue-hover sm:px-3"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-btn px-2.5 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover sm:px-3"
           >
             <Icon name="wallet" size={14} />
             <span className="hidden sm:inline">Deposit</span>

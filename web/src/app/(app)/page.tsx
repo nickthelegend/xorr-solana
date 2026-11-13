@@ -111,7 +111,7 @@ function BuyButton({ r, amount }: { r: MarketRow; amount: string | null }) {
   return (
     <Link
       href={href}
-      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md bg-blue px-2.5 text-[12px] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] hover:bg-blue-hover"
+      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md bg-btn px-2.5 text-[12px] font-semibold text-btn-ink hover:bg-btn-hover"
     >
       {r.kind === "memes" ? (
         <>

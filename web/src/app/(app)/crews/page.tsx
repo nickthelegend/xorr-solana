@@ -118,7 +118,7 @@ function CallCard({ m, now }: { m: CrewMessage; now: number | null }) {
           {m.copyCount} {m.copyCount === 1 ? "copy" : "copies"}
           {m.copiedByMe && " · you copied"}
         </span>
-        <Link href={href} className="inline-flex h-7 items-center gap-1 rounded-md bg-blue px-2.5 text-[12px] font-semibold text-white hover:bg-blue-hover">
+        <Link href={href} className="inline-flex h-7 items-center gap-1 rounded-md bg-btn px-2.5 text-[12px] font-semibold text-btn-ink hover:bg-btn-hover">
           <Icon name="copy" size={12} /> Copy
         </Link>
       </div>

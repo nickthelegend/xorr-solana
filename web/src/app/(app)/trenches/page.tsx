@@ -74,7 +74,7 @@ function PoolCard({ p, amount }: { p: MemePool; amount: string | null }) {
         </div>
         <Link
           href={`${marketHref("memes", p.mint)}${amount ? `?buy=${encodeURIComponent(amount)}` : ""}`}
-          className="relative z-10 mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-blue px-2 text-[11px] font-semibold text-white hover:bg-blue-hover"
+          className="relative z-10 mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-btn px-2 text-[11px] font-semibold text-btn-ink hover:bg-btn-hover"
         >
           <Icon name="bolt" size={10} /> {amount ?? "0"} <SolGlyph size={8} />
         </Link>

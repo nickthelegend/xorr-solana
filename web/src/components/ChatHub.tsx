@@ -221,7 +221,7 @@ export function ChatHub({ onClose, seed }: { onClose: () => void; seed?: string 
           type="submit"
           disabled={busy || draft.trim().length < 3}
           aria-label="Send"
-          className="flex h-[44px] w-[44px] items-center justify-center rounded-md bg-blue text-white hover:bg-blue-hover disabled:opacity-40"
+          className="flex h-[44px] w-[44px] items-center justify-center rounded-md bg-btn text-btn-ink hover:bg-btn-hover disabled:opacity-40"
         >
           <Icon name="send" size={16} />
         </button>

@@ -26,6 +26,10 @@
   --color-blue: #3d6bff;
   --color-blue-hover: #5a82ff;
   --color-preset: #3d6bff;
+  /* Buttons are XORR white with black ink (the founder's call, 2026-11-14); blue stays for active state and accents. */
+  --color-btn: #ffffff;
+  --color-btn-hover: rgb(255 255 255 / 0.86);
+  --color-btn-ink: #000000;
   --color-up: #2bd87a;
   --color-down: #ff453a;
   --color-mint: #0dd87e;
