@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebAgentHome } from '@/web/agent/WebAgentHome';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { repos } from '@/data';
@@ -45,7 +47,11 @@ const ADVANCED = [
 ] as const;
 
 /** The agent's own page: what it is doing, its strategy and limits, pause and the kill switch. Opened from Chats. */
-export default function AgentHome() {
+export default function AgentHomeRoute() {
+  return useDesktop() ? <WebAgentHome /> : <AgentHome />;
+}
+
+function AgentHome() {
   const back = useGoBack();
   const router = useRouter();
   const status = useAgentStatus();

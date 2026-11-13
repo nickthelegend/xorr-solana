@@ -94,7 +94,7 @@ export const WEB_NAV: NavItem[] = [
     label: 'Agent',
     href: '/agent',
     icon: 'sparkle',
-    match: (p) => p === '/agent' || p === '/agent-home' || p === '/bot',
+    match: (p) => p === '/agent' || p === '/agent-home' || p === '/bot' || p === '/strategies' || p === '/limits',
     hint: 'Ask the agent',
   },
   {
@@ -135,6 +135,7 @@ export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/predict' || (/^\/predict\/[^/]+$/.test(p) && p !== '/predict/stats'),
   (p) => p === '/crew' || (/^\/crew\/[^/]+$/.test(p) && p !== '/crew/new'),
   (p) => p === '/agent',
+  (p) => p === '/agent-home' || p === '/strategies' || p === '/limits',
   // A dialog draws its own scrim over the page underneath, which keeps its own layout.
   isDialogPath,
 ];

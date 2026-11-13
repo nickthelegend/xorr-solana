@@ -11,6 +11,8 @@
  * Built from Row / Segmented / SheetCard on `src/ui`. No new visual language.
  */
 import React, { useCallback, useRef, useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebAgentHome } from '@/web/agent/WebAgentHome';
 import { isSolana } from '@/chain';
 import { ScrollView, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -61,7 +63,11 @@ const TABS = [
 /** The tier badge on a library card. 22pt circle, per §5's small-marker recipe. */
 const TIER = 22;
 
-export default function Strategies() {
+export default function StrategiesRoute() {
+  return useDesktop() ? <WebAgentHome focus="strategies" /> : <Strategies />;
+}
+
+function Strategies() {
   const router = useRouter();
   const goBack = useGoBack();
   const [tab, setTab] = useState<Tab>('running');

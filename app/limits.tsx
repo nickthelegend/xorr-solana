@@ -15,6 +15,8 @@
  * under a $2,810 cap: $46 that neither number accounted for. See `limitsView`.
  */
 import React from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebAgentHome } from '@/web/agent/WebAgentHome';
 import { View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
@@ -37,7 +39,11 @@ import { expiryState } from '@/state/derived';
 /** The spend bar. Tall enough to read as a quantity, short enough not to read as a control. */
 const BAR_H = 8;
 
-export default function Limits() {
+export default function LimitsRoute() {
+  return useDesktop() ? <WebAgentHome focus="limits" /> : <Limits />;
+}
+
+function Limits() {
   const goBack = useGoBack();
   const { data, loading, error, reload } = useAsync(() => system.limits(), []);
 
