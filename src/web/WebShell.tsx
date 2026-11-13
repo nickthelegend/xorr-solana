@@ -136,6 +136,7 @@ export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/crew' || (/^\/crew\/[^/]+$/.test(p) && p !== '/crew/new'),
   (p) => p === '/agent',
   (p) => p === '/agent-home' || p === '/strategies' || p === '/limits',
+  (p) => p === '/activity',
   // A dialog draws its own scrim over the page underneath, which keeps its own layout.
   isDialogPath,
 ];

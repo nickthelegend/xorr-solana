@@ -49,7 +49,7 @@ import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { EXPORTS, EXPORT_ORDER, useActivityExports, type ExportKind } from '@/export/activityExports';
 import { useDesktop } from '@/desktop/useDesktop';
-import { DesktopActivity } from '@/desktop/pages/DesktopActivity';
+import { WebActivity } from '@/web/activity/WebActivity';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import { useStore } from '@/state/store';
 import { useGoBack } from '@/nav/useGoBack';
@@ -100,7 +100,7 @@ function ExplorerLink({ explorer }: { explorer: string }) {
 
 /** The desktop web draws the trail as a table at laptop widths (2026-10-01); the phone layout is unchanged. */
 export default function Activity() {
-  return useDesktop() ? <DesktopActivity /> : <MobileActivity />;
+  return useDesktop() ? <WebActivity /> : <MobileActivity />;
 }
 
 function MobileActivity() {
