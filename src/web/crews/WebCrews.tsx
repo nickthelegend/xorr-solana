@@ -752,7 +752,6 @@ function Room({ id, onLeft }: { id: string; onLeft: () => void }) {
             role={role}
             inviteCode={detail.data?.inviteCode ?? null}
             loading={detail.loading}
-            onLeft={onLeft}
             reload={detail.reload}
           />
         )}
@@ -905,7 +904,6 @@ function SidePane({
   role,
   inviteCode,
   loading,
-  onLeft,
   reload,
 }: {
   id: string;
@@ -916,7 +914,6 @@ function SidePane({
   role: CrewMember['role'] | null;
   inviteCode: string | null;
   loading: boolean;
-  onLeft: () => void;
   reload: () => void;
 }) {
   const router = useRouter();
@@ -1106,21 +1103,16 @@ function SidePane({
           </View>
         ))}
       </View>
-      {role ? (
-        <Btn
-          variant="ghost"
-          label="Leave crew"
-          onPress={async () => {
-            try {
-              await crewApi.leave(id);
-              toast.success('You left the crew');
-              onLeft();
-            } catch (e) {
-              toast.error('Could not leave', apiReason(e) ?? undefined);
-            }
-          }}
-        />
-      ) : null}
+      {/*
+        Leaving asks first, in the crew's settings: an owner alone closes the crew and deletes its messages, and one click
+        here once did that with no question. The settings also hold the new invite code and when the crew was made.
+      */}
+      <Btn
+        variant="ghost"
+        icon="gear"
+        label={role ? 'Crew settings and leaving' : 'Crew details'}
+        onPress={() => router.push(`/crew/${id}/info` as Href)}
+      />
     </ScrollView>
   );
 }

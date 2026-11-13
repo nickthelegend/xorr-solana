@@ -7,6 +7,8 @@ import * as Clipboard from 'expo-clipboard';
 import { apiReason } from '@/data/apiError';
 import { useCachedAsync } from '@/data/cache';
 import { useGoBack } from '@/nav/useGoBack';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebCrewInfo } from '@/web/crews/WebCrewInfo';
 import { crewApi, type CrewMember } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import {
@@ -26,7 +28,12 @@ import {
   space,
 } from '@/ui';
 
-export default function CrewInfo() {
+/** A desktop window opens it as a dialog over the crew room (`src/web/crews`); a phone keeps this screen. */
+export default function CrewInfoRoute() {
+  return useDesktop() ? <WebCrewInfo /> : <CrewInfo />;
+}
+
+function CrewInfo() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const back = useGoBack();
