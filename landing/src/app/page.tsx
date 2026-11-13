@@ -1,10 +1,12 @@
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { Cta } from "@/components/sections/Cta";
-import { Features } from "@/components/sections/Features";
+import { Faq } from "@/components/sections/Faq";
 import { Films } from "@/components/sections/Films";
+import { Footer } from "@/components/sections/Footer";
 import { Hero } from "@/components/sections/Hero";
-import { Overview } from "@/components/sections/Overview";
-import { Solution } from "@/components/sections/Solution";
+import { HowItWorks } from "@/components/sections/HowItWorks";
+import { JoinBeta } from "@/components/sections/JoinBeta";
+import { Products } from "@/components/sections/Products";
+import { Safety } from "@/components/sections/Safety";
 import { StackedSheets } from "@/components/sections/StackedSheets";
 
 export default function Home() {
@@ -16,20 +18,22 @@ export default function Home() {
           <div className="mx-2 mt-2 overflow-hidden rounded-[32px] border border-white/[0.06] bg-[#060608] sm:mx-3 sm:mt-3">
             <Hero />
             <Films />
-            <Overview />
+            <Products />
           </div>
         }
         second={
           <div className="relative mx-2 mt-3 overflow-hidden rounded-[32px] border border-white/[0.09] bg-[#040612] sm:mx-3">
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_42%_at_50%_0%,rgba(47,91,255,0.42),rgba(20,40,150,0.16)_45%,transparent_75%),radial-gradient(70%_30%_at_50%_100%,rgba(47,91,255,0.2),transparent_70%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_28%_at_50%_0%,rgba(47,91,255,0.42),rgba(20,40,150,0.16)_45%,transparent_75%),radial-gradient(70%_18%_at_50%_100%,rgba(47,91,255,0.2),transparent_70%)]"
             />
             <div aria-hidden className="noise pointer-events-none absolute inset-0" />
             <div className="relative">
-              <Solution />
-              <Features />
-              <Cta />
+              <HowItWorks />
+              <Safety />
+              <Faq />
+              <JoinBeta />
+              <Footer />
             </div>
           </div>
         }

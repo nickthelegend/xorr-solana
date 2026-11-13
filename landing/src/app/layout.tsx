@@ -15,23 +15,26 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600"],
 });
 
+const title = "XORR: stocks, perps, predictions and memes in one Solana app";
 const description =
-  "AI agents that trade tokenized US stocks and perps on Solana for you — each from its own wallet, inside rules you set and an on-chain permission you revoke in one tap. Non-custodial.";
+  "Trade tokenized US stocks, perps, prediction markets and memecoins on Solana from a wallet only you control. Copy calls from your crew, ask an agent about any market, and sign every trade yourself. Now in closed beta.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "xorr — A bot that trades while you get on with your life",
+  title,
   description,
+  applicationName: "XORR",
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "xorr",
+    title,
     description,
     url: SITE_URL,
-    siteName: "xorr",
+    siteName: "XORR",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "xorr",
+    title,
     description,
   },
 };

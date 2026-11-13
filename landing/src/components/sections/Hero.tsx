@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef, type ReactNode } from "react";
 import { BlurWords } from "@/components/motion/BlurWords";
@@ -9,8 +7,8 @@ import { LoopVideo } from "@/components/motion/LoopVideo";
 import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { XorrMark } from "@/components/XorrMark";
-import { Waitlist } from "@/components/waitlist/Waitlist";
 import { AppLink } from "@/components/AppLink";
+import { Nav } from "@/components/sections/Nav";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -35,7 +33,7 @@ export function Hero() {
   const copyOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
 
   return (
-    <section ref={ref} className="relative isolate flex min-h-[max(760px,100svh)] flex-col items-center overflow-hidden">
+    <section id="top" ref={ref} className="relative isolate flex min-h-[max(760px,100svh)] flex-col items-center overflow-hidden">
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[radial-gradient(85%_60%_at_50%_-8%,rgba(47,91,255,0.5)_0%,rgba(28,52,180,0.2)_42%,transparent_72%),radial-gradient(40%_36%_at_90%_10%,rgba(183,166,255,0.13),transparent_70%)]"
@@ -74,14 +72,14 @@ export function Hero() {
         />
       ))}
 
-      <motion.header
+      <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-        className="relative z-10 pt-7"
+        className="relative z-20 flex w-full justify-center"
       >
-        <Image src="/brand/xorr-wordmark.png" alt="xorr" width={841} height={182} loading="eager" className="h-[14px] w-auto" />
-      </motion.header>
+        <Nav />
+      </motion.div>
 
       <Chip className="left-[7%] top-[60%]" delay={1.5}>
         <Icon name="wave" className="size-4" />
@@ -92,38 +90,55 @@ export function Hero() {
 
       <motion.div
         style={{ y: copyY, opacity: copyOpacity }}
-        className="relative z-10 mt-auto flex w-full flex-col items-center px-6 pb-[max(56px,9vh)] pt-10 text-center"
+        className="relative z-10 mt-auto flex w-full flex-col items-center px-5 pb-[max(48px,8vh)] pt-10 text-center sm:px-6"
       >
         <Reveal immediate delay={0.35} className="mb-6 flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border border-lime/30 bg-black/55 py-1 pl-1 pr-3.5 text-[12.5px] text-ink/90 backdrop-blur-md">
             <span className="rounded-full bg-[linear-gradient(135deg,#e6ff94,#c8f53c)] px-2 py-0.5 text-[11px] font-semibold text-[#0c1003]">Winner</span>
             Stocklana hackathon
           </span>
-          <Link
-            href="/hiring"
-            className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/55 py-1 pl-1 pr-3.5 text-[12.5px] text-ink/90 backdrop-blur-md transition-colors duration-200 hover:border-white/20 hover:text-ink"
+          <a
+            href="#beta"
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/55 py-1 pl-1 pr-3.5 text-[12.5px] text-ink/90 backdrop-blur-md transition-colors duration-200 hover:border-white/25 hover:text-ink"
           >
-            <span className="rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-[#0c1003]">New</span>
-            We&apos;re hiring
-            <Icon name="arrowUpRight" className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </Link>
+            <span className="rounded-full bg-cobalt px-2 py-0.5 text-[11px] font-semibold text-white">Beta</span>
+            Invite only, for now
+          </a>
         </Reveal>
-        <h1 className="text-balance font-display text-[clamp(2.6rem,6vw,5.4rem)] font-medium leading-[1.02] tracking-[-0.045em] text-ink">
-          <BlurWords immediate delay={0.55} text={"A bot that trades while you\nget on with your life"} />
+        <h1 className="max-w-4xl text-balance font-display text-[clamp(2.35rem,6vw,5.2rem)] font-medium leading-[1.03] tracking-[-0.045em] text-ink">
+          <BlurWords immediate delay={0.55} text={"Stocks, perps, predictions\nand memes. One Solana app."} />
         </h1>
-        <Reveal immediate delay={1.3} className="mt-9 flex w-full justify-center">
-          <Waitlist />
+        <Reveal immediate delay={1.1}>
+          <p className="mx-auto mt-5 max-w-xl text-pretty text-[15.5px] leading-relaxed text-ink/65 md:text-[17px]">
+            Trade from a wallet only you control, copy calls from your crew, and ask an agent about any market. You sign
+            every trade.
+          </p>
         </Reveal>
-        <Reveal immediate delay={1.6} className="mt-5 flex items-center gap-5 text-[13px] text-ink/55">
-          <a href="#watch" className="inline-flex items-center gap-1.5 transition-colors duration-200 hover:text-ink">
+        <Reveal immediate delay={1.3} className="mt-8 flex w-full max-w-md flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+          <AppLink
+            missingLabel="Web app: setup required"
+            className="group inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-[15px] font-medium text-[#07080a] shadow-[0_20px_50px_-20px_rgba(47,91,255,0.9)] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97]"
+          >
+            Open web app
+            <Icon name="arrowUpRight" className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2} />
+          </AppLink>
+          <a
+            href="#beta"
+            className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-7 text-[15px] font-medium text-ink backdrop-blur-md transition-[background-color,border-color,transform] duration-150 ease-out hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.97]"
+          >
+            <Icon name="ticket" className="size-4" />
+            Join the beta
+          </a>
+        </Reveal>
+        <Reveal immediate delay={1.6} className="mt-3 flex items-center gap-5 text-[13px] text-ink/55">
+          <a href="#watch" className="inline-flex min-h-11 items-center gap-1.5 transition-colors duration-200 hover:text-ink">
             <Icon name="play" className="size-3" strokeWidth={0} fill="currentColor" />
-            Watch the demo
+            Watch the film
           </a>
           <span aria-hidden className="h-3 w-px bg-white/15" />
-          <AppLink className="inline-flex items-center gap-1 transition-colors duration-200 hover:text-ink">
-            Open the app
-            <Icon name="arrowUpRight" className="size-3.5" />
-          </AppLink>
+          <a href="#faq" className="inline-flex min-h-11 items-center transition-colors duration-200 hover:text-ink">
+            How the beta works
+          </a>
         </Reveal>
       </motion.div>
     </section>

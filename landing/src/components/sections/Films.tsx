@@ -24,7 +24,7 @@ const FILMS = [
     length: "5:13",
     src: "/media/demo.mp4",
     poster: "/media/demo-poster.webp",
-    title: "xorr, start to finish: our Stocklana hackathon build",
+    title: "XORR at Stocklana, September 2026: agents trading tokenized stocks on Solana",
   },
 ] as const;
 
@@ -52,11 +52,12 @@ export function Films() {
           <Badge icon="play">Watch</Badge>
         </Reveal>
         <h2 className="mt-6 text-balance font-display text-[clamp(2.25rem,4.4vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.04em]">
-          <BlurWords text="See it trade" />
+          <BlurWords text="Where XORR started" />
         </h2>
         <Reveal delay={0.3}>
           <p className="mt-4 max-w-md text-[15px] leading-relaxed text-ink/55">
-            Twenty seconds of why, then five minutes of the build that won the Stocklana hackathon: agents trading tokenized stocks on Solana.
+            Twenty seconds of why, then five minutes of the build that won the Stocklana hackathon. Perps, predictions,
+            memes and Crew came after it.
           </p>
         </Reveal>
 
@@ -74,7 +75,7 @@ export function Films() {
                     setCurrent(f.id);
                     setPlaying(false);
                   }}
-                  className={`relative flex h-10 items-center gap-2 rounded-full px-5 text-[14px] transition-colors duration-200 ${on ? "text-[#07080a]" : "text-ink/60 hover:text-ink"}`}
+                  className={`relative flex h-11 items-center gap-2 rounded-full px-5 text-[14px] transition-colors duration-200 ${on ? "text-[#07080a]" : "text-ink/60 hover:text-ink"}`}
                 >
                   {on ? (
                     <motion.span layoutId="film-pill" transition={{ duration: 0.45, ease: EASE }} className="absolute inset-0 rounded-full bg-ink" />
