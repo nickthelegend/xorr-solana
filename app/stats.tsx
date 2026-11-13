@@ -4,19 +4,19 @@
  * Refresh is the primary action. Incomplete history never becomes a headline total.
  * No wallet, illustrative activity, animation or replacement design system.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { Link, useLocalSearchParams, router } from 'expo-router';
 import { Screen, Text, Button, Press, colors, space } from '@/ui';
 import {
   collateralAmount,
   explorerUrl,
-  readPublicStats,
   statsCluster,
   statsUrl,
-  type PublicStats,
-  type StatsCluster,
 } from '@/data/pmammStats';
+import { usePublicStats } from '@/data/usePublicStats';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebStats } from '@/web/predict/WebStats';
 
 function EvidenceLink({ label, url }: { label: string; url: string }) {
   const [error, setError] = useState(false);
@@ -46,56 +46,15 @@ function Metric({ label, value }: { label: string; value: string }) {
     </View>
   );
 }
-export default function StatsPage() {
+/** A desktop window gets the public numbers as a page in the desktop app's parts (`src/web/predict`). */
+export default function StatsRoute() {
+  return useDesktop() ? <WebStats /> : <StatsPage />;
+}
+
+function StatsPage() {
   const params = useLocalSearchParams<{ cluster?: string }>();
   const cluster = statsCluster(params.cluster);
-  const [refresh, setRefresh] = useState(0);
-  const [result, setResult] = useState<{
-    cluster: StatsCluster;
-    data?: PublicStats;
-    error?: string;
-  }>();
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let active = true;
-    let controller: AbortController | undefined;
-    let timeout: ReturnType<typeof setTimeout>;
-    const load = async () => {
-      if (controller && !controller.signal.aborted) controller.abort();
-      controller = new AbortController();
-      setLoading(true);
-      setResult(undefined);
-      timeout = setTimeout(() => controller?.abort(), 45000);
-      try {
-        const data = await readPublicStats(cluster, controller.signal);
-        if (active) setResult({ cluster, data });
-      } catch (e) {
-        if (active)
-          setResult({
-            cluster,
-            error: controller.signal.aborted
-              ? 'Chain history read timed out. Try refreshing.'
-              : e instanceof Error
-                ? e.message
-                : 'Chain history unavailable. Try refreshing.',
-          });
-      } finally {
-        clearTimeout(timeout);
-        if (active) setLoading(false);
-      }
-    };
-    void load();
-    const interval = setInterval(() => {
-      void load();
-    }, 60000);
-    return () => {
-      active = false;
-      clearTimeout(timeout);
-      clearInterval(interval);
-      controller?.abort();
-    };
-  }, [cluster, refresh]);
-  const current = result?.cluster === cluster ? result : undefined;
+  const { current, loading, refresh: reread } = usePublicStats(cluster);
   const data = current?.data;
   const testnet = cluster === 'devnet';
   const units = testnet ? 'test mUSDC' : 'USDC';
@@ -175,7 +134,7 @@ export default function StatsPage() {
         <Button
           label={loading ? 'Reading chain history…' : 'Refresh chain stats'}
           disabled={loading}
-          onPress={() => setRefresh((v) => v + 1)}
+          onPress={reread}
         />
         <EvidenceLink label="Open source JSON" url={statsUrl(cluster)} />
         {data ? (
