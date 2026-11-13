@@ -36,6 +36,11 @@ export type SolanaSigner = {
   signAndSend: (tx: Transaction, prepared?: Prepared) => Promise<string>;
   signPrepared: (base64: string) => Promise<string>;
   signVenueMessage: (base64: string) => Promise<string>;
+  /**
+   * Sign a venue co-signed transaction exactly as built (Jupiter Perps /v2, Phoenix registration): the wallet is the fee
+   * payer in the first slot, which must still be empty; the venue's own slots may already be signed and are kept.
+   */
+  signCosigned: (base64: string) => Promise<string>;
 };
 
 export function useSolanaSigner(): SolanaSigner {
@@ -97,6 +102,18 @@ export function useSolanaSigner(): SolanaSigner {
     },
     [wallet, address, signTransaction],
   );
+  const signCosigned = useCallback(
+    async (base64: string) => {
+      if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
+      const bytes = Buffer.from(base64, 'base64'),
+        tx = VersionedTransaction.deserialize(bytes);
+      if (tx.message.staticAccountKeys[0]?.toBase58() !== address || tx.signatures[0]?.some((b) => b !== 0))
+        throw new Error('Venue transaction does not name your wallet as its payer.');
+      const signed = await signTransaction({ transaction: new Uint8Array(bytes), wallet });
+      return Buffer.from(signed.signedTransaction).toString('base64');
+    },
+    [wallet, address, signTransaction],
+  );
   const signVenueMessage = useCallback(
     async (base64: string) => {
       if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
@@ -108,5 +125,5 @@ export function useSolanaSigner(): SolanaSigner {
     },
     [wallet, address, signMessage],
   );
-  return { address, ready: ready && !!wallet, signAndSend, signPrepared, signVenueMessage };
+  return { address, ready: ready && !!wallet, signAndSend, signPrepared, signVenueMessage, signCosigned };
 }

@@ -49,6 +49,8 @@ import { tradeApi, type Comparison, type Prepared, type Receipt, type MessageRes
 import { useMemePreferences } from './storage';
 import { LeverageSlider } from './LeverageSlider';
 import { LeverageDial } from '@/ui/LeverageDial';
+import { useRouter } from 'expo-router';
+import { onboardingApi, onboardingFrom, nextStep, stepsLeft, type VenueOnboarding } from './onboarding';
 import { TicketChips } from './TicketChips';
 import { TicketDock } from './TicketDock';
 export const tradeInputStyle = [
@@ -126,8 +128,23 @@ function SheetSession({
   // A developer session stands in for an account but holds no wallet that signs (src/auth/devSession.ts), so the
   // ticket says that rather than offering a sign-in that would only sign the same person in again.
   const devSigned = useDevSession((s) => devAuthAvailable && !!s.address);
-  const [venue, setVenue] = useState(original.venue),
+  // Whose venue accounts the quote checks: the signing wallet, or a developer session's address (reads only).
+  const devAddress = useDevSession((s) => (devAuthAvailable ? s.address : undefined));
+  const owner = signer.address ?? devAddress;
+  const router = useRouter();
+  const [venue, setVenueState] = useState(original.venue),
     asset = { ...original, venue };
+  /** Chosen by the person, which the best-ready default never overrides. */
+  const [venueChosen, setVenueChosen] = useState(false);
+  /** The venue the sheet opened on when it moved to one that is ready, so it can say why. */
+  const [movedFrom, setMovedFrom] = useState<string>();
+  /** A venue's steps from the 409 an open answered, for a venue the quote had not said was unready. */
+  const [refused, setRefused] = useState<VenueOnboarding>();
+  const setVenue = (v: string) => {
+    setVenueChosen(true);
+    setMovedFrom(undefined);
+    setVenueState(v);
+  };
   const [amount, setAmount] = useState(initialAmount ?? (asset.kind === 'memes' ? '0.1' : '25'));
   const [percent, setPercent] = useState<25 | 50 | 100>(initialPercent ?? 100),
     [leverage, setLeverage] = useState(
@@ -224,23 +241,19 @@ function SheetSession({
   const comparison = useAsync(async () => {
     if (!isPerpOpen || !valid || waitingForQuote) return null;
     return api.get<Comparison>(
-      `/perps/quote?${new URLSearchParams({ market: asset.market, side: action, usd: amount, leverage: String(leverage) })}`,
+      `/perps/quote?${new URLSearchParams({ market: asset.market, side: action, usd: amount, leverage: String(leverage), ...(owner ? { owner } : {}) })}`,
     );
-  }, [isPerpOpen, asset.market, action, amount, leverage, valid, waitingForQuote]);
-  const onboarding = useAsync(
-    () =>
-      asset.kind === 'perps' && venue === 'phoenix' && signer.address
-        ? api.get<{
-            state: string;
-            canOpen: boolean;
-            onboardingUrl: string;
-            nextStep: string | null;
-          }>(
-            `/perps/phoenix/onboarding?${new URLSearchParams({ owner: signer.address, ...(asset.traderPdaIndex == null ? {} : { traderPdaIndex: String(asset.traderPdaIndex) }), ...(asset.subaccountIndex == null ? {} : { subaccountIndex: String(asset.subaccountIndex) }) })}`,
-          )
-        : Promise.resolve(null),
-    [venue, signer.address, asset.kind, asset.traderPdaIndex, asset.subaccountIndex],
-  );
+  }, [isPerpOpen, asset.market, action, amount, leverage, valid, waitingForQuote, owner]);
+  // The best venue this wallet can open on now comes first: a sheet opened on a venue that still needs setup moves to
+  // it once, and says so, unless the person picked the venue themselves.
+  const bestReady = comparison.data?.bestReady?.venue;
+  const readiness = comparison.data?.alternatives.find((a) => a.venue === venue)?.onboarding;
+  // Adjusted while rendering, React's way for state that follows a read: no effect, no extra commit of the old venue.
+  if (!venueChosen && bestReady && readiness?.canOpen === false && bestReady !== venue) {
+    setMovedFrom(venue);
+    setVenueState(bestReady);
+  }
+  const setup = refused && refused.venue === venue ? refused : readiness?.canOpen === false ? readiness : undefined;
   const quote = !comparison.loading
     ? comparison.data?.alternatives.find((v) => v.venue === venue)?.quote
     : undefined;
@@ -256,10 +269,7 @@ function SheetSession({
     liquidationPrice != null && quote?.entryPrice && !waitingForQuote && !comparison.loading
       ? `${((Math.abs(quote.entryPrice - liquidationPrice) / quote.entryPrice) * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}% away`
       : undefined;
-  const blockedOnboarding =
-    isPerpOpen &&
-    venue === 'phoenix' &&
-    (onboarding.loading || !!onboarding.error || onboarding.data?.canOpen !== true);
+  const blockedOnboarding = isPerpOpen && !!setup;
   const disabled = busy || !!pending || !trackingReady || !signer.ready;
   async function review() {
     if (lock.current || disabled || !valid || blockedOnboarding) return;
@@ -282,7 +292,11 @@ function SheetSession({
       setClock(Date.now());
       setPrepared({ ...result, key, at: Date.now() });
     } catch (e) {
-      if (alive.current) setProblem(reason(e));
+      if (!alive.current) return;
+      // Not set up on this venue: the steps, not a dead end.
+      const steps = onboardingFrom(e);
+      if (steps) setRefused(steps);
+      else setProblem(reason(e));
     } finally {
       lock.current = false;
       if (alive.current) setBusy(false);
@@ -315,6 +329,23 @@ function SheetSession({
           setPending(undefined);
           onDone?.();
         }
+        return;
+      }
+      if (prepared!.signing === 'cosigned') {
+        // Signed exactly as the venue built it; the venue adds its signature and broadcasts (a broadcast is not a fill).
+        const signedCosigned = await signer.signCosigned(prepared!.transaction);
+        if (!alive.current) return;
+        const sent = await onboardingApi.sendCosigned(prepared!.tradeId, signedCosigned);
+        setPrepared(undefined);
+        setMessageResult({
+          status: sent.status === 'submitted' ? 'submitted' : sent.status === 'rejected' ? 'rejected' : 'unknown',
+          venue: prepared!.venue,
+          clientOrderId: prepared!.tradeId,
+          orderId: sent.signature,
+          message: sent.message,
+          fee: prepared!.fee,
+        });
+        if (sent.status === 'submitted') onDone?.();
         return;
       }
       const signed = await signer.signPrepared(prepared!.transaction);
@@ -429,7 +460,7 @@ function SheetSession({
       : undefined;
   // Best first, then the rest by entry price in the trader's favour, then the venues with no quote.
   const ranked = (comparison.data?.alternatives ?? []).slice().sort((a, b) => {
-    const best = comparison.data?.best?.venue;
+    const best = comparison.data?.bestReady?.venue ?? comparison.data?.best?.venue;
     if (a.venue === best) return -1;
     if (b.venue === best) return 1;
     if (!a.ok || !a.quote) return 1;
@@ -442,8 +473,20 @@ function SheetSession({
     ? ranked.map((v) => ({
         value: v.venue,
         label: venueName(v.venue),
-        badge: comparison.data?.best?.venue === v.venue ? 'Best' : undefined,
-        detail: v.ok && v.quote ? (v.quote.fee > 0 ? `Venue fee ${price(v.quote.fee)}` : 'No venue fee') : 'No quote at this size',
+        badge:
+          comparison.data?.bestReady?.venue === v.venue
+            ? 'Ready'
+            : comparison.data?.best?.venue === v.venue
+              ? 'Best'
+              : undefined,
+        detail:
+          v.onboarding?.canOpen === false
+            ? `Needs setup · ${stepsLeft(v.onboarding.steps)}`
+            : v.ok && v.quote
+              ? v.quote.fee > 0
+                ? `Venue fee ${price(v.quote.fee)}`
+                : 'No venue fee'
+              : 'No quote at this size',
         trailing: v.ok && v.quote ? price(v.quote.entryPrice) : undefined,
       }))
     : [{ value: venue, label: venueName(venue) }];
@@ -947,26 +990,24 @@ function SheetSession({
               <ErrorState error={comparison.error} onRetry={comparison.reload} />
             ) : null}
           </View>
-          {asset.kind === 'perps' && venue === 'phoenix' && isPerpOpen ? (
-            onboarding.error ? (
-              <ErrorState error={onboarding.error} onRetry={onboarding.reload} />
-            ) : onboarding.data && !onboarding.data.canOpen ? (
-              <SheetCard padding={space.s14} style={{ gap: space.s8 }}>
-                <Text variant="rowPrimary">Phoenix needs a trader account</Text>
-                {onboarding.data.nextStep ? (
-                  <Text variant="secondarySm" color={colors.ink55}>
-                    {onboarding.data.nextStep}
-                  </Text>
-                ) : null}
-                <Button
-                  variant="secondary"
-                  label="Set up on Phoenix"
-                  onPress={() => {
-                    void Linking.openURL(onboarding.data!.onboardingUrl);
-                  }}
-                />
-              </SheetCard>
-            ) : null
+          {isPerpOpen && setup ? (
+            <SetupCard
+              venue={venue}
+              setup={setup}
+              ready={bestReady && bestReady !== venue ? bestReady : undefined}
+              onUseReady={() => bestReady && setVenue(bestReady)}
+              onSetUp={() => {
+                onClose();
+                router.push({
+                  pathname: '/perps-setup',
+                  params: { venue, market: asset.market, side: action, usd: amount },
+                });
+              }}
+            />
+          ) : isPerpOpen && movedFrom && !venueChosen ? (
+            <Text variant="secondarySm" color={colors.ink55}>
+              {`${venueName(movedFrom)} needs setup first, so this is ${venueName(venue)}, ready now.`}
+            </Text>
           ) : null}
           {!docked && !special && !(asset.kind === 'memes' && action === 'sell') ? (
             <View pointerEvents={busy ? 'none' : 'auto'}>
@@ -1057,5 +1098,38 @@ function SheetSession({
         </InfoSheet>
       ) : null}
     </Frame>
+  );
+}
+
+/** A venue this wallet cannot open on yet: what is left, the next step, the ready venue to use instead, and the way to set it up. */
+function SetupCard({
+  venue,
+  setup,
+  ready,
+  onUseReady,
+  onSetUp,
+}: {
+  venue: string;
+  setup: VenueOnboarding;
+  ready?: string;
+  onUseReady: () => void;
+  onSetUp: () => void;
+}) {
+  const next = nextStep(setup.steps);
+  return (
+    <SheetCard padding={space.s14} style={{ gap: space.s8 }} testID="order-venue-setup">
+      <Text variant="rowPrimary">{`${venueName(venue)} needs ${stepsLeft(setup.steps)} first`}</Text>
+      {next ? (
+        <Text variant="secondarySm" color={colors.ink55} numberOfLines={2}>
+          {`Next: ${next.title}`}
+        </Text>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: space.s8 }}>
+        {ready ? (
+          <Button variant="accent" label={`Use ${venueName(ready)}`} onPress={onUseReady} style={{ flex: 1 }} />
+        ) : null}
+        <Button variant="secondary" label="Set it up" onPress={onSetUp} style={{ flex: 1 }} />
+      </View>
+    </SheetCard>
   );
 }

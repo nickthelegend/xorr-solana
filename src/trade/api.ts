@@ -1,10 +1,11 @@
 import { api } from '@/data/api';
 import type { Order } from './model';
+import type { VenueOnboarding } from './onboardingSteps';
 export type Fee = { display: string; amount?: string | null; mint?: string | null };
 export type Prepared = {
   tradeId: string;
   transaction: string;
-  signing?: 'external' | 'message';
+  signing?: 'external' | 'message' | 'cosigned';
   messageToSign?: string;
   expiresAt?: number;
   simulation?: string;
@@ -78,6 +79,14 @@ export type PerpQuote = {
 };
 export type Comparison = {
   best: { venue: string; quote: PerpQuote } | null;
-  alternatives: { venue: string; ok: boolean; quote: PerpQuote | null; error?: string }[];
+  /** With `owner`: the best venue this wallet can open on now (null when none can), and each venue's live onboarding. */
+  bestReady?: { venue: string; quote: PerpQuote } | null;
+  alternatives: {
+    venue: string;
+    ok: boolean;
+    quote: PerpQuote | null;
+    error?: string;
+    onboarding?: VenueOnboarding | null;
+  }[];
   basis: string;
 };

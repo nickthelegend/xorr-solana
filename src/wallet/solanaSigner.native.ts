@@ -31,6 +31,11 @@ export type SolanaSigner = {
   /** Sign the exact simulated v0 message; the shared server sender broadcasts it. */
   signPrepared: (base64: string) => Promise<string>;
   signVenueMessage: (base64: string) => Promise<string>;
+  /**
+   * Sign a venue co-signed transaction exactly as built (Jupiter Perps /v2, Phoenix registration): the wallet is the fee
+   * payer in the first slot, which must still be empty; the venue's own slots may already be signed and are kept.
+   */
+  signCosigned: (base64: string) => Promise<string>;
 };
 
 export function useSolanaSigner(): SolanaSigner {
@@ -79,7 +84,24 @@ export function useSolanaSigner(): SolanaSigner {
     [wallet, address],
   );
 
+  const signCosigned = useCallback(
+    async (base64: string) => {
+      if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
+      const tx = VersionedTransaction.deserialize(Buffer.from(base64, 'base64'));
+      if (tx.message.staticAccountKeys[0]?.toBase58() !== address || tx.signatures[0]?.some((b) => b !== 0))
+        throw new Error('Venue transaction does not name your wallet as its payer.');
+      const provider = await wallet.getProvider();
+      const { signedTransaction } = await provider.request({
+        method: 'signTransaction',
+        params: { transaction: tx },
+      });
+      return Buffer.from(signedTransaction.serialize()).toString('base64');
+    },
+    [wallet, address],
+  );
+
   return {
+    signCosigned,
     signVenueMessage: async (base64: string) => {
       if (!wallet || !address) throw new Error('Your wallet is not ready yet.');
       const provider = await wallet.getProvider();
