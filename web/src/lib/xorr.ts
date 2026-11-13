@@ -30,6 +30,28 @@ export const xorr = {
   price: (symbol: string) => api.get<{ symbol: string; price: number | null; source: string }>(`/price/${enc(symbol)}`),
 
   // Predict
+  predictMarkets: (limit = 40) =>
+    api.get<{ data: import("./predict").VenueMarket[]; venues: import("./predict").VenueStatus[] }>(`/predict/markets?limit=${limit}`),
+  triadMarket: (market: string) =>
+    api.get<{
+      market: string;
+      question: string;
+      yesLabel?: string;
+      noLabel?: string;
+      yesCents: number | null;
+      noCents: number | null;
+      volumeUsdc?: string;
+      yesLiquidityUsdc?: string;
+      noLiquidityUsdc?: string;
+      feeBps?: number;
+      endTs?: number;
+      resolved: boolean;
+      tradable: boolean;
+    }>(`/predict/triad/markets/${enc(market)}`),
+  worldMarket: (market: string) =>
+    api.get<{ market: string; title: string; collateral?: string; lockedCash?: string; pricing?: string; yesCents: number | null; noCents: number | null }>(
+      `/predict/world/markets/${enc(market)}`,
+    ),
   predictVenues: () => api.get<{ venues: T.PredictVenue[] }>("/predict/venues"),
   pmammMarkets: () => api.get<{ markets: T.PmammMarket[] }>("/predict/pmamm/markets"),
   /** Jupiter events for a category; the eligibility header says the person accepted the venue's terms on this device. */

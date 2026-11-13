@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jupiterRows, pmammRows, xorrRows } from "./predict";
+import { jupiterRows, pmammRows, venueRows, xorrRows } from "./predict";
 
 describe("prediction rows", () => {
   it("converts Jupiter micro-USD prices to cents and keeps the event as the group", () => {
@@ -19,5 +19,13 @@ describe("prediction rows", () => {
   it("marks XORR devnet markets as untradeable previews", () => {
     const r = xorrRows([{ market: "x", name: "BTC above 100k", cluster: "devnet", symbol: "BTC", strike: "100000", endTs: 1_800_000_000, yesCents: 50, noCents: 50, tradable: true, resolved: false, effectiveLiquidityUsdc: 10 }]);
     expect(r[0]).toMatchObject({ venue: "pmamm", devnet: true, tradable: false, endsAt: 1_800_000_000_000 });
+  });
+  it("reads /predict/markets rows per venue and keeps a venue's missing price missing", () => {
+    const r = venueRows([
+      { venue: "triad", market: "2446", title: "Lula", yesCents: 54.07, noCents: 45.93, tradable: true, endTs: 1_815_695_940 },
+      { venue: "world", market: "4wJ", title: "Draw", yesCents: null, noCents: null, tradable: false, endTs: null },
+    ]);
+    expect(r[0]).toMatchObject({ source: "triad", venue: "triad", yes: 54.07, endsAt: 1_815_695_940_000 });
+    expect(r[1]).toMatchObject({ venue: "world", yes: null, tradable: false, endsAt: null });
   });
 });

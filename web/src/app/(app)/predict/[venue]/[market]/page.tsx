@@ -15,19 +15,29 @@ import { execute, type Outcome } from "@/lib/execute";
 import { compactUsd, shortAddress } from "@/lib/format";
 import { cents, jupiterCents } from "@/lib/prices";
 import { useApi } from "@/lib/useApi";
+import { VENUE_LABEL } from "@/lib/predict";
 import { xorr } from "@/lib/xorr";
 import { OddsBar } from "@/components/OddsBar";
 
 function Detail() {
   const params = useParams<{ venue: string; market: string }>();
   const source = useSearchParams().get("source");
-  const venue = params.venue === "jupiter" ? "jupiter" : "pmamm";
+  const venue = (["jupiter", "pmamm", "triad", "world"] as const).find((v) => v === params.venue) ?? "pmamm";
   const market = decodeURIComponent(params.market);
   const auth = useAuth();
   const m = useApi(`predict:market:${venue}:${market}`, async () => {
     if (venue === "jupiter") {
       const r = await xorr.jupiterMarket(market);
       return { name: r.title ?? r.question ?? market, yes: jupiterCents(r.pricing?.buyYesPriceUsd), no: jupiterCents(r.pricing?.buyNoPriceUsd), tradable: r.tradable === true, status: r.status, liquidity: null as number | null };
+    }
+    if (venue === "triad") {
+      const r = await xorr.triadMarket(market);
+      const liq = Number(r.yesLiquidityUsdc ?? NaN) + Number(r.noLiquidityUsdc ?? NaN);
+      return { name: r.question, yes: r.yesCents, no: r.noCents, tradable: r.tradable, status: r.resolved ? "resolved" : "open", liquidity: Number.isFinite(liq) ? liq : null };
+    }
+    if (venue === "world") {
+      const r = await xorr.worldMarket(market);
+      return { name: r.title, yes: r.yesCents, no: r.noCents, tradable: false, status: "read-only", liquidity: r.lockedCash != null ? Number(r.lockedCash) : null };
     }
     const r = await xorr.pmammMarket(market);
     return { name: r.name, yes: r.yesCents, no: r.noCents, tradable: r.tradable, status: r.resolved ? "resolved" : "open", liquidity: r.effectiveLiquidityUsdc };
@@ -74,7 +84,7 @@ function Detail() {
           </div>
         ) : (
           <>
-            <p className="text-[11px] uppercase tracking-wide text-mute">{venue === "jupiter" ? "Jupiter" : devnetPreview ? "XORR Markets" : "pm-AMM"}</p>
+            <p className="text-[11px] uppercase tracking-wide text-mute">{devnetPreview ? "XORR Markets" : VENUE_LABEL[venue]}</p>
             <h1 className="mt-1 text-[22px] font-semibold leading-tight">{m.data.name}</h1>
             <div className="mt-5 flex items-end gap-4">
               <div>
@@ -101,6 +111,23 @@ function Detail() {
           </>
         )}
       </section>
+      {venue === "world" ? (
+        <aside className="space-y-3 rounded-[8px] border border-line bg-panel p-4 text-[12px]">
+          <p className="text-[13px] font-semibold">Trading on World happens on world.xyz</p>
+          <p className="leading-relaxed text-mute">
+            XORR lists World&apos;s markets read-only. A World fill needs World&apos;s own co-signer and World publishes no public order
+            API, so XORR cannot build an order you could sign.
+          </p>
+          <a
+            href="https://world.xyz"
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-md bg-btn text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
+          >
+            Open world.xyz <Icon name="external" size={13} />
+          </a>
+        </aside>
+      ) : (
       <aside className="space-y-3 rounded-[8px] border border-line bg-panel p-3">
         <div className="grid grid-cols-2 gap-1.5">
           {(["yes", "no"] as const).map((s) => (
@@ -140,6 +167,7 @@ function Detail() {
           </div>
         )}
       </aside>
+      )}
       {!m.data && !m.loading && !m.error && <Empty title="Market not found" />}
     </div>
   );
