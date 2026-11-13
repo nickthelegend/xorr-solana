@@ -12,6 +12,11 @@ export type RegistrationResult =
   | { ok: true; token: string }
   | { ok: false; reason: 'denied' | 'unsupported' | 'unconfigured' | 'error'; detail: string };
 
+/** The web has no permission to ask for here. */
+export async function permissionUnasked(): Promise<boolean> {
+  return false;
+}
+
 export async function register(): Promise<RegistrationResult> {
   return { ok: false, reason: 'unsupported', detail: 'Push alerts arrive on the phone app.' };
 }

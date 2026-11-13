@@ -16,6 +16,8 @@ export const TOOLS: readonly { route: string; label: string }[] = [
   { route: '/find', label: 'Find' },
   { route: '/deck', label: 'Discover deck' },
   { route: '/perps-setup', label: 'Set up a perps venue' },
+  { route: '/tour', label: 'Tour' },
+  { route: '/notify', label: 'Notifications, before the phone asks' },
   { route: '/trades/[signature]', label: 'Trade receipt' },
   { route: '/agent-home', label: 'XORR Agent' },
   { route: '/predict/stats', label: 'Prediction market activity' },

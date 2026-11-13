@@ -37,6 +37,19 @@ export type RegistrationResult =
   | { ok: false; reason: 'denied' | 'unsupported' | 'unconfigured' | 'error'; detail: string };
 
 /**
+ * Whether the phone has never been asked for notifications and still can be (2026-11-13). The explainer at `/notify`
+ * asks first, in its own words, and only then does the OS prompt appear: iOS shows that prompt once, ever.
+ */
+export async function permissionUnasked(): Promise<boolean> {
+  try {
+    const p = await Notifications.getPermissionsAsync();
+    return p.status === 'undetermined' && p.canAskAgain;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Ask for permission and register the device with the executor.
  *
  * A simulator cannot produce a push token. The caller is told that plainly rather than handed a

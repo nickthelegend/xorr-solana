@@ -1,5 +1,5 @@
 /** Home carries only the balance, today's change, positions, agent status and up to three suggestions. */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
@@ -43,6 +43,7 @@ import { GettingStarted } from '@/home/GettingStarted';
 import { useChecklist } from '@/home/useChecklist';
 import { markHomePaint, scrollProbe, useRenderCount } from '@/perf/probe';
 import { PullToFind } from '@/ui/PullToFind';
+import { tourSeen } from '@/home/tour';
 
 export default function Home() {
   const desktop = useDesktop();
@@ -81,6 +82,18 @@ function SimpleHome() {
       : []),
   ].slice(0, 3);
   const probe = scrollProbe('home-scroll');
+  // The first time Home opens signed in on this phone, the three-card tour comes first.
+  const signedIn = !!wallet;
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    void tourSeen().then((seen) => {
+      if (alive && !seen) router.push('/tour');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [signedIn, router]);
   if (hydrated && walletChecked && !wallet) return <Redirect href="/welcome" />;
   return (
     <Screen tabBar>

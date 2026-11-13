@@ -146,6 +146,7 @@ describe('motion — animations.md', () => {
   //   StopCurtain     the kill switch's own screen         420ms  (the curtain down) · 250ms (the confirm badge)
   //   LeverageDial    the knob turning onto its step        150ms  (interaction; the ring follows the finger)
   //   PullToFind      the search pill following a pull     —      (no timing: every frame is the finger's position)
+  //   TourPager       the tour's art and dots following the page  —  (no timing: read from the scroll position)
   //   SwipeDeck       a thrown card leaving / settling     250ms  (arrival, the card leaving) · 180ms (settling back)
   // A new entry here means a primitive started animating something the policy does not sanction.
   // Argue it into motion.ts first, or take the animation out.
@@ -177,6 +178,8 @@ describe('motion — animations.md', () => {
       'TabBar.tsx',
       // The pop-up: drops in on the arrival curve, leaves on the interaction curve.
       'Toast.tsx',
+      // The first-run tour: art and dots follow the page's scroll position frame by frame, with no timing.
+      'TourPager.tsx',
       'TradingTicker.tsx',
       'charts/AllocationDonut.tsx',
       'charts/AreaChart.tsx',

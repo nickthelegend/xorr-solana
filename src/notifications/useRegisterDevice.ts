@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { useStore } from '@/state/store';
-import { register, type RegistrationResult } from './index';
+import { permissionUnasked, register, type RegistrationResult } from './index';
 
 export function useRegisterDevice(): RegistrationResult | undefined {
   const wallet = useStore((s) => s.wallet);
@@ -26,34 +26,40 @@ export function useRegisterDevice(): RegistrationResult | undefined {
     // Web has no push token to get; asking would produce a prompt with nothing behind it.
     if (Platform.OS === 'web') return;
     doneFor.current = address;
-    void register().then((r) => {
-      setResult(r);
-      /*
-       * Say what happened, out loud.
-       *
-       * The result was going straight into state that nothing rendered, so a registration that
-       * failed — permission denied, no FCM on this device, the executor unreachable — was
-       * indistinguishable from one that worked. "The bot never told me" is the hardest bug in
-       * this product to notice after the fact, so it gets a line in the log at the moment it
-       * happens.
-       */
-      /*
-       * Development only, and it is not the real answer.
-       *
-       * A push registration that failed — permission denied, no FCM on this device, the executor
-       * unreachable — is genuinely hard to notice after the fact, which is why this was logged at
-       * all. But the console is the one place a user will never look, so shipping the only signal
-       * there means the failure is still silent to everyone it affects. `/notifications` renders
-       * `result` now, and this line stays behind `__DEV__` for whoever is actually watching a
-       * terminal.
-       *
-       * The token itself is never printed: it is a credential-shaped value, and "it worked" is the
-       * whole of what a log needs to say.
-       */
-      if (__DEV__) {
-        console.log(r.ok ? '[push] registered' : `[push] not registered (${r.reason}): ${r.detail}`);
-      }
-    });
+    // Never asked: the explainer at /notify asks first, in its own words, and registers when the person says yes.
+    void permissionUnasked()
+      .then((unasked) => (unasked ? undefined : register()))
+      .then((r) => {
+        if (!r) return;
+        setResult(r);
+        /*
+         * Say what happened, out loud.
+         *
+         * The result was going straight into state that nothing rendered, so a registration that
+         * failed — permission denied, no FCM on this device, the executor unreachable — was
+         * indistinguishable from one that worked. "The bot never told me" is the hardest bug in
+         * this product to notice after the fact, so it gets a line in the log at the moment it
+         * happens.
+         */
+        /*
+         * Development only, and it is not the real answer.
+         *
+         * A push registration that failed — permission denied, no FCM on this device, the executor
+         * unreachable — is genuinely hard to notice after the fact, which is why this was logged at
+         * all. But the console is the one place a user will never look, so shipping the only signal
+         * there means the failure is still silent to everyone it affects. `/notifications` renders
+         * `result` now, and this line stays behind `__DEV__` for whoever is actually watching a
+         * terminal.
+         *
+         * The token itself is never printed: it is a credential-shaped value, and "it worked" is the
+         * whole of what a log needs to say.
+         */
+        if (__DEV__) {
+          console.log(
+            r.ok ? '[push] registered' : `[push] not registered (${r.reason}): ${r.detail}`,
+          );
+        }
+      });
   }, [wallet?.address]);
 
   return result;
