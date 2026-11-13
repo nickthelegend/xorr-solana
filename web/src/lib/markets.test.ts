@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { majors, marketHref, memeRow, perpRow, sortRows, stockRow } from "./markets";
+import { majors, marketHref, memeRow, perpRow, sortRows, stockRow, windowStats } from "./markets";
 import type { MemePool } from "./types";
 
 const pool = (over: Partial<MemePool> = {}): MemePool => ({
@@ -60,5 +60,29 @@ describe("sortRows", () => {
   });
   it("builds market links", () => {
     expect(marketHref("memes", "4Cx/y")).toBe("/m/memes/4Cx%2Fy");
+  });
+});
+
+describe("windowStats", () => {
+  const w = { buys: 143, sells: 56, buyers: 86, sellers: 46, volumeUsd: 20_570, changePct: -2.2 };
+  it("reads a meme's figures for the chosen window from the feed, and nothing for a window it did not report", () => {
+    const r = memeRow(pool({ windows: { m5: w } }));
+    expect(windowStats(r, "m5")).toMatchObject({ change: -2.2, volume: 20_570, buys: 143, sells: 56 });
+    expect(windowStats(r, "h1")).toMatchObject({ change: null, volume: null, buys: null });
+    // 24h falls back to the feed's own 24h figures.
+    expect(windowStats(r, "h24").volume).toBe(9_465_084);
+  });
+  it("gives an xStock or perp the change its series measured, with the span, and no volume outside 24h", () => {
+    const r = stockRow({ symbol: "NVDAx", name: "NVIDIA xStock", address: "x", decimals: 8, price: 101, change24hPct: 1.5 });
+    const market = { NVDAx: { symbol: "NVDAx", source: "s", points: [], change: { m5: null, h1: { pct: 0.4, spanMs: 4_000_000 }, h6: null, h24: null } } };
+    expect(windowStats(r, "h1", market)).toMatchObject({ change: 0.4, changeSpanMs: 4_000_000, buys: null });
+    expect(windowStats(r, "m5", market).change).toBeNull();
+    expect(windowStats(r, "h24", market).change).toBe(1.5);
+  });
+  it("sorts Top by the window's volume", () => {
+    const a = memeRow(pool({ mint: "a", volume24hUsd: 50, windows: { h1: { ...w, volumeUsd: 1 } } }));
+    const b = memeRow(pool({ mint: "b", volume24hUsd: 5, windows: { h1: { ...w, volumeUsd: 9 } } }));
+    expect(sortRows([a, b], "top", "h1").map((r) => r.market)).toEqual(["b", "a"]);
+    expect(sortRows([a, b], "top", "h24").map((r) => r.market)).toEqual(["a", "b"]);
   });
 });

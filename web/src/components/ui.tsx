@@ -1,9 +1,10 @@
 "use client";
 /** The terminal's small parts: buttons, tabs, avatars, sparklines and the loading, empty and error states. */
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { memo, useId, useState, type ReactNode } from "react";
 import { describe } from "@/lib/errors";
-import { tone } from "@/lib/format";
+import { age as fmtAge, tone } from "@/lib/format";
+import { useNow } from "@/lib/useNow";
 import { THEME } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 
@@ -184,20 +185,33 @@ export function TokenAvatar({
   );
 }
 
-/** An area sparkline from a series of closes. Draws nothing for fewer than two points, rather than a fake line. */
-export function Sparkline({
+/**
+ * An area sparkline from a series of closes. Draws nothing for fewer than two points, rather than a fake line; says
+ * `empty` instead. Memoised on the series' values, so a poll that returns the same closes does not redraw it.
+ */
+function SparklineBase({
   points,
   width = 120,
   height = 40,
   className,
+  empty = "No history",
+  title,
 }: {
   points: number[] | null | undefined;
   width?: number;
   height?: number;
   className?: string;
+  empty?: ReactNode;
+  title?: string;
 }) {
+  const id = `sp${useId().replace(/:/g, "")}`;
   const clean = (points ?? []).filter(Number.isFinite);
-  if (clean.length < 2) return <span className={cx("text-[11px] text-faint", className)}>No history</span>;
+  if (clean.length < 2)
+    return (
+      <span className={cx("text-[11px] text-faint", className)} title={title}>
+        {empty}
+      </span>
+    );
   const min = Math.min(...clean);
   const max = Math.max(...clean);
   const span = max - min || 1;
@@ -205,9 +219,9 @@ export function Sparkline({
   const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
   const up = clean[clean.length - 1]! >= clean[0]!;
   const color = up ? THEME.up : THEME.down;
-  const id = `sp${Math.round(clean[0]! * 1000) % 100000}${clean.length}${up ? "u" : "d"}`;
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={className} aria-hidden>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      {title && <title>{title}</title>}
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={color} stopOpacity="0.32" />
@@ -215,8 +229,50 @@ export function Sparkline({
         </linearGradient>
       </defs>
       <path d={`${line}L${width},${height}L0,${height}Z`} fill={`url(#${id})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.3" />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
     </svg>
+  );
+}
+export const Sparkline = memo(
+  SparklineBase,
+  (a, b) =>
+    a.width === b.width &&
+    a.height === b.height &&
+    a.className === b.className &&
+    a.title === b.title &&
+    a.empty === b.empty &&
+    (a.points ?? []).join() === (b.points ?? []).join(),
+);
+
+/** "4m" since a time, ticking on its own so the row around it need not re-render. */
+export function Age({ at, className, title }: { at: string | number | null | undefined; className?: string; title?: string }) {
+  const now = useNow();
+  return (
+    <span className={cx("num", className)} title={title}>
+      {fmtAge(at, now || undefined)}
+    </span>
+  );
+}
+
+/** A favourites star: filled when the market is on the person's watchlist. */
+export function Star({ on, onToggle, label, className }: { on: boolean; onToggle: () => void; label: string; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={on ? `Remove ${label} from watchlist` : `Add ${label} to watchlist`}
+      title={on ? "On your watchlist" : "Add to watchlist"}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onToggle();
+      }}
+      className={cx("relative z-10 inline-flex h-5 w-5 items-center justify-center rounded transition-colors", on ? "text-warn" : "text-faint hover:text-ink", className)}
+    >
+      <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+        <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+      </svg>
+    </button>
   );
 }
 

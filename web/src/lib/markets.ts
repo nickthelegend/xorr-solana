@@ -2,7 +2,7 @@
  * Every market XORR lists, as one row shape for the Discover table and search. Pure, so it is unit-tested
  * (markets.test.ts): nothing here fills in a field the server did not send.
  */
-import type { MemePool, PerpRow, XStockRow } from "./types";
+import type { MarketWindows, MemePool, MemeWindow, PerpRow, PoolWindow, XStockRow } from "./types";
 
 export type Kind = "memes" | "stocks" | "perps";
 
@@ -19,8 +19,14 @@ export type MarketRow = {
   symbol: string;
   image: string | null;
   createdAt: string | null;
-  /** The sparkline series key on `/market/sparklines`, when the market has one. */
+  /** The series key on `/market/sparklines` and `/market/windows` (xStocks, perps), when the market has one. */
   sparkKey: string | null;
+  /** A meme's GeckoTerminal pool: its sparkline is `/memes/sparklines` by pool. */
+  pool: string | null;
+  /** A meme's per-window buys, sells, volume and change from the feed. */
+  windows: Partial<Record<MemeWindow, PoolWindow>> | null;
+  /** Changes whenever a figure the row draws changes, so a memoised row re-renders only then. */
+  rev: string;
   marketCap: number | null;
   price: number | null;
   change24h: number | null;
@@ -47,6 +53,9 @@ export function memeRow(p: MemePool): MarketRow {
     image: p.imageUrl ?? null,
     createdAt: p.createdAt ?? null,
     sparkKey: null,
+    pool: p.pool,
+    windows: p.windows ?? null,
+    rev: [p.priceUsd, p.marketCapUsd, p.fdvUsd, p.liquidityUsd, p.volume24hUsd, p.change24hPct, p.safety.badge, p.safety.score, JSON.stringify(p.windows ?? null)].join("|"),
     marketCap: p.marketCapUsd ?? p.fdvUsd ?? null,
     price: p.priceUsd,
     change24h: p.change24hPct ?? null,
@@ -67,6 +76,9 @@ export function stockRow(r: XStockRow): MarketRow {
     image: null,
     createdAt: null,
     sparkKey: r.symbol,
+    pool: null,
+    windows: null,
+    rev: [r.price, r.underlyingPrice, r.change24hPct, r.liquidityUsd, r.feed].join("|"),
     marketCap: null,
     price: r.price,
     change24h: r.change24hPct ?? null,
@@ -92,6 +104,9 @@ export function perpRow(r: PerpRow, venues: string[]): MarketRow {
     image: null,
     createdAt: null,
     sparkKey: r.market,
+    pool: null,
+    windows: null,
+    rev: [r.markPrice, r.maxLeverage, f8, venues.length].join("|"),
     marketCap: null,
     price: r.markPrice,
     change24h: null,
@@ -113,15 +128,66 @@ export function majors(rows: { row: PerpRow; venues: string[] }[]): MarketRow[] 
   });
 }
 
+export type Timeframe = MemeWindow;
+export const TIMEFRAMES: { value: Timeframe; label: string; ms: number }[] = [
+  { value: "m5", label: "5m", ms: 300_000 },
+  { value: "h1", label: "1h", ms: 3_600_000 },
+  { value: "h6", label: "6h", ms: 21_600_000 },
+  { value: "h24", label: "24h", ms: 86_400_000 },
+];
+
+/** What a row shows for the chosen window. Null where the source has no figure for it; never carried over from 24h. */
+export type WindowStats = {
+  change: number | null;
+  /** How long the change was actually measured over, when it is not exactly the window. */
+  changeSpanMs: number | null;
+  volume: number | null;
+  buys: number | null;
+  sells: number | null;
+  buyers: number | null;
+  sellers: number | null;
+};
+
+export function windowStats(r: MarketRow, tf: Timeframe, market?: MarketWindows["windows"]): WindowStats {
+  if (r.kind === "memes") {
+    const w = r.windows?.[tf];
+    return {
+      change: w?.changePct ?? (tf === "h24" ? r.change24h : null),
+      changeSpanMs: null,
+      volume: w?.volumeUsd ?? (tf === "h24" ? r.volume24h : null),
+      buys: w?.buys ?? null,
+      sells: w?.sells ?? null,
+      buyers: w?.buyers ?? null,
+      sellers: w?.sellers ?? null,
+    };
+  }
+  const c = r.sparkKey ? market?.[r.sparkKey]?.change[tf] : null;
+  // An xStock's 24h change from Jupiter's own feed when the recorded series does not reach back a day.
+  const change = c?.pct ?? (tf === "h24" ? r.change24h : null);
+  return {
+    change,
+    changeSpanMs: c?.spanMs ?? null,
+    volume: tf === "h24" ? r.volume24h : null,
+    buys: null,
+    sells: null,
+    buyers: null,
+    sellers: null,
+  };
+}
+
 export type Sort = "top" | "trending" | "new";
 
-/** Top: by 24h volume, then liquidity. New: youngest first. Trending keeps the source's own order. */
-export function sortRows(rows: MarketRow[], sort: Sort): MarketRow[] {
+/**
+ * Top: by volume in the chosen window (24h by default), then liquidity. New: youngest first. Trending keeps the
+ * source's own order.
+ */
+export function sortRows(rows: MarketRow[], sort: Sort, tf: Timeframe = "h24", market?: MarketWindows["windows"]): MarketRow[] {
   if (sort === "trending") return rows;
   const copy = [...rows];
   if (sort === "new")
     return copy.sort((a, b) => (b.createdAt ? Date.parse(b.createdAt) : 0) - (a.createdAt ? Date.parse(a.createdAt) : 0));
-  return copy.sort((a, b) => (b.volume24h ?? -1) - (a.volume24h ?? -1) || (b.liquidity ?? -1) - (a.liquidity ?? -1));
+  const vol = (r: MarketRow) => windowStats(r, tf, market).volume ?? -1;
+  return copy.sort((a, b) => vol(b) - vol(a) || (b.liquidity ?? -1) - (a.liquidity ?? -1));
 }
 
 export function matches(row: MarketRow, q: string) {

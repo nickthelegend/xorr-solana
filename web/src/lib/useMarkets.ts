@@ -1,8 +1,9 @@
 "use client";
 /** The live market lists, shared across pages through the read cache so each source is asked once per interval. */
-import { useMemo } from "react";
-import { majors, memeRow, stockRow, type MarketRow } from "./markets";
-import { useApi } from "./useApi";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { majors, memeRow, stockRow, type MarketRow, type Timeframe } from "./markets";
+import type { WatchItem } from "./types";
+import { prime, useApi } from "./useApi";
 import { xorr } from "./xorr";
 
 export function useMemeFeed(kind: "trending" | "new") {
@@ -48,4 +49,112 @@ export function useAllRows(): { rows: MarketRow[]; loading: boolean } {
       loading: trending.loading || stocks.loading || perps.loading,
     };
   }, [trending.data, fresh.data, stocks.data, perps.data, trending.loading, stocks.loading, perps.loading]);
+}
+
+/**
+ * Meme sparklines by pool (`GET /memes/sparklines`), merged across requests so a feed refresh that adds a pool does
+ * not blank the glyphs already drawn. A pool the server has not fetched yet stays `pending` and is asked again on the
+ * next poll (30s while any are pending, 2 minutes otherwise).
+ */
+type SparkEntry = { closes: number[]; from: number | null; to: number | null };
+const sparkStore = new Map<string, Map<string, SparkEntry>>();
+const sparkPending = new Map<string, Set<string>>();
+const sparkSubs = new Set<() => void>();
+let sparkVersion = 0;
+
+export function useMemeSparks(pools: string[], tf: Timeframe) {
+  const window = tf === "m5" ? "h1" : tf;
+  const sorted = useMemo(() => [...new Set(pools)].sort().slice(0, 60), [pools]);
+  const key = sorted.join(",");
+  const version = useSyncExternalStore(
+    (cb) => {
+      sparkSubs.add(cb);
+      return () => void sparkSubs.delete(cb);
+    },
+    () => sparkVersion,
+    () => 0,
+  );
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      if (typeof document !== "undefined" && document.hidden) {
+        timer = setTimeout(tick, 30_000);
+        return;
+      }
+      try {
+        const r = await xorr.memeSparks(key.split(","), window);
+        const store = sparkStore.get(window) ?? new Map<string, SparkEntry>();
+        for (const [pool, s] of Object.entries(r.series)) store.set(pool, s);
+        sparkStore.set(window, store);
+        sparkPending.set(window, new Set(r.pending));
+        sparkVersion += 1;
+        sparkSubs.forEach((f) => f());
+        if (alive) setError(null);
+        if (alive) timer = setTimeout(tick, r.pending.length ? 30_000 : 120_000);
+      } catch (e) {
+        if (alive) {
+          setError(e);
+          timer = setTimeout(tick, 60_000);
+        }
+      }
+    };
+    void tick();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [key, window]);
+  return useMemo(() => {
+    void version;
+    const store = sparkStore.get(window);
+    const pending = sparkPending.get(window);
+    return {
+      window,
+      get: (pool: string | null) => (pool ? store?.get(pool) : undefined),
+      /** Queued on the server and not fetched yet (GeckoTerminal's budget allows a few pools a minute). */
+      isPending: (pool: string | null) => !!pool && !store?.has(pool) && (!pending || pending.has(pool)),
+      error,
+    };
+  }, [version, window, error]);
+}
+
+/** xStock and perp changes per window and their day of prices (`GET /market/windows`). */
+export function useMarketWindows(symbols: string[]) {
+  const key = useMemo(() => [...new Set(symbols)].sort().slice(0, 40).join(","), [symbols]);
+  return useApi(key ? `mwin:${key}` : null, () => xorr.marketWindows(key.split(",")), { refreshMs: 120_000, staleMs: 60_000 });
+}
+
+/** The person's starred markets (the server's watchlist), with a toggle that saves the whole list. */
+export function useFavourites() {
+  const w = useApi("watchlist", xorr.watchlist, { staleMs: 60_000 });
+  const [problem, setProblem] = useState<unknown>(null);
+  const set = useMemo(() => new Set((w.data?.items ?? []).map((i) => `${i.kind}:${i.market}`)), [w.data]);
+  // Read through a ref, so a memoised row holding an older toggle still edits the current list.
+  const latest = useRef(w.data);
+  useEffect(() => {
+    latest.current = w.data;
+  }, [w.data]);
+  const toggle = useCallback(
+    async (item: WatchItem) => {
+      const items = latest.current?.items ?? [];
+      const id = `${item.kind}:${item.market}`;
+      const next = items.some((i) => `${i.kind}:${i.market}` === id)
+        ? items.filter((i) => `${i.kind}:${i.market}` !== id)
+        : [...items, item];
+      prime("watchlist", { items: next });
+      latest.current = { items: next };
+      try {
+        prime("watchlist", await xorr.saveWatchlist(next));
+        setProblem(null);
+      } catch (e) {
+        prime("watchlist", { items });
+        setProblem(e);
+      }
+    },
+    [],
+  );
+  return { has: (kind: string, market: string) => set.has(`${kind}:${market}`), toggle, ready: !!w.data, error: w.error ?? problem };
 }

@@ -22,6 +22,98 @@ export type MemePool = {
   volume24hUsd?: number | null;
   createdAt?: string | null;
   safety: { badge: string; score: number | null };
+  /** GeckoTerminal's own figures per window (server `venues/memes/gecko.ts`); absent when it reported none. */
+  windows?: Partial<Record<MemeWindow, PoolWindow>>;
+};
+
+export type MemeWindow = "m5" | "h1" | "h6" | "h24";
+export type PoolWindow = {
+  buys: number | null;
+  sells: number | null;
+  buyers: number | null;
+  sellers: number | null;
+  volumeUsd: number | null;
+  changePct: number | null;
+};
+
+/** `GET /memes/sparklines`: stored 5-minute closes per pool; `pending` pools are queued for the server's sweep. */
+export type MemeSparks = {
+  window: "h1" | "h6" | "h24";
+  series: Record<string, { closes: number[]; from: number | null; to: number | null; fetchedAt: string }>;
+  pending: string[];
+  source: string;
+};
+
+/** `GET /market/windows`: an xStock's or perp's day of prices and its change per window, with the span measured. */
+export type WindowChange = { pct: number; spanMs: number } | null;
+export type MarketWindows = {
+  windows: Record<string, { symbol: string; source: string; points: [number, number][]; change: Record<MemeWindow, WindowChange> }>;
+  unavailable: Record<string, string>;
+};
+
+export type TokenInfo = {
+  mint: string;
+  image: string | null;
+  description: string | null;
+  links: { kind: "website" | "x" | "telegram" | "discord" | "farcaster"; url: string; label: string }[];
+  holders: {
+    count: number | null;
+    top10Pct: number | null;
+    next10Pct: number | null;
+    next20Pct: number | null;
+    restPct: number | null;
+    updatedAt: string | null;
+  } | null;
+  developer: { address: string | null; holdingPct: number | null };
+  mintAuthority: "revoked" | "active" | null;
+  freezeAuthority: "revoked" | "active" | null;
+  honeypot: "yes" | "no" | "unknown";
+  score: number | null;
+  verified: boolean;
+  categories: string[];
+  launchpad: { graduationPct: number | null; completed: boolean; completedAt: string | null } | null;
+  source: string;
+  observedAt: string;
+};
+
+export type PoolTrade = {
+  at: string;
+  side: "buy" | "sell";
+  usd: number | null;
+  tokenAmount: number | null;
+  priceUsd: number | null;
+  trader: string;
+  tx: string;
+};
+export type TopTrader = { trader: string; buys: number; sells: number; boughtUsd: number; soldUsd: number; netUsd: number };
+export type PoolTrades = {
+  pool: string;
+  trades: PoolTrade[];
+  topTraders: TopTrader[];
+  window: { trades: number; from: string | null; to: string | null };
+  source: string;
+  observedAt: string;
+};
+export type TopHolders = {
+  mint: string;
+  supply: number | null;
+  holders: { account: string; owner: string | null; amount: number; pct: number | null }[];
+  source: string;
+  observedAt: string;
+};
+
+export type AgentPoint = { at: number; pnlUsd: number; trades: number; win: number; walletUsdc: number | null };
+export type AgentHistory = { agent: string; range: string; points: AgentPoint[]; everyMs: number };
+export type AgentSparks = { agents: Record<string, { at: number[]; pnlUsd: number[] }>; everyMs: number };
+
+export type AccountWallet = {
+  id: string;
+  address: string;
+  kind: string;
+  cluster: string;
+  active: boolean;
+  lastActiveAt?: number;
+  createdAt: number;
 };
 
 export type MemeFeed = { pools: MemePool[]; observedAt: string; stale?: boolean; source?: string };

@@ -21,6 +21,12 @@ export const xorr = {
     api.get<{ rows: [number, number, number, number, number][] }>(`/market/ohlc?symbol=${enc(symbol)}&days=${days}`),
   sparklines: (symbols: string[]) =>
     api.get<Record<string, number[]>>(`/market/sparklines?symbols=${symbols.map(enc).join(",")}`),
+  memeSparks: (pools: string[], window: "h1" | "h6" | "h24") =>
+    api.get<T.MemeSparks>(`/memes/sparklines?pools=${pools.map(enc).join(",")}&window=${window}`),
+  memeInfo: (mint: string) => api.get<T.TokenInfo>(`/memes/tokens/${enc(mint)}/info`),
+  memeHolders: (mint: string) => api.get<T.TopHolders>(`/memes/tokens/${enc(mint)}/holders`),
+  memeTrades: (pool: string) => api.get<T.PoolTrades>(`/memes/pools/${enc(pool)}/trades`),
+  marketWindows: (symbols: string[]) => api.get<T.MarketWindows>(`/market/windows?symbols=${symbols.map(enc).join(",")}`),
   price: (symbol: string) => api.get<{ symbol: string; price: number | null; source: string }>(`/price/${enc(symbol)}`),
 
   // Predict
@@ -47,6 +53,7 @@ export const xorr = {
 
   // Account
   wallet: () => api.get<T.Wallet | null>("/wallet"),
+  wallets: () => api.get<T.AccountWallet[]>("/wallets"),
   connectWallet: (address: string) => api.post<T.Wallet>("/wallet/connect", { address }),
   balance: () => api.get<T.WalletBalance>("/wallet/balance"),
   betaMe: () => api.get<T.BetaMe>("/beta/me"),
@@ -113,6 +120,9 @@ export const xorr = {
   hire: (personaId: string) => api.post<T.Agent>("/agents", { personaId }),
   fire: (id: string) => api.del<T.Agent>(`/agents/${enc(id)}`),
   leaderboard: () => api.get<T.LeaderboardRow[]>("/agents/leaderboard"),
+  agentSparks: () => api.get<T.AgentSparks>("/agents/sparklines"),
+  agentHistory: (agent: string, range: "1D" | "1W" | "1M" | "ALL") =>
+    api.get<T.AgentHistory>(`/agents/history/${enc(agent)}?range=${range}`),
   runs: (limit = 100) => api.get<T.StrategyRun[]>(`/runs?limit=${limit}`),
   botSay: (body: {
     persona: "momentum-scout" | "earnings-desk" | "yield-keeper" | "drawdown-guard";
