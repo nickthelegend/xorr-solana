@@ -10,15 +10,17 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { CandleChart, type Candle } from "@/components/CandleChart";
+import { Holders, PoolTape, SocialLinks, TokenInfoPanel, TopTraders, WindowBar } from "@/components/MemePanels";
 import { Icon } from "@/components/Icon";
 import { OrderTicket } from "@/components/OrderTicket";
 import { PerpTicket } from "@/components/PerpTicket";
-import { Badge, Change, CopyButton, Empty, Failure, Skeleton, Tabs, TokenAvatar, cx } from "@/components/ui";
+import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Star, Tabs, TokenAvatar, cx } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price, shortAddress, signedUsd, units } from "@/lib/format";
 import { stockRow, type Kind } from "@/lib/markets";
 import { useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
-import { useMemeFeed, usePerps, useXStocks } from "@/lib/useMarkets";
+import { useFavourites, useMemeFeed, usePerps, useXStocks } from "@/lib/useMarkets";
+import type { MemePool, TokenInfo, TokenPage } from "@/lib/types";
 import { xorr } from "@/lib/xorr";
 
 type Range = "1D" | "1W" | "1M";
@@ -41,10 +43,16 @@ type Meta = {
   venues?: string[];
   maxLeverage?: number;
   createdAt?: string | null;
+  /** Memes only: the feed's pool row, GeckoTerminal token info, and the XORR safety read. */
+  pool?: MemePool;
+  poolAddress?: string | null;
+  info?: { data?: TokenInfo; error?: unknown; reload: () => void };
+  safety?: TokenPage["safety"];
 };
 
 function useMeme(mint: string): Meta {
   const token = useApi(mint ? `meme:${mint}` : null, () => xorr.memeToken(mint), { refreshMs: 30_000 });
+  const info = useApi(mint ? `meme:info:${mint}` : null, () => xorr.memeInfo(mint), { staleMs: 600_000 });
   const trending = useMemeFeed("trending");
   const fresh = useMemeFeed("new");
   const pool = [...(trending.data?.pools ?? []), ...(fresh.data?.pools ?? [])].find((p) => p.mint === mint);
@@ -52,27 +60,34 @@ function useMeme(mint: string): Meta {
   const s = token.data?.safety;
   const supply =
     s?.supplyRaw && s.decimals != null ? Number(BigInt(s.supplyRaw) / 10n ** BigInt(Math.max(0, s.decimals - 2))) / 100 : null;
+  // The token read and the feed are both GeckoTerminal; when the token read is refused, the feed's row still prices it.
+  const priceUsd = m?.priceUsd ?? pool?.priceUsd ?? null;
+  const mc = m?.marketCapUsd ?? m?.fdvUsd ?? pool?.marketCapUsd ?? pool?.fdvUsd ?? null;
   return {
-    ok: !!m,
-    loading: token.loading && !token.data,
-    error: token.error,
-    name: m?.name ?? pool?.name ?? shortAddress(mint),
+    ok: !!m || !!pool,
+    loading: token.loading && !token.data && !pool,
+    error: token.error ?? (token.data && !m && !pool ? new Error(token.data.unavailable?.join(", ") || "GeckoTerminal has no market for this token") : undefined),
+    name: m?.name ?? pool?.name ?? info.data?.mint ?? shortAddress(mint),
     symbol: m?.symbol ?? pool?.symbol ?? "",
-    image: pool?.imageUrl ?? null,
+    image: pool?.imageUrl ?? info.data?.image ?? null,
     createdAt: pool?.createdAt ?? null,
-    headline: compactUsd(m?.marketCapUsd ?? m?.fdvUsd ?? null),
+    headline: compactUsd(mc),
     change: pool?.change24hPct ?? null,
     stats: [
-      { label: "Price", value: price(m?.priceUsd) },
-      { label: "Liquidity", value: compactUsd(m?.liquidityUsd) },
-      { label: "FDV", value: compactUsd(m?.fdvUsd) },
+      { label: "Price", value: price(priceUsd) },
+      { label: "Liquidity", value: compactUsd(m?.liquidityUsd ?? pool?.liquidityUsd ?? null) },
+      { label: "FDV", value: compactUsd(m?.fdvUsd ?? pool?.fdvUsd ?? null) },
       { label: "Supply", value: compactNumber(supply) },
-      { label: "Holders", value: compactNumber(s?.holders ?? null) },
+      { label: "Holders", value: compactNumber(s?.holders ?? info.data?.holders?.count ?? null) },
       { label: "Safety", value: s ? `${s.badge} ${s.score}${s.incomplete ? "*" : ""}` : "—" },
-      { label: "Mint authority", value: s ? (s.mintAuthority ? "Active" : "Revoked") : "—" },
+      { label: "Mint authority", value: s ? (s.mintAuthority ? "Active" : "Revoked") : info.data?.mintAuthority ? (info.data.mintAuthority === "active" ? "Active" : "Revoked") : "—" },
     ],
     chartKey: m?.pool ?? pool?.pool ?? null,
     chartLabel: "GeckoTerminal pool candles",
+    pool,
+    poolAddress: m?.pool ?? pool?.pool ?? null,
+    info: { data: info.data, error: info.error, reload: info.reload },
+    safety: s,
   };
 }
 
@@ -191,8 +206,10 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
   );
 }
 
-function Below({ market, symbol }: { market: string; symbol: string }) {
-  const [tab, setTab] = useState<"trades" | "positions" | "orders">("trades");
+type BelowTab = "tape" | "traders" | "holders" | "trades" | "positions" | "orders";
+
+function Below({ kind, market, symbol, meta }: { kind: Kind; market: string; symbol: string; meta: Meta }) {
+  const [tab, setTab] = useState<BelowTab>(kind === "memes" ? "tape" : "trades");
   const fills = useApi(tab === "trades" ? "fills" : null, xorr.fills, { refreshMs: 30_000 });
   const positions = useApi(tab === "positions" ? "positions" : null, xorr.positions, { refreshMs: 30_000 });
   const mine = (fills.data?.fills ?? []).filter((f) => f.market === market || f.market === symbol);
@@ -202,9 +219,20 @@ function Below({ market, symbol }: { market: string; symbol: string }) {
       <div className="flex items-center border-b border-line px-1">
         <Tabs
           kind="underline"
+          className="scroll overflow-x-auto"
           value={tab}
           onChange={setTab}
           items={[
+            ...(kind === "memes"
+              ? ([
+                  { value: "tape", label: "Trades" },
+                  { value: "traders", label: "Top traders" },
+                  {
+                    value: "holders",
+                    label: `Holders${(meta.safety?.holders ?? meta.info?.data?.holders?.count) != null ? ` (${compactNumber(meta.safety?.holders ?? meta.info?.data?.holders?.count ?? null)})` : ""}`,
+                  },
+                ] as const)
+              : []),
             { value: "trades", label: "Your trades" },
             { value: "positions", label: "Positions" },
             { value: "orders", label: "Orders" },
@@ -212,6 +240,9 @@ function Below({ market, symbol }: { market: string; symbol: string }) {
         />
       </div>
       <div className="scroll min-h-0 flex-1 overflow-auto">
+        {tab === "tape" && <PoolTape pool={meta.poolAddress ?? null} symbol={symbol} />}
+        {tab === "traders" && <TopTraders pool={meta.poolAddress ?? null} />}
+        {tab === "holders" && <Holders mint={market} info={meta.info?.data} />}
         {tab === "trades" &&
           (fills.error ? (
             <Failure error={fills.error} onRetry={fills.reload} />
@@ -308,6 +339,7 @@ function Terminal() {
   const stock = useStock(kind === "stocks" ? market : "");
   const perp = usePerp(kind === "perps" ? market : "");
   const meta = kind === "memes" ? meme : kind === "stocks" ? stock : perp;
+  const fav = useFavourites();
   const balance = useApi(kind === "memes" ? `meme:balance:${market}` : null, () => xorr.memeBalance(market), { refreshMs: 30_000 });
   const held = balance.data ? Number(balance.data.balanceRaw) / 10 ** balance.data.decimals : null;
 
@@ -326,9 +358,17 @@ function Terminal() {
                 <span className="truncate text-[15px] font-semibold">{meta.loading ? <Skeleton className="h-4 w-20" /> : meta.symbol || meta.name}</span>
                 <span className="truncate text-[12px] text-mute">{meta.name !== meta.symbol ? meta.name : ""}</span>
                 {kind === "memes" && <CopyButton value={market} label="Copy mint address" />}
+                {meta.ok && (
+                  <Star
+                    on={fav.has(kind, market)}
+                    onToggle={() => void fav.toggle({ kind, market, venue: kind === "perps" ? "auto" : "jupiter", name: meta.symbol || meta.name })}
+                    label={meta.symbol || meta.name}
+                  />
+                )}
               </div>
               <div className="flex items-center gap-2 text-[11px]">
-                {meta.createdAt ? <span className="num text-up">{age(meta.createdAt)}</span> : <Badge>{kind === "stocks" ? "xStock" : kind === "perps" ? "Perp" : "Meme"}</Badge>}
+                {meta.createdAt ? <Age at={meta.createdAt} className="text-up" /> : <Badge>{kind === "stocks" ? "xStock" : kind === "perps" ? "Perp" : "Meme"}</Badge>}
+                {kind === "memes" && <SocialLinks info={meta.info?.data} />}
                 {kind !== "perps" && (
                   <a href={`https://solscan.io/token/${kind === "memes" ? market : ""}`} target="_blank" rel="noreferrer" className={cx("text-mute hover:text-ink", kind !== "memes" && "hidden")} aria-label="Solscan">
                     <Icon name="link" size={11} />
@@ -371,12 +411,13 @@ function Terminal() {
               <Chart kind={kind} chartKey={meta.chartKey} label={meta.chartLabel} />
             </div>
             <div className="min-h-[220px] flex-[2] bg-panel">
-              <Below market={market} symbol={meta.symbol} />
+              <Below kind={kind} market={market} symbol={meta.symbol} meta={meta} />
             </div>
           </>
         )}
       </div>
       <aside className="scroll bg-panel lg:overflow-y-auto">
+        {kind === "memes" && <WindowBar pool={meme.pool} />}
         {meta.ok && kind === "perps" ? (
           <PerpTicket key={market} market={market} maxLeverage={meta.maxLeverage} />
         ) : meta.ok ? (
@@ -399,17 +440,7 @@ function Terminal() {
           <Empty icon="lock" title="Ticket unavailable" detail="This market could not be read, so there is nothing to price an order against." />
         )}
         {kind === "memes" && meme.ok && (
-          <div className="border-t border-line p-3 text-[12px]">
-            <div className="mb-2 font-semibold">Token info</div>
-            <dl className="grid grid-cols-2 gap-2">
-              {meme.stats.slice(4).map((s) => (
-                <div key={s.label} className="rounded-md bg-white/[0.03] p-2">
-                  <dt className="text-[11px] text-mute">{s.label}</dt>
-                  <dd className="num mt-0.5">{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+          <TokenInfoPanel info={meme.info?.data} error={meme.info?.error} reload={meme.info?.reload ?? (() => {})} safety={meme.safety} />
         )}
       </aside>
     </div>
