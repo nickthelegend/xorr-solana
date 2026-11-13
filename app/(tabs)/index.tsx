@@ -40,6 +40,7 @@ import { useDesktop } from '@/desktop/useDesktop';
 import { WebHome } from '@/web/home/WebHome';
 import { GettingStarted } from '@/home/GettingStarted';
 import { useChecklist } from '@/home/useChecklist';
+import { markHomePaint, scrollProbe, useRenderCount } from '@/perf/probe';
 
 export default function Home() {
   const desktop = useDesktop();
@@ -49,6 +50,7 @@ export default function Home() {
   return desktop ? <WebHome /> : <SimpleHome />;
 }
 function SimpleHome() {
+  useRenderCount('Home');
   const router = useRouter();
   const hydrated = useHasHydrated();
   const wallet = useStore((s) => s.wallet);
@@ -82,6 +84,8 @@ function SimpleHome() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s26, paddingBottom: space.s26 }}
+        onLayout={markHomePaint}
+        {...scrollProbe('home-scroll')}
       >
         <View style={{ gap: space.s4 }}>
           <View
@@ -202,6 +206,7 @@ function SimpleHome() {
 
 /** Today's biggest xStock moves, live. A new account's Home has something real to tap. */
 function Movers() {
+  useRenderCount('Home.Movers');
   const router = useRouter();
   const state = useAsync(() => system.xstocks(), []);
   useFreshOnReturn(state);

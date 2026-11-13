@@ -12,6 +12,8 @@
  * and the ethers shims fill in the rest of what the signing path expects. Anything imported above
  * them may capture a global that does not exist yet. The ethers shims are native-only (`shims-native.js`).
  */
+// Not a polyfill: one clock read for the development cold-start measurement (src/perf/t0.js), set before anything runs.
+import './src/perf/t0';
 import 'react-native-get-random-values';
 import 'fast-text-encoding';
 import './shims-native';

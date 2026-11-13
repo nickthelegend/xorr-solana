@@ -15,6 +15,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { FigureKind } from './mask';
 import { Press } from './Press';
 import { Text, Price, type PriceTone } from './Text';
+import { useRenderCount } from '@/perf/probe';
 import { colors, divider as dividerStyle, size, space } from './tokens';
 
 export interface RowProps {
@@ -84,6 +85,7 @@ export function Row({
   style,
   testID,
 }: RowProps) {
+  useRenderCount('Row');
   const body = children ?? (
     <>
       {left}

@@ -22,6 +22,7 @@ import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
 import { PREDICT_CHIPS, usePredictList, type PredictChip } from '@/trade/predictList';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebTrade } from '@/web/trade/WebTrade';
+import { scrollProbe, useRenderCount } from '@/perf/probe';
 import {
   AssetMark,
   Button,
@@ -81,6 +82,7 @@ export default function TradeRoute() {
 }
 
 function Trade() {
+  useRenderCount('Trade');
   const params = useLocalSearchParams<{ kind?: string }>();
   const router = useRouter();
   const kind: Kind = KINDS.some((k) => k.value === params.kind) ? (params.kind as Kind) : 'stocks';
@@ -198,6 +200,7 @@ function useOpenAsset() {
 }
 
 function Stocks({ search }: { search: string }) {
+  useRenderCount('Trade.Stocks');
   const open = useOpenAsset(),
     state = useCachedAsync('xstocks', () => system.xstocks(), []);
   useFreshOnReturn(state);
@@ -205,7 +208,11 @@ function Stocks({ search }: { search: string }) {
   const logos = useLogos(all.map((r) => r.symbol));
   const rows = all.filter((r) => matches(`${r.symbol} ${r.name}`, search));
   return (
-    <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: space.s26 }}>
+    <ScrollView
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ paddingBottom: space.s26 }}
+      {...scrollProbe('trade-stocks')}
+    >
       {state.error ? (
         <InlineError error={state.error} onRetry={state.reload} />
       ) : state.loading ? (
@@ -251,6 +258,7 @@ function Stocks({ search }: { search: string }) {
 }
 
 function MemeList({ search }: { search: string }) {
+  useRenderCount('Trade.Memes');
   const router = useRouter(),
     open = useOpenAsset(),
     prefs = useMemePreferences();
@@ -331,6 +339,7 @@ function MemeList({ search }: { search: string }) {
       <ScrollView
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: space.s26 }}
+        {...scrollProbe('trade-memes')}
       >
         {prefs.error ? <InlineError error={prefs.error} /> : null}
         {isMint ? (
@@ -490,6 +499,7 @@ function MemeList({ search }: { search: string }) {
 }
 
 function Perps({ search }: { search: string }) {
+  useRenderCount('Trade.Perps');
   const state = useCachedAsync(
     'perps:all',
     async () => {
@@ -516,6 +526,7 @@ function Perps({ search }: { search: string }) {
     <ScrollView
       keyboardDismissMode="on-drag"
       contentContainerStyle={{ gap: space.s12, paddingBottom: space.s26 }}
+      {...scrollProbe('trade-perps')}
     >
       <TradePositions kind="perps" />
       {state.error ? (
@@ -577,6 +588,7 @@ function PerpRow({
   venues: string[];
   logos: Record<string, string | null>;
 }) {
+  useRenderCount('Trade.PerpRow');
   const open = useOpenAsset();
   // The best venue for a reference size (25 USD, 2×). The order sheet re-compares at the person's own size.
   const quote = useCachedAsync(

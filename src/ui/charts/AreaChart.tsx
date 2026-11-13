@@ -47,6 +47,7 @@ import { lineFrame, linePaths, lineX, lineY, nearestIndex, nearestMark } from '.
 import { MARK_RADIUS, describeMarks, markDetail, markPath, sameFill, type LineMark } from './marks';
 import { labelAnchor, scrubTime, scrubber } from './scrub';
 import { useMeasuredBox } from './useMeasuredBox';
+import { startFrames, stopFrames } from '@/perf/probe';
 import { PENDING_OPACITY, sameItems, useSeriesLayers } from './useSeriesLayers';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -256,11 +257,15 @@ export function AreaChart({
           .failOffsetY([-SCRUB_SLOP, SCRUB_SLOP])
           .shouldCancelWhenOutside(false)
           .onStart((e) => {
+            startFrames('chart-scrub');
             setPicked(null);
             follow(e.x);
           })
           .onUpdate((e) => follow(e.x))
-          .onFinalize(() => drag.end());
+          .onFinalize(() => {
+            drag.end();
+            stopFrames();
+          });
   const tap = Gesture.Tap()
     .runOnJS(true)
     .enabled(inspectable)
