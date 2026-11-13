@@ -36,9 +36,31 @@ export function walletKey(value: string | undefined, setup: string): string {
 
 // Only exported public configuration is consumed; no dotenv, wallet providers or key files.
 const connections = new Map<string, { at: number; promise: Promise<Connection> }>();
+export const PUBLIC_MAINNET_RPC = 'https://api.mainnet-beta.solana.com';
 export async function mainnetConnection(variable = 'SOLANA_RPC_URL'): Promise<Connection> {
-  const endpoint =
-    process.env[variable] || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+  return connectionFor(process.env[variable] || process.env.SOLANA_RPC_URL || PUBLIC_MAINNET_RPC);
+}
+/**
+ * Program-account scans only. Some app relays carry no getProgramAccounts; the public
+ * mainnet endpoint is the documented fallback and is genesis-checked like any other.
+ */
+export async function withScanConnection<T>(
+  variable: string,
+  fn: (connection: Connection) => Promise<T>,
+): Promise<T> {
+  const configured = process.env[variable] || process.env.SOLANA_RPC_URL;
+  const endpoints = [...new Set([configured, PUBLIC_MAINNET_RPC].filter((e): e is string => !!e))];
+  let failure: unknown = new Error('Mainnet RPC unavailable');
+  for (const endpoint of endpoints) {
+    try {
+      return await fn(await connectionFor(endpoint));
+    } catch (e) {
+      failure = e;
+    }
+  }
+  throw failure instanceof Error ? new Error('Mainnet program-account scan unavailable') : failure;
+}
+async function connectionFor(endpoint: string): Promise<Connection> {
   const hit = connections.get(endpoint);
   if (hit && Date.now() - hit.at < 60_000) return hit.promise;
   const entry = { at: Date.now(), promise: connectMainnet(endpoint) };
@@ -86,6 +108,7 @@ export async function prepareUnsigned(
   transaction: VersionedTransaction,
   owner: string,
   rpcVariable: string,
+  options: { computeMargin?: number } = {},
 ) {
   assertUnsigned(transaction, owner);
   const conn = await mainnetConnection(rpcVariable);
@@ -95,6 +118,7 @@ export async function prepareUnsigned(
     conn,
     mainnet: true,
     fee: feeLine(0, '0', null, 'not_applied'),
+    ...(options.computeMargin ? { computeMargin: options.computeMargin } : {}),
   });
   return {
     ...prepared,

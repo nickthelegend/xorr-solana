@@ -44,6 +44,12 @@ describe('simulation budgets and recent fees', () => {
     expect(computeUnitLimit(100_001)).toBe(120_002);
     expect(computeUnitLimit(1_300_000)).toBe(MAX_COMPUTE_UNITS);
   });
+  it('takes a larger margin for order-book matching, never less than 20% or above 4x', () => {
+    expect(computeUnitLimit(100_000, 2.5)).toBe(250_000);
+    expect(computeUnitLimit(800_000, 2.5)).toBe(MAX_COMPUTE_UNITS);
+    expect(() => computeUnitLimit(100_000, 1.1)).toThrow('compute margin');
+    expect(() => computeUnitLimit(100_000, 5)).toThrow('compute margin');
+  });
   it.each([undefined, 0, -1, NaN, Infinity, 1.5, 1_400_001])('refuses missing or invalid CU %s', (units) => {
     expect(() => computeUnitLimit(units)).toThrow('compute units');
   });

@@ -27,11 +27,16 @@ export type PreparedTrade = {
   transport: 'rpc' | 'helius-sender';
 };
 
-export function computeUnitLimit(consumed: number | undefined): number {
+/**
+ * 20% headroom by default. Order-book matching (Velocity place-and-take) can consume far more at
+ * landing than in simulation when the book moves, so such venues pass a larger `margin`.
+ */
+export function computeUnitLimit(consumed: number | undefined, margin = 1.2): number {
   if (!Number.isSafeInteger(consumed) || consumed! <= 0 || consumed! > MAX_COMPUTE_UNITS) {
     throw new Error('Simulation did not report valid compute units');
   }
-  return Math.min(MAX_COMPUTE_UNITS, Math.ceil(consumed! * 1.2));
+  if (!(margin >= 1.2 && margin <= 4)) throw new Error('Invalid compute margin');
+  return Math.min(MAX_COMPUTE_UNITS, Math.ceil(consumed! * margin));
 }
 
 /** Recent writable-account fees, 75th percentile, capped at 0.001 SOL for this CU limit. */
@@ -62,6 +67,7 @@ export function compileTrade(message: TransactionMessage, instructions: Transact
 /** Shared by all venues. Builds unsigned bytes only; no wallet or delegate keys are accessed here. */
 export async function prepareTrade(params: {
   transaction: VersionedTransaction; conn: Connection; fee?: FeeLine; mainnet: boolean;
+  computeMargin?: number;
 }): Promise<PreparedTrade> {
   const { transaction, conn, mainnet } = params;
   if (transaction.signatures.some((s) => s.some((b) => b !== 0))) throw new Error('Trade preparation requires an unsigned transaction');
@@ -80,7 +86,7 @@ export async function prepareTrade(params: {
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }), ...instructions], tables, legacy);
   const simulation = await rpcRead(conn.simulateTransaction(candidate, { sigVerify: false, commitment: 'confirmed' }), 'simulation');
   if (simulation.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(simulation.value.err)}`);
-  const computeUnits = computeUnitLimit(simulation.value.unitsConsumed);
+  const computeUnits = computeUnitLimit(simulation.value.unitsConsumed, params.computeMargin);
   const lockedWritableAccounts = [...new Map(instructions.flatMap((ix) => ix.keys)
     .filter((k) => k.isWritable).map((k) => [k.pubkey.toBase58(), k.pubkey])).values()].slice(0, 128);
   const microLamports = mainnet ? priorityPrice((await rpcRead(conn.getRecentPrioritizationFees({ lockedWritableAccounts }), 'recent fee estimate'))
