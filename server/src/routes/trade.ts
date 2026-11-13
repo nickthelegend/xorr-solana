@@ -12,7 +12,7 @@ import {
   cosignedStatus,
 } from '../venues/perps/cosigned-orders.js';
 import { onboarding } from '../venues/perps/onboarding.js';
-import { jupiter, pmamm } from '../venues/predict/index.js';
+import { jupiter, pmamm, triad } from '../venues/predict/index.js';
 import { gate, verifiedCountry } from '../venues/predict/compliance.js';
 import { rawAmount, PredictionError } from '../venues/predict/shared.js';
 import { buildTrade } from '../venues/memes/trade.js';
@@ -65,7 +65,8 @@ export const orderInput = z
       .object({
         kind: z.literal('predict'),
         ...common,
-        venue: z.enum(['pmamm', 'jupiter']),
+        // Triad (2026-11-14) through the same prepare, sign and send path, so its fills are booked like the others'.
+        venue: z.enum(['pmamm', 'jupiter', 'triad']),
         action: z.enum(['yes', 'no', 'claim']),
         amount,
         position: z.string().min(32).max(44).optional(),
@@ -260,13 +261,24 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       throw new PredictionError('Review and accept Jupiter eligibility before trading', 403);
     const result =
       input.action === 'claim'
-        ? input.venue === 'pmamm'
+        ? input.venue === 'triad'
+          ? await triad.buildClaim({ owner, market: input.market })
+          : input.venue === 'pmamm'
           ? await pmamm.buildClaim({ owner, market: input.market })
           : await jupiter.buildClaim(
               { owner, position: z.string().min(32).parse(input.position) },
               country,
             )
-        : input.venue === 'pmamm'
+        : input.venue === 'triad'
+          ? await triad.buildTrade({
+              owner,
+              market: input.market,
+              action: 'buy',
+              side: input.action,
+              amount: input.amount,
+              slippageBps: input.slippageBps,
+            })
+          : input.venue === 'pmamm'
           ? await pmamm.buildTrade({
               owner,
               market: input.market,
