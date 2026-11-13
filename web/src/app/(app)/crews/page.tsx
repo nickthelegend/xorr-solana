@@ -7,6 +7,7 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CallComposer } from "@/components/CallComposer";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Change, CopyButton, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -136,18 +137,22 @@ function Room({ crew }: { crew: string }) {
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<CrewMessage | null>(null);
   const [sending, setSending] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const last = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const priceOf = usePriceLookup();
 
+  const reloadDetail = detail.reload;
   const take = useCallback((incoming: CrewMessage[], pin?: CrewMessage | null) => {
+    // A join, a leave or a call changes the counts in the header.
+    if (last.current && incoming.some((m) => m.kind !== "text")) reloadDetail();
     if (incoming.length) {
       setMessages((have) => mergeMessages(have, incoming));
       last.current = Math.max(last.current, ...incoming.map((m) => m.id));
     }
     if (pin !== undefined) setPinned(pin);
-  }, []);
+  }, [reloadDetail]);
 
   // First read, then a held read that the server answers when something newer is posted (or after 25s).
   useEffect(() => {
@@ -269,7 +274,7 @@ function Room({ crew }: { crew: string }) {
                     <span className="num font-semibold text-ink">{mine ? "You" : m.author.walletShort}</span>
                     {m.author.role && m.author.role !== "member" && <span className="capitalize text-lavender">{m.author.role}</span>}
                     <span className="text-faint">{age(m.createdAt)}</span>
-                    <span className="ml-auto hidden gap-2 group-hover:flex">
+                    <span className="ml-auto flex gap-2 opacity-40 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                       <button type="button" onClick={() => setReplyTo(m)} className="text-mute hover:text-ink" aria-label="Reply">
                         <Icon name="reply" size={13} />
                       </button>
@@ -310,7 +315,13 @@ function Room({ crew }: { crew: string }) {
           </div>
         )}
         {problem && <p className="mb-2 text-[12px] text-down">{problem}</p>}
+        {composing && <CallComposer crew={crew} onPosted={(m) => take([m])} onClose={() => setComposing(false)} />}
         <div className="flex gap-2">
+          {canPin && !composing && (
+            <Button type="button" kind="outline" className="h-10" icon="target" onClick={() => setComposing(true)}>
+              Call
+            </Button>
+          )}
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, 1000))}
@@ -380,7 +391,7 @@ export default function CrewsPage() {
           New or join
         </Button>
       </div>
-      <div className="grid min-h-0 flex-1 gap-px bg-line p-px lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 min-h-0 flex-1 gap-px bg-line p-px lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="min-h-0 bg-panel">
           <div className="flex h-9 items-center justify-between border-b border-line px-3 text-[12px] text-mute">
             <span>My crews</span>
@@ -414,7 +425,7 @@ export default function CrewsPage() {
               ) : discover.data.crews.length === 0 ? (
                 <Empty icon="users" title="No public crews yet" action={{ label: "Start one", onClick: () => setDialog(true) }} />
               ) : (
-                <div className="grid gap-2 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {discover.data.crews.map((c) => (
                     <div key={c.id} className="flex items-start gap-3 rounded-[8px] border border-line p-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-lavender/15 font-bold text-lavender">{c.name.slice(0, 1).toUpperCase()}</span>

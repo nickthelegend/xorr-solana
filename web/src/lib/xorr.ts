@@ -103,6 +103,8 @@ export const xorr = {
     ),
   crewSay: (id: string, text: string, replyTo?: number) =>
     api.post<{ message: T.CrewMessage }>(`/crews/${enc(id)}/messages`, replyTo ? { text, replyTo } : { text }),
+  crewCall: (id: string, call: T.CrewCall, text?: string) =>
+    api.post<{ message: T.CrewMessage }>(`/crews/${enc(id)}/messages`, text ? { call, text } : { call }),
   pin: (id: string, messageId: number | null) =>
     api.post<{ pinnedMessageId: number | null }>(`/crews/${enc(id)}/pin`, { messageId }),
 
