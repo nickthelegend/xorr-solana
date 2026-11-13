@@ -249,9 +249,12 @@ function SheetSession({
   const bestReady = comparison.data?.bestReady?.venue;
   const readiness = comparison.data?.alternatives.find((a) => a.venue === venue)?.onboarding;
   // Adjusted while rendering, React's way for state that follows a read: no effect, no extra commit of the old venue.
-  if (!venueChosen && bestReady && readiness?.canOpen === false && bestReady !== venue) {
-    setMovedFrom(venue);
-    setVenueState(bestReady);
+  // The list opens a market on its first venue; the sheet takes the best one at this size, the best ready one when the
+  // wallet is known.
+  const target = bestReady ?? (comparison.data && !comparison.data.bestReady ? comparison.data.best?.venue : undefined);
+  if (!venueChosen && isPerpOpen && target && target !== venue) {
+    if (readiness?.canOpen === false) setMovedFrom(venue);
+    setVenueState(target);
   }
   const setup = refused && refused.venue === venue ? refused : readiness?.canOpen === false ? readiness : undefined;
   const quote = !comparison.loading
