@@ -7,6 +7,8 @@ import { apiReason } from '@/data/apiError';
 import { useGoBack } from '@/nav/useGoBack';
 import { crewApi, handleFrom, type CrewPrivacy } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebNewCrew } from '@/web/crews/WebNewCrew';
 import {
   Button,
   CloseButton,
@@ -33,7 +35,11 @@ const field = [
   },
 ];
 
-export default function NewCrew() {
+export default function NewCrewRoute() {
+  return useDesktop() ? <WebNewCrew /> : <NewCrew />;
+}
+
+function NewCrew() {
   const router = useRouter();
   const back = useGoBack();
   const [name, setName] = useState('');
