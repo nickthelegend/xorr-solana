@@ -1,0 +1,425 @@
+"use client";
+/**
+ * The market terminal: a stats strip, a candle chart, your trades and positions below, and the ticket on the right.
+ *
+ * Candles, as the Expo app's `src/trade/PriceChart.tsx` loads them: GeckoTerminal pool candles for a meme
+ * (`/memes/pools/:pool/chart`), `/market/ohlc` for an xStock, and for a perp the spot reference series of its base
+ * asset on the same route, labelled as spot because the venues publish no history.
+ */
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { CandleChart, type Candle } from "@/components/CandleChart";
+import { Icon } from "@/components/Icon";
+import { OrderTicket } from "@/components/OrderTicket";
+import { PerpTicket } from "@/components/PerpTicket";
+import { Badge, Change, CopyButton, Empty, Failure, Skeleton, Tabs, TokenAvatar, cx } from "@/components/ui";
+import { age, compactNumber, compactUsd, pct, price, shortAddress, signedUsd, units } from "@/lib/format";
+import { stockRow, type Kind } from "@/lib/markets";
+import { useApi } from "@/lib/useApi";
+import { useNow } from "@/lib/useNow";
+import { useMemeFeed, usePerps, useXStocks } from "@/lib/useMarkets";
+import { xorr } from "@/lib/xorr";
+
+type Range = "1D" | "1W" | "1M";
+const DAYS: Record<Range, number> = { "1D": 1, "1W": 7, "1M": 30 };
+
+type Stat = { label: string; value: React.ReactNode; tone?: number | null };
+
+type Meta = {
+  ok: boolean;
+  loading: boolean;
+  error?: unknown;
+  name: string;
+  symbol: string;
+  image: string | null;
+  headline: React.ReactNode;
+  change: number | null;
+  stats: Stat[];
+  chartKey: string | null;
+  chartLabel: string;
+  venues?: string[];
+  maxLeverage?: number;
+  createdAt?: string | null;
+};
+
+function useMeme(mint: string): Meta {
+  const token = useApi(mint ? `meme:${mint}` : null, () => xorr.memeToken(mint), { refreshMs: 30_000 });
+  const trending = useMemeFeed("trending");
+  const fresh = useMemeFeed("new");
+  const pool = [...(trending.data?.pools ?? []), ...(fresh.data?.pools ?? [])].find((p) => p.mint === mint);
+  const m = token.data?.market;
+  const s = token.data?.safety;
+  const supply =
+    s?.supplyRaw && s.decimals != null ? Number(BigInt(s.supplyRaw) / 10n ** BigInt(Math.max(0, s.decimals - 2))) / 100 : null;
+  return {
+    ok: !!m,
+    loading: token.loading && !token.data,
+    error: token.error,
+    name: m?.name ?? pool?.name ?? shortAddress(mint),
+    symbol: m?.symbol ?? pool?.symbol ?? "",
+    image: pool?.imageUrl ?? null,
+    createdAt: pool?.createdAt ?? null,
+    headline: compactUsd(m?.marketCapUsd ?? m?.fdvUsd ?? null),
+    change: pool?.change24hPct ?? null,
+    stats: [
+      { label: "Price", value: price(m?.priceUsd) },
+      { label: "Liquidity", value: compactUsd(m?.liquidityUsd) },
+      { label: "FDV", value: compactUsd(m?.fdvUsd) },
+      { label: "Supply", value: compactNumber(supply) },
+      { label: "Holders", value: compactNumber(s?.holders ?? null) },
+      { label: "Safety", value: s ? `${s.badge} ${s.score}${s.incomplete ? "*" : ""}` : "—" },
+      { label: "Mint authority", value: s ? (s.mintAuthority ? "Active" : "Revoked") : "—" },
+    ],
+    chartKey: m?.pool ?? pool?.pool ?? null,
+    chartLabel: "GeckoTerminal pool candles",
+  };
+}
+
+function useStock(symbol: string): Meta {
+  const stocks = useXStocks();
+  const r = stocks.data?.rows.find((x) => x.symbol === symbol);
+  const row = r ? stockRow(r) : null;
+  return {
+    ok: !!r,
+    loading: stocks.loading && !stocks.data,
+    error: stocks.error ?? (stocks.data && !r ? new Error(`${symbol} is not in the xStocks catalog.`) : undefined),
+    name: row?.name ?? symbol,
+    symbol,
+    image: null,
+    headline: price(r?.price),
+    change: r?.change24hPct ?? null,
+    stats: [
+      { label: "Share price", value: price(r?.underlyingPrice) },
+      ...(row?.info ?? []).map((i) => ({ label: i.label, value: i.value })),
+      { label: "Liquidity", value: compactUsd(r?.liquidityUsd) },
+      { label: "Mint", value: r ? shortAddress(r.address) : "—" },
+    ],
+    chartKey: symbol,
+    chartLabel: "XORR-recorded Jupiter prices",
+  };
+}
+
+function usePerp(base: string): Meta {
+  const perps = usePerps();
+  const hit = perps.data?.rows.find((x) => x.row.market === base);
+  const r = hit?.row;
+  return {
+    ok: !!r,
+    loading: perps.loading && !perps.data,
+    error: perps.error ?? (perps.data && !r ? new Error(`No venue lists a ${base} perp right now.`) : undefined),
+    name: r?.name ?? base,
+    symbol: `${base}-PERP`,
+    image: null,
+    headline: price(r?.markPrice),
+    change: null,
+    stats: [
+      { label: "Max leverage", value: r ? `${r.maxLeverage}×` : "—" },
+      { label: "Funding 8h", value: r?.funding?.eightHourRatePercent != null ? `${r.funding.eightHourRatePercent.toFixed(4)}%` : "—", tone: r?.funding?.eightHourRatePercent ?? null },
+      { label: "Funding APR", value: r?.funding?.annualizedRatePercent != null ? `${r.funding.annualizedRatePercent.toFixed(2)}%` : "—" },
+      { label: "Taker fee", value: r?.takerFeeRate != null ? `${(r.takerFeeRate * 100).toFixed(3)}%` : "—" },
+      { label: "Class", value: r?.assetClass ?? "—" },
+      { label: "Venues", value: hit ? hit.venues.join(", ") : "—" },
+    ],
+    chartKey: base,
+    chartLabel: "Spot reference (venues publish no history)",
+    venues: hit?.venues,
+    maxLeverage: r?.maxLeverage,
+  };
+}
+
+function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null; label: string }) {
+  const [range, setRange] = useState<Range>("1D");
+  const data = useApi(
+    chartKey ? `chart:${kind}:${chartKey}:${kind === "memes" ? "all" : range}` : null,
+    async (): Promise<Candle[]> => {
+      if (kind === "memes") {
+        const { candles } = await xorr.memeChart(chartKey!);
+        return candles.map((c) => [c[0]! * (c[0]! < 1e12 ? 1000 : 1), c[1]!, c[2]!, c[3]!, c[4]!] as Candle);
+      }
+      return (await xorr.ohlc(chartKey!, DAYS[range])).rows;
+    },
+    { refreshMs: 60_000, staleMs: 30_000 },
+  );
+  const now = useNow();
+  const rows = useMemo(() => {
+    const all = data.data ?? [];
+    if (kind !== "memes") return all;
+    const since = now - DAYS[range] * 86_400_000;
+    const inRange = all.filter((r) => r[0] >= since);
+    return inRange.length > 1 ? inRange : all;
+  }, [data.data, kind, range, now]);
+  const last = rows.at(-1);
+  return (
+    <div className="flex h-full min-h-[340px] flex-col">
+      <div className="flex h-9 items-center gap-2 border-b border-line px-3 text-[12px]">
+        <Tabs kind="pill" value={range} onChange={setRange} items={["1D", "1W", "1M"] as const} />
+        <span className="mx-1 h-4 w-px bg-line-strong" />
+        <span className="flex items-center gap-1 text-mute">
+          <Icon name="candles" size={13} /> Candles
+        </span>
+        {last && (
+          <span className="num ml-2 hidden gap-2 text-[11px] text-mute md:flex">
+            O <span className={last[4] >= last[1] ? "text-up" : "text-down"}>{price(last[1])}</span> H{" "}
+            <span className={last[4] >= last[1] ? "text-up" : "text-down"}>{price(last[2])}</span> L{" "}
+            <span className={last[4] >= last[1] ? "text-up" : "text-down"}>{price(last[3])}</span> C{" "}
+            <span className={last[4] >= last[1] ? "text-up" : "text-down"}>{price(last[4])}</span>
+          </span>
+        )}
+        <span className="ml-auto truncate text-[11px] text-faint">{label}</span>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        {data.error && !data.data ? (
+          <Failure error={data.error} onRetry={data.reload} className="h-full" />
+        ) : data.loading && !data.data ? (
+          <div className="flex h-full items-center justify-center">
+            <Skeleton className="h-[70%] w-[92%]" />
+          </div>
+        ) : rows.length < 2 ? (
+          <Empty icon="candles" title="Not enough history to draw" detail="Fewer than two candles in this range." />
+        ) : (
+          <CandleChart rows={rows} className="absolute inset-0" />
+        )}
+      </div>
+      <div className="flex h-6 items-center justify-between border-t border-line px-3 text-[10px] text-faint">
+        <span>{rows.length ? `${rows.length} candles` : ""}</span>
+        <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noreferrer" className="hover:text-mute">
+          Charts by TradingView Lightweight Charts
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function Below({ market, symbol }: { market: string; symbol: string }) {
+  const [tab, setTab] = useState<"trades" | "positions" | "orders">("trades");
+  const fills = useApi(tab === "trades" ? "fills" : null, xorr.fills, { refreshMs: 30_000 });
+  const positions = useApi(tab === "positions" ? "positions" : null, xorr.positions, { refreshMs: 30_000 });
+  const mine = (fills.data?.fills ?? []).filter((f) => f.market === market || f.market === symbol);
+  const held = (positions.data ?? []).filter((p) => p.symbol === market || p.symbol === symbol || p.symbol === symbol.replace(/-PERP$/, ""));
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center border-b border-line px-1">
+        <Tabs
+          kind="underline"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: "trades", label: "Your trades" },
+            { value: "positions", label: "Positions" },
+            { value: "orders", label: "Orders" },
+          ]}
+        />
+      </div>
+      <div className="scroll min-h-0 flex-1 overflow-auto">
+        {tab === "trades" &&
+          (fills.error ? (
+            <Failure error={fills.error} onRetry={fills.reload} />
+          ) : !fills.data ? (
+            <div className="space-y-2 p-3">
+              <Skeleton className="h-6" />
+              <Skeleton className="h-6" />
+            </div>
+          ) : mine.length === 0 ? (
+            <Empty icon="history" title="No trades on this market yet" detail="Your fills here land in this list with their Solscan links." />
+          ) : (
+            <table className="w-full min-w-[560px] text-[12px]">
+              <thead className="text-left text-mute">
+                <tr className="h-8 border-b border-line">
+                  <th className="px-3 font-normal">Age</th>
+                  <th className="px-3 font-normal">Type</th>
+                  <th className="px-3 font-normal">Amount</th>
+                  <th className="px-3 font-normal">Price</th>
+                  <th className="px-3 font-normal">Total</th>
+                  <th className="px-3 text-right font-normal">Tx</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mine.map((f) => (
+                  <tr key={f.signature} className="h-8 border-b border-line hover:bg-hover">
+                    <td className="num px-3 text-mute">{age(f.landedAt)}</td>
+                    <td className={cx("px-3 capitalize", ["buy", "long", "yes"].includes(f.side) ? "text-up" : "text-down")}>{f.side}</td>
+                    <td className="num px-3">
+                      {f.amount} {f.amountUnit}
+                    </td>
+                    <td className="num px-3">{f.price == null ? "—" : f.priceUnit === "SOL" ? `${units(f.price)} SOL` : price(f.price)}</td>
+                    <td className="num px-3">{f.notional == null ? "—" : f.notionalUnit === "SOL" ? `${units(f.notional)} SOL` : compactUsd(f.notional)}</td>
+                    <td className="px-3 text-right">
+                      <a href={f.solscan} target="_blank" rel="noreferrer" className="num text-mute hover:text-ink">
+                        {shortAddress(f.signature)}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        {tab === "positions" &&
+          (positions.error ? (
+            <Failure error={positions.error} onRetry={positions.reload} />
+          ) : !positions.data ? (
+            <div className="p-3">
+              <Skeleton className="h-6" />
+            </div>
+          ) : held.length === 0 ? (
+            <Empty icon="layers" title="No open position here" />
+          ) : (
+            <table className="w-full min-w-[520px] text-[12px]">
+              <thead className="text-left text-mute">
+                <tr className="h-8 border-b border-line">
+                  <th className="px-3 font-normal">Side</th>
+                  <th className="px-3 font-normal">Units</th>
+                  <th className="px-3 font-normal">Entry</th>
+                  <th className="px-3 font-normal">Mark</th>
+                  <th className="px-3 text-right font-normal">Unrealized</th>
+                </tr>
+              </thead>
+              <tbody>
+                {held.map((p) => (
+                  <tr key={p.id} className="h-8 border-b border-line">
+                    <td className="px-3 capitalize">{p.side}</td>
+                    <td className="num px-3">{units(p.units)}</td>
+                    <td className="num px-3">{price(p.entry)}</td>
+                    <td className="num px-3">{p.feed === "live" ? price(p.mark) : "—"}</td>
+                    <td className="px-3 text-right">
+                      <Change value={p.unrealised}>
+                        {signedUsd(p.unrealised)} ({pct(p.unrealisedPct)})
+                      </Change>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
+        {tab === "orders" && (
+          <Empty icon="list" title="No resting orders" detail="XORR fills Solana market orders at once; there are no limit orders to rest here." />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Terminal() {
+  const params = useParams<{ kind: string; market: string }>();
+  const search = useSearchParams();
+  const kind = (["memes", "stocks", "perps"].includes(params.kind) ? params.kind : "memes") as Kind;
+  const market = decodeURIComponent(params.market);
+  const meme = useMeme(kind === "memes" ? market : "");
+  const stock = useStock(kind === "stocks" ? market : "");
+  const perp = usePerp(kind === "perps" ? market : "");
+  const meta = kind === "memes" ? meme : kind === "stocks" ? stock : perp;
+  const balance = useApi(kind === "memes" ? `meme:balance:${market}` : null, () => xorr.memeBalance(market), { refreshMs: 30_000 });
+  const held = balance.data ? Number(balance.data.balanceRaw) / 10 ** balance.data.decimals : null;
+
+  if (!["memes", "stocks", "perps"].includes(params.kind))
+    return <Empty icon="alert" title="Unknown market type" action={{ label: "Back to Discover", href: "/" }} />;
+
+  return (
+    <div className="grid min-h-[calc(100dvh-52px-30px-34px)] grid-cols-1 gap-px bg-line lg:h-[calc(100dvh-52px-30px-34px)] lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="flex min-h-0 flex-col gap-px">
+        {/* Stats strip */}
+        <div className="flex min-h-[64px] flex-wrap items-center gap-x-6 gap-y-2 bg-bg px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <TokenAvatar src={meta.image} name={meta.symbol || meta.name} size={40} ring={kind === "memes" ? "#6b5a2a" : "#2a2a2a"} />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-[15px] font-semibold">{meta.loading ? <Skeleton className="h-4 w-20" /> : meta.symbol || meta.name}</span>
+                <span className="truncate text-[12px] text-mute">{meta.name !== meta.symbol ? meta.name : ""}</span>
+                {kind === "memes" && <CopyButton value={market} label="Copy mint address" />}
+              </div>
+              <div className="flex items-center gap-2 text-[11px]">
+                {meta.createdAt ? <span className="num text-up">{age(meta.createdAt)}</span> : <Badge>{kind === "stocks" ? "xStock" : kind === "perps" ? "Perp" : "Meme"}</Badge>}
+                {kind !== "perps" && (
+                  <a href={`https://solscan.io/token/${kind === "memes" ? market : ""}`} target="_blank" rel="noreferrer" className={cx("text-mute hover:text-ink", kind !== "memes" && "hidden")} aria-label="Solscan">
+                    <Icon name="link" size={11} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+          <div>
+            <div className="num text-[18px] font-semibold">{meta.headline}</div>
+            <Change value={meta.change} className="text-[11px]">
+              {meta.change == null ? <span className="text-faint">{kind === "memes" ? "Market cap" : kind === "perps" ? "Mark" : "Price"}</span> : `${pct(meta.change)} 24h`}
+            </Change>
+          </div>
+          {meta.stats.map((s) => (
+            <div key={s.label} className="min-w-0">
+              <div className="text-[11px] text-mute">{s.label}</div>
+              <div className={cx("num truncate text-[13px]", s.tone != null && (s.tone > 0 ? "text-up" : s.tone < 0 ? "text-down" : ""))}>{s.value}</div>
+            </div>
+          ))}
+          {kind === "memes" && (
+            <div className="ml-auto text-right">
+              <div className="text-[11px] text-mute">You hold</div>
+              <div className="num text-[13px]">{held == null ? (balance.error ? "—" : "…") : `${units(held, 2)} ${meta.symbol}`}</div>
+            </div>
+          )}
+        </div>
+        {meta.error && !meta.ok ? (
+          <div className="flex-1 bg-panel">
+            <Failure error={meta.error} />
+            <div className="flex justify-center pb-6">
+              <Link href="/" className="text-[12px] text-peri hover:underline">
+                Back to Discover
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="min-h-[360px] flex-[3] bg-panel">
+              <Chart kind={kind} chartKey={meta.chartKey} label={meta.chartLabel} />
+            </div>
+            <div className="min-h-[220px] flex-[2] bg-panel">
+              <Below market={market} symbol={meta.symbol} />
+            </div>
+          </>
+        )}
+      </div>
+      <aside className="scroll bg-panel lg:overflow-y-auto">
+        {meta.ok && kind === "perps" ? (
+          <PerpTicket key={market} market={market} maxLeverage={meta.maxLeverage} />
+        ) : meta.ok ? (
+          <OrderTicket
+            key={`${kind}:${market}`}
+            kind={kind}
+            market={market}
+            symbol={meta.symbol.replace(/-PERP$/, "")}
+            venues={meta.venues}
+            maxLeverage={meta.maxLeverage}
+            initialAmount={kind === "memes" ? search.get("buy") : null}
+          />
+        ) : meta.loading ? (
+          <div className="space-y-2 p-3">
+            <Skeleton className="h-9" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-11" />
+          </div>
+        ) : (
+          <Empty icon="lock" title="Ticket unavailable" detail="This market could not be read, so there is nothing to price an order against." />
+        )}
+        {kind === "memes" && meme.ok && (
+          <div className="border-t border-line p-3 text-[12px]">
+            <div className="mb-2 font-semibold">Token info</div>
+            <dl className="grid grid-cols-2 gap-2">
+              {meme.stats.slice(4).map((s) => (
+                <div key={s.label} className="rounded-md bg-white/[0.03] p-2">
+                  <dt className="text-[11px] text-mute">{s.label}</dt>
+                  <dd className="num mt-0.5">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+export default function MarketPage() {
+  return (
+    <Suspense>
+      <Terminal />
+    </Suspense>
+  );
+}
