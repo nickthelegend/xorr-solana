@@ -7,7 +7,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { describe } from "@/lib/errors";
+import { price } from "@/lib/format";
 import { marketHref } from "@/lib/markets";
+import { usePriceLookup } from "@/lib/useMarkets";
 import type { Agent, Mention } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
@@ -49,6 +51,7 @@ function AgentFace({ agent, size = 28 }: { agent?: Pick<Agent, "name" | "c1" | "
 
 export function ChatHub({ onClose, seed }: { onClose: () => void; seed?: string }) {
   const roster = useApi("agents", xorr.agents);
+  const priceOf = usePriceLookup();
   const [persona, setPersona] = useState<Persona>("momentum-scout");
   const [all, setAll] = useState<Record<string, Turn[]>>(() => (typeof window === "undefined" ? {} : loadTurns()));
   const [draft, setDraft] = useState(seed ?? "");
@@ -175,6 +178,7 @@ export function ChatHub({ onClose, seed }: { onClose: () => void; seed?: string 
                       >
                         <TokenAvatar src={m.image} name={m.symbol} size={16} />
                         <span className="font-semibold">{m.symbol}</span>
+                        <span className="num text-ink-2">{price(priceOf(m.kind, m.market))}</span>
                         <span className="capitalize text-mute">{m.kind === "stocks" ? "xStock" : m.kind === "perps" ? "Perp" : "Meme"}</span>
                       </Link>
                     ))}
