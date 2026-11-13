@@ -472,7 +472,7 @@ function StatusBar({ onChat }: { onChat: () => void }) {
         <Icon name="list" size={11} /> PRESET {q.preset + 1}
         {amount && <span className="num font-medium text-preset/80">· {amount}</span>}
       </button>
-      <span className="inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded border border-line-strong px-1.5 text-[11px]" title={address ?? ""}>
+      <span className="hidden h-[22px] shrink-0 items-center gap-1.5 rounded border border-line-strong px-1.5 text-[11px] sm:inline-flex" title={address ?? ""}>
         <Icon name="wallet" size={11} className="text-mute" />
         <span className="num">{shortAddress(address, 4)}</span>
         <span className="num flex items-center gap-1 text-ink-2">
@@ -505,7 +505,7 @@ function StatusBar({ onChat }: { onChat: () => void }) {
         <button
           type="button"
           onClick={onChat}
-          className="inline-flex h-[24px] items-center gap-1.5 rounded-md bg-chip px-2 text-[12px] font-medium text-ink hover:bg-[#26272a]"
+          className="inline-flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-md bg-chip px-2 text-[12px] font-medium text-ink hover:bg-[#26272a]"
         >
           <Icon name="chat" size={12} /> Chat hub
         </button>

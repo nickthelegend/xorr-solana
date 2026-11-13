@@ -60,7 +60,7 @@ function Detail() {
   const blocked = auth.cannotSign ?? (devnetPreview ? "XORR Markets are a devnet preview here and cannot be traded with mainnet funds." : !accepted ? "Accept the venue's eligibility terms first." : null);
 
   return (
-    <div className="mx-auto grid w-full max-w-[1200px] gap-3 px-3 py-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-5">
+    <div className="mx-auto grid grid-cols-1 w-full max-w-[1200px] gap-3 px-3 py-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-5">
       <section className="rounded-[8px] border border-line bg-panel p-5">
         <Link href="/predict" className="mb-3 inline-flex items-center gap-1 text-[12px] text-mute hover:text-ink">
           <Icon name="chevronLeft" size={12} /> Predict

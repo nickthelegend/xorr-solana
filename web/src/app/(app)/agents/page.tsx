@@ -89,6 +89,11 @@ function Arena() {
     <div className="space-y-px">
       <section className="relative overflow-hidden rounded-[8px] bg-panel px-4 pb-0 pt-6">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[520px] -translate-x-1/2 rounded-full bg-blue/15 blur-3xl" />
+        {board.data && totalTrades === 0 && (
+          <p className="relative mb-4 text-center text-[12px] text-mute">
+            No agent has traded on this wallet yet. The podium ranks real fills, so for now every agent stands at zero.
+          </p>
+        )}
         <div className="relative mx-auto grid max-w-[720px] grid-cols-3 items-end gap-3">
           {!board.data
             ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-48" />)
@@ -134,7 +139,7 @@ function Arena() {
         ))}
       </div>
 
-      <div className="grid gap-px lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid grid-cols-1 gap-px lg:grid-cols-[minmax(0,1fr)_300px]">
         <section className="bg-panel">
           <header className="flex h-10 items-center gap-2 border-b border-line px-3 text-[13px] font-semibold">
             <Icon name="trophy" size={14} className="text-mute" /> Leaderboard
@@ -243,7 +248,7 @@ function Fleet() {
   return (
     <div className="space-y-3">
       {problem && <Failure error={new Error(problem)} compact />}
-      <div className="grid gap-px overflow-hidden rounded-[8px] bg-line md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[8px] bg-line md:grid-cols-2">
         {!roster.data
           ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-none" />)
           : roster.data.map((a) => (
@@ -384,7 +389,7 @@ function AgentsInner() {
   const tab = (NAV.some((n) => n.value === search.get("tab")) ? search.get("tab") : "arena") as Tab;
   const { openChat } = useShell();
   return (
-    <div className="grid min-h-[calc(100dvh-52px-34px)] lg:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 min-h-[calc(100dvh-52px-34px)] lg:grid-cols-[200px_minmax(0,1fr)]">
       <aside className="flex flex-col border-b border-line p-2 lg:border-b-0 lg:border-r">
         <div className="mb-2 hidden items-center gap-2 px-2 py-2 lg:flex">
           <Icon name="sparkle" size={16} className="text-peri" />

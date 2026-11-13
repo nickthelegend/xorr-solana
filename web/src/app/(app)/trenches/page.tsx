@@ -180,7 +180,7 @@ export default function TrenchesPage() {
           </button>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 gap-px lg:grid-cols-3">
+      <div className="grid grid-cols-1 min-h-0 flex-1 gap-px lg:grid-cols-3">
         {cols.map((c, i) => (
           <div key={c.title} className={cx("min-h-0 lg:flex", mobile === i ? "flex" : "hidden")}>
             <Column title={c.title} icon={c.icon} pools={c.pools} loading={c.s.loading} error={c.s.error} reload={c.s.reload} amount={amount} empty={c.empty} />

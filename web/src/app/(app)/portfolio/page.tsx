@@ -154,7 +154,7 @@ export default function PortfolioPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-px px-3 py-3 lg:px-5">
-      <div className="mb-3 grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Hero />
         <Checklist />
       </div>
@@ -164,7 +164,7 @@ export default function PortfolioPage() {
         <Tabs kind="pill" value={range} onChange={setRange} items={[{ value: "1D", label: "1D" }, { value: "1W", label: "7D" }, { value: "1M", label: "30D" }, { value: "ALL", label: "MAX" }]} />
       </div>
 
-      <div className="grid gap-px overflow-hidden rounded-[8px] bg-line lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[8px] bg-line lg:grid-cols-2">
         <div className="flex min-h-[260px] flex-col bg-panel">
           <div className="flex items-center gap-2 px-4 pt-3 text-[12px] text-mute">
             Realized PNL <span className={cx("num text-[13px] font-semibold", (realised.data?.total ?? 0) >= 0 ? "text-ink" : "text-down")}>{realised.data ? signedUsd(realised.data.total) : "—"}</span>
@@ -228,7 +228,7 @@ export default function PortfolioPage() {
         </div>
       </div>
 
-      <div className="mt-3 grid gap-px overflow-hidden rounded-[8px] bg-line lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-[8px] bg-line lg:grid-cols-2">
         <div className="min-h-[300px] bg-panel">
           <div className="border-b border-line px-1">
             <Tabs kind="underline" value={left} onChange={setLeft} items={[{ value: "active", label: "Active positions" }, { value: "history", label: "History" }]} />
