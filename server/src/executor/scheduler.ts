@@ -23,6 +23,8 @@ import { evaluateAlerts } from '../alerts/evaluate.js';
 import { anchorSweep } from '../audit/anchor-sweep.js';
 import { sweepCorporateActions } from '../venues/corporate-actions.js';
 import { snapshotSweep } from '../portfolio/snapshots.js';
+import { seriesSweep } from '../venues/memes/series.js';
+import { agentSnapshotSweep } from '../agents/history.js';
 
 export const TICK_MS = Number(process.env.SCHEDULER_TICK_MS ?? 30_000);
 
@@ -69,6 +71,12 @@ export async function tick(now: Date = new Date()): Promise<number> {
    * every symbol is in it returns immediately and costs nothing.
    */
   if (!historyComplete()) void seedHistory().catch((e: unknown) => log.error('[history]', e));
+
+  /*
+   * Meme pool series for the sparklines (venues/memes/series.ts), unawaited: it spends only the GeckoTerminal calls the
+   * feeds left this minute, and a slow upstream must not hold the tick.
+   */
+  void seriesSweep().catch((e: unknown) => log.error('[meme-series]', e instanceof Error ? e.message : e));
 
   try {
     await observeSweep(now);
@@ -217,6 +225,17 @@ export async function tick(now: Date = new Date()): Promise<number> {
     if (shots.recorded || shots.failed) console.log(`[snapshot] ${shots.recorded} kept, ${shots.failed} could not be read`);
   } catch (e) {
     log.error('[snapshot] sweep failed:', e instanceof Error ? e.message : e);
+  }
+
+  /*
+   * Each agent's record, every 15 minutes, for the arena's history charts (agents/history.ts). Non-fatal, like the
+   * portfolio snapshots: a gap in an agent's history is the honest record of a read that failed.
+   */
+  try {
+    const a = await agentSnapshotSweep();
+    if (a.rows || a.failed) console.log(`[agent-snapshot] ${a.rows} kept across ${a.wallets} wallet(s), ${a.failed} failed`);
+  } catch (e) {
+    log.error('[agent-snapshot] sweep failed:', e instanceof Error ? e.message : e);
   }
 
   /*

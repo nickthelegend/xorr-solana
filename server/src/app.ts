@@ -41,6 +41,9 @@ import { xstockRoutes } from './routes/xstocks.js';
 import { perpsRoutes } from './routes/perps.js';
 import { predictRoutes } from './routes/predict.js';
 import { memesRoutes } from './routes/memes.js';
+import { memesDataRoutes } from './routes/memes-data.js';
+import { marketWindowRoutes } from './routes/market-windows.js';
+import { agentHistoryRoutes } from './routes/agent-history.js';
 import { tradeRoutes } from './routes/trade.js';
 import { crewRoutes } from './routes/crews.js';
 import { meRoutes } from './routes/me.js';
@@ -217,6 +220,10 @@ app.route('/', tickRoutes);
 app.route('/', perpsRoutes);
 app.route('/', predictRoutes);
 app.route('/', memesRoutes);
+// Web terminal data (2026-11-14): meme sparklines, token info, holders and trades; per-window changes; agent history.
+app.route('/', memesDataRoutes);
+app.route('/', marketWindowRoutes);
+app.route('/', agentHistoryRoutes);
 app.route('/', tradeRoutes);
 // XORR Crew (2026-11-12): calls and chat over each member's own wallet. Every path needs a session.
 app.route('/', crewRoutes);

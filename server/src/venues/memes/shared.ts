@@ -48,7 +48,22 @@ export async function connection(): Promise<Connection> {
     return conn;
   });
 }
+/**
+ * Every GeckoTerminal request this process made in the last minute (2026-11-14). Its keyless API allows about ten calls a
+ * minute per IP and counts refused ones too, so the background series sweep (`series.ts`) spends only what the feeds and
+ * the terminal leave over, rather than pushing the Memes tab itself into 429s.
+ */
+const geckoCalls: number[] = [];
+export const GECKO_CALLS_PER_MINUTE = 10;
+export function geckoCallsInLastMinute(now = Date.now()): number {
+  while (geckoCalls.length && geckoCalls[0]! <= now - 60_000) geckoCalls.shift();
+  return geckoCalls.length;
+}
 export async function json<T>(url: string, label: string): Promise<T> {
+  if (label === 'GeckoTerminal') {
+    geckoCallsInLastMinute();
+    geckoCalls.push(Date.now());
+  }
   try {
     const response = await fetch(url, {
       headers: { Accept: 'application/json;version=20230203' },
