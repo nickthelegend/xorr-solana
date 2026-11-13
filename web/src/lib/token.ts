@@ -13,8 +13,22 @@ export function isSolanaAddress(a: string | null | undefined): a is string {
   return typeof a === "string" && SOLANA_ADDRESS.test(a);
 }
 
-export function devAuthAllowed(env: { flag?: string; nodeEnv?: string }): boolean {
-  return env.flag === "1" && env.nodeEnv !== "production";
+/**
+ * A developer session is allowed in a development build with NEXT_PUBLIC_XORR_DEV_AUTH=1. A production build (`next
+ * build`, for measuring and screenshots) allows one only when it also sets NEXT_PUBLIC_XORR_DEV_AUTH_LOCAL_BUILD=1 AND
+ * talks to an executor on this machine, so no deployed build can offer it; the executor refuses it anyway off a local
+ * chain.
+ */
+export function devAuthAllowed(env: { flag?: string; nodeEnv?: string; localBuild?: string; apiUrl?: string }): boolean {
+  if (env.flag !== "1") return false;
+  if (env.nodeEnv !== "production") return true;
+  let host = "";
+  try {
+    host = new URL(env.apiUrl ?? "").hostname;
+  } catch {
+    host = "";
+  }
+  return env.localBuild === "1" && (host === "localhost" || host === "127.0.0.1");
 }
 
 export function chooseBearer(o: {

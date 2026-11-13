@@ -8,4 +8,6 @@ export const SOLANA_RPC = process.env.NEXT_PUBLIC_SOLANA_RPC ?? "";
 export const DEV_AUTH = devAuthAllowed({
   flag: process.env.NEXT_PUBLIC_XORR_DEV_AUTH,
   nodeEnv: process.env.NODE_ENV,
+  localBuild: process.env.NEXT_PUBLIC_XORR_DEV_AUTH_LOCAL_BUILD,
+  apiUrl: process.env.NEXT_PUBLIC_API_URL,
 });

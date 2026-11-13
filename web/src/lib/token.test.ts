@@ -10,6 +10,15 @@ describe("devAuthAllowed", () => {
     expect(devAuthAllowed({ flag: "0", nodeEnv: "development" })).toBe(false);
     expect(devAuthAllowed({ flag: undefined, nodeEnv: "development" })).toBe(false);
   });
+  it("allows a production build only when it says it is a local build and talks to an executor on this machine", () => {
+    const local = { flag: "1", nodeEnv: "production", localBuild: "1" };
+    expect(devAuthAllowed({ ...local, apiUrl: "http://localhost:8732" })).toBe(true);
+    expect(devAuthAllowed({ ...local, apiUrl: "http://127.0.0.1:8732" })).toBe(true);
+    expect(devAuthAllowed({ ...local, apiUrl: "https://executor-production.up.railway.app" })).toBe(false);
+    expect(devAuthAllowed({ ...local, apiUrl: "not a url" })).toBe(false);
+    expect(devAuthAllowed({ flag: "1", nodeEnv: "production", apiUrl: "http://localhost:8732" })).toBe(false);
+    expect(devAuthAllowed({ flag: "0", nodeEnv: "production", localBuild: "1", apiUrl: "http://localhost:8732" })).toBe(false);
+  });
 });
 
 describe("chooseBearer", () => {

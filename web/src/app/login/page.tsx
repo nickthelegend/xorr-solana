@@ -11,9 +11,10 @@ import { Icon } from "@/components/Icon";
 import { Button, Mark } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { DEV_AUTH } from "@/lib/env";
+import { signInMessage } from "@/lib/signin";
 
 function messageOf(e: unknown) {
-  return e instanceof Error ? e.message : typeof e === "string" ? e : "Sign-in failed.";
+  return signInMessage(e, typeof window === "undefined" ? "this origin" : window.location.origin);
 }
 
 function PrivyOptions() {
@@ -107,7 +108,11 @@ function PrivyOptions() {
           Wallet
         </Button>
       </div>
-      {problem && <p className="rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</p>}
+      {problem && (
+        <p role="alert" className="rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] leading-relaxed text-down">
+          {problem}
+        </p>
+      )}
     </div>
   );
 }
