@@ -1,14 +1,13 @@
 /** Four discovery segments, one shared asset page and order sheet. All rows come from live adapters. */
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { api } from '@/data/api';
 import { prefetch, useCachedAsync } from '@/data/cache';
 import { loadSnapshot, snapshotKey } from '@/trade/assetData';
 import { prefetchChart } from '@/trade/PriceChart';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
-import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
-import { system } from '@/data/system';
+import { perpLogoProps, useLogos } from '@/data/useLogos';
+import { system, type XStockRow } from '@/data/system';
 import { assetGradient } from '@/design/gradients';
 import { Icon } from '@/design/Icon';
 import { memes, type MemePool } from '@/memes/api';
@@ -17,7 +16,6 @@ import { OrderSheet } from '@/trade/OrderSheet';
 import { TradePositions } from '@/trade/Positions';
 import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
-import { type Comparison } from '@/trade/api';
 import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
 import { PREDICT_CHIPS, usePredictList, type PredictChip } from '@/trade/predictList';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -171,32 +169,36 @@ function SearchField({
  */
 function useOpenAsset() {
   const router = useRouter();
-  return (
-    asset: Asset,
-    action?: Action,
-    seed?: { price?: number | null; sub?: string; pool?: string; image?: string | null },
-  ) => {
-    prefetch(snapshotKey(asset.kind, asset.venue, asset.market, asset.cluster), () =>
-      loadSnapshot(asset.kind, asset.venue, asset.market, asset.cluster, false),
-    );
-    if (asset.kind === 'stocks') prefetchChart('stocks', asset.market);
-    if (asset.kind === 'perps')
-      prefetchChart('perps', asset.market.replace(/[-/].*$/, '').toUpperCase());
-    if (asset.kind === 'memes' && seed?.pool) prefetchChart('memes', seed.pool);
-    router.push({
-      pathname: '/venue-market',
-      params: {
-        kind: asset.kind,
-        venue: asset.venue,
-        market: asset.market,
-        ...(asset.cluster ? { cluster: asset.cluster } : {}),
-        ...(action ? { action } : {}),
-        ...(seed?.price != null ? { seedPrice: String(seed.price) } : {}),
-        ...(seed?.sub ? { seedSub: seed.sub } : {}),
-        ...(seed?.image ? { seedImage: seed.image } : {}),
-      },
-    });
-  };
+  // Stable across renders, so a memoised row is not re-rendered for a new handler.
+  return useCallback(
+    (
+      asset: Asset,
+      action?: Action,
+      seed?: { price?: number | null; sub?: string; pool?: string; image?: string | null },
+    ) => {
+      prefetch(snapshotKey(asset.kind, asset.venue, asset.market, asset.cluster), () =>
+        loadSnapshot(asset.kind, asset.venue, asset.market, asset.cluster, false),
+      );
+      if (asset.kind === 'stocks') prefetchChart('stocks', asset.market);
+      if (asset.kind === 'perps')
+        prefetchChart('perps', asset.market.replace(/[-/].*$/, '').toUpperCase());
+      if (asset.kind === 'memes' && seed?.pool) prefetchChart('memes', seed.pool);
+      router.push({
+        pathname: '/venue-market',
+        params: {
+          kind: asset.kind,
+          venue: asset.venue,
+          market: asset.market,
+          ...(asset.cluster ? { cluster: asset.cluster } : {}),
+          ...(action ? { action } : {}),
+          ...(seed?.price != null ? { seedPrice: String(seed.price) } : {}),
+          ...(seed?.sub ? { seedSub: seed.sub } : {}),
+          ...(seed?.image ? { seedImage: seed.image } : {}),
+        },
+      });
+    },
+    [router],
+  );
 }
 
 function Stocks({ search }: { search: string }) {
@@ -204,50 +206,28 @@ function Stocks({ search }: { search: string }) {
   const open = useOpenAsset(),
     state = useCachedAsync('xstocks', () => system.xstocks(), []);
   useFreshOnReturn(state);
-  const all = state.data?.rows ?? [];
-  const logos = useLogos(all.map((r) => r.symbol));
-  const rows = all.filter((r) => matches(`${r.symbol} ${r.name}`, search));
+  const all = state.data?.rows;
+  const logos = useLogos(useMemo(() => (all ?? []).map((r) => r.symbol), [all]));
+  const rows = useMemo(
+    () => (all ?? []).filter((r) => matches(`${r.symbol} ${r.name}`, search)),
+    [all, search],
+  );
+  if (state.error) return <InlineError error={state.error} onRetry={state.reload} />;
+  if (state.loading) return <LoadingRows count={7} />;
   return (
     <ScrollView
       keyboardDismissMode="on-drag"
       contentContainerStyle={{ paddingBottom: space.s26 }}
       {...scrollProbe('trade-stocks')}
     >
-      {state.error ? (
-        <InlineError error={state.error} onRetry={state.reload} />
-      ) : state.loading ? (
-        <LoadingRows count={7} />
-      ) : rows.length ? (
+      {rows.length ? (
         rows.map((r) => (
-          <Row
-            testID="trade-asset-row"
+          <StockRow
             key={r.address}
-            height={size.rowLg}
-            left={
-              <AssetMark
-                gradient={assetGradient(r.symbol)}
-                {...logoProps(logos, r.symbol)}
-                size={size.mark}
-              />
-            }
-            title={r.symbol}
-            secondary={r.name.replace(/\s*xStock$/i, '')}
-            value={r.price === null ? 'No price' : price(r.price)}
-            delta={
-              r.price !== null && r.change24hPct !== null ? percent(r.change24hPct) : undefined
-            }
-            deltaTone={r.change24hPct !== null ? pnlTone(r.change24hPct) : undefined}
-            figure="market"
-            onPress={() =>
-              open(
-                { kind: 'stocks', market: r.symbol, name: r.symbol, venue: 'jupiter' },
-                undefined,
-                {
-                  price: r.price,
-                  sub: r.name.replace(/\s*xStock$/i, ''),
-                },
-              )
-            }
+            row={r}
+            logo={logos[r.symbol]}
+            logoKnown={r.symbol in logos}
+            onOpen={open}
           />
         ))
       ) : (
@@ -256,6 +236,47 @@ function Stocks({ search }: { search: string }) {
     </ScrollView>
   );
 }
+
+/** One stock. Memoised on its own figures, so a search keystroke or a logo arriving re-renders only the rows it changes. */
+const StockRow = React.memo(function StockRow({
+  row: r,
+  logo,
+  logoKnown,
+  onOpen,
+}: {
+  row: XStockRow;
+  logo: string | null | undefined;
+  logoKnown: boolean;
+  onOpen: ReturnType<typeof useOpenAsset>;
+}) {
+  const name = r.name.replace(/\s*xStock$/i, '');
+  return (
+    <Row
+      testID="trade-asset-row"
+      height={size.rowLg}
+      left={
+        <AssetMark
+          gradient={assetGradient(r.symbol)}
+          uri={logo ?? null}
+          pending={!logoKnown}
+          size={size.mark}
+        />
+      }
+      title={r.symbol}
+      secondary={name}
+      value={r.price === null ? 'No price' : price(r.price)}
+      delta={r.price !== null && r.change24hPct !== null ? percent(r.change24hPct) : undefined}
+      deltaTone={r.change24hPct !== null ? pnlTone(r.change24hPct) : undefined}
+      figure="market"
+      onPress={() =>
+        onOpen({ kind: 'stocks', market: r.symbol, name: r.symbol, venue: 'jupiter' }, undefined, {
+          price: r.price,
+          sub: name,
+        })
+      }
+    />
+  );
+});
 
 function MemeList({ search }: { search: string }) {
   useRenderCount('Trade.Memes');
@@ -269,7 +290,12 @@ function MemeList({ search }: { search: string }) {
   const quickAmount = quick && prefs.presets.includes(quick) ? quick : prefs.presets[0];
   // `memes:trending:` is shared with Discover, the chat's quote cards and the call composer, which cache the feed as the
   // server sends it (no `errors`), so `errors` is optional here and read with a fallback.
-  const state = useCachedAsync<{ pools: MemePool[]; errors?: Error[]; stale?: boolean; observedAt?: string }>(
+  const state = useCachedAsync<{
+    pools: MemePool[];
+    errors?: Error[];
+    stale?: boolean;
+    observedAt?: string;
+  }>(
     `memes:${feed}:${prefs.watchlist.join(',')}`,
     async () => {
       if (feed !== 'watchlist') return { ...(await memes.feed(feed)), errors: [] };
@@ -303,6 +329,7 @@ function MemeList({ search }: { search: string }) {
   const rows =
     state.data?.pools.filter((r) => matches(`${r.symbol} ${r.name} ${r.mint}`, search)) ?? [];
   const isMint = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(search.trim());
+  const quickBuy = useCallback((asset: Asset, amount: string) => setOrder({ asset, amount }), []);
   return (
     <View style={{ flex: 1, gap: space.s8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
@@ -336,142 +363,90 @@ function MemeList({ search }: { search: string }) {
           <Icon name="sort" size={13} color={colors.ink55} />
         </Press>
       </View>
-      <ScrollView
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: space.s26 }}
-        {...scrollProbe('trade-memes')}
-      >
-        {prefs.error ? <InlineError error={prefs.error} /> : null}
-        {isMint ? (
-          <Row
-            title="Open this mint"
-            secondary={`${search.trim().slice(0, 6)}…${search.trim().slice(-6)}`}
-            onPress={() =>
-              open({ kind: 'memes', market: search.trim(), name: search.trim(), venue: 'jupiter' })
-            }
-            right={<Icon name="chevron" size={14} color={colors.ink38} />}
-          />
-        ) : null}
-        {state.error && /limiting requests|HTTP 429/i.test(state.error.message) ? (
-          <NoticeCard
-            tone="wait"
-            title="Meme prices are catching their breath"
-            body="GeckoTerminal, where these prices come from, is limiting requests right now. They come back within a minute."
-            action={{ label: 'Try again', onPress: state.reload }}
-            style={{ marginTop: space.s4 }}
-          />
-        ) : state.error ? (
-          <InlineError error={state.error} onRetry={state.reload} />
-        ) : state.loading || (feed === 'watchlist' && !prefs.ready && !prefs.error) ? (
-          <LoadingRows count={7} />
-        ) : (
+      {state.loading || (feed === 'watchlist' && !prefs.ready && !prefs.error) ? (
+        <LoadingRows count={7} />
+      ) : (
+        <ScrollView
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: space.s26 }}
+          {...scrollProbe('trade-memes')}
+        >
           <>
-            {state.data?.stale && state.data.observedAt ? (
-              <Text variant="secondarySm" color={colors.ink45} style={{ paddingVertical: space.s6 }}>
+            {prefs.error ? <InlineError error={prefs.error} /> : null}
+            {isMint ? (
+              <Row
+                title="Open this mint"
+                secondary={`${search.trim().slice(0, 6)}…${search.trim().slice(-6)}`}
+                onPress={() =>
+                  open({
+                    kind: 'memes',
+                    market: search.trim(),
+                    name: search.trim(),
+                    venue: 'jupiter',
+                  })
+                }
+                right={<Icon name="chevron" size={14} color={colors.ink38} />}
+              />
+            ) : null}
+            {state.error && /limiting requests|HTTP 429/i.test(state.error.message) ? (
+              <NoticeCard
+                tone="wait"
+                title="Meme prices are catching their breath"
+                body="GeckoTerminal, where these prices come from, is limiting requests right now. They come back within a minute."
+                action={{ label: 'Try again', onPress: state.reload }}
+                style={{ marginTop: space.s4 }}
+              />
+            ) : state.error ? (
+              <InlineError error={state.error} onRetry={state.reload} />
+            ) : null}
+            {!state.error && state.data?.stale && state.data.observedAt ? (
+              <Text
+                variant="secondarySm"
+                color={colors.ink45}
+                style={{ paddingVertical: space.s6 }}
+              >
                 {`Prices as of ${clock(state.data.observedAt)}. GeckoTerminal is limiting requests; fresher ones follow.`}
               </Text>
             ) : null}
-            {(state.data?.errors ?? []).map((e, i) => (
-              <InlineError key={i} error={e} onRetry={state.reload} />
-            ))}
-            {rows.length ? (
-              rows.map((r) => {
-                const asset: Asset = {
-                  kind: 'memes',
-                  market: r.mint,
-                  name: r.symbol,
-                  venue: 'jupiter',
-                };
-                const risky = /danger|risk|high|warn|fail/i.test(r.safety.badge);
-                const checked = !/unchecked|unknown/i.test(r.safety.badge);
-                return (
-                  <Row
-                    key={`${r.pool}:${r.mint}`}
-                    testID="trade-asset-row"
-                    height={size.rowLg}
-                    figure="market"
-                    left={
-                      <AssetMark
-                        gradient={assetGradient(r.symbol)}
-                        uri={r.imageUrl ?? null}
-                        size={size.mark}
-                      />
-                    }
-                    title={
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-                        <Text variant="rowPrimary" numberOfLines={1} style={{ flexShrink: 1 }}>
-                          {r.symbol}
-                        </Text>
-                        {checked ? (
-                          <MiniBadge label={r.safety.badge} tone={risky ? 'warn' : 'neutral'} />
-                        ) : null}
-                      </View>
-                    }
-                    secondary={
-                      feed === 'new' && r.createdAt
-                        ? `${age(r.createdAt)} · MC ${compactMoney(r.marketCapUsd)}`
-                        : `MC ${compactMoney(r.marketCapUsd)} · Vol ${compactMoney(r.volume24hUsd)}`
-                    }
-                    onPress={() =>
-                      open(asset, undefined, { price: r.priceUsd, sub: r.name, pool: r.pool })
-                    }
-                    right={
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <Text variant="value" figure="market">
-                            {r.priceUsd == null ? '—' : price(r.priceUsd)}
-                          </Text>
-                          {r.change24hPct != null ? (
-                            <Price variant="delta" tone={pnlTone(r.change24hPct)}>
-                              {percent(r.change24hPct)}
-                            </Price>
-                          ) : null}
-                        </View>
-                        <Press
-                          accessibilityRole="button"
-                          accessibilityLabel={`Buy ${quickAmount} SOL of ${r.symbol}`}
-                          disabled={!quickAmount}
-                          onPress={() => quickAmount && setOrder({ asset, amount: quickAmount })}
-                          hitHeight={size.hit}
-                          style={{
-                            width: 44,
-                            height: 34,
-                            borderRadius: radius.full,
-                            backgroundColor: colors.upBg,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Icon name="plus" size={18} color={colors.up} strokeWidth={2.6} />
-                        </Press>
-                      </View>
-                    }
-                  />
-                );
-              })
-            ) : (
-              <EmptyState
-                text={
-                  feed === 'watchlist'
-                    ? search
-                      ? 'No saved tokens match.'
-                      : state.data?.errors?.length
-                        ? 'Saved tokens are unavailable.'
-                        : 'Star a token to keep it here.'
-                    : search
-                      ? 'No tokens match.'
-                      : 'No tokens right now.'
-                }
-              />
-            )}
+            {!state.error
+              ? (state.data?.errors ?? []).map((e, i) => (
+                  <InlineError key={i} error={e} onRetry={state.reload} />
+                ))
+              : null}
           </>
-        )}
-        <Button
-          label="Advanced token search"
-          variant="ghost"
-          onPress={() => router.push('/memes')}
-        />
-      </ScrollView>
+          {!state.error && rows.length ? (
+            rows.map((r) => (
+              <MemeRow
+                key={`${r.pool}:${r.mint}`}
+                pool={r}
+                fresh={feed === 'new'}
+                quickAmount={quickAmount}
+                onOpen={open}
+                onQuickBuy={quickBuy}
+              />
+            ))
+          ) : state.error ? null : (
+            <EmptyState
+              text={
+                feed === 'watchlist'
+                  ? search
+                    ? 'No saved tokens match.'
+                    : state.data?.errors?.length
+                      ? 'Saved tokens are unavailable.'
+                      : 'Star a token to keep it here.'
+                  : search
+                    ? 'No tokens match.'
+                    : 'No tokens right now.'
+              }
+            />
+          )}
+          <Button
+            label="Advanced token search"
+            variant="ghost"
+            onPress={() => router.push('/memes')}
+          />
+        </ScrollView>
+      )}
       {picking ? (
         <PickerSheet
           title="Quick buy"
@@ -498,6 +473,80 @@ function MemeList({ search }: { search: string }) {
   );
 }
 
+/** One meme, with its quick buy. Memoised on the pool and the quick amount. */
+const MemeRow = React.memo(function MemeRow({
+  pool: r,
+  fresh,
+  quickAmount,
+  onOpen,
+  onQuickBuy,
+}: {
+  pool: MemePool;
+  fresh: boolean;
+  quickAmount: string | undefined;
+  onOpen: ReturnType<typeof useOpenAsset>;
+  onQuickBuy: (asset: Asset, amount: string) => void;
+}) {
+  const asset: Asset = { kind: 'memes', market: r.mint, name: r.symbol, venue: 'jupiter' };
+  const risky = /danger|risk|high|warn|fail/i.test(r.safety.badge);
+  const checked = !/unchecked|unknown/i.test(r.safety.badge);
+  return (
+    <Row
+      testID="trade-asset-row"
+      height={size.rowLg}
+      figure="market"
+      left={
+        <AssetMark gradient={assetGradient(r.symbol)} uri={r.imageUrl ?? null} size={size.mark} />
+      }
+      title={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+          <Text variant="rowPrimary" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {r.symbol}
+          </Text>
+          {checked ? <MiniBadge label={r.safety.badge} tone={risky ? 'warn' : 'neutral'} /> : null}
+        </View>
+      }
+      secondary={
+        fresh && r.createdAt
+          ? `${age(r.createdAt)} · MC ${compactMoney(r.marketCapUsd)}`
+          : `MC ${compactMoney(r.marketCapUsd)} · Vol ${compactMoney(r.volume24hUsd)}`
+      }
+      onPress={() => onOpen(asset, undefined, { price: r.priceUsd, sub: r.name, pool: r.pool })}
+      right={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text variant="value" figure="market">
+              {r.priceUsd == null ? '—' : price(r.priceUsd)}
+            </Text>
+            {r.change24hPct != null ? (
+              <Price variant="delta" tone={pnlTone(r.change24hPct)}>
+                {percent(r.change24hPct)}
+              </Price>
+            ) : null}
+          </View>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`Buy ${quickAmount} SOL of ${r.symbol}`}
+            disabled={!quickAmount}
+            onPress={() => quickAmount && onQuickBuy(asset, quickAmount)}
+            hitHeight={size.hit}
+            style={{
+              width: 44,
+              height: 34,
+              borderRadius: radius.full,
+              backgroundColor: colors.upBg,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="plus" size={18} color={colors.up} strokeWidth={2.6} />
+          </Press>
+        </View>
+      }
+    />
+  );
+});
+
 function Perps({ search }: { search: string }) {
   useRenderCount('Trade.Perps');
   const state = useCachedAsync(
@@ -509,19 +558,29 @@ function Perps({ search }: { search: string }) {
     [],
   );
   useFreshOnReturn(state);
-  const [limit, setLimit] = useState(10);
-  const rows = (
-    state.data?.rows.filter(({ row }) => matches(`${row.market} ${row.name ?? ''}`, search)) ?? []
-  )
-    .slice()
-    .sort((a, b) => {
-      const rank = (m: string) => {
-        const i = MAJORS.indexOf(m.replace(/[-/].*$/, '').toUpperCase());
-        return i < 0 ? MAJORS.length : i;
-      };
-      return rank(a.row.market) - rank(b.row.market) || b.venues.length - a.venues.length;
-    });
-  const logos = useLogos(rows.slice(0, limit).map((r) => r.row.market.replace(/[-/].*$/, '')));
+  const open = useOpenAsset();
+  const data = state.data?.rows;
+  const rows = useMemo(
+    () =>
+      (data ?? [])
+        .filter(({ row }) => matches(`${row.market} ${row.name ?? ''}`, search))
+        .sort((a, b) => {
+          const rank = (m: string) => {
+            const i = MAJORS.indexOf(m.replace(/[-/].*$/, '').toUpperCase());
+            return i < 0 ? MAJORS.length : i;
+          };
+          return rank(a.row.market) - rank(b.row.market) || b.venues.length - a.venues.length;
+        }),
+    [data, search],
+  );
+  const [limit, setLimit] = useState(20);
+  const logos = useLogos(
+    useMemo(
+      () => rows.slice(0, limit).map((r) => r.row.market.replace(/[-/].*$/, '')),
+      [rows, limit],
+    ),
+  );
+  if (state.error) return <InlineError error={state.error} onRetry={state.reload} />;
   return (
     <ScrollView
       keyboardDismissMode="on-drag"
@@ -529,9 +588,7 @@ function Perps({ search }: { search: string }) {
       {...scrollProbe('trade-perps')}
     >
       <TradePositions kind="perps" />
-      {state.error ? (
-        <InlineError error={state.error} onRetry={state.reload} />
-      ) : state.loading ? (
+      {state.loading ? (
         <LoadingRows count={7} />
       ) : (
         <View>
@@ -547,13 +604,19 @@ function Perps({ search }: { search: string }) {
             rows
               .slice(0, limit)
               .map((r) => (
-                <PerpRow key={r.row.market} row={r.row} venues={r.venues} logos={logos} />
+                <PerpRow
+                  key={r.row.market}
+                  row={r.row}
+                  venues={r.venues}
+                  logo={logos[r.row.market.replace(/[-/].*$/, '')]}
+                  onOpen={open}
+                />
               ))
           ) : !state.data?.errors.length ? (
             <EmptyState text="No markets match." />
           ) : null}
           {rows.length > limit ? (
-            <Button label="More markets" variant="ghost" onPress={() => setLimit(limit + 10)} />
+            <Button label="More markets" variant="ghost" onPress={() => setLimit(limit + 20)} />
           ) : null}
         </View>
       )}
@@ -579,27 +642,22 @@ const MAJORS = [
   'XAU',
 ];
 
-function PerpRow({
+/**
+ * One perp market: its mark and how many venues list it. The venues are compared at the person's own size when the
+ * order opens, not here: a quote per row asked all eight venues once for every market on the list.
+ */
+const PerpRow = React.memo(function PerpRow({
   row,
   venues,
-  logos,
+  logo,
+  onOpen,
 }: {
   row: PerpMarket;
   venues: string[];
-  logos: Record<string, string | null>;
+  logo: string | null | undefined;
+  onOpen: ReturnType<typeof useOpenAsset>;
 }) {
   useRenderCount('Trade.PerpRow');
-  const open = useOpenAsset();
-  // The best venue for a reference size (25 USD, 2×). The order sheet re-compares at the person's own size.
-  const quote = useCachedAsync(
-    `perps:ref-quote:${row.market}`,
-    () =>
-      api.get<Comparison>(
-        `/perps/quote?${new URLSearchParams({ market: row.market, side: 'long', usd: '25', leverage: '2' })}`,
-      ),
-    [],
-  );
-  const best = !quote.loading ? quote.data?.best : undefined;
   const base = row.market.replace(/[-/].*$/, '');
   return (
     <Row
@@ -609,44 +667,33 @@ function PerpRow({
       left={
         <AssetMark
           gradient={assetGradient(base)}
-          {...perpLogoProps(logos, base)}
+          {...perpLogoProps({ [base]: logo ?? null }, base)}
           size={size.mark}
         />
       }
       title={row.market}
       secondary={
-        best
-          ? `${venueName(best.venue)}${venues.length > 1 ? ` · best of ${venues.length}` : ''} · ${row.maxLeverage}×`
-          : quote.loading
-            ? `${venues.length} venue${venues.length === 1 ? '' : 's'} · ${row.maxLeverage}×`
-            : `${venueName(venues[0]!)} · ${row.maxLeverage}×`
+        venues.length > 1
+          ? `${venues.length} venues · up to ${row.maxLeverage}×`
+          : `${venueName(venues[0]!)} · up to ${row.maxLeverage}×`
       }
-      value={
-        best
-          ? price(best.quote.entryPrice)
-          : row.markPrice == null
-            ? 'No price'
-            : price(row.markPrice)
-      }
+      value={row.markPrice == null ? 'No price' : price(row.markPrice)}
       onPress={() =>
-        open(
+        onOpen(
           {
             kind: 'perps',
             market: row.market,
             name: row.market,
-            venue: best?.venue ?? venues[0]!,
+            venue: venues[0]!,
             maxLeverage: row.maxLeverage,
           },
           undefined,
-          {
-            price: best?.quote.entryPrice ?? row.markPrice,
-            sub: `Perpetual · up to ${row.maxLeverage}×`,
-          },
+          { price: row.markPrice, sub: `Perpetual · up to ${row.maxLeverage}×` },
         )
       }
     />
   );
-}
+});
 
 const CHIPS = PREDICT_CHIPS;
 type Chip = PredictChip;

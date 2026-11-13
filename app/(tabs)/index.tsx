@@ -204,8 +204,11 @@ function SimpleHome() {
   );
 }
 
-/** Today's biggest xStock moves, live. A new account's Home has something real to tap. */
-function Movers() {
+/**
+ * Today's biggest xStock moves, live. A new account's Home has something real to tap. Memoised: it takes no props, so
+ * Home's own reads landing (balance, history, the agent, the checklist) no longer re-render its rows.
+ */
+const Movers = React.memo(function Movers() {
   useRenderCount('Home.Movers');
   const router = useRouter();
   const state = useAsync(() => system.xstocks(), []);
@@ -262,4 +265,4 @@ function Movers() {
       )}
     </View>
   );
-}
+});

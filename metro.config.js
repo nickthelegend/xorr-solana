@@ -54,4 +54,17 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return resolve(context, moduleName, platform);
 };
 
+/*
+ * Inline requires (2026-11-13, docs/v2/PERF.md). Expo's default transform evaluates every import when the module that
+ * names it loads, and Expo Router requires every route file at start, so the desktop layouts each phone route imports,
+ * the chart and order code behind every market screen, and the Solana libraries all ran before Home could paint. With
+ * inline requires a binding's module runs the first time it is used. Side-effect imports (the polyfills in index.js,
+ * `buffer-global`) carry no binding and still run where they are written, in order.
+ */
+const upstreamTransformOptions = config.transformer.getTransformOptions;
+config.transformer.getTransformOptions = async (...args) => {
+  const base = upstreamTransformOptions ? await upstreamTransformOptions(...args) : { transform: {} };
+  return { ...base, transform: { ...base.transform, inlineRequires: true } };
+};
+
 module.exports = config;
