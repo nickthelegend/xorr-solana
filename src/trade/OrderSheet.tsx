@@ -249,12 +249,16 @@ function SheetSession({
   const bestReady = comparison.data?.bestReady?.venue;
   const readiness = comparison.data?.alternatives.find((a) => a.venue === venue)?.onboarding;
   // Adjusted while rendering, React's way for state that follows a read: no effect, no extra commit of the old venue.
-  // The list opens a market on its first venue; the sheet takes the best one at this size, the best ready one when the
-  // wallet is known.
-  const target = bestReady ?? (comparison.data && !comparison.data.bestReady ? comparison.data.best?.venue : undefined);
-  if (!venueChosen && isPerpOpen && target && target !== venue) {
-    if (readiness?.canOpen === false) setMovedFrom(venue);
-    setVenueState(target);
+  // The list opens a market on its first venue; the sheet takes the best one at this size once, on its first quote —
+  // the best ready one when the wallet is known — and then stays put unless the person picks another.
+  const [autoPicked, setAutoPicked] = useState(false);
+  if (!venueChosen && !autoPicked && isPerpOpen && comparison.data && !comparison.loading) {
+    setAutoPicked(true);
+    const target = bestReady ?? comparison.data.best?.venue;
+    if (target && target !== venue) {
+      if (target === bestReady && readiness?.canOpen === false) setMovedFrom(venue);
+      setVenueState(target);
+    }
   }
   const setup = refused && refused.venue === venue ? refused : readiness?.canOpen === false ? readiness : undefined;
   const quote = !comparison.loading
@@ -1007,7 +1011,7 @@ function SheetSession({
                 });
               }}
             />
-          ) : isPerpOpen && movedFrom && !venueChosen ? (
+          ) : isPerpOpen && movedFrom && !venueChosen && venue === bestReady ? (
             <Text variant="secondarySm" color={colors.ink55}>
               {`${venueName(movedFrom)} needs setup first, so this is ${venueName(venue)}, ready now.`}
             </Text>
