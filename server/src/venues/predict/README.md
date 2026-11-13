@@ -1,7 +1,8 @@
 # Prediction adapters (step 3)
 
 Solana mainnet only. pm-AMM is the core venue; Jupiter aggregates Polymarket,
-Kalshi and Forecast (`bisonfi`). No wallet provider, signing key, send endpoint,
+Kalshi and Forecast (`bisonfi`); Triad Markets trades on its on-chain order book; World
+(world.xyz) is read-only. Venue survey and evidence: [PREDICT-VENUES.md](../../../../docs/v2/PREDICT-VENUES.md). No wallet provider, signing key, send endpoint,
 execution of orders, fabricated fills, or alternate-chain execution is introduced.
 Existing app authentication guards the router registered in `server/src/app.ts`.
 
@@ -9,7 +10,8 @@ Existing app authentication guards the router registered in `server/src/app.ts`.
 
 | Method/path | Input / result |
 | --- | --- |
-| `GET /predict/venues` | Both venues, pm-AMM core, source-linked compliance/risk notices |
+| `GET /predict/venues` | All four venues (`jupiter`, `pmamm`, `triad`, `world`), each with `venue`, `capabilities` (World: `prices`/`trade`/`claim` false plus `blockers`) and source-linked compliance/risk notices |
+| `GET /predict/markets?limit=` | One list across venues: rows `{venue, market, title, yesCents, noCents, tradable, endTs}` (up to `limit` per venue, default 20). `venues` reports each venue's `status` (`ok`/`blocked`), `error` and `count`; Jupiter joins only with the signed region and eligibility headers |
 | `GET /predict/categories` | Jupiter's documented categories; pm-AMM has no category field |
 | `GET /predict/:venue/compliance` | Notice and current access decision; always readable behind existing app auth |
 | `GET /predict/:venue/categories` | Venue-specific categories |
@@ -54,6 +56,30 @@ accrues reserves by time-decaying effective liquidity before either-side buys
 and sells; minimum-output rounding uses integer arithmetic. Outcome balances,
 LP shares and claimable USDC are chain reads, not an invented cost basis/P&L.
 Claims require resolved winning holdings; the user's existing wallet signs.
+
+## Triad and World
+
+| | Triad (`/predict/triad/*`) | World (`/predict/world/*`) |
+| --- | --- | --- |
+| Program | `TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss`, SDK `@triadxyz/triad-protocol` **4.4.4** (pinned) | `prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM`, no IDL/SDK/public API |
+| IDs | `market` = integer market ID (e.g. `2993`); `event` = pool ID | `market` = Market account; `event` = owner of the shared CASH vault (an event account, or the market itself when standalone) |
+| `events`, `markets` | Open USDC markets, by volume; `includeClosed=true` adds resolved/ended | Ranked by CASH locked in the vault; `start`/`end` page (≤ 100), `pagination.total` |
+| `markets/:market` | On-chain mark + `book` best ask/bid per side (USD 0–1) | Mints, vault, metadata URI, `description` (the question), supplies |
+| `prices` | `yesCents`/`noCents` = program mark (micro-USD ÷ 10,000); `book.{yes,no}.{askCents,bidCents}` | **409** `BLOCKED: World prices…` |
+| `quote`, `buy`, `sell` | Market orders against resting book orders (the SDK's own walk); buys `amount` USDC, sells `amount` shares; refuses partial fills and fills worse than `slippageBps` from the first level; owner needs ≥ 0.002 SOL | **409** `BLOCKED: World fills need a World/DFlow co-signer…` |
+| `positions?owner=` | Predictor balance (USDC) + open orders per side with entry price, mark, `claimable` | Token-2022 outcome-token balances (`sharesRaw`, `maxPayoutCash`) and the wallet's CASH |
+| `claim` | `{owner, market}` → `payoutOrder` (resolved, payout allowed, winning side) | **409** `BLOCKED: World redeems winning tokens itself…` |
+
+Triad units: every trade spends and credits the owner's **predictor balance** under Triad
+Markets' own frontend customer (ID 7). A buy deposits any shortfall from the wallet's USDC in
+the same transaction (creating the predictor if needed); sell proceeds and payouts stay in the
+predictor balance (`positions.balanceUsdc`). Prices include Triad's fee (base 500 bps plus the
+customer's 500 bps; dynamic above $0.90). Linked (mirrored) bids cannot be market-sold.
+
+World: every row has `yesCents: null`, `tradable: false` and the blocker text, so the UI can
+show markets and holdings without inventing a price. RPC override: `WORLD_RPC` /
+`TRIAD_RPC`, falling back to `SOLANA_RPC_URL`, then public mainnet. The World market sweep
+reads ~60 batches and backs off on HTTP 429.
 
 ## Region and compliance boundary
 
@@ -110,7 +136,8 @@ these modules/tests never open `.env` or signing files. Credentials and arbitrar
 upstream error bodies/URLs are never echoed in HTTP errors.
 
 Run `LIVE=1 DOTENV_CONFIG_PATH=/dev/null ./node_modules/.bin/vitest run --config
-vitest.predict.config.ts` from `server/`. This starts no server/process listener.
+vitest.predict.config.ts` from `server/` (Triad: `triad.live.test.ts`, World:
+`world.live.test.ts`; both find real funded public accounts at run time). This starts no server/process listener.
 Live tests verify their actual egress country, sign it with an ephemeral local
 test key, and make real provider/mainnet requests. Funded simulation checks use
 `PREDICT_TEST_OWNER` / `PMAMM_TEST_OWNER`, **public addresses only**. No test signs,
@@ -133,6 +160,9 @@ their existing authentication/compliance rules; the new XORR market/evidence/sta
 reads are public and contain only public chain/evidence data.
 
 ## Primary sources
+
+- [Triad SDK 4.4.4](https://www.npmjs.com/package/@triadxyz/triad-protocol) and its bundled IDL `triad_protocol` 0.1.4
+- [World substreams package (account/instruction layouts)](https://substreams.dev/packages/world-predict/latest)
 
 - [Jupiter Prediction](https://developers.jup.ag/docs/prediction)
 - [Event API and provider enum](https://developers.jup.ag/docs/api-reference/prediction/get-events)

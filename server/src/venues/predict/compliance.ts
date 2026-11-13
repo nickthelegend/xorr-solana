@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PredictionError } from './shared.js';
 
-export type Venue = 'jupiter' | 'pmamm';
+export type Venue = 'jupiter' | 'pmamm' | 'triad' | 'world';
 // API docs plus the Terms incorporated by the API license. "Republic of China"
 // in the published terms maps to TW; preserve that wording in the notice.
 export const jupiterBlockedRegions = [
@@ -44,6 +44,22 @@ export const notices = {
     source: 'https://predict-pm-amm.dev/#7-limitations',
     terms: 'https://predict-pm-amm.dev/',
     text: 'No country restriction list is published in the pm-AMM deployment/SDK documentation. This is not a determination of local eligibility. Real-money proof of concept: centralized resolution, single-key upgrades, no third-party audit, and multi-outcome price drift.',
+  },
+  triad: {
+    label: 'Triad Markets',
+    providers: ['triad'],
+    blockedCountries: [],
+    source: 'https://www.npmjs.com/package/@triadxyz/triad-protocol',
+    terms: 'https://www.triadmarkets.app',
+    text: 'No country restriction list is published in the Triad SDK or app we could read; this is not a determination of local eligibility. Thin books: a few dollars of resting liquidity per side. Markets are created and resolved by Triad’s authority; trades and payouts settle into a Triad predictor balance that the owner withdraws. Upgradeable program.',
+  },
+  world: {
+    label: 'World (world.xyz)',
+    providers: ['world'],
+    blockedCountries: [],
+    source: 'https://substreams.dev/packages/world-predict/latest',
+    terms: 'https://world.xyz/terms',
+    text: 'Read-only: XORR reads World’s public Solana accounts. World quotes and co-signs every fill itself and publishes no public trading API, so XORR cannot price or trade World markets. World runs its own jurisdiction check in its app; outcome tokens carry a permanent delegate held by each market.',
   },
 };
 

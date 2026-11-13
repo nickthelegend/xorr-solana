@@ -20,7 +20,7 @@ function region(country: string, timestamp = String(Math.floor(Date.now() / 1000
   });
 }
 describe('prediction boundaries, no external mocks', () => {
-  it('lists the two Solana venues, pm-AMM core and source-linked notices', async () => {
+  it('lists the four Solana venues, pm-AMM core and source-linked notices', async () => {
     const r = await predictRoutes.request('/predict/venues');
     expect(r.status).toBe(200);
     const result = (await r.json()) as {
@@ -29,7 +29,12 @@ describe('prediction boundaries, no external mocks', () => {
       venues: { id: string; compliance: { source: string } }[];
     };
     expect(result).toMatchObject({ chain: 'solana', core: 'pmamm' });
-    expect(result.venues.map((v: { id: string }) => v.id)).toEqual(['jupiter', 'pmamm']);
+    expect(result.venues.map((v: { id: string }) => v.id)).toEqual([
+      'jupiter',
+      'pmamm',
+      'triad',
+      'world',
+    ]);
     expect(
       result.venues.every((v: { compliance: { source: string } }) =>
         v.compliance.source.startsWith('https://'),
@@ -88,6 +93,37 @@ describe('prediction boundaries, no external mocks', () => {
       country: null,
       blockedCountries: expect.arrayContaining(['US', 'KR', 'UA-43', 'SG']),
     });
+  });
+  it('refuses World pricing, trades and claims with the documented blocker, before any RPC', async () => {
+    const r = await predictRoutes.request('/predict/venues');
+    const world = (
+      (await r.json()) as { venues: { id: string; capabilities: object }[] }
+    ).venues.find((v) => v.id === 'world');
+    expect(world?.capabilities).toMatchObject({ prices: false, trade: false, claim: false });
+    const owner = 'HHga7efPFvtw1U1GvUeNpLah2QeCYs1DxKQJhpdjte4h';
+    const checks = [
+      await predictRoutes.request(
+        '/predict/world/prices?market=1KmckW7aiYqSgpnKNzrkXTR6GyXdYF1DmUurw96ncMs',
+      ),
+      await predictRoutes.request(
+        `/predict/world/quote?market=abc&side=yes&amount=1&owner=${owner}`,
+      ),
+      await predictRoutes.request('/predict/world/buy', {
+        method: 'POST',
+        body: JSON.stringify({ market: 'abc', side: 'yes', amount: '1', owner }),
+      }),
+      await predictRoutes.request('/predict/world/claim', {
+        method: 'POST',
+        body: JSON.stringify({ owner, market: 'abc' }),
+      }),
+    ];
+    for (const res of checks) {
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { error: string }).error).toMatch(/^BLOCKED: World/);
+    }
+  });
+  it('rejects non-integer Triad market IDs before any RPC', async () => {
+    expect((await predictRoutes.request('/predict/triad/prices?market=abc')).status).toBe(400);
   });
   it('does not invent pm-AMM country restrictions', () => {
     expect(() => gate('pmamm')).not.toThrow();
