@@ -165,7 +165,7 @@ function JoinForm() {
             </>
           ) : (
             <>
-              Join the waitlist
+              Join<span className="sr-only sm:not-sr-only">&nbsp;the waitlist</span>
               <Icon name="arrowUpRight" className="size-4" strokeWidth={2} />
             </>
           )}
@@ -240,7 +240,7 @@ function Counter({ value, from, className, duration = 1.2 }: { value: number; fr
 function PlaceCard({ place, total, celebrate }: { place: Place; total: number; celebrate: boolean }) {
   const link = shareLink(place.refCode);
   const [copied, setCopied] = useState(false);
-  const text = `I'm #${place.position} in line for xorr: AI agents that trade tokenized US stocks and perps on Solana. Jump the line with my link:`;
+  const text = `I'm #${place.position} in line for XORR: stocks, perps, predictions and memes in one Solana app. Jump the line with my link:`;
 
   async function copy() {
     try {
@@ -281,7 +281,7 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
       <p className="relative mt-4 text-[13.5px] leading-relaxed text-ink/65">
         Every friend who joins with your link moves you <span className="text-ink">{BOOST_PER_REFERRAL} places</span> up.
       </p>
-      <div className="relative mt-3 flex h-12 items-center rounded-full border border-white/10 bg-black/30 p-1 pl-4">
+      <div className="relative mt-3 flex h-[52px] items-center rounded-full border border-white/10 bg-black/30 p-1 pl-4">
         <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink/75">{link.replace("https://", "")}</span>
         <button
           type="button"
@@ -307,7 +307,7 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
           forget();
           set({ place: null, fresh: false });
         }}
-        className="relative mt-4 text-[12px] text-ink/40 underline-offset-4 transition-colors hover:text-ink/70 hover:underline"
+        className="relative mt-2 min-h-11 text-[12px] text-ink/40 underline-offset-4 transition-colors hover:text-ink/70 hover:underline"
       >
         Not you? Use another email
       </button>
@@ -322,10 +322,10 @@ function ShareLink({ href, children }: { href: string; children: React.ReactNode
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Share on ${typeof children === "string" ? children : "social"}`}
-      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 text-[13px] text-ink/80 transition-colors duration-200 hover:border-white/20 hover:text-ink"
+      className="inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2 text-[13px] text-ink/80 transition-colors duration-200 hover:border-white/20 hover:text-ink"
     >
       {children}
-      <Icon name="arrowUpRight" className="size-3.5" />
+      <Icon name="arrowUpRight" className="hidden size-3.5 shrink-0 sm:block" />
     </a>
   );
 }
