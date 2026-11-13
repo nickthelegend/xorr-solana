@@ -407,10 +407,10 @@ function Terminal() {
           </div>
         ) : (
           <>
-            <div className="min-h-[360px] flex-[3] bg-panel">
+            <div className="h-[360px] bg-panel lg:h-auto lg:min-h-[360px] lg:flex-[3]">
               <Chart kind={kind} chartKey={meta.chartKey} label={meta.chartLabel} />
             </div>
-            <div className="min-h-[220px] flex-[2] bg-panel">
+            <div className="min-h-[320px] bg-panel lg:min-h-[220px] lg:flex-[2]">
               <Below kind={kind} market={market} symbol={meta.symbol} meta={meta} />
             </div>
           </>
