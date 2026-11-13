@@ -118,6 +118,7 @@ export async function perpQuote(input: OpenInput) {
 }
 export async function positions(owner: string, _options?: AccountInput) {
   walletKey(owner, 'BULK_AUTHORITY');
+  // Bulk answers an address it has never seen with HTTP 404: no account, so no positions.
   const rows = await account<
     {
       fullAccount: {
@@ -130,7 +131,10 @@ export async function positions(owner: string, _options?: AccountInput) {
         }[];
       };
     }[]
-  >(owner, 'fullAccount');
+  >(owner, 'fullAccount').catch((e: Error) => {
+    if (/HTTP 404/.test(e.message)) return [];
+    throw e;
+  });
   return rows
     .flatMap((r) => r.fullAccount.positions)
     .filter((p) => Number(p.size) !== 0)

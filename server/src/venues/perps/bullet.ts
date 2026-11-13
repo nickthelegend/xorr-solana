@@ -128,7 +128,11 @@ export async function positions(owner: string, _options?: AccountInput) {
       liquidationPrice: string;
       position: { size: string; costOfTrades: string };
     }[];
-  }>(`${API}/api/v1/account?address=${owner}`);
+  }>(`${API}/api/v1/account?address=${owner}`).catch((e: Error) => {
+    // Bullet answers an address with no account with HTTP 404: no positions.
+    if (/HTTP 404/.test(e.message)) return { positions: [] };
+    throw e;
+  });
   return result.positions
     .filter((p) => Number(p.position.size) !== 0)
     .map((p) => ({

@@ -140,7 +140,11 @@ export async function positions(owner: string, _options?: AccountInput) {
       side: p.side === 'bid' ? 'long' : 'short',
       baseUnits: positive(p.amount),
       entryPrice: positive(p.entry_price),
-      liquidationPrice: p.liquidation_price == null ? null : positive(p.liquidation_price),
+      // Pacifica reports a non-positive liquidation price for cross positions that cannot be liquidated by price.
+      liquidationPrice:
+        p.liquidation_price == null || !(Number(p.liquidation_price) > 0)
+          ? null
+          : positive(p.liquidation_price),
       unrealizedPnlUsd: mark
         ? (positive(mark.mark) - positive(p.entry_price)) *
           positive(p.amount) *
