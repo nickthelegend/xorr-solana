@@ -788,3 +788,49 @@ processes and capture browsers exited. Generated native build output is ignored;
 no source outside XORR was changed. No secrets or secret files were opened,
 printed or committed; no wallet funds moved, transaction signed/sent, test or
 feature deleted, push or deployment performed.
+
+## Step 12 — prediction venues: World and Triad (2026-11-14)
+
+Venue survey and evidence: [PREDICT-VENUES.md](./PREDICT-VENUES.md). New adapters:
+`server/src/venues/predict/world.ts` (read-only) and `triad.ts` (pinned SDK
+`@triadxyz/triad-protocol` 4.4.4). **No funds moved.** Nothing was signed, sent or submitted;
+no venue submit endpoint exists in these adapters. Funded owners are real public mainnet
+accounts found at run time (Triad order/predictor scans and wallet balances; World recent
+fills). Every built transaction was replayed independently with
+`simulateTransaction(sigVerify:false, replaceRecentBlockhash:true)` on public mainnet RPC,
+after the adapter's own two simulations in the shared pipeline.
+
+| Venue | Build | Account (public) | Result |
+| --- | --- | --- | --- |
+| Triad | Sell 0.016622 YES shares, market `531797401224152` | `32QZWX…Ufwh` | **PASS** 13,133 CU (`MarketAskOrder`) |
+| Triad | Buy 1 USDC YES, market `2993`, Triad balance 0.991819 so the shortfall is deposited | `4XaqoY…LbsLf` | **PASS** 45,046 CU (`Deposit`, `MarketBidOrder`) |
+| Triad | Buy 0.5 USDC YES, market `3133`, from the Triad balance (adapter run) | `HHga7e…dje4h` | **PASS** 29,290 CU |
+| Triad | Sell 5 YES shares, market `2687` (adapter run) | `Gdmd1M…DrAq` | **PASS** 13,132 CU |
+| Triad | Claim (`payoutOrder`) | — | **BLOCKED**: 186 resolved markets allow payout, but no open winning customer-7 order remains to claim |
+| World | Buy / sell / claim | — | **BLOCKED** by design: fills need World's co-signer `LanderCPY8…`; no public order API; World redeems winners itself. Routes answer 409 with that text |
+| World | Positions read | `u9qXgB…FPt` (170.66728 "Alexander Albon wins DC26") | **PASS** |
+
+Adapter behaviours the live runs found and fixed before commit: holders without SOL failed
+only inside simulation (`AccountNotFound`), so builds now refuse with
+`Setup required: TRIAD_TEST_OWNER needs at least 0.002 SOL`; a buy whose wallet lacks USDC for
+the deposit failed with Anchor 3012, so it now names the shortfall; a buy larger than the book
+used to fill partly, so partial fills are refused with the fillable size; Triad's linked
+(mirrored) bids are skipped, as the SDK does; World's event markets share one CASH vault, so
+`event` is the vault owner and `lockedCash` is per event.
+
+### Counts
+
+| Run | Result |
+| --- | --- |
+| `vitest.predict.config.ts`, offline (`XORR_CHAIN=solana-localnet`, no env file) | **36 passed**, 35 live skipped, 0 failed (new: `triad.test.ts` 5, `world.test.ts` 6, 2 route tests) |
+| `triad.live.test.ts` | **5 passed, 1 BLOCKED** (claim) |
+| `world.live.test.ts` | **6 passed** (program liveness, ranked markets, detail + event, positions, 409 blockers, `/predict/markets`) |
+| Whole predict config with `LIVE=1` (8 files, public mainnet RPC) | **56 passed, 16 skipped**, 0 failed. Skips are the BLOCKED cases: Triad claim, plus the pre-existing Jupiter/pm-AMM/keeper setup blockers. Live tests back off on public-RPC HTTP 429 |
+| `npm run typecheck` | Passes for every predict file. One error remains in `src/routes/market-windows.ts` (TS7022), a file this step does not touch |
+
+### What still blocks a real funded trade
+
+| Venue | Blocker |
+| --- | --- |
+| Triad | Only a wallet with SOL and USDC (or a Triad balance) and the user's signature. Books are thin: orders above the resting size are refused. |
+| World | A public World order API or user-only fill instruction. World's fills are co-signed by World; none exists for integrators today. |
