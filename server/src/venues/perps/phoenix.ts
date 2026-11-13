@@ -596,3 +596,118 @@ export async function buildTpsl(input: TriggerInput) {
     sizePercent: 100,
   });
 }
+
+const ONBOARD_PROGRAMS = new Set([
+  PROGRAM.toBase58(),
+  'ComputeBudget111111111111111111111111111111',
+  '11111111111111111111111111111111',
+  'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+]);
+/**
+ * Trader registration as documented (docs.phoenix.trade/sdk/register): Phoenix's
+ * `build-register-ixs` returns the instructions with the wallet as fee payer and trader
+ * authority (PDA and subaccount index 0); the Phoenix onboarder co-signs and broadcasts
+ * through `send-register-ixs` after the wallet signs. Returned as a co-signed candidate,
+ * simulated on mainnet with sigVerify:false before any signature is requested.
+ */
+export async function buildRegister(owner: string) {
+  const authority = authorityKey(owner);
+  const state = await onboarding(authority);
+  if (state.state !== 'needs_registration')
+    throw new Error(`Phoenix trader already registered (${state.state})`);
+  const built = await usingClient((c) =>
+    c.api.exchange().buildRegisterIxs({ traderAuthority: authority, txFeePayer: authority }),
+  );
+  if (built.txFeePayer !== authority) throw new Error('unexpected Phoenix register fee payer');
+  const instructions = built.instructions.map(
+    (ix) =>
+      new TransactionInstruction({
+        programId: new PublicKey(ix.programId),
+        data: Buffer.from(ix.data),
+        keys: ix.keys.map((k) => ({
+          pubkey: new PublicKey(k.pubkey),
+          isSigner: k.isSigner,
+          isWritable: k.isWritable,
+        })),
+      }),
+  );
+  for (const ix of instructions)
+    for (const k of ix.keys)
+      if (
+        k.isSigner &&
+        !k.pubkey.equals(new PublicKey(authority)) &&
+        k.pubkey.toBase58() !== built.traderOnboarder
+      )
+        throw new Error('unexpected signer in Phoenix registration');
+  const tx = await compileOrder(authority, instructions);
+  const base64 = Buffer.from(tx.serialize()).toString('base64');
+  const { simulateCosigned } = await import('./cosigned-orders.js');
+  const sim = await simulateCosigned(
+    base64,
+    authority,
+    await simulationConnection(),
+    ONBOARD_PROGRAMS,
+  );
+  return {
+    signing: 'cosigned' as const,
+    venue: 'phoenix' as const,
+    action: 'register',
+    signWith: authority,
+    transaction: base64,
+    coSigners: sim.coSigners,
+    submit: {
+      traderAuthority: authority,
+      txFeePayer: authority,
+      maxPositions: built.maxPositions,
+    },
+    computeUnits: sim.unitsConsumed,
+    simulation: { sigVerify: false as const, ok: true as const, unitsConsumed: sim.unitsConsumed },
+    traderPda: built.traderPda,
+  };
+}
+
+/**
+ * Collateral deposit (docs.phoenix.trade/sdk/collateral): wallet USDC is converted to
+ * Phoenix canonical tokens through Ember and deposited into the trader account, as the SDK's
+ * `buildDepositIxs` returns them. Wallet-only signer; shared simulation path.
+ */
+export async function buildDeposit(input: { owner: string; usdc: number } & AccountInput) {
+  const authority = authorityKey(input.owner);
+  if (!Number.isFinite(input.usdc) || input.usdc <= 0 || input.usdc > 1e7)
+    throw new Error('invalid usdc amount');
+  const traderPdaIndex = index(input.traderPdaIndex, 'PHOENIX_TRADER_PDA_INDEX'),
+    subaccountIndex = index(input.subaccountIndex, 'PHOENIX_SUBACCOUNT_INDEX');
+  const state = await onboarding(authority, { traderPdaIndex, subaccountIndex });
+  if (state.state === 'needs_registration')
+    throw new Error('Setup required: PHOENIX_REGISTRATION (register the trader first)');
+  const result = await usingClient((c) =>
+    c.ixs.buildDepositIxs({
+      authority: authority as Authority,
+      amount: BigInt(Math.round(input.usdc * 1e6)),
+      traderPdaIndex,
+      traderSubaccountIndex: subaccountIndex,
+    }),
+  );
+  const ember = result.named.emberDeposit.programAddress;
+  const instructions = result.instructions.map((ix) => {
+    if (!ONBOARD_PROGRAMS.has(ix.programAddress) && ix.programAddress !== ember)
+      throw new Error('unexpected program in Phoenix deposit');
+    return new TransactionInstruction({
+      programId: new PublicKey(ix.programAddress),
+      data: Buffer.from(ix.data),
+      keys: ix.accounts.map((a) => ({
+        pubkey: new PublicKey(a.address),
+        isSigner: !!(a.role & 2),
+        isWritable: !!(a.role & 1),
+      })),
+    });
+  });
+  return serialize(authority, instructions, {
+    venue: id,
+    step: 'deposit',
+    usdc: input.usdc,
+    traderPdaIndex,
+    subaccountIndex,
+  });
+}
