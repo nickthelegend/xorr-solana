@@ -14,6 +14,8 @@ import React from 'react';
 import { isSolana } from '@/chain';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebRisk } from '@/web/agent/WebRisk';
 import {
   AgentOrb,
   EmptyState,
@@ -34,7 +36,12 @@ import { useAsync } from '@/data/useAsync';
 import { repos } from '@/data';
 import { recordEntries, recordFigure } from '@/state/derived';
 
-export default function Risk() {
+/** A desktop window gets every agent's limits side by side (`src/web/agent`). */
+export default function RiskRoute() {
+  return useDesktop() ? <WebRisk /> : <Risk />;
+}
+
+function Risk() {
   const goBack = useGoBack();
   /*
    * `listAgents` throws when /agents cannot answer. It fell back to four fixture personas with no
