@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "lenis/dist/lenis.css";
 import "./globals.css";
+import { SITE_URL } from "@/lib/links";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -18,13 +19,13 @@ const description =
   "AI agents that trade tokenized US stocks and perps on Solana for you — each from its own wallet, inside rules you set and an on-chain permission you revoke in one tap. Non-custodial.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://xorr.finance"),
+  metadataBase: new URL(SITE_URL),
   title: "xorr — A bot that trades while you get on with your life",
   description,
   openGraph: {
     title: "xorr",
     description,
-    url: "https://xorr.finance",
+    url: SITE_URL,
     siteName: "xorr",
     type: "website",
   },

@@ -1,4 +1,4 @@
-import { APP_URL } from "@/lib/links";
+import { AppLink } from "@/components/AppLink";
 
 const ORBITS = [
   {
@@ -51,12 +51,11 @@ export function OrbitCta() {
             <span className={`absolute left-1/2 top-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ${o.dot}`} />
           </span>
         ))}
-        <a
-          href={APP_URL}
+        <AppLink
           className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#e2ff8a_0%,#c8f53c_55%,#a9d62a_100%)] px-7 py-3.5 font-display text-[17px] font-medium text-[#0c1003] shadow-[0_22px_44px_-14px_rgba(200,245,60,0.6),inset_0_1px_0_rgba(255,255,255,0.75),inset_0_-3px_8px_rgba(60,80,0,0.25)] ring-1 ring-black/20 transition-transform duration-150 ease-out active:scale-[0.97]"
         >
           Open the app
-        </a>
+        </AppLink>
       </div>
     </div>
   );

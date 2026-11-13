@@ -9,7 +9,8 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Waitlist } from "@/components/waitlist/Waitlist";
 import { Icon } from "@/components/ui/Icon";
 import { XorrMark } from "@/components/XorrMark";
-import { APP_URL, GITHUB_URL } from "@/lib/links";
+import { AppLink } from "@/components/AppLink";
+import { GITHUB_URL } from "@/lib/links";
 
 const SPHERES = [
   { className: "left-[15%] top-[62%] size-4", tone: "bg-[radial-gradient(circle_at_35%_30%,#b9c8ff,#2f5bff_60%,#172a8a)]", delay: "0s" },
@@ -101,9 +102,7 @@ export function Cta() {
           <Link href="/hiring" className="transition-colors duration-200 hover:text-ink">
             We&apos;re hiring
           </Link>
-          <a href={APP_URL} className="transition-colors duration-200 hover:text-ink">
-            Open the app
-          </a>
+          <AppLink className="transition-colors duration-200 hover:text-ink">Open the app</AppLink>
         </nav>
       </footer>
     </section>

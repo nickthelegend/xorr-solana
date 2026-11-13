@@ -10,7 +10,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { XorrMark } from "@/components/XorrMark";
 import { Waitlist } from "@/components/waitlist/Waitlist";
-import { APP_URL } from "@/lib/links";
+import { AppLink } from "@/components/AppLink";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -120,10 +120,10 @@ export function Hero() {
             Watch the demo
           </a>
           <span aria-hidden className="h-3 w-px bg-white/15" />
-          <a href={APP_URL} className="inline-flex items-center gap-1 transition-colors duration-200 hover:text-ink">
+          <AppLink className="inline-flex items-center gap-1 transition-colors duration-200 hover:text-ink">
             Open the app
             <Icon name="arrowUpRight" className="size-3.5" />
-          </a>
+          </AppLink>
         </Reveal>
       </motion.div>
     </section>
