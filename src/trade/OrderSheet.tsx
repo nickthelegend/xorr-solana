@@ -23,6 +23,7 @@ import {
   MiniBadge,
   Pill,
   PickerSheet,
+  Press,
   Sheet,
   SheetCard,
   Text,
@@ -47,6 +48,7 @@ import {
 import { tradeApi, type Comparison, type Prepared, type Receipt, type MessageResult } from './api';
 import { useMemePreferences } from './storage';
 import { LeverageSlider } from './LeverageSlider';
+import { LeverageDial } from '@/ui/LeverageDial';
 import { TicketChips } from './TicketChips';
 import { TicketDock } from './TicketDock';
 export const tradeInputStyle = [
@@ -243,6 +245,17 @@ function SheetSession({
     ? comparison.data?.alternatives.find((v) => v.venue === venue)?.quote
     : undefined;
   const liquidationPrice = reviewed ? prepared?.quote?.liquidationPrice : quote?.liquidationPrice;
+  const liquidationText =
+    liquidationPrice == null
+      ? comparison.loading || waitingForQuote
+        ? '…'
+        : 'Unavailable'
+      : price(liquidationPrice);
+  /** How far the price can move against the position before the estimate liquidates it, from the same quote. */
+  const liquidationAway =
+    liquidationPrice != null && quote?.entryPrice && !waitingForQuote && !comparison.loading
+      ? `${((Math.abs(quote.entryPrice - liquidationPrice) / quote.entryPrice) * 100).toLocaleString('en-US', { maximumFractionDigits: 1 })}% away`
+      : undefined;
   const blockedOnboarding =
     isPerpOpen &&
     venue === 'phoenix' &&
@@ -843,7 +856,7 @@ function SheetSession({
             </>
           )}
           {prefs.error && asset.kind === 'memes' ? <ErrorState error={prefs.error} /> : null}
-          {isPerpOpen ? (
+          {isPerpOpen && docked ? (
             <View pointerEvents={busy ? 'none' : 'auto'}>
               <LeverageSlider
                 value={leverage}
@@ -852,6 +865,31 @@ function SheetSession({
                 disabled={busy}
               />
             </View>
+          ) : isPerpOpen ? (
+            // The phone turns a dial, with the live liquidation price beside it.
+            <LeverageDial
+              value={leverage}
+              max={Math.min(100, asset.maxLeverage ?? 10)}
+              onChange={setLeverage}
+              disabled={busy}
+            >
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel={`Estimated liquidation ${liquidationText}. How this is estimated`}
+                onPress={() => setPicker('info')}
+                style={{ gap: space.s2 }}
+              >
+                <Text variant="secondarySm" color={colors.ink45}>
+                  Est. liquidation
+                </Text>
+                <Text variant="rowPrimaryLg" figure="market" numberOfLines={1} adjustsFontSizeToFit>
+                  {liquidationText}
+                </Text>
+                <Text variant="secondarySm" color={colors.ink55} numberOfLines={1}>
+                  {liquidationAway ?? `${venueName(venue)} quote`}
+                </Text>
+              </Press>
+            </LeverageDial>
           ) : null}
           {short && isPerpOpen && !special ? (
             <TicketChips
@@ -881,7 +919,7 @@ function SheetSession({
                 onPress={comparison.data ? () => setPicker('venue') : undefined}
               />
             ) : null}
-            {isPerpOpen ? (
+            {isPerpOpen && docked ? (
               <DetailRow
                 label="Est. liquidation"
                 value={

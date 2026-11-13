@@ -144,6 +144,7 @@ describe('motion — animations.md', () => {
   //   ValueTimeline   the recorded history revealed L→R     700ms  (arrival; no point ever moves to a new value)
   //   AgentOrb        the agent's stage: breathe / settle  3600ms (thinking) · 900ms (executing) · 250ms (decided, filled)
   //   StopCurtain     the kill switch's own screen         420ms  (the curtain down) · 250ms (the confirm badge)
+  //   LeverageDial    the knob turning onto its step        150ms  (interaction; the ring follows the finger)
   //   SwipeDeck       a thrown card leaving / settling     250ms  (arrival, the card leaving) · 180ms (settling back)
   // A new entry here means a primitive started animating something the policy does not sanction.
   // Argue it into motion.ts first, or take the animation out.
@@ -157,6 +158,8 @@ describe('motion — animations.md', () => {
       'CloseResult.tsx',
       'FillReceipt.tsx',
       'HoldButton.tsx',
+      // The leverage knob: follows the finger round on the UI thread, settles onto its step at `duration.fast`.
+      'LeverageDial.tsx',
       'Progress.tsx',
       'Rise.tsx',
       'RollingNumber.tsx',

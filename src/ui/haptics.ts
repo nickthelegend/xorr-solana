@@ -55,3 +55,30 @@ export function killTap(): void {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(() => undefined);
   }, LATCH_MS);
 }
+
+/**
+ * A detent: a dial landing on a figure worth finding by feel (2×, 5×, 10×…), and a chart scrub crossing a round price.
+ * `Light`, a notch above the selection tick that every other step of the same drag gives, so the two can be told apart
+ * without looking (LeverageDial, the chart scrub; 2026-11-13).
+ */
+export function detentTap(): void {
+  if (ON_PHONE) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+}
+
+/**
+ * An edge: the dial reaching the venue's cap, or a scrub reaching the highest or lowest price on the chart. `Rigid`,
+ * shorter and harder than the detent, because it says "nothing further this way" (2026-11-13).
+ */
+export function edgeTap(): void {
+  if (ON_PHONE) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(() => undefined);
+}
+
+/**
+ * One beat of a hold charging toward its commit: `Light`, `Medium`, then `Heavy` from `heavyTap` as it lands, so the
+ * finger feels the order getting closer to sent (HoldButton's `ramp`, 2026-11-13). `step` is 0 or 1.
+ */
+export function chargeTap(step: number): void {
+  if (!ON_PHONE) return;
+  const style = step === 0 ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium;
+  void Haptics.impactAsync(style).catch(() => undefined);
+}
