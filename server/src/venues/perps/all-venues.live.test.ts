@@ -11,7 +11,7 @@ function blocked(t: TestContext, reason: string) {
   t.skip(reason);
 }
 describe.skipIf(process.env.LIVE !== '1')(
-  'all nine researched / seven public-interface integrations',
+  'all researched venues / eight public-interface integrations',
   () => {
     for (const venue of venueIds) {
       it(`${venue}: mainnet discovery, perpetual instruments, prices and fees`, async (t) => {
@@ -74,6 +74,12 @@ describe.skipIf(process.env.LIVE !== '1')(
             console.info(
               `${venue}: unsigned message constructed; Solana transaction simulation unsupported`,
             );
+          } else if (result.signing === 'cosigned') {
+            // Venue co-signed (Jupiter keeper): wallet is fee payer; its slot is still empty.
+            const tx = VersionedTransaction.deserialize(Buffer.from(result.transaction, 'base64'));
+            expect(tx.message.staticAccountKeys[0]!.toBase58()).toBe(owner);
+            expect(tx.signatures[0]!.every((b) => b === 0)).toBe(true);
+            expect(result.computeUnits).toBeGreaterThan(0);
           } else {
             assertUnsigned(
               VersionedTransaction.deserialize(Buffer.from(result.transaction, 'base64')),
@@ -110,7 +116,7 @@ describe.skipIf(process.env.LIVE !== '1')(
         }
       }, 90_000);
     }
-    it('discovery groups every available venue and compare returns all seven alternatives', async () => {
+    it('discovery groups every available venue and compare returns all eight alternatives', async () => {
       const discovery = await allMarkets();
       expect(discovery.rows.length).toBeGreaterThan(0);
       expect(discovery.rows.some((r) => r.venues.includes('pacifica'))).toBe(true);

@@ -3,6 +3,10 @@ import { Hono } from 'hono';
 import { z, ZodError } from 'zod';
 import { venueOf, venues, compare, allMarkets } from '../venues/perps/index.js';
 import * as phoenix from '../venues/perps/phoenix.js';
+import * as velocity from '../venues/perps/velocity.js';
+import { transports, venueIds } from '../venues/perps/index.js';
+import { onboarding } from '../venues/perps/onboarding.js';
+import { registerCosigned } from '../venues/perps/cosigned-orders.js';
 
 export const perpsRoutes = new Hono();
 const market = z.string().trim().min(1).max(100);
@@ -49,7 +53,7 @@ perpsRoutes.onError((error, c) => {
   if (message.startsWith('Setup required:'))
     return c.json({ status: 'blocked', error: message }, 409);
   if (
-    /^(unknown |invalid |no |specify |side |usd |leverage |slippageBps |account index |wallet |takeProfit |position public key|fees consume|order size|size exceeds|insufficient |Phoenix market is)/i.test(
+    /^(unknown |invalid |no |specify |side |usd |leverage |slippageBps |account index |wallet |takeProfit |position public key|fees consume|order size|size exceeds|insufficient |Phoenix market is|Phoenix trader already|GMTrade market is|GMTrade reference price|specify position)/i.test(
       message,
     )
   ) {
@@ -70,13 +74,17 @@ perpsRoutes.get('/perps/venues', (c) =>
       id,
       label: v.label,
       signing: 'signing' in v ? v.signing : 'external',
+      transport: transports[id as keyof typeof transports],
       tpsl: true,
       gated: id === 'phoenix',
+      onboarding: `/perps/${id}/onboarding?owner=<public-key>`,
     })),
   }),
 );
 perpsRoutes.get('/perps/markets', async (c) => c.json(await allMarkets()));
-perpsRoutes.get('/perps/quote', async (c) => c.json(await compare(order.parse(c.req.query()))));
+perpsRoutes.get('/perps/quote', async (c) =>
+  c.json(await compare(order.extend({ owner: owner.optional() }).parse(c.req.query()))),
+);
 perpsRoutes.get('/perps/:venue/markets', async (c) =>
   c.json({
     venue: c.req.param('venue'),
@@ -106,15 +114,81 @@ perpsRoutes.get('/perps/:venue/positions', async (c) => {
     cluster: 'mainnet-beta',
   });
 });
-perpsRoutes.get('/perps/phoenix/onboarding', async (c) =>
-  c.json(await phoenix.onboarding(owner.parse(c.req.query('owner')), account.parse(c.req.query()))),
+// Phoenix keeps its detailed state fields (read by the app) and adds the structured steps.
+perpsRoutes.get('/perps/phoenix/onboarding', async (c) => {
+  const wallet = owner.parse(c.req.query('owner')),
+    options = account.parse(c.req.query());
+  const [state, steps] = await Promise.all([
+    phoenix.onboarding(wallet, options),
+    onboarding('phoenix', wallet, options),
+  ]);
+  return c.json({ ...state, ...steps, state: state.state, canOpen: steps.canOpen });
+});
+perpsRoutes.get('/perps/:venue/onboarding', async (c) => {
+  const venue = z.enum(venueIds).parse(c.req.param('venue'));
+  const usd = z.coerce.number().finite().positive().max(1e9).optional().parse(c.req.query('usd'));
+  return c.json(
+    await onboarding(venue, owner.parse(c.req.query('owner')), {
+      ...account.parse(c.req.query()),
+      ...(usd ? { usd } : {}),
+    }),
+  );
+});
+perpsRoutes.post('/perps/phoenix/onboarding/register', async (c) => {
+  const body = z
+    .object({ owner })
+    .strict()
+    .parse(await c.req.json());
+  return c.json(await registerCosigned(await phoenix.buildRegister(body.owner)));
+});
+perpsRoutes.post('/perps/phoenix/onboarding/deposit', async (c) =>
+  c.json(
+    await phoenix.buildDeposit(
+      z
+        .object({ owner, usdc: z.number().finite().positive().max(1e7), ...account.shape })
+        .strict()
+        .parse(await c.req.json()),
+    ),
+  ),
 );
-perpsRoutes.post('/perps/:venue/open', async (c) =>
-  c.json(await venueOf(c.req.param('venue')).buildOpen(open.parse(await c.req.json()))),
+perpsRoutes.post('/perps/velocity/onboarding/deposit', async (c) =>
+  c.json(
+    await velocity.buildOnboardDeposit(
+      z
+        .object({ owner, usdt: z.number().finite().positive().max(1e7), ...account.shape })
+        .strict()
+        .parse(await c.req.json()),
+    ),
+  ),
 );
+/** Venue co-signed builds are stored for review so `/trade/cosigned/send` can submit them once. */
+async function reviewed<T extends object>(result: T) {
+  return 'signing' in result && result.signing === 'cosigned'
+    ? registerCosigned(result as unknown as Parameters<typeof registerCosigned>[0])
+    : result;
+}
+perpsRoutes.post('/perps/:venue/open', async (c) => {
+  const venue = c.req.param('venue'),
+    input = open.parse(await c.req.json());
+  try {
+    return c.json(await reviewed(await venueOf(venue).buildOpen(input)));
+  } catch (e) {
+    // Not set up on this venue: answer with the structured steps instead of a dead end.
+    const state = (venueIds as readonly string[]).includes(venue)
+      ? await onboarding(venue, input.owner, { ...input }).catch(() => null)
+      : null;
+    if (state && !state.canOpen)
+      return c.json({ status: 'blocked', error: 'Venue onboarding required', ...state }, 409);
+    throw e;
+  }
+});
 perpsRoutes.post('/perps/:venue/close', async (c) =>
-  c.json(await venueOf(c.req.param('venue')).buildClose(close.parse(await c.req.json()))),
+  c.json(
+    await reviewed(await venueOf(c.req.param('venue')).buildClose(close.parse(await c.req.json()))),
+  ),
 );
 perpsRoutes.post('/perps/:venue/tpsl', async (c) =>
-  c.json(await venueOf(c.req.param('venue')).buildTpsl(tpsl.parse(await c.req.json()))),
+  c.json(
+    await reviewed(await venueOf(c.req.param('venue')).buildTpsl(tpsl.parse(await c.req.json()))),
+  ),
 );

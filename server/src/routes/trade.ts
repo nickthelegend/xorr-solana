@@ -11,6 +11,7 @@ import {
   submitCosigned,
   cosignedStatus,
 } from '../venues/perps/cosigned-orders.js';
+import { onboarding } from '../venues/perps/onboarding.js';
 import { jupiter, pmamm } from '../venues/predict/index.js';
 import { gate, verifiedCountry } from '../venues/predict/compliance.js';
 import { rawAmount, PredictionError } from '../venues/predict/shared.js';
@@ -214,7 +215,29 @@ tradeRoutes.post('/trade/prepare', async (c) => {
               usd: Number(input.amount),
               leverage: input.leverage,
             });
-    const result = await build();
+    let result: Awaited<ReturnType<typeof build>>;
+    try {
+      result = await build();
+    } catch (e) {
+      // An open that fails because the wallet is not set up on this venue answers with the
+      // venue's structured onboarding steps (and their build routes), never a dead end.
+      if (input.action === 'long' || input.action === 'short') {
+        const state = await onboarding(input.venue, owner, {
+          traderPdaIndex: input.traderPdaIndex,
+          subaccountIndex: input.subaccountIndex,
+          usd: Number(input.amount),
+        }).catch(() => null);
+        if (state && !state.canOpen)
+          return c.json(
+            {
+              error: 'Venue onboarding required before this order',
+              ...state,
+            },
+            409,
+          );
+      }
+      throw e;
+    }
     if ('signing' in result && result.signing === 'message')
       return c.json(await registerMessage(result));
     if ('signing' in result && result.signing === 'cosigned')

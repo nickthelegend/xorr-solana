@@ -5,6 +5,8 @@ import * as adrena from './adrena.js';
 import * as velocity from './velocity.js';
 import * as bullet from './bullet.js';
 import * as bulk from './bulk.js';
+import * as gmtrade from './gmtrade.js';
+import { onboarding, type Onboarding } from './onboarding.js';
 import type { OpenInput } from './shared.js';
 
 export const venueIds = [
@@ -15,8 +17,30 @@ export const venueIds = [
   'velocity',
   'bullet',
   'bulk',
+  'gmtrade',
 ] as const;
-export const venues = { phoenix, jupperps: jupiter, pacifica, adrena, velocity, bullet, bulk };
+export const venues = {
+  phoenix,
+  jupperps: jupiter,
+  pacifica,
+  adrena,
+  velocity,
+  bullet,
+  bulk,
+  gmtrade,
+};
+/** How each venue's orders reach the chain or the venue. */
+export const transports: Record<VenueId, 'wallet' | 'venue-cosigned' | 'message' | 'keeper-order'> =
+  {
+    phoenix: 'wallet',
+    jupperps: 'venue-cosigned',
+    pacifica: 'message',
+    adrena: 'wallet',
+    velocity: 'wallet',
+    bullet: 'message',
+    bulk: 'message',
+    gmtrade: 'keeper-order',
+  };
 export type VenueId = keyof typeof venues;
 export function venueOf(id: string) {
   if (!Object.hasOwn(venues, id)) throw new Error('unknown perps venue');
@@ -51,8 +75,26 @@ export async function allMarkets() {
   };
 }
 
-/** Entry cost per base unit. Borrow/funding and incomparable liquidity measures remain explicit. */
+/**
+ * Entry cost per base unit. Borrow/funding and incomparable liquidity measures remain explicit.
+ * With an owner, every alternative also carries that wallet's live onboarding state, and
+ * `bestReady` is the best venue the wallet can open on right now.
+ */
 export async function compare(input: OpenInput) {
+  const owner = input.owner;
+  const readiness = owner
+    ? Object.fromEntries(
+        await Promise.all(
+          venueIds.map(async (venue) => {
+            try {
+              return [venue, await onboarding(venue, owner, { ...input, usd: input.usd })] as const;
+            } catch {
+              return [venue, null] as const;
+            }
+          }),
+        ),
+      )
+    : null;
   const alternatives = await Promise.all(
     Object.entries(venues).map(async ([venue, adapter]) => {
       try {
@@ -68,6 +110,8 @@ export async function compare(input: OpenInput) {
         return {
           venue,
           ok: true as const,
+          transport: transports[venue as VenueId],
+          onboarding: readiness ? (readiness[venue] as Onboarding | null) : undefined,
           quote,
           effectiveEntry:
             quote.entryPrice + ((input.side === 'long' ? 1 : -1) * quote.fee) / quote.baseUnits,
@@ -76,6 +120,8 @@ export async function compare(input: OpenInput) {
         return {
           venue,
           ok: false as const,
+          transport: transports[venue as VenueId],
+          onboarding: readiness ? (readiness[venue] as Onboarding | null) : undefined,
           quote: null,
           effectiveEntry: null,
           error:
@@ -93,6 +139,7 @@ export async function compare(input: OpenInput) {
     );
   return {
     best: ranked[0] ?? null,
+    bestReady: readiness ? (ranked.find((a) => a.onboarding?.canOpen) ?? null) : undefined,
     alternatives,
     basis:
       'Entry price including public base opening fees per base unit; executable depth/reserve checks must pass. Unpriced collateral conversions are excluded. Ongoing borrow/funding, exit fees, rent, network costs and wallet discounts excluded. Venue funding/onboarding is checked before signing.',

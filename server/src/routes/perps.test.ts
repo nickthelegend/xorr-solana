@@ -20,6 +20,7 @@ describe('perps HTTP request boundaries without external mocks', () => {
       'velocity',
       'bullet',
       'bulk',
+      'gmtrade',
     ]);
   });
   it('rejects unknown venues without calling an upstream', async () => {
