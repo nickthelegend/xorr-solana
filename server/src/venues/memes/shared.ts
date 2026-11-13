@@ -55,6 +55,9 @@ export async function connection(): Promise<Connection> {
  */
 const geckoCalls: number[] = [];
 export const GECKO_CALLS_PER_MINUTE = 10;
+export function lastGeckoCallAt(): number {
+  return geckoCalls.at(-1) ?? 0;
+}
 export function geckoCallsInLastMinute(now = Date.now()): number {
   while (geckoCalls.length && geckoCalls[0]! <= now - 60_000) geckoCalls.shift();
   return geckoCalls.length;
@@ -92,6 +95,24 @@ export async function cached<T>(key: string, ttl: number, read: () => Promise<T>
   });
   cache.set(key, { expires: now + ttl, value });
   return value;
+}
+/**
+ * `cached`, and when a read fails (GeckoTerminal's per-IP minute limit is the usual cause), the last value it answered
+ * for the same key if that is younger than `staleForMs`, rather than an error screen. Only a value the source really
+ * returned; each carries its own `observedAt` so the screen can say how old it is.
+ */
+const lastGoodByKey = new Map<string, { at: number; value: unknown }>();
+export async function cachedOrLast<T>(key: string, ttl: number, staleForMs: number, read: () => Promise<T>): Promise<T> {
+  try {
+    const value = await cached(key, ttl, read);
+    lastGoodByKey.set(key, { at: Date.now(), value });
+    if (lastGoodByKey.size > 500) lastGoodByKey.delete(lastGoodByKey.keys().next().value!);
+    return value;
+  } catch (error) {
+    const last = lastGoodByKey.get(key);
+    if (last && Date.now() - last.at <= staleForMs) return last.value as T;
+    throw error;
+  }
 }
 export function numberOrNull(value: unknown): number | null {
   if (value == null || value === '') return null;

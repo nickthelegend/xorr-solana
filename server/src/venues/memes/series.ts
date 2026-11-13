@@ -14,7 +14,7 @@
  * So however many people watch, each pool costs one upstream call per refresh (`SERIES_FRESH_MS`).
  */
 import { query } from '../../db/index.js';
-import { GECKO_CALLS_PER_MINUTE, MemeError, geckoCallsInLastMinute, json, mintKey } from './shared.js';
+import { GECKO_CALLS_PER_MINUTE, MemeError, geckoCallsInLastMinute, json, lastGeckoCallAt, mintKey } from './shared.js';
 
 const BASE = 'https://api.geckoterminal.com/api/v2/networks/solana';
 
@@ -24,8 +24,13 @@ export const SERIES_FRESH_MS = 10 * 60_000;
 export const SERIES_SERVE_MS = 60 * 60_000;
 /** A pool stays in the sweep while someone asked for it this recently. */
 export const SERIES_WANTED_MS = 20 * 60_000;
-/** GeckoTerminal calls a minute the sweep leaves for the feeds, token reads and charts. */
-export const SWEEP_RESERVE = 5;
+/**
+ * GeckoTerminal calls a minute the sweep leaves for the feeds, token reads, charts and trades: opening one meme's
+ * terminal costs four, so the sweep takes at most three a minute and none while someone is reading.
+ */
+export const SWEEP_RESERVE = 7;
+/** No sweep call within this long of another GeckoTerminal call, so a person's read goes first. */
+export const SWEEP_QUIET_MS = 15_000;
 /** At most this many pools in one request. */
 export const MAX_POOLS = 60;
 
@@ -119,7 +124,7 @@ export async function seriesSweep(now = Date.now()): Promise<{ fetched: number; 
   let failed = 0;
   try {
     const spare = GECKO_CALLS_PER_MINUTE - SWEEP_RESERVE - geckoCallsInLastMinute(now);
-    if (spare <= 0) return { fetched, failed };
+    if (spare <= 0 || now - lastGeckoCallAt() < SWEEP_QUIET_MS) return { fetched, failed };
     const due = await query<{ pool: string }>(
       `SELECT pool FROM meme_pool_series
         WHERE requested_at > now() - make_interval(secs => $1)
@@ -127,7 +132,8 @@ export async function seriesSweep(now = Date.now()): Promise<{ fetched: number; 
           AND (failed_at IS NULL OR failed_at < now() - interval '5 minutes')
         ORDER BY (fetched_at IS NULL) DESC, requested_at DESC, fetched_at ASC NULLS FIRST
         LIMIT $3`,
-      [SERIES_WANTED_MS / 1000, SERIES_FRESH_MS / 1000, spare],
+      // One a tick (the scheduler ticks every 30s): spaced out, never a burst beside someone's reads.
+      [SERIES_WANTED_MS / 1000, SERIES_FRESH_MS / 1000, Math.min(spare, 1)],
     );
     for (const { pool } of due) {
       try {

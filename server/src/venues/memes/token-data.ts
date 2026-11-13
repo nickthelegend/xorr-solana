@@ -10,7 +10,7 @@
  * Every figure is the source's; a field the source leaves empty stays null.
  */
 import { PublicKey, type ParsedAccountData } from '@solana/web3.js';
-import { MemeError, cached, connection, json, mintKey, numberOrNull } from './shared.js';
+import { MemeError, cached, cachedOrLast, connection, json, mintKey, numberOrNull } from './shared.js';
 
 const BASE = 'https://api.geckoterminal.com/api/v2/networks/solana';
 
@@ -29,6 +29,8 @@ function handle(v: unknown): string | null {
 
 export type TokenInfo = {
   mint: string;
+  /** The token's logo as GeckoTerminal serves it (https only), or null. */
+  image: string | null;
   description: string | null;
   links: { kind: 'website' | 'x' | 'telegram' | 'discord' | 'farcaster'; url: string; label: string }[];
   holders: {
@@ -76,6 +78,7 @@ export function parseTokenInfo(mint: string, a: Record<string, unknown>): Omit<T
   const honeypot = a.is_honeypot === 'yes' || a.is_honeypot === true ? 'yes' : a.is_honeypot === 'no' || a.is_honeypot === false ? 'no' : 'unknown';
   return {
     mint,
+    image: httpsUrl(a.image_url),
     description: str(a.description)?.slice(0, 600) ?? null,
     links,
     holders: h
@@ -109,7 +112,7 @@ export function parseTokenInfo(mint: string, a: Record<string, unknown>): Omit<T
 /** Held ten minutes: links and holder counts move slowly, and GeckoTerminal's minute budget is small. */
 export function tokenInfo(mint: string): Promise<TokenInfo> {
   mintKey(mint);
-  return cached(`gecko:info:${mint}`, 10 * 60_000, async () => {
+  return cachedOrLast(`gecko:info:${mint}`, 10 * 60_000, 60 * 60_000, async () => {
     const doc = await json<{ data?: { attributes?: Record<string, unknown> } }>(`${BASE}/tokens/${mint}/info`, 'GeckoTerminal');
     const a = doc?.data?.attributes;
     if (!a) throw new MemeError('GeckoTerminal malformed token info');
@@ -181,7 +184,7 @@ export function topTraders(trades: readonly PoolTrade[], limit = 10): TopTrader[
 /** Held thirty seconds: a trade tape a few seconds behind is still the tape. */
 export function poolTrades(pool: string): Promise<PoolTrades> {
   mintKey(pool);
-  return cached(`gecko:trades:${pool}`, 30_000, async () => {
+  return cachedOrLast(`gecko:trades:${pool}`, 45_000, 10 * 60_000, async () => {
     const doc = await json<{ data?: unknown }>(`${BASE}/pools/${pool}/trades`, 'GeckoTerminal');
     if (!Array.isArray(doc?.data)) throw new MemeError('GeckoTerminal malformed trades');
     const trades = parseTrades(doc.data);

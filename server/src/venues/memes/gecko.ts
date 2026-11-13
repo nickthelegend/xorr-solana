@@ -1,5 +1,5 @@
 import { knownSafety } from './safety.js';
-import { cached, json, mintKey, numberOrNull } from './shared.js';
+import { cached, cachedOrLast, json, mintKey, numberOrNull } from './shared.js';
 
 const BASE = 'https://api.geckoterminal.com/api/v2/networks/solana';
 type Resource = {
@@ -136,7 +136,7 @@ export async function feed(kind: 'trending' | 'new', page = 1, now = Date.now) {
 }
 export function token(mint: string) {
   mintKey(mint);
-  return cached(`gecko:token:${mint}`, 60_000, async () => {
+  return cachedOrLast(`gecko:token:${mint}`, 60_000, 15 * 60_000, async () => {
     const doc = await json<{ data: Resource }>(`${BASE}/tokens/${mint}`, 'GeckoTerminal');
     const a = doc.data.attributes;
     const pools = doc.data.relationships?.top_pools?.data;
@@ -160,7 +160,7 @@ export function token(mint: string) {
 }
 export function chart(pool: string) {
   mintKey(pool);
-  return cached(`gecko:chart:${pool}`, 60_000, async () => {
+  return cachedOrLast(`gecko:chart:${pool}`, 60_000, 15 * 60_000, async () => {
     const d = await json<{ data: { attributes: { ohlcv_list: number[][] } } }>(
       `${BASE}/pools/${pool}/ohlcv/minute?aggregate=5&limit=48`,
       'GeckoTerminal',
