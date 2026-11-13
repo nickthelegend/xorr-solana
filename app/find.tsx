@@ -46,6 +46,7 @@ const PAGES: { title: string; sub: string; href: string; icon: IconName }[] = [
   { title: 'Crews', sub: 'Rooms, calls and copies', href: '/crew', icon: 'users' },
   { title: 'Top callers', sub: 'The crews leaderboard', href: '/crew/leaderboard', icon: 'users' },
   { title: 'Discover', sub: 'What is moving today', href: '/discover', icon: 'compass' },
+  { title: 'Swipe the market', sub: 'Buy, skip or watch, card by card', href: '/deck', icon: 'compass' },
   { title: 'Watchlist', sub: 'Markets you starred', href: '/watchlist', icon: 'star' },
   {
     title: 'Portfolio',

@@ -1,6 +1,6 @@
 /** Home carries only the balance, today's change, positions, agent status and up to three suggestions. */
 import React from 'react';
-import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { system } from '@/data/system';
@@ -32,6 +32,7 @@ import {
   percent,
   pnlTone,
   price,
+  radius,
   size,
   space,
 } from '@/ui';
@@ -41,6 +42,7 @@ import { WebHome } from '@/web/home/WebHome';
 import { GettingStarted } from '@/home/GettingStarted';
 import { useChecklist } from '@/home/useChecklist';
 import { markHomePaint, scrollProbe, useRenderCount } from '@/perf/probe';
+import { PullToFind } from '@/ui/PullToFind';
 
 export default function Home() {
   const desktop = useDesktop();
@@ -78,14 +80,17 @@ function SimpleHome() {
       ? [{ label: 'Review your paused agent', href: '/agent', icon: 'bot' as const }]
       : []),
   ].slice(0, 3);
+  const probe = scrollProbe('home-scroll');
   if (hydrated && walletChecked && !wallet) return <Redirect href="/welcome" />;
   return (
     <Screen tabBar>
-      <ScrollView
+      <PullToFind
+        onOpen={() => router.push('/find')}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s26, paddingBottom: space.s26 }}
         onLayout={markHomePaint}
-        {...scrollProbe('home-scroll')}
+        onScrollBeginDrag={probe.onScrollBeginDrag}
+        onMomentumScrollEnd={probe.onMomentumScrollEnd}
       >
         <View style={{ gap: space.s4 }}>
           <View
@@ -197,10 +202,55 @@ function SimpleHome() {
             ))}
           </View>
         ) : null}
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel="Swipe the market: buy, skip or watch, card by card"
+          onPress={() => router.push('/deck')}
+          testID="home-deck"
+        >
+          <SheetCard
+            padding={space.s16}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s14 }}
+          >
+            <DeckGlyph />
+            <View style={{ flex: 1, gap: space.s2 }}>
+              <Text variant="rowPrimary">Swipe the market</Text>
+              <Text variant="secondarySm" color={colors.ink55}>
+                Right to buy, left to skip, up to watch
+              </Text>
+            </View>
+            <Icon name="chevron" size={14} color={colors.ink38} />
+          </SheetCard>
+        </Press>
         <PositionsStrip />
         <Movers />
-      </ScrollView>
+      </PullToFind>
     </Screen>
+  );
+}
+
+/** Three cards fanned like the deck they open: a still picture, not an animation. */
+function DeckGlyph() {
+  return (
+    <View style={{ width: 40, height: 40 }}>
+      {[-12, 0, 12].map((deg, i) => (
+        <View
+          key={deg}
+          style={{
+            position: 'absolute',
+            left: 9,
+            top: 4,
+            width: 22,
+            height: 30,
+            borderRadius: radius.square,
+            backgroundColor: i === 2 ? colors.ink : colors.control,
+            borderWidth: 1,
+            borderColor: colors.ghostBorder,
+            transform: [{ rotate: `${deg}deg` }],
+          }}
+        />
+      ))}
+    </View>
   );
 }
 

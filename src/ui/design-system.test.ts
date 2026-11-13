@@ -145,6 +145,7 @@ describe('motion — animations.md', () => {
   //   AgentOrb        the agent's stage: breathe / settle  3600ms (thinking) · 900ms (executing) · 250ms (decided, filled)
   //   StopCurtain     the kill switch's own screen         420ms  (the curtain down) · 250ms (the confirm badge)
   //   LeverageDial    the knob turning onto its step        150ms  (interaction; the ring follows the finger)
+  //   PullToFind      the search pill following a pull     —      (no timing: every frame is the finger's position)
   //   SwipeDeck       a thrown card leaving / settling     250ms  (arrival, the card leaving) · 180ms (settling back)
   // A new entry here means a primitive started animating something the policy does not sanction.
   // Argue it into motion.ts first, or take the animation out.
@@ -161,6 +162,8 @@ describe('motion — animations.md', () => {
       // The leverage knob: follows the finger round on the UI thread, settles onto its step at `duration.fast`.
       'LeverageDial.tsx',
       'Progress.tsx',
+      // Home's pull-down search: the pill follows the overscroll in the scroll handler, frame by frame, with no timing.
+      'PullToFind.tsx',
       'Rise.tsx',
       'RollingNumber.tsx',
       'Segmented.tsx',

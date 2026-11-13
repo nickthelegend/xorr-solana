@@ -98,6 +98,7 @@ function Trade() {
         }}
       />
       <SearchField
+        onDeck={() => router.push('/deck')}
         value={search}
         onChange={(text) => setQuery({ kind, text })}
         placeholder={
@@ -125,40 +126,64 @@ function SearchField({
   value,
   onChange,
   placeholder,
+  onDeck,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
+  /** The Discover deck, one tap from every list. */
+  onDeck: () => void;
 }) {
   return (
-    <View
-      style={[
-        border.input,
-        {
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.s8,
-          marginVertical: space.s12,
-          paddingHorizontal: space.s12,
-          height: size.hit,
-          borderRadius: radius.tile,
-          backgroundColor: colors.inputBg,
-        },
-      ]}
-    >
-      <Icon name="search" size={17} color={colors.ink45} />
-      <TextInput
-        accessibilityLabel="Search trade markets"
-        placeholder={placeholder}
-        placeholderTextColor={colors.ink45}
-        value={value}
-        onChangeText={onChange}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        clearButtonMode="while-editing"
-        style={[typeScale.body, { flex: 1, color: colors.ink, height: size.hit }]}
-      />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+      <View
+        style={[
+          border.input,
+          {
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.s8,
+            marginVertical: space.s12,
+            paddingHorizontal: space.s12,
+            height: size.hit,
+            borderRadius: radius.tile,
+            backgroundColor: colors.inputBg,
+          },
+        ]}
+      >
+        <Icon name="search" size={17} color={colors.ink45} />
+        <TextInput
+          accessibilityLabel="Search trade markets"
+          placeholder={placeholder}
+          placeholderTextColor={colors.ink45}
+          value={value}
+          onChangeText={onChange}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          style={[typeScale.body, { flex: 1, color: colors.ink, height: size.hit }]}
+        />
+      </View>
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel="Swipe the market, card by card"
+        onPress={onDeck}
+        style={[
+          border.input,
+          {
+            width: size.hit,
+            height: size.hit,
+            borderRadius: radius.tile,
+            backgroundColor: colors.inputBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}
+      >
+        <Icon name="compass" size={19} color={colors.ink70} />
+      </Press>
     </View>
   );
 }
