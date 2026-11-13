@@ -37,7 +37,6 @@ import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Line, Path, Rect, Stop } from 'react-native-svg';
-import { selectionTick } from '../haptics';
 import type { FigureKind } from '../mask';
 import { arrival, timing, useReducedMotion } from '../motion';
 import { Text, Value } from '../Text';
@@ -45,7 +44,8 @@ import { chart, colors, duration, radius, size, space } from '../tokens';
 import { describeSeries } from './describeSeries';
 import { lineFrame, linePaths, lineX, lineY, nearestIndex, nearestMark } from './line';
 import { MARK_RADIUS, describeMarks, markDetail, markPath, sameFill, type LineMark } from './marks';
-import { labelAnchor, scrubTime, scrubber } from './scrub';
+import { labelAnchor, scrubFeel, scrubTime, scrubber } from './scrub';
+import { feelTick } from './feel';
 import { useMeasuredBox } from './useMeasuredBox';
 import { startFrames, stopFrames } from '@/perf/probe';
 import { PENDING_OPACITY, sameItems, useSeriesLayers } from './useSeriesLayers';
@@ -228,7 +228,13 @@ export function AreaChart({
    */
   const [scrubbed, setScrubbed] = useState<number | null>(null);
   // The drag's memory, made once: which point it is on and when the phone last ticked (scrub.ts says why not a ref).
-  const [drag] = useState(() => scrubber({ point: setScrubbed, tick: selectionTick }));
+  // The drag feels the line it is on: its highs, lows and round levels (scrub.ts).
+  const [drag] = useState(() =>
+    scrubber({ point: setScrubbed, tick: (i, from, line) => feelTick(scrubFeel(line, from, i)) }),
+  );
+  useEffect(() => {
+    drag.values(shown.data);
+  }, [drag, shown.data]);
   const scrubbable = formatValue !== undefined && !pending && measured && shown.data.length > 0;
   const follow = (x: number) => {
     const index = nearestIndex(frame, x);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { toast } from '@/ui/Toast';
 import { Linking, ScrollView, View } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
@@ -50,6 +50,9 @@ import { marketHref } from '@/web/routes';
 const cents = (v: number | null | undefined) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
 const ACTIONS = ['buy', 'sell', 'long', 'short', 'yes', 'no'];
+
+/** How far from the left edge a back swipe may start on a market screen, in points. */
+const EDGE_SWIPE = 32;
 
 export default function AssetRoute() {
   const p = useLocalSearchParams<{
@@ -135,6 +138,11 @@ function AssetPage() {
 
   return (
     <Screen>
+      {/*
+        iOS 26 lets a rightward drag anywhere on a pushed screen go back. Here a drag across the chart reads its candles
+        (hold, then drag), so going back by swipe starts from the left edge on this screen, as it did before iOS 26.
+      */}
+      <Stack.Screen options={{ gestureResponseDistance: { end: EDGE_SWIPE } }} />
       <HeaderBar
         onBack={back}
         title={

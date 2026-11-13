@@ -27,8 +27,16 @@
  * the box, the grid and the axis gutter hold still, and `pending` steps the candles back while the next ones load.
  * The axis labels and the last-price chip are prices, and a price never animates: they change with the answer, at once.
  */
-import React, { useEffect } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, FeDropShadow, Filter, G, Line, Path, Rect } from 'react-native-svg';
 import { arrival, timing, useReducedMotion } from '../motion';
@@ -41,6 +49,8 @@ import { describeMarks, markPath, type CandleMark } from './marks';
 import { columns, useMeasuredBox } from './useMeasuredBox';
 import { axisLabels, projectSeries, toPct, type Candle, type Projection } from './projection';
 import { PENDING_OPACITY, sameItems, useSeriesLayers } from './useSeriesLayers';
+import { candleScrubber } from './scrub';
+import { feelTick } from './feel';
 
 /** CSS `blur(N)` in a box-shadow is twice the Gaussian σ. */
 const BLUR_TO_STD_DEVIATION = 0.5;
@@ -50,6 +60,8 @@ const BLOOM_OPACITY_DOWN = 0.32;
 /** Room for the glow to spill outside each candle's own bounds. */
 const FILTER_MARGIN = '-50%';
 const FILTER_SPAN = '200%';
+/** How long a finger rests on the candles before a drag reads them instead of scrolling the page. */
+const HOLD_TO_SCRUB_MS = 220;
 /** The axis gutter on the right of the plot, from the prototype. */
 const AXIS_WIDTH = chart.axisWidth;
 
@@ -132,7 +144,8 @@ interface Drawn {
 
 const sameCandle = (a: Candle, b: Candle) =>
   a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close;
-const sameMark = (a: CandleMark, b: CandleMark) => a.index === b.index && a.price === b.price && a.side === b.side;
+const sameMark = (a: CandleMark, b: CandleMark) =>
+  a.index === b.index && a.price === b.price && a.side === b.side;
 
 function sameDrawn(a: Drawn, b: Drawn): boolean {
   return (
@@ -172,7 +185,11 @@ export function Candlestick({
   const clipId = `candle-reveal-${uid}`;
 
   /* What is on screen, and what is leaving it — see AreaChart, which does the same for a line. */
-  const layers = useSeriesLayers<Drawn>(seriesKey ?? '', { series, projection, marks: marks ?? NO_MARKS }, sameDrawn);
+  const layers = useSeriesLayers<Drawn>(
+    seriesKey ?? '',
+    { series, projection, marks: marks ?? NO_MARKS },
+    sameDrawn,
+  );
 
   /*
    * The reveal: a clip whose width runs 0 → the full box. Without a `seriesKey` it restarts when the series changes;
@@ -204,7 +221,9 @@ export function Candlestick({
    * the progress reads just below zero: the web sweep at 2fa214a logged `<rect> attribute width: A negative value is
    * not valid` (-26.857 across a 362px chart, -0.074 of it) on the asset screen.
    */
-  const clipProps = useAnimatedProps(() => ({ width: Math.min(1, Math.max(0, reveal.value)) * revealWidth }));
+  const clipProps = useAnimatedProps(() => ({
+    width: Math.min(1, Math.max(0, reveal.value)) * revealWidth,
+  }));
 
   /* The crossfade, on the interaction scale: a range switch answers a tap. Instant under reduced motion. */
   const fade0 = useSharedValue(1);
@@ -228,6 +247,51 @@ export function Candlestick({
   const dimmed = (i: number) => selected !== null && selected !== i;
   const { columnWidth, xOf } = columns(plotWidth, series.length, chart.candle.gap);
   const pxOf = (pct: number) => (pct / 100) * height;
+
+  /*
+   * Hold, then drag (2026-11-13): after a long press the finger reads candle after candle, each selected as it passes
+   * under it, so the screen's open/high/low/close readout follows like a crosshair. Each new candle ticks, and harder on
+   * the chart's highest high or lowest low and where the close crosses a round price (scrub.ts, `candleFeel`). A tap
+   * still selects one candle; a drag that does not start with a hold still scrolls the page.
+   */
+  const [scrub] = useState(() => candleScrubber());
+  useEffect(() => {
+    scrub.selected(selected);
+  }, [scrub, selected]);
+  const screenReader = useScreenReader();
+  // Made once per series and size: a gesture rebuilt on every render (each selection is one) cancels the drag in flight.
+  const touch = useMemo(() => {
+    const pitch = series.length > 1 ? xOf(1) - xOf(0) : plotWidth;
+    const columnAt = (x: number) =>
+      pitch > 0 ? Math.max(0, Math.min(series.length - 1, Math.floor((x - xOf(0)) / pitch))) : null;
+    const readAt = (x: number) => {
+      const i = columnAt(x);
+      if (i === null) return;
+      const feel = scrub.at(i, series);
+      if (feel === null) return;
+      feelTick(feel);
+      onSelect?.(i);
+    };
+    const hold = Gesture.Pan()
+      .runOnJS(true)
+      .activateAfterLongPress(HOLD_TO_SCRUB_MS)
+      .onStart((e) => {
+        scrub.end();
+        readAt(e.x);
+      })
+      .onUpdate((e) => readAt(e.x))
+      .onFinalize(() => scrub.end());
+    const tap = Gesture.Tap()
+      .runOnJS(true)
+      .maxDuration(HOLD_TO_SCRUB_MS)
+      .onEnd((e, ok) => {
+        const i = ok ? columnAt(e.x) : null;
+        if (i !== null) onSelect?.(scrub.isSelected(i) ? null : i);
+      });
+    return Gesture.Exclusive(hold, tap);
+    // `xOf` follows `plotWidth` and the series length.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [series, plotWidth, onSelect, scrub]);
 
   const lastTop = lastPrice ? pxOf(toPct(projection, lastPrice.value)) : 0;
   const ruleInk = light ? chart.candle.markInkSheet : chart.candle.markInk;
@@ -276,7 +340,11 @@ export function Candlestick({
           m.index < layer.series.length ? (
             <Path
               key={`mark-${i}`}
-              d={markPath(cols.xOf(m.index) + cols.columnWidth / 2, pxOf(toPct(layer.projection, m.price)), m.side)}
+              d={markPath(
+                cols.xOf(m.index) + cols.columnWidth / 2,
+                pxOf(toPct(layer.projection, m.price)),
+                m.side,
+              )}
               fill={light ? colors.sheet.ink : colors.ink}
               stroke={light ? colors.sheet.bg : colors.bg}
               strokeWidth={chart.candle.markStroke}
@@ -290,7 +358,8 @@ export function Candlestick({
 
   /* The move from the window's first open to its last close — the same span the line and the change chip measure. */
   const summary = [
-    accessibilityLabel ?? describeSeries(hasData ? [series[0]!.open, ...series.map((c) => c.close)] : []),
+    accessibilityLabel ??
+      describeSeries(hasData ? [series[0]!.open, ...series.map((c) => c.close)] : []),
     describeMarks(marks ?? NO_MARKS),
   ]
     .filter(Boolean)
@@ -386,24 +455,32 @@ export function Candlestick({
           </Svg>
 
           {onSelect && box.width > 0 && hasData && !pending ? (
-            <View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}>
-              {series.map((_, i) => (
-                <Press
-                  key={`hit-${i}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Candle ${i + 1} of ${series.length}`}
-                  accessibilityState={{ selected: selected === i }}
-                  onPress={() => onSelect(selected === i ? null : i)}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    height,
-                    left: xOf(i),
-                    width: columnWidth + chart.candle.gap,
-                  }}
-                />
-              ))}
-            </View>
+            screenReader ? (
+              // A screen reader reaches every candle as its own button.
+              <View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}>
+                {series.map((_, i) => (
+                  <Press
+                    key={`hit-${i}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Candle ${i + 1} of ${series.length}`}
+                    accessibilityState={{ selected: selected === i }}
+                    onPress={() => onSelect(selected === i ? null : i)}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      height,
+                      left: xOf(i),
+                      width: columnWidth + chart.candle.gap,
+                    }}
+                  />
+                ))}
+              </View>
+            ) : (
+              // A finger taps a candle to read it, or holds and drags to read one after another.
+              <GestureDetector gesture={touch}>
+                <View style={StyleSheet.absoluteFill} />
+              </GestureDetector>
+            )
           ) : null}
 
           {showAxis && (
@@ -422,11 +499,7 @@ export function Candlestick({
               {/* Keyed by index, not by the label: a flat series projects every tick to
                   the same price, so the five labels are the same string. */}
               {axisLabels(projection, formatAxis).map((label, i) => (
-                <Value
-                  key={i}
-                  variant="chipSm"
-                  color={light ? colors.sheet.dim : colors.ink30}
-                >
+                <Value key={i} variant="chipSm" color={light ? colors.sheet.dim : colors.ink30}>
                   {label}
                 </Value>
               ))}
@@ -459,4 +532,21 @@ export function Candlestick({
       )}
     </View>
   );
+}
+
+/** Whether VoiceOver or TalkBack is on, for as long as the chart is up. */
+function useScreenReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isScreenReaderEnabled().then((v) => {
+      if (alive) setOn(v);
+    });
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setOn);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return on;
 }

@@ -47,22 +47,76 @@ export function scrubTick(
  * them is one React's compiler cannot tell apart from a read during render; here they are plainly neither.
  */
 export function scrubber(
-  on: { point: (index: number | null) => void; tick: () => void },
+  on: {
+    point: (index: number | null) => void;
+    tick: (index: number, from: number | null, values: readonly number[]) => void;
+  },
   clock: () => number = Date.now,
-): { move: (index: number) => void; end: () => void } {
+): { move: (index: number) => void; end: () => void; values: (next: readonly number[]) => void } {
   let last: TickState = NO_TICK;
+  // The series being scrubbed, handed in whenever the chart draws a new one, for the tick to feel (`scrubFeel`).
+  let series: readonly number[] = [];
+  // The point the finger was on before this one, ticked or not: a level crossed between ticks still counts.
+  let previous: number | null = null;
   return {
     move(index) {
       const { tick, next } = scrubTick(last, index, clock());
       last = next;
-      if (tick) on.tick();
+      if (tick) on.tick(index, previous, series);
+      if (index !== previous) previous = index;
       on.point(index);
     },
     end() {
       last = NO_TICK;
+      previous = null;
       on.point(null);
     },
+    values(next) {
+      series = next;
+    },
   };
+}
+
+/**
+ * What a tick feels like (2026-11-13): the chart's shape, in the hand.
+ *
+ *   `edge`  — the finger is on the highest or lowest price the chart shows: nothing further this way.
+ *   `level` — between the last point and this one the price crossed a round level (`roundStep` of the range).
+ *   `tick`  — any other new point.
+ *
+ * So a thumb dragged across a line feels where it peaks and where it crosses $80, without reading the axis.
+ */
+export type ScrubFeel = 'tick' | 'level' | 'edge';
+
+export function scrubFeel(values: readonly number[], from: number | null, to: number): ScrubFeel {
+  const v = values[to];
+  if (v === undefined || !Number.isFinite(v)) return 'tick';
+  let hi = -Infinity;
+  let lo = Infinity;
+  for (const x of values) {
+    if (x > hi) hi = x;
+    if (x < lo) lo = x;
+  }
+  if (hi > lo && (v === hi || v === lo)) return 'edge';
+  const was = from === null ? undefined : values[from];
+  if (was === undefined || !Number.isFinite(was)) return 'tick';
+  const step = roundStep(lo, hi);
+  return Number.isFinite(step) && Math.floor(was / step) !== Math.floor(v / step)
+    ? 'level'
+    : 'tick';
+}
+
+/**
+ * A round price step for a range: about a quarter of it, rounded to 1, 2 or 5 of a power of ten, so a $2 range ticks
+ * every 50¢ and a $6,000 range every $2,000. Infinity for a flat range, which has no level to cross.
+ */
+export function roundStep(lo: number, hi: number): number {
+  const range = hi - lo;
+  if (!(range > 0) || !Number.isFinite(range)) return Infinity;
+  const raw = range / 4;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -77,12 +131,28 @@ const DAY_MS = 24 * 60 * 60_000;
 export function scrubTime(at: number, spanMs: number, timeZone?: string): string {
   const d = new Date(at);
   if (spanMs <= 2 * DAY_MS) {
-    return d.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone });
+    return d.toLocaleString('en-US', {
+      weekday: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone,
+    });
   }
   if (spanMs <= 62 * DAY_MS) {
-    return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone });
+    return d.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone,
+    });
   }
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone });
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone,
+  });
 }
 
 /**
@@ -98,4 +168,65 @@ export function labelAnchor(
   const across = x <= box.width / 2 ? { left: x + gap } : { right: box.width - x + gap };
   const down = y > box.height / 2 ? { top: 0 } : { bottom: 0 };
   return { ...across, ...down };
+}
+
+/**
+ * The same feel for candles: an edge where the candle holds the chart's highest high or lowest low, a level where the
+ * close crossed a round price from the last candle's close, a tick otherwise.
+ */
+export function candleFeel(
+  series: readonly { high: number; low: number; close: number }[],
+  from: number | null,
+  to: number,
+): ScrubFeel {
+  const c = series[to];
+  if (!c) return 'tick';
+  let hi = -Infinity;
+  let lo = Infinity;
+  for (const x of series) {
+    if (x.high > hi) hi = x.high;
+    if (x.low < lo) lo = x.low;
+  }
+  if (hi > lo && (c.high === hi || c.low === lo)) return 'edge';
+  const was = from === null ? undefined : series[from];
+  if (!was) return 'tick';
+  const step = roundStep(lo, hi);
+  return Number.isFinite(step) && Math.floor(was.close / step) !== Math.floor(c.close / step)
+    ? 'level'
+    : 'tick';
+}
+
+/**
+ * A hold-and-drag across candles: remembers the candle the finger was last on, and for each new one hands back how it
+ * feels. Made once per chart, outside the component for the reason `scrubber` is.
+ */
+export function candleScrubber(): {
+  at: (
+    index: number,
+    series: readonly { high: number; low: number; close: number }[],
+  ) => ScrubFeel | null;
+  end: () => void;
+  /** The candle the screen has chosen, so a tap on it again can clear it. */
+  selected: (index: number | null) => void;
+  isSelected: (index: number) => boolean;
+} {
+  let from: number | null = null;
+  let chosen: number | null = null;
+  return {
+    at(index, series) {
+      if (index === from) return null;
+      const feel = candleFeel(series, from, index);
+      from = index;
+      return feel;
+    },
+    end() {
+      from = null;
+    },
+    selected(index) {
+      chosen = index;
+    },
+    isSelected(index) {
+      return chosen === index;
+    },
+  };
 }
