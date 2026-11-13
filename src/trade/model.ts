@@ -77,6 +77,7 @@ export const venueName = (v: string) =>
     pmamm: 'pm-AMM',
     jupiter: 'Jupiter',
     pump: 'Pump',
+    gmtrade: 'GMTrade',
   })[v] ?? v;
 export function amountUnit(asset: Asset, action: Action) {
   return asset.kind === 'memes'

@@ -88,6 +88,7 @@ export {
   type ButtonVariant,
 } from './Button';
 export { HoldButton, type HoldButtonProps } from './HoldButton';
+export { SwipeDeck, type SwipeDeckProps, type SwipeDirection } from './SwipeDeck';
 export { StopCurtain, type StopCurtainProps, type StopState } from './StopCurtain';
 export { Eyebrow, type EyebrowProps } from './Eyebrow';
 export { BackButton, CloseButton, IconButton, HeaderBar, type IconButtonProps } from './IconButton';

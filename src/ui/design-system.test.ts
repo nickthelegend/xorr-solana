@@ -144,6 +144,7 @@ describe('motion — animations.md', () => {
   //   ValueTimeline   the recorded history revealed L→R     700ms  (arrival; no point ever moves to a new value)
   //   AgentOrb        the agent's stage: breathe / settle  3600ms (thinking) · 900ms (executing) · 250ms (decided, filled)
   //   StopCurtain     the kill switch's own screen         420ms  (the curtain down) · 250ms (the confirm badge)
+  //   SwipeDeck       a thrown card leaving / settling     250ms  (arrival, the card leaving) · 180ms (settling back)
   // A new entry here means a primitive started animating something the policy does not sanction.
   // Argue it into motion.ts first, or take the animation out.
   it('only the sanctioned primitives animate', () => {
@@ -164,6 +165,8 @@ describe('motion — animations.md', () => {
       'Sheet.tsx',
       'States.tsx',
       'StopCurtain.tsx',
+      // The Discover deck: the top card follows the finger, leaves on the arrival curve, settles on the interaction one.
+      'SwipeDeck.tsx',
       'Switch.tsx',
       'TabBar.tsx',
       // The pop-up: drops in on the arrival curve, leaves on the interaction curve.
