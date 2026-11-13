@@ -1,0 +1,595 @@
+"use client";
+/**
+ * The signed-in frame: top nav, an optional icon sub-toolbar, the page, and a fixed status bar with the Chat hub.
+ *
+ * It also keeps the session honest: a signed-out visitor goes to /login, a closed-beta refusal goes to /invite, and the
+ * signed-in wallet is registered with the executor (`GET /wallet`, then `POST /wallet/connect` when it differs), as the
+ * Expo app does in `src/wallet/useHydrateWallet.ts`.
+ */
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { onBetaRequired, onSignedOut } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { API_URL } from "@/lib/env";
+import { describe } from "@/lib/errors";
+import { age, price as fmtPrice, shortAddress, units } from "@/lib/format";
+import { activeAmount, setQuickBuy, useQuickBuy } from "@/lib/quickBuy";
+import { load, useApi } from "@/lib/useApi";
+import { xorr } from "@/lib/xorr";
+import { ChatHub } from "./ChatHub";
+import { Icon, type IconName } from "./Icon";
+import { SearchDialog } from "./SearchDialog";
+import { CopyButton, Empty, Failure, Mark, Skeleton, cx } from "./ui";
+
+type ShellCtx = { openChat: (seed?: string) => void; openDeposit: () => void };
+const Ctx = createContext<ShellCtx>({ openChat: () => {}, openDeposit: () => {} });
+export const useShell = () => useContext(Ctx);
+
+const NAV = [
+  { href: "/", label: "Discover" },
+  { href: "/trenches", label: "Trenches" },
+  { href: "/predict", label: "Predict" },
+  { href: "/crews", label: "Crews" },
+  { href: "/portfolio", label: "Portfolio" },
+  { href: "/rewards", label: "Rewards" },
+] as const;
+
+function isActive(path: string, href: string) {
+  return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+}
+
+/** The registered wallet, kept in step with the signed-in one. */
+function useWalletSync() {
+  const { authenticated, address } = useAuth();
+  const [problem, setProblem] = useState<unknown>(null);
+  const done = useRef<string | null>(null);
+  useEffect(() => {
+    if (!authenticated || !address || done.current === address) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const w = await xorr.wallet();
+        if (!w || w.address !== address) await xorr.connectWallet(address);
+        done.current = address;
+        if (alive) setProblem(null);
+        void load("wallet:balance", xorr.balance);
+      } catch (e) {
+        if (alive) setProblem(e);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [authenticated, address]);
+  return problem;
+}
+
+function Popover({ open, onClose, children, className }: { open: boolean; onClose: () => void; children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div
+      ref={ref}
+      className={cx(
+        "absolute right-0 top-[calc(100%+6px)] z-50 w-[320px] max-w-[calc(100vw-24px)] rounded-lg border border-line-strong bg-[#141414] shadow-2xl shadow-black/60",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+function WalletPill() {
+  const bal = useApi("wallet:balance", xorr.balance, { refreshMs: 30_000 });
+  const sol = bal.data?.holdings?.find((h) => h.symbol === "SOL")?.units;
+  const usdc = bal.data?.holdings?.find((h) => h.symbol === "USDC")?.units;
+  return (
+    <Link
+      href="/portfolio"
+      className="hidden h-8 items-center gap-2.5 rounded-md border border-line-strong px-2.5 text-[12px] hover:bg-white/5 md:inline-flex"
+      title="Wallet balance"
+    >
+      <Icon name="wallet" size={14} className="text-mute" />
+      {bal.data ? (
+        <>
+          <span className="num flex items-center gap-1">
+            <SolGlyph />
+            {units(sol ?? 0, 3)}
+          </span>
+          <span className="num flex items-center gap-1 text-ink-2">
+            <span className="text-[10px] font-semibold text-lavender">USDC</span>
+            {units(usdc ?? 0, 2)}
+          </span>
+        </>
+      ) : bal.error ? (
+        <span className="text-mute">Balance unavailable</span>
+      ) : (
+        <Skeleton className="h-3 w-16" />
+      )}
+    </Link>
+  );
+}
+
+export function SolGlyph({ size = 10 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 12 10" aria-label="SOL" role="img">
+      <path d="M2 0h10L10 2H0z" fill="#0dd87e" />
+      <path d="M0 4h10l2 2H2z" fill="#b7a6ff" />
+      <path d="M2 8h10l-2 2H0z" fill="#3d6bff" />
+    </svg>
+  );
+}
+
+function DepositDialog({ onClose }: { onClose: () => void }) {
+  const { address } = useAuth();
+  const wallet = useApi("wallet", xorr.wallet);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-label="Deposit"
+        className="w-full max-w-[420px] rounded-xl border border-line-strong bg-[#121212] p-5"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold">Deposit</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="text-mute hover:text-ink">
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+        <p className="text-[12px] leading-relaxed text-mute">
+          Send SOL or USDC on Solana to your XORR wallet. Every trade is signed from this address; XORR never holds the
+          key.
+        </p>
+        <div className="mt-4 rounded-lg border border-line bg-panel p-3">
+          <div className="mb-1 text-[11px] text-mute">Your Solana address</div>
+          <div className="flex items-center gap-2">
+            <code className="num min-w-0 flex-1 break-all text-[12px] text-ink">{address ?? "—"}</code>
+            {address && <CopyButton value={address} label="Copy address" />}
+          </div>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+          <div className="rounded-md bg-panel p-2.5">
+            <dt className="text-mute">Network</dt>
+            <dd className="mt-0.5 font-medium">{wallet.data?.chain ?? wallet.data?.cluster ?? "—"}</dd>
+          </div>
+          <div className="rounded-md bg-panel p-2.5">
+            <dt className="text-mute">Wallet kind</dt>
+            <dd className="mt-0.5 font-medium capitalize">{wallet.data?.kind ?? "—"}</dd>
+          </div>
+        </dl>
+        {wallet.error ? <Failure error={wallet.error} compact className="mt-3" /> : null}
+      </div>
+    </div>
+  );
+}
+
+function Notifications({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const c = useApi(open ? "catchup" : null, xorr.catchup);
+  return (
+    <Popover open={open} onClose={onClose}>
+      <div className="border-b border-line px-3 py-2.5 text-[12px] font-semibold">Since your last visit</div>
+      <div className="scroll max-h-[360px] overflow-y-auto">
+        {c.error ? (
+          <Failure error={c.error} onRetry={c.reload} />
+        ) : !c.data ? (
+          <div className="space-y-2 p-3">
+            <Skeleton className="h-4" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        ) : c.data.entries.length === 0 ? (
+          <Empty icon="bell" title="Nothing new" detail="Fills, agent moves and risk events land here." />
+        ) : (
+          c.data.entries.map((e, i) => (
+            <div key={`${e.at}-${i}`} className="border-b border-line px-3 py-2.5 last:border-0">
+              <div className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="font-medium">{e.action}</span>
+                <span className="num shrink-0 text-[11px] text-mute">{age(e.at)}</span>
+              </div>
+              <p className="mt-0.5 text-[11px] leading-snug text-mute">{e.detail}</p>
+            </div>
+          ))
+        )}
+      </div>
+    </Popover>
+  );
+}
+
+function Watchlist({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const w = useApi(open ? "watchlist" : null, xorr.watchlist);
+  return (
+    <Popover open={open} onClose={onClose}>
+      <div className="border-b border-line px-3 py-2.5 text-[12px] font-semibold">Watchlist</div>
+      {w.error ? (
+        <Failure error={w.error} onRetry={w.reload} />
+      ) : !w.data ? (
+        <div className="p-3">
+          <Skeleton className="h-4" />
+        </div>
+      ) : w.data.items.length === 0 ? (
+        <Empty icon="star" title="No markets watched" detail="Star a market on its page to keep it here." />
+      ) : (
+        w.data.items.map((it) => (
+          <Link
+            key={`${it.kind}:${it.market}`}
+            href={`/m/${it.kind}/${encodeURIComponent(it.market)}`}
+            onClick={onClose}
+            className="flex items-center justify-between px-3 py-2 text-[12px] hover:bg-white/5"
+          >
+            <span className="font-medium">{it.name}</span>
+            <span className="text-[11px] capitalize text-mute">{it.kind}</span>
+          </Link>
+        ))
+      )}
+    </Popover>
+  );
+}
+
+function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { address, email, mode, logout } = useAuth();
+  const router = useRouter();
+  return (
+    <Popover open={open} onClose={onClose} className="w-[280px]">
+      <div className="border-b border-line p-3">
+        <div className="text-[12px] font-semibold">{email ?? "Signed in"}</div>
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mute">
+          <span className="num">{shortAddress(address, 6)}</span>
+          {address && <CopyButton value={address} label="Copy address" />}
+        </div>
+        {mode === "dev" && (
+          <div className="mt-2 rounded bg-warn/10 px-2 py-1 text-[11px] text-warn">Developer session: cannot sign trades</div>
+        )}
+      </div>
+      <Link href="/rewards" onClick={onClose} className="flex items-center gap-2 px-3 py-2 text-[12px] hover:bg-white/5">
+        <Icon name="gift" size={14} className="text-mute" /> Invites
+      </Link>
+      <Link href="/agents" onClick={onClose} className="flex items-center gap-2 px-3 py-2 text-[12px] hover:bg-white/5">
+        <Icon name="robot" size={14} className="text-mute" /> Your agents
+      </Link>
+      <button
+        type="button"
+        onClick={async () => {
+          onClose();
+          await logout();
+          router.replace("/login");
+        }}
+        className="flex w-full items-center gap-2 border-t border-line px-3 py-2.5 text-left text-[12px] text-down hover:bg-white/5"
+      >
+        <Icon name="logout" size={14} /> Sign out
+      </button>
+    </Popover>
+  );
+}
+
+function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const presets = useApi("memes:presets", xorr.memePresets, { staleMs: 600_000 });
+  const q = useQuickBuy();
+  const list = q.amounts ?? (presets.data?.buySol.slice(0, 3) as [string, string, string] | undefined);
+  return (
+    <Popover open={open} onClose={onClose} className="left-0 right-auto">
+      <div className="border-b border-line px-3 py-2.5 text-[12px] font-semibold">Quick Buy presets</div>
+      {presets.error ? (
+        <Failure error={presets.error} compact className="m-3" />
+      ) : !list ? (
+        <div className="p-3">
+          <Skeleton className="h-4" />
+        </div>
+      ) : (
+        <div className="space-y-2 p-3">
+          {list.map((v, i) => (
+            <label key={i} className="flex items-center gap-2 text-[12px]">
+              <span className="w-6 font-semibold text-preset">P{i + 1}</span>
+              <input
+                inputMode="decimal"
+                value={v}
+                disabled={presets.data?.editable === false}
+                onChange={(e) => {
+                  const next = [...list] as [string, string, string];
+                  next[i] = e.target.value.replace(/[^0-9.]/g, "");
+                  setQuickBuy({ amounts: next });
+                }}
+                className="num h-8 flex-1 rounded-md border border-line-strong bg-bg px-2 text-[12px] outline-none focus:border-peri"
+              />
+              <span className="text-mute">SOL</span>
+            </label>
+          ))}
+          <p className="text-[11px] leading-snug text-mute">Starts from the server&apos;s presets; edits stay on this device.</p>
+          {q.amounts && (
+            <button type="button" className="text-[11px] text-peri hover:underline" onClick={() => setQuickBuy({ amounts: null })}>
+              Reset to server presets
+            </button>
+          )}
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+/** The thin icon row under the nav, on Discover and the market terminal. */
+export function SubToolbar() {
+  const [open, setOpen] = useState<"presets" | "watch" | null>(null);
+  const items: { icon: IconName; label: string; href?: string; onClick?: () => void }[] = [
+    { icon: "settings", label: "Quick Buy presets", onClick: () => setOpen(open === "presets" ? null : "presets") },
+    { icon: "star", label: "Watchlist", onClick: () => setOpen(open === "watch" ? null : "watch") },
+    { icon: "chart", label: "P&L", href: "/portfolio" },
+    { icon: "flame", label: "Trenches", href: "/trenches" },
+    { icon: "history", label: "Activity", href: "/portfolio#activity" },
+  ];
+  return (
+    <div className="relative flex h-[30px] items-center gap-0.5 border-b border-line px-3">
+      {items.map((it) =>
+        it.href ? (
+          <Link key={it.label} href={it.href} title={it.label} aria-label={it.label} className="flex h-6 w-7 items-center justify-center rounded text-mute hover:bg-white/5 hover:text-ink">
+            <Icon name={it.icon} size={13} />
+          </Link>
+        ) : (
+          <button key={it.label} type="button" title={it.label} aria-label={it.label} onClick={it.onClick} className="flex h-6 w-7 items-center justify-center rounded text-mute hover:bg-white/5 hover:text-ink">
+            <Icon name={it.icon} size={13} />
+          </button>
+        ),
+      )}
+      <div className="absolute left-3 top-full">
+        <PresetSettings open={open === "presets"} onClose={() => setOpen(null)} />
+      </div>
+      <div className="absolute left-12 top-full w-[320px]">
+        <Watchlist open={open === "watch"} onClose={() => setOpen(null)} />
+      </div>
+    </div>
+  );
+}
+
+function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () => void }) {
+  const path = usePathname();
+  const [menu, setMenu] = useState<"bell" | "account" | "watch" | null>(null);
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+      <div className="flex h-[52px] items-center gap-2 px-3 lg:px-5">
+        <Link href="/" className="mr-3 flex shrink-0 items-center gap-2" aria-label="XORR home">
+          <span className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-line-strong bg-[#050506]">
+            <Mark size={20} />
+          </span>
+          <span className="text-[17px] font-semibold tracking-[-0.02em]">XORR</span>
+        </Link>
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              className={cx(
+                "rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+                isActive(path, n.href) ? "text-peri" : "text-ink hover:text-white/70",
+              )}
+            >
+              {n.label}
+            </Link>
+          ))}
+          <Link
+            href="/agents"
+            className={cx(
+              "ml-2 inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors",
+              isActive(path, "/agents") ? "border-peri/60 text-peri" : "border-line-strong text-ink hover:bg-white/5",
+            )}
+          >
+            <Icon name="sparkle" size={12} /> Trade with AI
+          </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onSearch}
+            aria-label="Search markets"
+            className="inline-flex h-8 items-center gap-2 rounded-md border border-line-strong px-2 text-mute hover:bg-white/5 hover:text-ink"
+          >
+            <Icon name="search" size={15} />
+            <kbd className="hidden rounded bg-white/[0.06] px-1 text-[10px] font-medium xl:inline">/</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={onDeposit}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-blue px-2.5 text-[13px] font-semibold text-white hover:bg-blue-hover sm:px-3"
+          >
+            <Icon name="wallet" size={14} />
+            <span className="hidden sm:inline">Deposit</span>
+          </button>
+          <WalletPill />
+          <div className="relative hidden sm:block">
+            <button type="button" aria-label="Watchlist" onClick={() => setMenu(menu === "watch" ? null : "watch")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
+              <Icon name="star" size={15} />
+            </button>
+            <Watchlist open={menu === "watch"} onClose={() => setMenu(null)} />
+          </div>
+          <div className="relative">
+            <button type="button" aria-label="Notifications" onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
+              <Icon name="bell" size={15} />
+            </button>
+            <Notifications open={menu === "bell"} onClose={() => setMenu(null)} />
+          </div>
+          <div className="relative">
+            <button type="button" aria-label="Account" onClick={() => setMenu(menu === "account" ? null : "account")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
+              <Icon name="user" size={15} />
+            </button>
+            <AccountMenu open={menu === "account"} onClose={() => setMenu(null)} />
+          </div>
+        </div>
+      </div>
+      {/* Below desktop width the nav becomes its own scrolling row, so the page itself never scrolls sideways. */}
+      <nav className="scroll flex items-center gap-1 overflow-x-auto border-t border-line px-3 py-1.5 lg:hidden" aria-label="Main">
+        {[...NAV, { href: "/agents", label: "Trade with AI" }].map((n) => (
+          <Link
+            key={n.href}
+            href={n.href}
+            className={cx(
+              "shrink-0 rounded-md px-2.5 py-1 text-[13px] font-medium",
+              isActive(path, n.href) ? "bg-peri-tint text-peri" : "text-ink-2",
+            )}
+          >
+            {n.label}
+          </Link>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
+function StatusBar({ onChat }: { onChat: () => void }) {
+  const { address, mode } = useAuth();
+  const presets = useApi("memes:presets", xorr.memePresets, { staleMs: 600_000 });
+  const sol = useApi("price:SOL", () => xorr.price("SOL"), { refreshMs: 60_000 });
+  const bal = useApi("wallet:balance", xorr.balance, { refreshMs: 30_000 });
+  const q = useQuickBuy();
+  const amount = activeAmount(q, presets.data?.buySol);
+  const solUnits = bal.data?.holdings?.find((h) => h.symbol === "SOL")?.units;
+  const links: { href: string; label: string; icon: IconName }[] = [
+    { href: "/portfolio", label: "Wallet", icon: "wallet" },
+    { href: "/", label: "Discover", icon: "globe" },
+    { href: "/trenches", label: "Trenches", icon: "flame" },
+    { href: "/portfolio", label: "PnL", icon: "chart" },
+    { href: "/crews", label: "Crews", icon: "users" },
+  ];
+  return (
+    <footer className="fixed inset-x-0 bottom-0 z-40 flex h-[34px] items-center gap-2 border-t border-line bg-bg px-3 text-[12px]">
+      <button
+        type="button"
+        onClick={() => setQuickBuy({ preset: ((q.preset + 1) % 3) as 0 | 1 | 2 })}
+        title="Quick Buy preset (click to cycle)"
+        className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded border border-preset/50 bg-preset/15 px-1.5 text-[11px] font-semibold text-preset"
+      >
+        <Icon name="list" size={11} /> PRESET {q.preset + 1}
+        {amount && <span className="num font-medium text-preset/80">· {amount}</span>}
+      </button>
+      <span className="inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded border border-line-strong px-1.5 text-[11px]" title={address ?? ""}>
+        <Icon name="wallet" size={11} className="text-mute" />
+        <span className="num">{shortAddress(address, 4)}</span>
+        <span className="num flex items-center gap-1 text-ink-2">
+          <SolGlyph size={9} />
+          {solUnits == null ? "—" : units(solUnits, 3)}
+        </span>
+        {mode === "dev" && <span className="text-warn">dev</span>}
+      </span>
+      <span className="mx-1 hidden h-4 w-px bg-line-strong md:block" />
+      <nav className="hidden items-center gap-3 md:flex" aria-label="Quick links">
+        {links.map((l) => (
+          <Link key={l.label} href={l.href} className="inline-flex items-center gap-1 text-ink-2 hover:text-ink">
+            <Icon name={l.icon} size={12} className="text-mute" />
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+      <span className="mx-1 hidden h-4 w-px bg-line-strong md:block" />
+      <span className="num hidden items-center gap-1 text-mint sm:inline-flex" title={sol.data ? `SOL from ${sol.data.source}` : "SOL price"}>
+        <SolGlyph size={9} />
+        {sol.data ? fmtPrice(sol.data.price) : sol.error ? "—" : "…"}
+      </span>
+      <div className="ml-auto flex items-center gap-2">
+        <Link href="/agents" className="hidden items-center gap-1 text-ink-2 hover:text-ink lg:inline-flex">
+          <Icon name="robot" size={12} className="text-mute" /> Trade with AI
+        </Link>
+        <a href="https://xorr.finance" target="_blank" rel="noreferrer" className="hidden text-mute hover:text-ink sm:inline-flex" aria-label="xorr.finance">
+          <Icon name="globe" size={13} />
+        </a>
+        <button
+          type="button"
+          onClick={onChat}
+          className="inline-flex h-[24px] items-center gap-1.5 rounded-md bg-chip px-2 text-[12px] font-medium text-ink hover:bg-[#26272a]"
+        >
+          <Icon name="chat" size={12} /> Chat hub
+        </button>
+      </div>
+    </footer>
+  );
+}
+
+function Splash({ text }: { text: string }) {
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-bg">
+      <div className="flex flex-col items-center gap-3 text-mute">
+        <span className="live-dot">
+          <Mark size={34} />
+        </span>
+        <span className="text-[12px]">{text}</span>
+      </div>
+    </div>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const router = useRouter();
+  const path = usePathname();
+  const [chat, setChat] = useState<{ open: boolean; seed?: string }>({ open: false });
+  const [search, setSearch] = useState(false);
+  const [deposit, setDeposit] = useState(false);
+  const walletProblem = useWalletSync();
+  const toolbar = path === "/" || path.startsWith("/m/");
+
+  useEffect(() => {
+    if (auth.ready && !auth.authenticated) router.replace("/login");
+  }, [auth.ready, auth.authenticated, router]);
+  useEffect(() => onBetaRequired(() => router.replace(`/invite?from=${encodeURIComponent(path)}`)), [router, path]);
+  useEffect(
+    () =>
+      onSignedOut(() => {
+        void auth.logout().then(() => router.replace("/login"));
+      }),
+    [auth, router],
+  );
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key === "/" && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable))) {
+        e.preventDefault();
+        setSearch(true);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+
+  if (!API_URL)
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <div className="max-w-md rounded-xl border border-warn/30 bg-warn/5 p-5 text-center">
+          <p className="font-semibold text-warn">Setup required</p>
+          <p className="mt-1 text-[12px] text-ink-2">NEXT_PUBLIC_API_URL is not set, so this app has no XORR server to read from.</p>
+        </div>
+      </div>
+    );
+  if (!auth.ready) return <Splash text="Loading your session" />;
+  if (!auth.authenticated) return <Splash text="Taking you to sign in" />;
+
+  const walletFailure = walletProblem ? describe(walletProblem) : null;
+
+  return (
+    <Ctx.Provider value={{ openChat: (seed) => setChat({ open: true, seed }), openDeposit: () => setDeposit(true) }}>
+      <div className="min-h-dvh bg-bg pb-[34px]">
+        <TopNav onSearch={() => setSearch(true)} onDeposit={() => setDeposit(true)} />
+        {toolbar && <SubToolbar />}
+        {walletFailure && walletFailure.kind !== "beta" && (
+          <div className="border-b border-down/20 bg-down/5 px-4 py-1.5 text-[12px] text-down">
+            Wallet not registered with XORR: <span className="text-ink-2">{walletFailure.detail}</span>
+          </div>
+        )}
+        <main>{children}</main>
+        <StatusBar onChat={() => setChat({ open: !chat.open })} />
+        {chat.open && <ChatHub seed={chat.seed} onClose={() => setChat({ open: false })} />}
+        {search && <SearchDialog onClose={() => setSearch(false)} />}
+        {deposit && <DepositDialog onClose={() => setDeposit(false)} />}
+      </div>
+    </Ctx.Provider>
+  );
+}
