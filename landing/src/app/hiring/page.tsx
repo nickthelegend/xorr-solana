@@ -8,9 +8,9 @@ import { Icon } from "@/components/ui/Icon";
 import { HIRING_TELEGRAM } from "@/lib/links";
 
 export const metadata: Metadata = {
-  title: "We're hiring — xorr",
+  title: "We're hiring at XORR",
   description:
-    "xorr builds AI agents that trade tokenized US stocks and perps on Solana. We're hiring engineers, a designer and a growth lead. Send your resume on Telegram.",
+    "XORR is one Solana app for tokenized stocks, perps, prediction markets and memecoins. We're hiring engineers, a designer and a growth lead. Send your resume on Telegram.",
   alternates: { canonical: "/hiring" },
 };
 
@@ -45,8 +45,8 @@ const ROLES = [
 /** A Telegram chat with the founder, with the message started for them. */
 function applyLink(role?: string) {
   const text = role
-    ? `Hi! I'd like to apply to xorr for the ${role} role. Here's my resume and links:`
-    : "Hi! I'd like to work on xorr. Here's my resume and links:";
+    ? `Hi! I'd like to apply to XORR for the ${role} role. Here's my resume and links:`
+    : "Hi! I'd like to work on XORR. Here's my resume and links:";
   return `https://t.me/${HIRING_TELEGRAM}?text=${encodeURIComponent(text)}`;
 }
 
@@ -61,11 +61,11 @@ export default function Hiring() {
         <div aria-hidden className="noise pointer-events-none absolute inset-0" />
 
         <header className="relative z-10 flex items-center justify-between px-6 pt-7 sm:px-10">
-          <Link href="/" aria-label="xorr home">
-            <Image src="/brand/xorr-wordmark.png" alt="xorr" width={841} height={182} className="h-[14px] w-auto" />
+          <Link href="/" aria-label="XORR home" className="-ml-2 inline-flex min-h-11 items-center px-2">
+            <Image src="/brand/xorr-wordmark.png" alt="XORR" width={841} height={182} className="h-[14px] w-auto" />
           </Link>
-          <Link href="/" className="text-[13px] text-ink/55 transition-colors duration-200 hover:text-ink">
-            Back to xorr
+          <Link href="/" className="inline-flex min-h-11 items-center text-[13px] text-ink/55 transition-colors duration-200 hover:text-ink">
+            Back to XORR
           </Link>
         </header>
 
@@ -74,13 +74,13 @@ export default function Hiring() {
             <Badge icon="users">We&apos;re hiring</Badge>
           </Reveal>
           <h1 className="mt-6 max-w-4xl text-balance font-display text-[clamp(2.4rem,5.6vw,4.6rem)] font-medium leading-[1.03] tracking-[-0.045em]">
-            <BlurWords immediate delay={0.2} text="Build the bot that trades while the market sleeps" />
+            <BlurWords immediate delay={0.2} text="Build one Solana app for every market" />
           </h1>
           <Reveal immediate delay={0.7}>
             <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-ink/60">
-              xorr runs AI agents that trade tokenized US stocks and perps on Solana, each from its own wallet and inside
-              rules the owner sets. We won the Stocklana hackathon and we&apos;re still building: a small team that wants a few
-              more people who ship.
+              XORR puts tokenized stocks, perps, prediction markets and memecoins in one Solana app, with crews, an agent
+              and a hardware pad in development. We won the Stocklana hackathon, and we are a small team that wants a few more
+              people who ship.
             </p>
           </Reveal>
           <Reveal immediate delay={0.9} className="mt-9">
@@ -106,8 +106,8 @@ export default function Hiring() {
           <h2 className="mb-6 px-2 text-[12px] font-medium uppercase tracking-[0.16em] text-ink/45">Open roles</h2>
           <ul className="grid gap-3">
             {ROLES.map((r, i) => (
-              <Reveal key={r.title} delay={i * 0.06} y={18}>
-                <li>
+              <li key={r.title}>
+                <Reveal delay={i * 0.06} y={18}>
                   <a
                     href={applyLink(r.title)}
                     target="_blank"
@@ -131,8 +131,8 @@ export default function Hiring() {
                       <Icon name="arrowUpRight" className="size-3.5" strokeWidth={2} />
                     </span>
                   </a>
-                </li>
-              </Reveal>
+                </Reveal>
+              </li>
             ))}
           </ul>
 
@@ -140,7 +140,7 @@ export default function Hiring() {
             <div className="rounded-[24px] border border-lime/20 bg-[linear-gradient(150deg,rgba(200,245,60,0.08),rgba(13,216,126,0.03))] p-6 text-center md:p-8">
               <p className="font-display text-[clamp(1.2rem,2vw,1.45rem)] font-medium tracking-[-0.02em]">Not on the list?</p>
               <p className="mx-auto mt-2 max-w-lg text-[14.5px] leading-relaxed text-ink/60">
-                If you can make xorr better, write anyway: send your resume and links on Telegram.
+                If you can make XORR better, write anyway: send your resume and links on Telegram.
               </p>
               <a
                 href={applyLink()}
