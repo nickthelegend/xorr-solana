@@ -519,6 +519,90 @@ No secret/env files were loaded by these commands. Capture tooling serves only
 the real exported artifact on port 8730, adds no fabricated session/API responses,
 and closes browser/listener in finally. No task server or simulator remains.
 
+## Step 9b: funded mainnet simulation, every venue (2026-11-13)
+
+**No funds moved.** Nothing was signed, sent or submitted. Each account below is a real,
+already-funded public mainnet account, discovered at run time:
+
+| Venue | Where the account came from |
+| --- | --- |
+| Phoenix | Phoenix's public fills API, then fee payers |
+| Jupiter | Recent program signers |
+| GMTrade, Adrena | Scans of `Position` accounts |
+| Velocity | DLOB top makers |
+| Pacifica | Leaderboard |
+| Bullet | Vault directory |
+
+Builds go through the adapters, which simulate twice through the shared pipeline. The
+returned bytes were then replayed independently with
+`simulateTransaction(sigVerify:false, replaceRecentBlockhash:true)`:
+
+- through the app's mainnet relay (`EXPO_PUBLIC_SOLANA_RPC`, loaded by variable name);
+- with program scans on public mainnet RPC (the relay carries no `getProgramAccounts`);
+- with `VELOCITY_RPC` on public mainnet RPC.
+
+File: `server/src/venues/perps/funded-simulation.live.test.ts`.
+
+Final complete run of the file (2026-11-13): **5 passed, 3 BLOCKED**. The blocked three are Adrena's oracle, Bulk's missing public account, and no Phoenix trader holding wallet USDC at that moment for the deposit build. An earlier full run in the same session passed that deposit. Throttled public-RPC reads and `BlockhashNotFound` from load-balanced public nodes are retried by the test only.
+
+| Venue | Account (public), final run | Open | Close | TP/SL | Programs / log summary |
+| --- | --- | --- | --- | --- | --- |
+| Phoenix | `BdHBxJ…N38BBA` (SOL long, sub 0) | **PASS** 500,401 CU | **PASS** 481,520 CU (reduce-only) | **PASS** 29,151 CU | Phoenix `EtrnLz…` (its logs carry no instruction names) |
+| Jupiter Perps | open `BvVeWc…Jj3HjU`; position `H4U7iU…nommfqU` SOL long | **PASS** 238,294 CU, co-signed | **PASS** 286,907 CU | **PASS** 242,000 CU | `InstantIncreasePositionPreSwap`, `InstantIncreasePosition` / `UpdateManyWithPythLazer`, `VerifyMessage`, `InstantDecreasePosition2`, `SwapWithTokenLedger` / `InstantCreateTpsl` ×2; Doves oracle `DoVEsk…` |
+| GMTrade (new) | `BvVeWc…Jj3HjU`; position SOL/USD[USDC-USDC] short `8rPKnp…ibnxNj` | **PASS** 132,394 CU | **PASS** 106,413 CU | **PASS** 156,315 CU | `PrepareUser`, `PreparePosition`, `CreateOrderV2` (TP/SL: two `CreateOrderV2`) |
+| Velocity | `9dj2F5…sCVcTwh` (SOL long) | **PASS** 92,776 CU | **PASS** 90,642 CU | **PASS** 65,537 CU | `PlaceAndTakePerpOrder` / `PlacePerpOrder` ×2 |
+| Adrena | `DjdY83…ZKA4Ga` (SOL short) | **BLOCKED** | **BLOCKED** | **BLOCKED** | Oracle cache last updated 2026-10-23T10:26:43Z; venue winding down (VENUES.md) |
+
+| Onboarding build | Account | Result |
+| --- | --- | --- |
+| Phoenix registration (venue co-signed, one Phoenix co-signer) | `BvVeWc…Jj3HjU` (unregistered) | **PASS** 24,695 CU |
+| Phoenix USDC deposit (Ember conversion + `depositFunds`) | `DuyJff…oH8vU74` (earlier full run) | **PASS** 26,192 CU; BLOCKED in the final run (no registered trader held 5 USDC then) |
+| Velocity deposit (existing user) | `2o9a3H…eAAar` | **PASS** 36,295 CU (`Deposit`) |
+| Velocity initialize + deposit (new wallet) | `4X1i2F…L1gJ` | **PASS** 59,748 CU (`InitializeSignedMsgUserOrders`, `InitializeUserStats`, `InitializeUser`, `Deposit`) |
+
+### Message venues
+
+No transaction simulation exists for these venues, and their submit endpoints were never called.
+
+- **Pacifica.** GET reads of leaderboard account `9GN1Gz…AxUh` (balance and two positions) passed.
+  - The open and reduce-only close payloads match the documented `create_market_order` schema: `slippage_percent` as a string, a UUID `client_order_id`, and a sorted message of `data, expiry_window, timestamp, type`.
+  - The documented signing example's sorted-JSON rule is a unit vector (`message-vectors.test.ts`).
+  - **Fixed:** a real cross position reports a negative liquidation price, which used to throw the whole positions read. It is now `null`.
+- **Bullet.** The account read (`/fapi/v3/account`) and positions for vault leader `6hFLQE…UxTT` passed, and the open payload built.
+  - **Fixed:** an address with no Bullet account (HTTP 404) now reads as no positions instead of an error.
+- **Bulk.** `bulk-keychain` bytes are checked against the docs' wincode reference. All documented fields match in order. The extra fields are exactly the documented 4 Oct 2026 upgrade's two (a leading u32 tag 12 and a `None` slippage byte), pinned in a unit test.
+  - An address without an account reads as not found, never as a fake account.
+  - **Fixed:** that HTTP 404 used to throw the positions read.
+  - **BLOCKED:** no public Bulk account address is published, so close/TP-SL on a real account and a real balance read are untested.
+
+### Fixed by this pass
+
+- **Jupiter `/v2`.** Its transactions require a Jupiter keeper co-signer and arrive partly signed. The old single-signer check rejected every Jupiter build ("only the owner as signer").
+  - They now go through a venue co-signed transport. The exact bytes are simulated, and the programs are fail-closed (PERPH, Doves oracle, Ed25519, Token, ATA, System, ComputeBudget).
+  - The wallet signs unchanged and `/trade/cosigned/send` relays to Jupiter's documented `transaction/execute`. That relay is never called in tests.
+- **Velocity.** A built open failed its own replay: it ran out of compute because matching consumed more than the first simulation. Place-and-take now uses a 2.5× compute margin (unit-tested).
+- **Velocity onboarding.** Depositing for an existing user needed the user loaded first.
+
+### Counts
+
+| Run | Result |
+| --- | --- |
+| `funded-simulation.live.test.ts`, final run | **5 passed, 3 BLOCKED**, 0 failed. |
+| Whole perps config with `LIVE=1` (10 files, before the final funded run) | **58 passed, 19 BLOCKED/skipped, 0 failed**. The pre-existing `*_AUTHORITY` probes in `perps.live`/`all-venues.live` stay BLOCKED by design: their probe wallet is unfunded, and funded coverage now lives in the funded file. |
+| Offline perps tests | **22 passed**, including the new `gmtrade.test.ts`, `cosigned-orders.test.ts` and `message-vectors.test.ts`. |
+| Server default suite (`--exclude **/*.live.test.ts`, `XORR_CHAIN=solana-localnet`) | 1,485 passed, 106 failed, 4 skipped. The **same 106 failures in the same 19 files on clean HEAD** (1,475 passed): Base/faucet/executor tests that need another chain configuration. None in perps or trade. |
+| `npm run typecheck` | Passed. |
+
+### What still blocks a real funded trade
+
+| Venue | Blocker |
+| --- | --- |
+| Phoenix | A wallet registered through the co-signed flow, **activated** (Phoenix is gated: invite or referral in its app) and funded. |
+| Jupiter, GMTrade | Only wallet USDC and SOL. GMTrade fills need keeper execution; Jupiter needs its execute endpoint. |
+| Velocity | USDT deposited (buildable). |
+| Pacifica, Bulk, Bullet | A deposit through the venue's app; Bullet also needs an invite. |
+| Adrena | Its oracle. It is winding down. |
+
 ## Step 10 — hackathon pack and public pm-AMM traction (2026-11-12)
 
 Implementation: `4cf58ab..79a07d5`. Submission documents: `79a07d5..23858f5`.

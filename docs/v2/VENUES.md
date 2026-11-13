@@ -1,4 +1,43 @@
-# Perps venue audit — step 9, 2026-11-12
+# Perps venue audit
+
+## Landscape recheck — 2026-11-13
+
+Rechecked on 2026-11-13 (UTC) with web sources and on-chain reads from this host. "On-chain"
+means the program's latest 50–1,000 signatures read from public mainnet RPC that day.
+
+| Venue | Status 2026-11-13 | Evidence | XORR |
+| --- | --- | --- | --- |
+| **Phoenix (Rise)** | **Live** | perp.so lists Phoenix perps; 109 markets from the Rise API; fills every few seconds. | Adapter `phoenix`; open/close/TP-SL **and** registration + deposit builds simulate (TESTING step 9b). |
+| **GMTrade (GMX-Solana, `gmsol-store`)** | **Live — added** | perp.so lists GMTrade; GMX [reunified GMTrade under GMX on 2026-10-23](https://pro.edgex.exchange/en-US/news/article/gmx-gmtrade-solana-builder-fees); program `Gmso1uvJnLbawvw7yezdfCDcPydwW2s2iqG3w6MDucLo`: 50 successful txs in 90 s; 103 market accounts (66 USD symbols), 60k position accounts. Official SDK [`@gmsol-labs/gmsol-sdk` 0.11.0](https://github.com/gmsol-labs/gmx-solana) matches the on-chain IDL 0.11.0; audited 2026-10-09 (Zenith). | New adapter `gmtrade`. |
+| **Jupiter Perps** | **Live** | `perps-api.jup.ag/v2` answers; PERPH program 41/50 recent txs successful. `/v2` transactions carry a Jupiter keeper co-signer and are sent through `transaction/execute` ([official CLI](https://github.com/jup-ag/cli/blob/main/src/commands/PerpsCommand.ts)). | `jupperps`, now on the venue co-signed transport. |
+| **Velocity (Drift relaunch)** | **Live** | Program `vELoC1…` reads; DLOB top makers have funded accounts and SOL positions. | `velocity`; open/close/TP-SL and USDT onboarding simulate. |
+| **Pacifica** | **Live** | `api.pacifica.fi` leaderboard, positions and account reads answer for real accounts. | `pacifica` (signed messages). |
+| **Bullet (Zeta's successor)** | **Live, restricted access** | `tradingapi.bullet.xyz` vault directory and account reads answer; mainnet requires an invite ([Blockworks](https://blockworks.co/news/solana-l2-cex-perps-competition)). | `bullet` (signed messages). |
+| **Bulk** | **Live** | `mainnet-api1.bulk.trade` market data answers; no public account directory. | `bulk` (signed messages). |
+| **Adrena** | **Excluded from new orders: winding down** | [Maintenance mode Nov 2025](https://www.kucoin.com/news/flash/solana-perpetual-dex-adrena-enters-maintenance-mode); [Solana Compass](https://solanacompass.com/projects/adrena): Autonom oracle support withdrawn (27 Aug 2026 announcement). On-chain: last successful program transaction 2026-10-23T10:26Z (826 of the last 1,000 succeeded, all before then); oracle cache last updated 2026-10-23T10:26:43Z; its data API refused TLS from this host. 21 owners still hold open positions. | Adapter kept for position reads; quotes and builds fail closed; onboarding reports the oracle step. |
+| **Zeta Markets** | **Excluded: shut down** | Zeta wound down its platform on 1 May 2026 to become Bullet ([Blockworks](https://blockworks.co/news/solana-l2-cex-perps-competition)); program `ZETAxs…`: newest transaction 2026-09-26, 10 of the last 50 successful. | Use `bullet`. |
+| **Drift v2** | **Excluded: replaced by Velocity** | Drift was exploited on 1 Apr 2026 and relaunched as Velocity ([Solana Compass](https://solanacompass.com/news/drift-co-founder-cindy-leow-steps-down-hands-rebuilt-velocity-exchange-to-new-team)); program `dRiftyHA…`: 6 of the last 50 transactions successful over two months. | Use `velocity`. |
+| **Parcl v3** | **Excluded: trading paused** | Program `3parcLrT…` exchange account: notional open interest **0**; all 24 market accounts have status 3 (increase and decrease paused, per the [v3 docs](https://docs.parcl.co/llms-full.txt) status bitmask). Recent transactions are only `withdraw_margin`, `create_margin_account` and settlement cranks. Parcl V4 targets its own chain. | Not added. |
+| **Flash Trade** | **Excluded: wound down** | [Official notice](https://app.flash.trade/spot): close-only 31 Aug, force close 2 Sep; all of the program's last 50 transactions failed. | Not added. |
+| **Percolator** | **Excluded: not on public mainnet** | Status page: lab mode, audit pending ([search summary](https://digitalmoneybox.com/news/altcoin/solanas-yakovenko-teases-percolator-perp-dex-sharded-engines-parallel-order-books)); the site is client-rendered and shows no newer claim. | Not added. |
+| **Ranger Finance** | **Not a route source** | An aggregator whose SOR SDK needs `RANGER_API_KEY` ([sendaifun skill](https://skills.sh/sendaifun/skills/ranger-finance)); it routes to Drift and Flash (both gone) and to Adrena and Jupiter, which XORR reaches directly. | **BLOCKED** if wanted: `Setup required: RANGER_API_KEY`; adds no venue. |
+| Solayer Margin Trade, Hyperliquid, Lighter, Aster, Decibel | Excluded: other chains | Solayer runs on its own SVM chain ([The Block](https://www.theblock.co/amp/post/403549/solayer-rolls-out-solana-native-onchain-perps-trading-platform-margin-trade-mainnet)). | — |
+| Meteora, JTX, centralised exchanges | Excluded: no Solana perps / not on-chain | perp.so lists JTX as spot. | — |
+
+### How GMTrade is integrated
+
+- **Orders.** GMX V2 two-step orders. The wallet signs one `create_order_v2` transaction, built by the pinned SDK's `create_orders` and fail-closed to the store, System, Token, ATA and ComputeBudget programs. It prepares the user and position and escrows USDC collateral. A GMTrade keeper then executes the order at its Chainlink Data Streams price within the acceptable price, or cancels and refunds it. A confirmed order is not a fill.
+- **Close and TP/SL.** Close is a `MarketDecrease` of the whole position. A take profit is a `LimitDecrease` and a stop loss a `StopLossDecrease`, both for the whole position, in one transaction.
+- **Prices.** Hermes `/v2/updates` now returns HTTP 401 without a key. Reference prices are therefore read from Pyth **push-oracle** accounts (`PriceUpdateV2`, fully verified, no older than 60 s), using feed IDs from Hermes' public catalog.
+  - The SDK's own `Simulator` uses them for fees, price impact, pool liquidity and liquidation.
+  - The same price sets every acceptable price.
+  - Pyth sponsors crypto and metals; equities, FX and commodities are stale or missing. Those GMTrade markets are listed with `priced:false`, and their quotes and builds refuse.
+  - On-chain GMTrade `PriceFeed` accounts update only on execution (SOL's was 18 minutes old), so they are not used for marks.
+- **Quotes.** They rank among the pools for the symbol that hold USDC (for example SOL/USD[WSOL-USDC] and SOL/USD[USDC-USDC]).
+- **License.** The SDK is BSL-1.1 with GMX's extra conditions (see its LICENSE). That is a licence-review item before production.
+- **Deployment check.** The wasm is read with `require.resolve`, so the deployment bundle must include `index_bg.wasm`.
+
+## Step 9 audit, 2026-11-12 (historical)
 
 All **nine** venues in the Nov 12 update to [XORR-V2.md](./XORR-V2.md) were
 researched. Seven have implemented mainnet interfaces. Flash is wound down;

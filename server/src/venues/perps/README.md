@@ -18,15 +18,18 @@ HTTP routes are mounted behind the existing app authentication middleware.
 - `GET /perps/:venue/mark?market=SOL`
 - `GET /perps/:venue/funding?market=SOL`
 - `GET /perps/:venue/quote?market=SOL&side=long&usd=10&leverage=2`
-- `GET /perps/quote?market=SOL&side=long&usd=10&leverage=2`: seven interfaces, best and alternatives.
+- `GET /perps/quote?market=SOL&side=long&usd=10&leverage=2[&owner=<public-key>]`: all eight interfaces, best and alternatives. With `owner`, each alternative carries that wallet's live `onboarding` and `bestReady` is the best venue it can open on now.
 - `GET /perps/:venue/positions?owner=<public-key>`
-- `GET /perps/phoenix/onboarding?owner=<public-key>`
+- `GET /perps/:venue/onboarding?owner=<public-key>[&usd=]` (any venue); `GET /perps/phoenix/onboarding` keeps Phoenix's detailed state fields and adds the same steps.
+- `POST /perps/phoenix/onboarding/register`: `{owner}`. Returns a venue co-signed review (`tradeId`, `transaction`).
+- `POST /perps/phoenix/onboarding/deposit`: `{owner,usdc,traderPdaIndex?,subaccountIndex?}`. Returns an unsigned transaction.
+- `POST /perps/velocity/onboarding/deposit`: `{owner,usdt,subaccountIndex?}`. Creates the user if needed, then deposits USDT. Returns an unsigned transaction.
 - `POST /perps/:venue/open`: `{owner,market,side,usd,leverage,slippageBps?}`
 - `POST /perps/:venue/close`: `{owner,market,position?,slippageBps?}`
 - `POST /perps/:venue/tpsl`: `{owner,market,position?,takeProfit?,stopLoss?,slippageBps?}`
 
-Venue IDs are `phoenix`, `jupperps`, `pacifica`, `adrena`, `velocity`, `bullet`
-and `bulk`. Phoenix accepts optional
+Venue IDs are `phoenix`, `jupperps`, `pacifica`, `adrena`, `velocity`, `bullet`,
+`bulk` and `gmtrade`. Phoenix accepts optional
 `traderPdaIndex` and `subaccountIndex` on account reads and builds. Jupiter close
 and TP/SL require the exact `position` public key, checked against that owner's
 live positions. All closes are entire-position reductions. TP/SL acts on an
@@ -109,7 +112,50 @@ RPCs use `PHOENIX_RPC` / `JUPPERPS_RPC`, falling back to `SOLANA_RPC_URL` and th
 public mainnet RPC. No API key is required for the two read APIs. Snapshots and
 Phoenix books have a 15-second cache; errors are evicted. No fake data fallback.
 
+## For the web app: routing, onboarding and transports (2026-11-13)
+
+### The order flow
+
+1. **Rank.** `GET /perps/quote?...&owner=<wallet>` ranks every venue by entry price including fee. Read `bestReady` (the best venue this wallet can open on now), or `best` with each alternative's `onboarding`.
+2. **Prepare.** `POST /trade/prepare` with `{kind:'perps', venue, action:'long'|'short'|'close'|'tpsl', market, amount, leverage, slippageBps, ...}`. Any of the eight venues can be chosen. The response depends on `signing`:
+   - `external` (Phoenix, Velocity, GMTrade, and Jupiter when wallet-only): an unsigned transaction. The wallet signs it, then `POST /trade/send {tradeId, transaction}`.
+   - `cosigned` (Jupiter `/v2`, Phoenix registration): sign the `transaction` bytes **unchanged**, then `POST /trade/cosigned/send {tradeId, transaction}`. The venue adds its signature and broadcasts. Check `GET /trade/cosigned/status/:tradeId`.
+   - `message` (Pacifica, Bullet, Bulk): sign `messageToSign`, then `POST /trade/message/send {tradeId, signature}`.
+3. **Onboard instead of dead-ending.** When an open fails because the wallet is not set up on that venue, the answer is HTTP 409 with `{ needs: 'onboarding', venue, canOpen: false, state, steps: [...] }`.
+
+### Onboarding steps
+
+Each step is `{ id, title, detail, done, kind, build?, url? }`:
+
+- `kind:'build'` carries `build: {method:'POST', path, body}`. Call it, and the result is signed and sent like any order.
+- `kind:'wallet'` is a balance the wallet must hold.
+- `kind:'venue'` is a step the venue only documents in its own app (`url`).
+
+| Venue | Steps |
+| --- | --- |
+| Phoenix | `fund_sol`, `register` (build, co-signed), `activate` (venue: gated invite/referral), `subaccount` (venue, isolated markets), `deposit` (build), `fund_usdc` |
+| Velocity | `fund_sol`, `deposit` (build: creates the user if missing, then deposits USDT), `fund_usdt` |
+| Jupiter, GMTrade | `fund_sol`, `fund_usdc`. No venue account; collateral is paid with the order. |
+| Adrena | `venue_oracle`: blocked while its oracle cache is stale (winding down), then `fund_sol`, `fund_usdc` |
+| Pacifica, Bulk | `deposit` (venue: no public deposit builder is documented) |
+| Bullet | `account` (venue: restricted-access account plus deposit at app.bullet.xyz) |
+
+`GET /perps/venues` also reports each venue's `transport`: `wallet`, `venue-cosigned`, `message` or `keeper-order`.
+
+### GMTrade
+
+- Its orders create a keeper order: the confirmed transaction escrows collateral, and the fill comes later.
+- `pool` names the GMX pool. Closes and TP/SL accept the `position` address that `GET /perps/gmtrade/positions` returns.
+
+### Velocity compute budget
+
+Velocity place-and-take orders use a 2.5× compute margin. Book matching consumed more at replay than in the first simulation.
+
 ## Sources
+
+- GMTrade: [gmsol-labs/gmx-solana](https://github.com/gmsol-labs/gmx-solana) (BSL-1.1 plus GMX conditions), on-chain IDL 0.11.0, `@gmsol-labs/gmsol-sdk` 0.11.0 `create_orders`/`Simulator`; Pyth push oracle [`PriceUpdateV2`](https://github.com/pyth-network/pyth-crosschain/tree/main/target_chains/solana) accounts.
+- Jupiter `/v2` co-signed execution: [jup-ag/cli PerpsCommand `signAndExecute`](https://github.com/jup-ag/cli/blob/main/src/commands/PerpsCommand.ts).
+- Phoenix registration and deposit: [register](https://docs.phoenix.trade/sdk/register.md), [collateral](https://docs.phoenix.trade/sdk/collateral.md).
 
 - [Phoenix exchange/market data](https://docs.phoenix.trade/sdk/markets.md),
   [orders/conditionals](https://docs.phoenix.trade/sdk/orders.md),
