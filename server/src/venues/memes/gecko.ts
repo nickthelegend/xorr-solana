@@ -24,7 +24,47 @@ export type MemePool = {
   change24hPct: number | null;
   volume24hUsd: number | null;
   safety: { badge: string; score: number | null };
+  /**
+   * GeckoTerminal's own per-window figures for the pool (2026-11-14): buys, sells, distinct buyers and sellers, USD
+   * volume and price change over the last 5 minutes, hour, 6 hours and day. A window GeckoTerminal did not report is
+   * absent; a figure it did not report is null.
+   */
+  windows: Partial<Record<MemeWindow, PoolWindow>>;
 };
+export const MEME_WINDOWS = ['m5', 'h1', 'h6', 'h24'] as const;
+export type MemeWindow = (typeof MEME_WINDOWS)[number];
+export type PoolWindow = {
+  buys: number | null;
+  sells: number | null;
+  buyers: number | null;
+  sellers: number | null;
+  volumeUsd: number | null;
+  changePct: number | null;
+};
+/** A signed percent (GeckoTerminal's price change), unlike `numberOrNull`, which refuses negatives. */
+function signedOrNull(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+export function poolWindows(attributes: Record<string, unknown>): MemePool['windows'] {
+  const tx = (attributes.transactions ?? {}) as Record<string, Record<string, unknown> | undefined>;
+  const vol = (attributes.volume_usd ?? {}) as Record<string, unknown>;
+  const chg = (attributes.price_change_percentage ?? {}) as Record<string, unknown>;
+  const out: MemePool['windows'] = {};
+  for (const w of MEME_WINDOWS) {
+    if (tx[w] == null && vol[w] == null && chg[w] == null) continue;
+    out[w] = {
+      buys: numberOrNull(tx[w]?.buys),
+      sells: numberOrNull(tx[w]?.sells),
+      buyers: numberOrNull(tx[w]?.buyers),
+      sellers: numberOrNull(tx[w]?.sellers),
+      volumeUsd: numberOrNull(vol[w]),
+      changePct: signedOrNull(chg[w]),
+    };
+  }
+  return out;
+}
 function poolRows(doc: Document): MemePool[] {
   if (!Array.isArray(doc.data)) throw new Error('GeckoTerminal malformed pool list');
   return doc.data.map((p) => {
@@ -46,11 +86,12 @@ function poolRows(doc: Document): MemePool[] {
         typeof p.attributes.pool_created_at === 'string' ? p.attributes.pool_created_at : null,
       imageUrl:
         typeof token?.image_url === 'string' && /^https:\/\//.test(token.image_url) ? token.image_url : null,
-      change24hPct: numberOrNull(
+      change24hPct: signedOrNull(
         (p.attributes.price_change_percentage as Record<string, unknown> | undefined)?.h24,
       ),
       volume24hUsd: numberOrNull((p.attributes.volume_usd as Record<string, unknown> | undefined)?.h24),
       safety: { badge: 'Unchecked' as const, score: null },
+      windows: poolWindows(p.attributes),
     };
   });
 }
