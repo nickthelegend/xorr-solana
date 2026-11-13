@@ -22,7 +22,7 @@ import { Icon, type IconName } from "./Icon";
 import { SearchDialog } from "./SearchDialog";
 import { CopyButton, Empty, Failure, Mark, Skeleton, cx } from "./ui";
 
-type ShellCtx = { openChat: (seed?: string) => void; openDeposit: () => void };
+type ShellCtx = { openChat: (seed?: string, agent?: string) => void; openDeposit: () => void };
 const Ctx = createContext<ShellCtx>({ openChat: () => {}, openDeposit: () => {} });
 export const useShell = () => useContext(Ctx);
 
@@ -69,8 +69,10 @@ function Popover({ open, onClose, children, className }: { open: boolean; onClos
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    // A press on the menu's own trigger (beside it in the same wrapper) is left to the trigger's toggle.
     const down = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+      const home = ref.current?.parentElement;
+      if (ref.current && !ref.current.contains(e.target as Node) && !(home?.contains(e.target as Node) && home !== document.body)) onClose();
     };
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("mousedown", down);
@@ -94,34 +96,111 @@ function Popover({ open, onClose, children, className }: { open: boolean; onClos
   );
 }
 
-function WalletPill() {
+/**
+ * The wallet selector: the account's wallets from `GET /wallets`, the trading one first, with its SOL and USDC. Every
+ * route trades from that first wallet, so another one is shown with how to trade from it rather than a switch that
+ * would only change this screen.
+ */
+function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onToggle: () => void; onClose: () => void; onDeposit: () => void }) {
   const bal = useApi("wallet:balance", xorr.balance, { refreshMs: 30_000 });
+  const wallets = useApi(open ? "wallets" : null, xorr.wallets, { staleMs: 60_000 });
   const sol = bal.data?.holdings?.find((h) => h.symbol === "SOL")?.units;
   const usdc = bal.data?.holdings?.find((h) => h.symbol === "USDC")?.units;
   return (
-    <Link
-      href="/portfolio"
-      className="hidden h-8 items-center gap-2.5 rounded-md border border-line-strong px-2.5 text-[12px] hover:bg-white/5 md:inline-flex"
-      title="Wallet balance"
-    >
-      <Icon name="wallet" size={14} className="text-mute" />
-      {bal.data ? (
-        <>
-          <span className="num flex items-center gap-1">
-            <SolGlyph />
-            {units(sol ?? 0, 3)}
-          </span>
-          <span className="num flex items-center gap-1 text-ink-2">
-            <span className="text-[10px] font-semibold text-lavender">USDC</span>
-            {units(usdc ?? 0, 2)}
-          </span>
-        </>
-      ) : bal.error ? (
-        <span className="text-mute">Balance unavailable</span>
-      ) : (
-        <Skeleton className="h-3 w-16" />
-      )}
-    </Link>
+    <div className="relative hidden md:block">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={onToggle}
+        className="inline-flex h-8 items-center gap-2.5 rounded-md border border-line-strong px-2.5 text-[12px] transition-colors hover:bg-white/5"
+        title="Wallets and balance"
+      >
+        <Icon name="wallet" size={14} className="text-mute" />
+        {bal.data ? (
+          <>
+            <span className="num flex items-center gap-1">
+              <SolGlyph />
+              {units(sol ?? 0, 3)}
+            </span>
+            <span className="num flex items-center gap-1 text-ink-2">
+              <span className="text-[10px] font-semibold text-lavender">USDC</span>
+              {units(usdc ?? 0, 2)}
+            </span>
+          </>
+        ) : bal.error ? (
+          <span className="text-mute">Balance unavailable</span>
+        ) : (
+          <Skeleton className="h-3 w-16" />
+        )}
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="text-mute">
+          <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      </button>
+      <Popover open={open} onClose={onClose} className="w-[340px]">
+        <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+          <span className="text-[12px] font-semibold">Wallets</span>
+          {bal.data && <span className="num text-[11px] text-mute">Total {fmtPrice(bal.data.usd)}</span>}
+        </div>
+        {wallets.error ? (
+          <Failure error={wallets.error} compact onRetry={wallets.reload} className="m-3" />
+        ) : !wallets.data ? (
+          <div className="space-y-2 p-3">
+            <Skeleton className="h-9" />
+          </div>
+        ) : wallets.data.length === 0 ? (
+          <Empty icon="wallet" title="No wallet registered yet" detail="Your sign-in wallet is registered with XORR as soon as it is ready." />
+        ) : (
+          <ul>
+            {wallets.data.map((w) => (
+              <li key={w.id} className="border-b border-line px-3 py-2.5 last:border-0">
+                <div className="flex items-center gap-2">
+                  <span className={cx("h-2 w-2 shrink-0 rounded-full", w.active ? "bg-up" : "bg-white/20")} aria-hidden />
+                  <span className="num text-[12px] font-medium">{shortAddress(w.address, 6)}</span>
+                  <CopyButton value={w.address} label="Copy address" />
+                  <a href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" className="text-mute hover:text-ink" aria-label="Open on Solscan">
+                    <Icon name="external" size={12} />
+                  </a>
+                  <span className="ml-auto text-[11px] capitalize text-mute">{w.kind}</span>
+                </div>
+                <p className="mt-1 pl-4 text-[11px] text-faint">
+                  {w.active ? (
+                    <>
+                      Trading wallet
+                      {bal.data ? (
+                        <>
+                          {" · "}
+                          <span className="num text-ink-2">{units(sol ?? 0, 4)} SOL</span>
+                          {" · "}
+                          <span className="num text-ink-2">{units(usdc ?? 0, 2)} USDC</span>
+                        </>
+                      ) : null}
+                    </>
+                  ) : (
+                    "Also on this account. Sign in with this wallet to trade from it."
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex gap-2 border-t border-line p-2">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onDeposit();
+            }}
+            className="h-8 flex-1 rounded-md bg-btn text-[12px] font-semibold text-btn-ink hover:bg-btn-hover"
+          >
+            Deposit
+          </button>
+          <Link href="/portfolio" onClick={onClose} className="flex h-8 flex-1 items-center justify-center rounded-md border border-line-strong text-[12px] text-ink-2 hover:bg-white/5 hover:text-ink">
+            Portfolio
+          </Link>
+        </div>
+      </Popover>
+    </div>
   );
 }
 
@@ -355,7 +434,7 @@ export function SubToolbar() {
 
 function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () => void }) {
   const path = usePathname();
-  const [menu, setMenu] = useState<"bell" | "account" | "watch" | null>(null);
+  const [menu, setMenu] = useState<"bell" | "account" | "watch" | "wallet" | null>(null);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="flex h-[52px] items-center gap-2 px-3 lg:px-5">
@@ -396,7 +475,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             className="inline-flex h-8 items-center gap-2 rounded-md border border-line-strong px-2 text-mute hover:bg-white/5 hover:text-ink"
           >
             <Icon name="search" size={15} />
-            <kbd className="hidden rounded bg-white/[0.06] px-1 text-[10px] font-medium xl:inline">/</kbd>
+            <kbd className="hidden rounded bg-white/[0.06] px-1 text-[10px] font-medium xl:inline">⌘K</kbd>
           </button>
           <button
             type="button"
@@ -406,7 +485,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             <Icon name="wallet" size={14} />
             <span className="hidden sm:inline">Deposit</span>
           </button>
-          <WalletPill />
+          <WalletMenu open={menu === "wallet"} onToggle={() => setMenu(menu === "wallet" ? null : "wallet")} onClose={() => setMenu(null)} onDeposit={onDeposit} />
           <div className="relative hidden sm:block">
             <button type="button" aria-label="Watchlist" onClick={() => setMenu(menu === "watch" ? null : "watch")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
               <Icon name="star" size={15} />
@@ -531,7 +610,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
   const path = usePathname();
-  const [chat, setChat] = useState<{ open: boolean; seed?: string }>({ open: false });
+  const [chat, setChat] = useState<{ open: boolean; seed?: string; agent?: string }>({ open: false });
   const [search, setSearch] = useState(false);
   const [deposit, setDeposit] = useState(false);
   const walletProblem = useWalletSync();
@@ -551,7 +630,11 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (e.key === "/" && !(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable))) {
+      const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearch((open) => !open);
+      } else if (e.key === "/" && !typing) {
         e.preventDefault();
         setSearch(true);
       }
@@ -575,7 +658,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const walletFailure = walletProblem ? describe(walletProblem) : null;
 
   return (
-    <Ctx.Provider value={{ openChat: (seed) => setChat({ open: true, seed }), openDeposit: () => setDeposit(true) }}>
+    <Ctx.Provider value={{ openChat: (seed, agent) => setChat({ open: true, seed, agent }), openDeposit: () => setDeposit(true) }}>
       <div className="min-h-dvh bg-bg pb-[34px]">
         <TopNav onSearch={() => setSearch(true)} onDeposit={() => setDeposit(true)} />
         {toolbar && <SubToolbar />}
@@ -586,7 +669,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <main>{children}</main>
         <StatusBar onChat={() => setChat({ open: !chat.open })} />
-        {chat.open && <ChatHub seed={chat.seed} onClose={() => setChat({ open: false })} />}
+        {chat.open && <ChatHub key={`${chat.agent ?? ""}:${chat.seed ?? ""}`} seed={chat.seed} agent={chat.agent} onClose={() => setChat({ open: false })} />}
         {search && <SearchDialog onClose={() => setSearch(false)} />}
         {deposit && <DepositDialog onClose={() => setDeposit(false)} />}
       </div>

@@ -10,7 +10,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/Icon";
 import { useShell } from "@/components/Shell";
-import { Button, Change, Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Button, Change, Empty, Failure, Skeleton, Sparkline, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import { age, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
 import type { LeaderboardRow } from "@/lib/types";
@@ -74,6 +74,7 @@ function WinRing({ win, trades }: { win: number; trades: number }) {
 function Arena() {
   const board = useApi("agents:leaderboard", xorr.leaderboard, { refreshMs: 60_000 });
   const runs = useApi("runs", () => xorr.runs(50), { refreshMs: 30_000 });
+  const sparks = useApi("agents:sparks", xorr.agentSparks, { refreshMs: 300_000 });
   const { openChat } = useShell();
   const rows = [...(board.data ?? [])].sort((a, b) => b.pnl30d - a.pnl30d || b.trades - a.trades);
   const top = rows.slice(0, 3);
@@ -145,12 +146,13 @@ function Arena() {
             <Icon name="trophy" size={14} className="text-mute" /> Leaderboard
           </header>
           <div className="scroll overflow-x-auto">
-            <table className="w-full min-w-[620px] text-[12px]">
+            <table className="w-full min-w-[720px] text-[12px]">
               <thead className="text-left text-mute">
                 <tr className="h-8 border-b border-line">
                   <th className="w-10 px-3 font-normal">#</th>
                   <th className="px-3 font-normal">Agent</th>
                   <th className="px-3 font-normal">Strategy</th>
+                  <th className="px-3 font-normal" title="30-day P&L as recorded every 15 minutes over the last week">7d</th>
                   <th className="px-3 font-normal">Trades</th>
                   <th className="px-3 font-normal">Win</th>
                   <th className="px-3 text-right font-normal">30d P&amp;L</th>
@@ -162,11 +164,26 @@ function Arena() {
                   <tr key={a.id} className={cx("h-11 border-b border-line hover:bg-hover", i < 3 && "border-l-2", i === 0 && "border-l-[#f5d27a]", i === 1 && "border-l-[#9aa3ad]", i === 2 && "border-l-[#c27a4a]")}>
                     <td className="num px-3 text-mute">{i + 1}</td>
                     <td className="px-3">
-                      <span className="flex items-center gap-2 font-semibold">
+                      <Link href={`/agents/${encodeURIComponent(a.id)}`} className="flex items-center gap-2 font-semibold hover:underline">
                         <AgentFace a={a} size={22} /> {a.name}
-                      </span>
+                      </Link>
                     </td>
-                    <td className="max-w-[260px] truncate px-3 text-ink-2">{a.role}</td>
+                    <td className="max-w-[240px] truncate px-3 text-ink-2">{a.role}</td>
+                    <td className="px-3">
+                      {sparks.error && !sparks.data ? (
+                        <span className="text-[11px] text-faint">—</span>
+                      ) : !sparks.data ? (
+                        <Skeleton className="h-5 w-20" />
+                      ) : (
+                        <Sparkline
+                          points={sparks.data.agents[a.id]?.pnlUsd}
+                          width={84}
+                          height={24}
+                          empty="Not recorded yet"
+                          title={`${a.name}: 30-day P&L, recorded every 15 minutes`}
+                        />
+                      )}
+                    </td>
                     <td className="num px-3">{a.trades}</td>
                     <td className="px-3">
                       <span className="flex items-center gap-1.5">
@@ -178,9 +195,14 @@ function Arena() {
                       <Change value={a.pnl30d}>{a.trades ? signedUsd(a.pnl30d) : <span className="text-faint">No trades yet</span>}</Change>
                     </td>
                     <td className="px-3 text-right">
-                      <button type="button" onClick={() => openChat()} className="text-[11px] text-peri hover:underline">
-                        Ask
-                      </button>
+                      <span className="inline-flex items-center gap-3">
+                        <Link href={`/agents/${encodeURIComponent(a.id)}`} className="text-[11px] text-ink-2 hover:text-ink hover:underline">
+                          History
+                        </Link>
+                        <button type="button" onClick={() => openChat(undefined, a.id)} className="text-[11px] text-peri hover:underline">
+                          Ask
+                        </button>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -282,7 +304,7 @@ function Fleet() {
                   <Button size="sm" kind={a.hired ? "outline" : "primary"} disabled={busy === a.id} onClick={() => void toggle(a.id, a.personaId ?? a.id, !!a.hired)}>
                     {busy === a.id ? "Saving…" : a.hired ? "Let go" : "Hire"}
                   </Button>
-                  <Button size="sm" kind="ghost" icon="chat" onClick={() => openChat()}>
+                  <Button size="sm" kind="ghost" icon="chat" onClick={() => openChat(undefined, a.personaId ?? a.id)}>
                     Chat
                   </Button>
                 </div>

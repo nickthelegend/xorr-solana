@@ -49,10 +49,10 @@ function AgentFace({ agent, size = 28 }: { agent?: Pick<Agent, "name" | "c1" | "
   );
 }
 
-export function ChatHub({ onClose, seed }: { onClose: () => void; seed?: string }) {
+export function ChatHub({ onClose, seed, agent: initialAgent }: { onClose: () => void; seed?: string; agent?: string }) {
   const roster = useApi("agents", xorr.agents);
   const priceOf = usePriceLookup();
-  const [persona, setPersona] = useState<Persona>("momentum-scout");
+  const [persona, setPersona] = useState<Persona>(PERSONAS.includes(initialAgent as Persona) ? (initialAgent as Persona) : "momentum-scout");
   const [all, setAll] = useState<Record<string, Turn[]>>(() => (typeof window === "undefined" ? {} : loadTurns()));
   const [draft, setDraft] = useState(seed ?? "");
   const [busy, setBusy] = useState(false);

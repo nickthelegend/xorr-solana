@@ -1,39 +1,77 @@
 "use client";
-/** Search every listed market (perps majors, xStocks, trending and new memes) by name, symbol or address. */
+/**
+ * Search (⌘K, Ctrl+K or /): every listed market (perps majors, xStocks, trending and new memes) by name, symbol or
+ * address, the app's pages, and any Solana mint pasted in, opened in the terminal even when no feed lists it.
+ */
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { compactUsd, price } from "@/lib/format";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { compactUsd, pct, price } from "@/lib/format";
 import { marketHref, matches } from "@/lib/markets";
 import { useAllRows } from "@/lib/useMarkets";
-import { Icon } from "./Icon";
-import { Skeleton, TokenAvatar, cx } from "./ui";
+import { Icon, type IconName } from "./Icon";
+import { Change, Skeleton, TokenAvatar, cx } from "./ui";
 
 const KIND_LABEL = { memes: "Meme", stocks: "xStock", perps: "Perp" } as const;
+const PAGES: { label: string; href: string; icon: IconName; words: string }[] = [
+  { label: "Discover", href: "/", icon: "globe", words: "discover markets home top trending" },
+  { label: "Trenches", href: "/trenches", icon: "flame", words: "trenches memes new pairs pump" },
+  { label: "Predict", href: "/predict", icon: "target", words: "predict predictions markets odds" },
+  { label: "Crews", href: "/crews", icon: "users", words: "crews chat calls groups" },
+  { label: "Portfolio", href: "/portfolio", icon: "chart", words: "portfolio pnl positions wallet balance history" },
+  { label: "Agents arena", href: "/agents", icon: "robot", words: "agents ai arena trade with ai leaderboard fleet" },
+  { label: "Rewards", href: "/rewards", icon: "gift", words: "rewards invites referral beta codes" },
+];
+const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+type Hit =
+  | { type: "page"; key: string; label: string; href: string; icon: IconName }
+  | { type: "mint"; key: string; href: string; mint: string }
+  | { type: "market"; key: string; href: string; row: ReturnType<typeof useAllRows>["rows"][number] };
 
 export function SearchDialog({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(0);
   const { rows, loading } = useAllRows();
   const router = useRouter();
-  const hits = useMemo(() => rows.filter((r) => matches(r, q)).slice(0, 40), [rows, q]);
+  const list = useRef<HTMLDivElement>(null);
+  const hits = useMemo<Hit[]>(() => {
+    const s = q.trim().toLowerCase();
+    const pages: Hit[] = s
+      ? PAGES.filter((p) => p.words.includes(s) || p.label.toLowerCase().includes(s)).map((p) => ({ type: "page", key: `page:${p.href}`, ...p }))
+      : [];
+    const markets: Hit[] = rows
+      .filter((r) => matches(r, q))
+      .slice(0, 40)
+      .map((r) => ({ type: "market", key: `${r.kind}:${r.market}`, href: marketHref(r.kind, r.market), row: r }));
+    const pasted = q.trim();
+    const mint: Hit[] =
+      MINT.test(pasted) && !rows.some((r) => r.market === pasted)
+        ? [{ type: "mint", key: `mint:${pasted}`, href: marketHref("memes", pasted), mint: pasted }]
+        : [];
+    return [...mint, ...pages, ...markets];
+  }, [rows, q]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+  useEffect(() => {
+    list.current?.querySelector(`[data-index="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
 
   const open = (i: number) => {
-    const r = hits[i];
-    if (!r) return;
+    const h = hits[i];
+    if (!h) return;
     onClose();
-    router.push(marketHref(r.kind, r.market));
+    router.push(h.href);
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/70 p-4 pt-[12vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/70 p-3 pt-[10vh] sm:p-4 sm:pt-[12vh]" onMouseDown={onClose}>
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="Search markets"
         className="w-full max-w-[640px] overflow-hidden rounded-xl border border-line-strong bg-[#121212] shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
@@ -42,53 +80,106 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
           <Icon name="search" size={16} className="text-mute" />
           <input
             autoFocus
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="search-results"
+            aria-activedescendant={hits[cursor] ? `search-${cursor}` : undefined}
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
               setCursor(0);
             }}
             onKeyDown={(e) => {
-              if (e.key === "ArrowDown") setCursor((c) => Math.min(c + 1, hits.length - 1));
-              if (e.key === "ArrowUp") setCursor((c) => Math.max(c - 1, 0));
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setCursor((c) => Math.min(c + 1, hits.length - 1));
+              }
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setCursor((c) => Math.max(c - 1, 0));
+              }
               if (e.key === "Enter") open(cursor);
             }}
-            placeholder="Search by name, ticker or mint address"
-            className="h-12 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+            placeholder="Search markets, pages, or paste a mint address"
+            className="h-12 min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
           />
-          <kbd className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-mute">ESC</kbd>
+          <button type="button" onClick={onClose} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-mute hover:text-ink">
+            ESC
+          </button>
         </div>
-        <div className="scroll max-h-[50vh] overflow-y-auto py-1">
-          {loading && rows.length === 0 ? (
+        <div ref={list} id="search-results" role="listbox" className="scroll max-h-[55vh] overflow-y-auto py-1">
+          {loading && rows.length === 0 && hits.length === 0 ? (
             <div className="space-y-2 p-3">
               <Skeleton className="h-9" />
               <Skeleton className="h-9" />
               <Skeleton className="h-9" />
             </div>
           ) : hits.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[12px] text-mute">No listed market matches &ldquo;{q}&rdquo;.</p>
+            <p className="px-4 py-8 text-center text-[12px] text-mute">
+              No listed market or page matches &ldquo;{q}&rdquo;. Paste a Solana mint address to open any token.
+            </p>
           ) : (
-            hits.map((r, i) => (
+            hits.map((h, i) => (
               <button
-                key={`${r.kind}:${r.market}`}
+                key={h.key}
+                id={`search-${i}`}
+                data-index={i}
+                role="option"
+                aria-selected={i === cursor}
                 type="button"
-                onMouseEnter={() => setCursor(i)}
+                onMouseMove={() => i !== cursor && setCursor(i)}
                 onClick={() => open(i)}
                 className={cx("flex w-full items-center gap-3 px-3 py-2 text-left", i === cursor && "bg-white/[0.06]")}
               >
-                <TokenAvatar src={r.image} name={r.symbol} size={30} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold">
-                    {r.symbol} <span className="font-normal text-mute">{r.name}</span>
-                  </span>
-                  <span className="text-[11px] text-faint">{KIND_LABEL[r.kind]}</span>
-                </span>
-                <span className="num text-right text-[12px]">
-                  <span className="block">{price(r.price)}</span>
-                  {r.marketCap != null && <span className="block text-[11px] text-mute">MC {compactUsd(r.marketCap)}</span>}
-                </span>
+                {h.type === "market" ? (
+                  <>
+                    <TokenAvatar src={h.row.image} name={h.row.symbol} size={30} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold">
+                        {h.row.symbol} <span className="font-normal text-mute">{h.row.name}</span>
+                      </span>
+                      <span className="text-[11px] text-faint">{KIND_LABEL[h.row.kind]}</span>
+                    </span>
+                    <span className="num text-right text-[12px]">
+                      <span className="block">{h.row.marketCap != null ? `MC ${compactUsd(h.row.marketCap)}` : price(h.row.price)}</span>
+                      {h.row.change24h != null && (
+                        <Change value={h.row.change24h} className="block text-[11px]">
+                          {pct(h.row.change24h)} 24h
+                        </Change>
+                      )}
+                    </span>
+                  </>
+                ) : h.type === "page" ? (
+                  <>
+                    <span className="flex h-[30px] w-[30px] items-center justify-center rounded-md bg-white/[0.05] text-mute">
+                      <Icon name={h.icon} size={15} />
+                    </span>
+                    <span className="flex-1 text-[13px] font-medium">{h.label}</span>
+                    <span className="text-[11px] text-faint">Page</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex h-[30px] w-[30px] items-center justify-center rounded-md bg-white/[0.05] text-mute">
+                      <Icon name="link" size={15} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium">Open this mint in the terminal</span>
+                      <span className="num block truncate text-[11px] text-faint">{h.mint}</span>
+                    </span>
+                  </>
+                )}
               </button>
             ))
           )}
+        </div>
+        <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-[11px] text-faint">
+          <span>
+            <kbd className="rounded bg-white/[0.06] px-1">↑</kbd> <kbd className="rounded bg-white/[0.06] px-1">↓</kbd> move
+          </span>
+          <span>
+            <kbd className="rounded bg-white/[0.06] px-1">Enter</kbd> open
+          </span>
+          <span className="ml-auto">{rows.length} markets listed</span>
         </div>
       </div>
     </div>
