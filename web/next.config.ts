@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     // Optional server-side loggers and storage that Privy's WalletConnect dependencies probe for; the browser build has
     // no use for them, and leaving them unresolved fails the build.
     config.externals = [...(config.externals ?? []), "pino-pretty", "lokijs", "encoding"];
+    // Privy's optional Farcaster mini-app connector; this app does not offer Farcaster sign-in.
+    config.resolve.alias = { ...config.resolve.alias, "@farcaster/mini-app-solana": false };
     return config;
   },
 };
