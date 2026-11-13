@@ -19,7 +19,7 @@ import { AppPrivyProvider } from '@/auth/PrivyProvider';
 import { PhoneFrame, colors, useReducedMotion } from '@/ui';
 import { WebShell } from '@/web/WebShell';
 import { useDesktop, useDesktopWindow } from '@/desktop/useDesktop';
-import { DIALOG_ROUTES } from '@/web/Dialog';
+import { DIALOG_ROUTES, PHONE_PRESENTATION } from '@/web/Dialog';
 import { useRegisterDevice } from '@/notifications/useRegisterDevice';
 import { useNotificationRoute } from '@/notifications/useNotificationRoute';
 import { useAgentTradeAlerts } from '@/notifications/useAgentTradeAlerts';
@@ -280,15 +280,14 @@ function AppRoutes() {
           {/* Pre-IPO opens over the Stocks list it was reached from. */}
           <Stack.Screen name="pre-ipo" options={{ presentation: 'modal' }} />
           <Stack.Screen name="auto-close/[id]" options={{ presentation: 'modal' }} />
-          {/* The reasons behind a trade rise over the trail row they belong to, not away from it. */}
-          <Stack.Screen name="explain/[seq]" options={{ presentation: 'modal' }} />
+          {/* The reasons behind a trade rise over the trail row they belong to, not away from it: `explain/[seq]` is a
+              sheet on a phone and a dialog on a desk, registered with the dialogs below. */}
           {/* The risk setting opens over the panel describing the behaviour it governs. */}
           <Stack.Screen name="agent/risk" options={{ presentation: 'modal' }} />
           {/* The basket, and how far it has drifted from what was asked for. */}
           <Stack.Screen name="agent/basket" options={{ presentation: 'modal' }} />
           <Stack.Screen name="bot/[id]/intro" options={{ presentation: 'modal' }} />
           <Stack.Screen name="bot/[id]/settings" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="strategy/dca" options={{ presentation: 'modal' }} />
           <Stack.Screen name="agent/strategies" options={{ presentation: 'modal' }} />
           {/* Swap rises from the bottom, from the tab bar's centre: a sheet over the screen it was asked from. */}
           <Stack.Screen name="swap" options={{ presentation: 'modal' }} />
@@ -299,7 +298,9 @@ function AppRoutes() {
               options={
                 desktopWindow
                   ? { presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }
-                  : {}
+                  : PHONE_PRESENTATION[name]
+                    ? { presentation: PHONE_PRESENTATION[name] }
+                    : {}
               }
             />
           ))}

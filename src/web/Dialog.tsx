@@ -14,9 +14,28 @@ import { alpha, colors, typeScale } from '@/ui';
 import { Hoverable, IconBtn, WText } from './kit';
 import { wcolor, wradius, wspace } from './theme';
 
-/** Routes that open as a dialog on a desktop window. Route names as the Stack knows them, and the paths they answer. */
-export const DIALOG_ROUTES = ['deposit', 'send', 'crew/new', 'alerts/new', 'recovery'] as const;
-export const isDialogPath = (p: string) => DIALOG_ROUTES.some((r) => p === `/${r}`);
+/**
+ * Routes that open as a dialog on a desktop window. Route names as the Stack knows them, and the paths they answer: a
+ * `[param]` segment answers any one segment, so `/explain/42` is the dialog `explain/[seq]`.
+ */
+export const DIALOG_ROUTES = [
+  'deposit',
+  'send',
+  'crew/new',
+  'alerts/new',
+  'recovery',
+  'explain/[seq]',
+  'strategy/dca',
+  'crew/[id]/info',
+] as const;
+export type DialogRoute = (typeof DIALOG_ROUTES)[number];
+const DIALOG_PATTERNS = DIALOG_ROUTES.map((r) => new RegExp(`^/${r.replace(/\[[^\]]+\]/g, '[^/]+')}$`));
+export const isDialogPath = (p: string) => DIALOG_PATTERNS.some((re) => re.test(p));
+/** How a dialog route presents on a phone, where it is a screen of its own: a sheet where it always rose as one. */
+export const PHONE_PRESENTATION: Partial<Record<DialogRoute, 'modal'>> = {
+  'explain/[seq]': 'modal',
+  'strategy/dca': 'modal',
+};
 
 export function WDialog({
   title,

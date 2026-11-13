@@ -30,6 +30,8 @@ import {
 import { api } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
 import { explainLines, type TradeExplanation } from '@/bot/explain';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebExplain } from '@/web/activity/WebExplain';
 
 /** The row height used for the reason list — the same `rowLg` the rest of the app lists with. */
 const ROW_H = size.rowLg;
@@ -65,7 +67,12 @@ function Receipt({ explorer }: { explorer: string }) {
   );
 }
 
-export default function ExplainTrade() {
+/** A desktop window opens it as a dialog over Activity (`src/web/activity`); a phone keeps this sheet. */
+export default function ExplainRoute() {
+  return useDesktop() ? <WebExplain /> : <ExplainTrade />;
+}
+
+function ExplainTrade() {
   const { seq } = useLocalSearchParams<{ seq: string }>();
   const goBack = useGoBack();
 
