@@ -50,7 +50,11 @@ export type PerpCompare = {
   basis?: string;
 };
 
-export type RankedVenue = VenueQuote & { rank: number | null; ready: boolean; best: boolean; bestReady: boolean };
+/**
+ * `ready` is the server saying this wallet can open there now (`onboarding.canOpen`); `needsSetup` is it saying it
+ * cannot. A quote without an onboarding record says neither, and is shown as quoted only.
+ */
+export type RankedVenue = VenueQuote & { rank: number | null; ready: boolean; needsSetup: boolean; best: boolean; bestReady: boolean };
 
 /** Every venue once, quoted ones first by effective entry (cheapest for a long, richest for a short), failures last. */
 export function rankVenues(c: PerpCompare, side: "long" | "short"): RankedVenue[] {
@@ -63,7 +67,8 @@ export function rankVenues(c: PerpCompare, side: "long" | "short"): RankedVenue[
   return [...quoted, ...failed].map((v, i) => ({
     ...v,
     rank: i < quoted.length ? i + 1 : null,
-    ready: v.ok && (v.onboarding == null || v.onboarding.canOpen),
+    ready: v.ok && v.onboarding?.canOpen === true,
+    needsSetup: v.onboarding != null && !v.onboarding.canOpen,
     best: c.best?.venue === v.venue,
     bestReady: c.bestReady?.venue === v.venue,
   }));

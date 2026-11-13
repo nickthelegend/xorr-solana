@@ -203,8 +203,14 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
                     {label(v.venue)}
                     {v.best && <span className="rounded bg-blue/20 px-1 text-[10px] text-peri">Best</span>}
                   </span>
-                  <span className={cx("block truncate text-[11px]", v.ok ? (v.ready ? "text-up" : "text-warn") : "text-down")}>
-                    {!v.ok ? v.error ?? "No quote" : v.ready ? "Ready" : `Needs setup${v.onboarding?.state ? ` (${v.onboarding.state.replace(/_/g, " ")})` : ""}`}
+                  <span className={cx("block truncate text-[11px]", !v.ok ? "text-down" : v.ready ? "text-up" : v.needsSetup ? "text-warn" : "text-mute")}>
+                    {!v.ok
+                      ? v.error ?? "No quote"
+                      : v.ready
+                        ? "Ready for your wallet"
+                        : v.needsSetup
+                          ? `Needs setup${v.onboarding?.state ? ` (${v.onboarding.state.replace(/_/g, " ")})` : ""}`
+                          : `Quoted${v.transport ? ` · ${v.transport}` : ""}`}
                   </span>
                 </span>
                 <span className="num text-right">

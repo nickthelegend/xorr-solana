@@ -27,11 +27,13 @@ describe("rankVenues", () => {
   it("puts the richest entry first for a short", () => {
     expect(rankVenues(compare, "short").map((v) => v.venue).slice(0, 3)).toEqual(["jupperps", "phoenix", "bullet"]);
   });
-  it("marks a venue that needs onboarding as not ready", () => {
+  it("calls a venue ready or in need of setup only when the server said so", () => {
     const r = rankVenues(compare, "long");
-    expect(r.find((v) => v.venue === "phoenix")!.ready).toBe(false);
-    expect(r.find((v) => v.venue === "jupperps")!.ready).toBe(true);
-    expect(r.find((v) => v.venue === "adrena")!.ready).toBe(false);
+    const v = (id: string) => r.find((x) => x.venue === id)!;
+    expect([v("phoenix").ready, v("phoenix").needsSetup]).toEqual([false, true]);
+    expect([v("jupperps").ready, v("jupperps").needsSetup]).toEqual([true, false]);
+    expect([v("bullet").ready, v("bullet").needsSetup]).toEqual([false, false]);
+    expect(v("adrena").ready).toBe(false);
   });
 });
 
