@@ -1,7 +1,7 @@
 /**
  * Settings on the desktop (2026-11-13): one page with the sections down the left and the chosen one on the right, the
  * way Stripe and Linear lay out account settings. Every phone screen that is a part of "you" opens here on a desktop
- * window at its own address — `/settings` and `/you` the account, `/notifications`, `/alerts`, `/invite`, `/feedback`
+ * window at its own address — `/settings`, `/you` and `/profile` the account, `/notifications`, `/alerts`, `/invite`, `/feedback`
  * and `/service-status` — so a link, a reload and the back button all land on the same section.
  *
  * Each section reads what its phone screen reads, from the same endpoints, and says the same things when a read fails.
@@ -226,8 +226,11 @@ function Account() {
             <Btn size="sm" label="Open" onPress={() => router.push(`/u/${address}` as Href)} />
           ) : null}
         </Line>
-        <Line label="Trade history" detail="Every order you sent, with its price, fee and transaction." last>
+        <Line label="Trade history" detail="Every order you sent, with its price, fee and transaction.">
           <Btn size="sm" icon="receipt" label="Open" onPress={() => router.push('/trades' as Href)} />
+        </Line>
+        <Line label="Activity" detail="Deposits, trades, agent runs and refusals, with CSV exports." last>
+          <Btn size="sm" icon="activity" label="Open" onPress={() => router.push('/activity')} />
         </Line>
       </Panel>
       <Panel title="Agent and safety" flush>

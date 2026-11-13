@@ -108,7 +108,7 @@ export const WEB_NAV: NavItem[] = [
     label: 'Settings',
     href: '/settings',
     icon: 'gear',
-    match: (p) => SETTINGS_PATHS.includes(p),
+    match: (p) => SETTINGS_PATHS.includes(p) || p.startsWith('/legal/'),
     hint: 'Wallet, notifications, alerts, invites',
   },
 ];
@@ -117,6 +117,7 @@ export const WEB_NAV: NavItem[] = [
 const SETTINGS_PATHS = [
   '/settings',
   '/you',
+  '/profile',
   '/notifications',
   '/alerts',
   '/invite',
@@ -137,6 +138,7 @@ export const WIDE: ((p: string) => boolean)[] = [
   (p) => p === '/agent',
   (p) => p === '/agent-home' || p === '/strategies' || p === '/limits',
   (p) => p === '/activity',
+  (p) => /^\/legal\/[^/]+$/.test(p),
   // A dialog draws its own scrim over the page underneath, which keeps its own layout.
   isDialogPath,
 ];
@@ -622,7 +624,11 @@ function AccountMenu() {
         toast.success('Address copied');
       },
     },
-    { label: 'Profile', icon: 'assets', onPress: () => go('/profile') },
+    {
+      label: 'Trader profile',
+      icon: 'assets',
+      onPress: () => go((wallet?.address ? `/u/${wallet.address}` : '/profile') as Href),
+    },
     { label: 'Send', icon: 'send', onPress: () => go('/send') },
     { label: 'Activity', icon: 'activity', onPress: () => go('/activity') },
     { label: 'Invite friends', icon: 'users', onPress: () => go('/invite') },

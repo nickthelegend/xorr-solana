@@ -21,8 +21,15 @@ import {
   space,
 } from '@/ui';
 import { LEGAL } from '@/legal/documents';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebLegal } from '@/web/legal/WebLegal';
 
-export default function LegalDoc() {
+export default function LegalRoute() {
+  const { doc } = useLocalSearchParams<{ doc: string }>();
+  return useDesktop() ? <WebLegal doc={doc} /> : <LegalDoc />;
+}
+
+function LegalDoc() {
   const { doc } = useLocalSearchParams<{ doc: string }>();
   const goBack = useGoBack();
   /*

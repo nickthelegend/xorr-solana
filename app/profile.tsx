@@ -11,6 +11,8 @@
  * one. The address is shortened on screen and copied whole.
  */
 import React, { useState } from 'react';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebSettings } from '@/web/settings/WebSettings';
 import { isSolana } from '@/chain';
 import { shownHere } from '@/nav/solanaRoutes';
 import { ScrollView, View } from 'react-native';
@@ -63,7 +65,12 @@ const ALL_LINKS: readonly { label: string; icon: IconName; href: string; solanaO
 /** Approvals are ERC-20 allowances on Base; the Solana build does not list them. */
 const LINKS = ALL_LINKS.filter((l) => shownHere(l.href) && (!l.solanaOnly || isSolana));
 
-export default function Profile() {
+/** On a desktop window the account is a section of Settings (`src/web/settings`). */
+export default function ProfileRoute() {
+  return useDesktop() ? <WebSettings section="account" /> : <Profile />;
+}
+
+function Profile() {
   const goBack = useGoBack();
   const router = useRouter();
   const { email } = usePrivyIdentity();
