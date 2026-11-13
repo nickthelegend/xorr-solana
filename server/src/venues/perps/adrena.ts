@@ -132,6 +132,20 @@ export async function perpMarkets() {
     borrowRatePerHour: Number(m.data.borrow_rate_state.current_rate.toString()) / 1e9,
   }));
 }
+/**
+ * Adrena prices every order from its on-chain oracle cache unless the transaction carries
+ * Autonom-signed prices, which no public endpoint provides. A stale cache therefore blocks
+ * opens, closes and TP/SL alike (program error MissingOraclePrice, 6088).
+ */
+export async function oracleState() {
+  const latest = Math.max(
+    ...(await snapshot()).markets.map((m) => (m as Market & { timestamp: number }).timestamp),
+  );
+  return {
+    fresh: Date.now() - latest * 1000 < 30_000,
+    updatedAt: new Date(latest * 1000).toISOString(),
+  };
+}
 export async function price(market: string) {
   const { m } = await marketOf(market);
   fresh((m as Market & { timestamp: number }).timestamp, 1000);
