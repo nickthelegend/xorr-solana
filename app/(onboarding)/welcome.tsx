@@ -49,8 +49,12 @@ export default function Welcome() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const w = Math.min(width, 520);
-  const card = Math.min(w - 120, 236);
   const [i, setI] = useState(0);
+  // The card fits the slide's measured height too: the title, up to three lines of body and the gaps take about 190pt,
+  // and the card keeps 9:16 in what is left, so a short phone never pushes the words under the dots.
+  const [slideH, setSlideH] = useState(0);
+  const fit = slideH > 0 ? Math.floor(((slideH - 190) * 9) / 16) : 236;
+  const card = Math.max(120, Math.min(w - 120, 236, fit));
   const list = useRef<FlatList<Slide>>(null);
   const last = i >= SLIDES.length - 1;
   const start = () => router.push('/goals');
@@ -90,6 +94,7 @@ export default function Welcome() {
           }
         }}
         style={{ flex: 1 }}
+        onLayout={(e) => setSlideH(e.nativeEvent.layout.height)}
         renderItem={({ item, index }) => (
           <View style={{ width: w, paddingHorizontal: space.gutter, paddingBottom: space.s16, alignItems: 'center', justifyContent: 'center' }}>
             <ArtCard art={item.art} width={card} live={index === i} />
@@ -124,7 +129,16 @@ export default function Welcome() {
             {last ? 'Get started' : 'Next'}
           </Text>
         </Press>
-        {last ? (
+        {/*
+          The last slide's other ways in keep their room on every slide, hidden until it, so the slides above never
+          change height and the words never slide under the dots (2026-11-19).
+        */}
+        <View
+          pointerEvents={last ? 'auto' : 'none'}
+          accessibilityElementsHidden={!last}
+          importantForAccessibility={last ? 'auto' : 'no-hide-descendants'}
+          style={{ opacity: last ? 1 : 0, gap: space.s4 }}
+        >
           <>
             {/* A wallet that already exists goes straight to the email step, not through the questions a new one answers. */}
             <Press accessibilityRole="button" accessibilityLabel="I have an account" hitHeight={size.hit} onPress={signIn} style={{ alignItems: 'center', justifyContent: 'center', height: size.hit }}>
@@ -167,7 +181,7 @@ export default function Welcome() {
               </Text>
             </Press>
           </>
-        ) : null}
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: space.s6 }}>
           <Text variant="footnote" color={colors.ink38}>
             {'By continuing you agree to the '}
