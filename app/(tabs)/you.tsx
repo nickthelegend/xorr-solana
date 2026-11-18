@@ -15,8 +15,8 @@ import {
   Button,
   InlineError,
   MiniBadge,
-  NavGroup,
-  NavRow,
+  Panel,
+  PanelRow,
   Press,
   Screen,
   QuickAction,
@@ -81,7 +81,7 @@ function PhoneYou() {
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s24, paddingBottom: 60 + space.s12 + space.s26 }}
+        contentContainerStyle={{ gap: space.s20, paddingBottom: 60 + space.s12 + space.s26 }}
       >
         {/* §17a block 1, Phantom's identity head: the wallet's mark, its address with a copy chip, and its chain. */}
         <View style={{ alignItems: 'center', gap: space.s8, paddingTop: space.s16 }}>
@@ -156,12 +156,16 @@ function PhoneYou() {
           <QuickAction icon="receipt" label="History" onPress={() => router.push('/trades')} />
           <QuickAction icon="gift" label="Invite" onPress={() => router.push('/invite')} />
         </View>
+        {/* Sanctum's settings groups (2026-11-19): a section title over one grey card of icon rows. */}
         {GROUPS.map((group) => (
-          <NavGroup key={group.title} title={group.title}>
-            {group.links.map(([label, href, icon, detail]) => (
-              <NavRow key={href} icon={icon} title={label} detail={detail} onPress={() => router.push(href as never)} />
-            ))}
-          </NavGroup>
+          <View key={group.title} style={{ gap: space.s8 }}>
+            <Text variant="section">{group.title}</Text>
+            <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+              {group.links.map(([label, href, icon, detail]) => (
+                <PanelRow key={href} icon={icon} label={label} value={detail} tone="muted" onPress={() => router.push(href as never)} />
+              ))}
+            </Panel>
+          </View>
         ))}
         {appCommit ? (
           <Text variant="label" align="center">

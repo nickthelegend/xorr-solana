@@ -14,16 +14,15 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useAuth } from '@/auth/useAuth';
 import {
   CloseButton,
-  Eyebrow,
   Fill,
+  Panel,
+  PanelRow,
+  Press,
   Price,
-  Row,
   Screen,
   Segmented,
-  SheetCard,
   Text,
   colors,
-  radius,
   size,
   space,
   signIn,
@@ -157,15 +156,15 @@ function PhoneSettings() {
         <CloseButton onPress={() => goBack()} />
       </View>
 
-      <Fill style={{ marginTop: space.s20 }}>
-        <ScrollView showsVerticalScrollIndicator={false}>
+      <Fill style={{ marginTop: space.s12 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s20, paddingBottom: space.s30 }}>
           {signedOut ? null : (
-            <>
-              <Eyebrow small>Wallet</Eyebrow>
-              <Row
-                title="Address"
+            <Group title="Wallet">
+              <PanelRow
+                icon="assets"
+                label="Address"
                 value={
-                  <Price color={colors.ink55}>
+                  <Price variant="rowValue" color={colors.ink55}>
                     {wallet
                       ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`
                       : unreachable
@@ -173,197 +172,147 @@ function PhoneSettings() {
                         : 'None'}
                   </Price>
                 }
-                height={SETTING_ROW}
               />
-              <Row
-                title="Recovery"
+              <PanelRow
+                icon="eye"
+                label="Recovery"
                 value={
-                  <Text variant="rowPrimary" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
+                  <Text variant="rowValue" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
                     {recoveryBackedUp ? 'Done' : 'Review'}
                   </Text>
                 }
-                height={SETTING_ROW}
                 onPress={() => router.push('/recovery')}
               />
-            </>
+              {/*
+                One door to everything the app can show about itself (the verification report, the approvals, the runs):
+                thirty-odd surfaces cannot each earn a row here, and a screen nobody can reach is worse than none.
+              */}
+              <PanelRow icon="compass" label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
+            </Group>
           )}
-
-          {/*
-            One door to everything the app can show about itself — the verification report, the
-            approvals, the runs, the subgraph. Thirty-odd surfaces cannot each earn a row here, and
-            a screen nobody can reach is worse than no screen.
-          */}
-          <Row
-            title="Explore"
-            value={
-              <Text variant="rowPrimary" color={colors.ink55}>
-                Everything else
-              </Text>
-            }
-            height={SETTING_ROW}
-            onPress={() => router.push('/explore')}
-          />
+          {signedOut ? (
+            <Group title="Explore">
+              <PanelRow icon="compass" label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
+            </Group>
+          ) : null}
 
           {signedOut ? null : (
             <>
-              <Eyebrow small style={{ marginTop: space.s26 }}>
-                Permission
-              </Eyebrow>
               {/*
-                "Live · $1,600/day" for a wallet that has granted nothing.
-
-                `cap` is the value the SLIDER is sitting on — a preference the user has not signed —
-                and `stopped` was only true once a delegation existed and was revoked. So before any
-                grant this section read "Status Live, Daily cap $1,600/day" under a heading that says
-                "What the bot may do". The bot may do nothing; there is no permission. Same mistake as
-                the two dashes on Safety, in the opposite direction: there it said too little, here it
-                claimed something that was not true.
+                The permission as the chain has it: "Not granted" before any grant, never the slider's unsigned cap, and
+                the cap that was signed (`dailyCapUsd` off the delegation itself).
               */}
-              <Row
-                title="Status"
-                value={
-                  <Text variant="rowPrimary" color={status.color}>
-                    {status.label}
-                  </Text>
-                }
-                height={SETTING_ROW}
-                onPress={() => router.push('/safety')}
-              />
-              <Row
-                title="Daily cap"
-                value={
-                  delegation ? (
-                    /*
-                      The cap that was SIGNED, not the one the slider is sitting on.
-
-                      `cap` is a local preference the user can move without granting anything, so this
-                      row reported a number the chain had never seen — on the row whose whole job is to
-                      say how much the bot may spend. `dailyCapUsd` comes off the delegation itself.
-                    */
-                    <Price color={colors.ink55}>{capLabel(delegation.dailyCapUsd)}</Price>
-                  ) : (
-                    <Text variant="rowPrimary" color={colors.ink55}>
-                      —
+              <Group title="Permission">
+                <PanelRow
+                  icon="shield"
+                  label="Status"
+                  value={
+                    <Text variant="rowValue" color={status.color}>
+                      {status.label}
                     </Text>
-                  )
-                }
-                height={SETTING_ROW}
-              />
-              <Row
-                title="Allowlist"
-                value={
-                  <Text variant="rowPrimary" color={colors.ink55}>
-                    {/* The executor holds the list: a count it has not given is not zero addresses. */}
-                    {allowlistError
+                  }
+                  onPress={() => router.push('/safety')}
+                />
+                <PanelRow
+                  icon="target"
+                  label="Daily cap"
+                  value={
+                    delegation ? (
+                      <Price variant="rowValue" color={colors.ink55}>
+                        {capLabel(delegation.dailyCapUsd)}
+                      </Price>
+                    ) : (
+                      '—'
+                    )
+                  }
+                  tone="muted"
+                />
+                <PanelRow
+                  icon="key"
+                  label="Allowlist"
+                  // The executor holds the list: a count it has not given is not zero addresses.
+                  value={
+                    allowlistError
                       ? '—'
                       : allowlistLoading
                         ? '· · ·'
                         : addresses.length === 1
                           ? '1 address'
-                          : `${addresses.length} addresses`}
-                  </Text>
-                }
-                height={SETTING_ROW}
-                onPress={() => router.push('/allowlist')}
-              />
-
-              <Eyebrow small style={{ marginTop: space.s26 }}>
-                Voice
-              </Eyebrow>
-              <SheetCard
-                borderRadius={radius.panel}
-                padding={space.s16}
-                style={{ marginTop: space.s10 }}
-              >
-                <Segmented
-                  options={TONE_OPTIONS}
-                  value={tone}
-                  onChange={setTone}
-                  height={size.segThumbSm}
+                          : `${addresses.length} addresses`
+                  }
+                  tone="muted"
+                  onPress={() => router.push('/allowlist')}
                 />
-                <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s12 }}>
+              </Group>
+
+              <Group title="Voice">
+                <Segmented options={TONE_OPTIONS} value={tone} onChange={setTone} height={size.segThumbSm} />
+                <Text variant="meta" style={{ marginTop: space.s12 }}>
                   {/* With no language model nothing speaks in any tone: the choice is kept for when one exists, and says so. */}
                   {voiceConfigured === false
                     ? 'Used once this build has a language model.'
                     : TONES.find((t) => t.id === tone)?.description}
                 </Text>
-              </SheetCard>
+              </Group>
             </>
           )}
 
-          <Eyebrow small style={{ marginTop: space.s26 }}>
-            Notifications
-          </Eyebrow>
-          {/* Named for where it goes. It read "Notifications" and opened Alerts. */}
-          <Row
-            title="Alerts"
-            value={<Text variant="rowPrimary" color={colors.ink55}>Manage</Text>}
-            height={SETTING_ROW}
-            onPress={() => router.push('/alerts')}
-          />
+          <Group title="Notifications">
+            {/* Named for where it goes. It read "Notifications" and opened Alerts. */}
+            <PanelRow icon="bell" label="Alerts" value="Manage" tone="muted" onPress={() => router.push('/alerts')} />
+            <PanelRow icon="sparkle" label="XORR Pro" value="Coming soon · no billing yet" tone="muted" />
+          </Group>
 
-          <Eyebrow small style={{ marginTop: space.s26 }}>XORR Pro</Eyebrow>
-          <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s10 }}>
-            Subscription coming soon. No billing yet.
-          </Text>
+          <Group title="Legal">
+            <PanelRow icon="document" label="Terms" onPress={() => router.push('/legal/terms')} />
+            <PanelRow icon="shield" label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
+            <PanelRow icon="warning" label="Risk disclosure" onPress={() => router.push('/legal/risk')} />
+          </Group>
 
-          <Eyebrow small style={{ marginTop: space.s26 }}>
-            Legal
-          </Eyebrow>
-          <Row title="Terms" height={SETTING_ROW} onPress={() => router.push('/legal/terms')} />
-          <Row
-            title="Privacy policy"
-            height={SETTING_ROW}
-            onPress={() => router.push('/legal/privacy')}
-          />
-          <Row
-            title="Risk disclosure"
-            height={SETTING_ROW}
-            divider={false}
-            onPress={() => router.push('/legal/risk')}
-          />
-
-          <Eyebrow small style={{ marginTop: space.s26 }}>
-            Session
-          </Eyebrow>
-          {signedOut ? (
-            <Row title="Sign in" height={SETTING_ROW} divider={false} onPress={signIn} />
-          ) : (
-            <Row
-              title={
-                confirmingSignOut ? (
-                  <Text variant="rowPrimary" color={colors.down}>
-                    Tap again to sign out
-                  </Text>
-                ) : (
-                  'Sign out'
-                )
-              }
-              secondary={
-                confirmingSignOut
-                  ? 'You’ll need an email code to sign back in.'
-                  : 'Your permission stays on. Stop it in Safety.'
-              }
-              height={SETTING_ROW}
-              divider={false}
-              onPress={() => void signOut()}
-            />
-          )}
-          {signOutError ? (
-            <Text variant="secondarySm" color={colors.down} style={{ marginTop: space.s10 }}>
-              {signOutError}
-            </Text>
-          ) : null}
+          <Group title="Session">
+            {signedOut ? (
+              <PanelRow icon="key" label="Sign in" onPress={signIn} />
+            ) : (
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel={confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
+                onPress={() => void signOut()}
+                style={{ minHeight: 52, justifyContent: 'center', gap: space.s2 }}
+              >
+                <Text variant="rowTitle" color={confirmingSignOut ? colors.down : colors.ink}>
+                  {confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
+                </Text>
+                <Text variant="meta">
+                  {confirmingSignOut ? 'You’ll need an email code to sign back in.' : 'Your permission stays on. Stop it in Safety.'}
+                </Text>
+              </Press>
+            )}
+            {signOutError ? (
+              <Text variant="meta" color={colors.down} style={{ marginTop: space.s8 }}>
+                {signOutError}
+              </Text>
+            ) : null}
+          </Group>
 
           {/* Which code this is, and whether the server runs the same (FEATURES.md #53, `src/about/VersionRow.tsx`). */}
-          <Eyebrow small style={{ marginTop: space.s26 }}>
-            About
-          </Eyebrow>
-          <VersionRow height={SETTING_ROW} />
-          <View style={{ height: space.s30 }} />
+          <Group title="About">
+            <VersionRow height={SETTING_ROW} />
+          </Group>
         </ScrollView>
       </Fill>
     </Screen>
+  );
+}
+
+/** Sanctum's settings group (2026-11-19): a section title over one grey card. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: space.s8 }}>
+      <Text variant="section">{title}</Text>
+      <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+        {children}
+      </Panel>
+    </View>
   );
 }
 

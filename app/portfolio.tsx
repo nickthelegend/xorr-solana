@@ -34,8 +34,9 @@ import {
   NoticeRow,
   Placeholder,
   Price,
+  Panel,
+  PanelIcon,
   Screen,
-  SectionHeader,
   SignInPrompt,
   SplitFigure,
   Text,
@@ -107,7 +108,7 @@ function PhonePortfolio() {
       {header}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s24, paddingTop: space.s8, paddingBottom: space.s30 }}
+        contentContainerStyle={{ gap: space.s14, paddingTop: space.s8, paddingBottom: space.s30 }}
       >
         {/* §16, fomo's value block and Robinhood's chart: the value, its move, the line full-bleed, the range. */}
         <View style={{ gap: space.s12 }}>
@@ -149,8 +150,7 @@ function PhonePortfolio() {
           />
         </View>
 
-        <View style={{ gap: space.s8 }}>
-          <SectionHeader title="Where it sits" />
+        <Panel title="Where it sits" sub={alloc.total > 0 ? `${money(alloc.total)} across ${alloc.classes.filter((c) => (c.value ?? 0) > 0).length} places` : undefined} mark={<PanelIcon name="pie" />}>
           {alloc.loading && !alloc.total ? (
             <Placeholder height={120} />
           ) : (
@@ -187,10 +187,9 @@ function PhonePortfolio() {
               </View>
             </>
           )}
-        </View>
+        </Panel>
 
-        <View style={{ gap: space.s4 }}>
-          <SectionHeader title="Profit and loss" />
+        <Panel title="Profit and loss" mark={<PanelIcon name="pulse" />}>
           <TextTabs
             options={[
               { value: 'unrealized', label: 'Unrealized' },
@@ -216,10 +215,9 @@ function PhonePortfolio() {
             </View>
           )}
           {totals.incomplete ? <NoticeRow text="Some figures are partial" onInfo={() => router.push('/trades')} /> : null}
-        </View>
+        </Panel>
 
-        <View style={{ gap: space.s4 }}>
-          <SectionHeader title="Latest trades" action="All" onAction={() => router.push('/trades')} />
+        <Panel title="Latest trades" mark={<PanelIcon name="receipt" />} action={{ label: 'All', onPress: () => router.push('/trades') }}>
           {alloc.fills.error ? (
             <NoticeRow text="Trades didn\u2019t load" onAction={alloc.fills.reload} />
           ) : fills.length ? (
@@ -234,9 +232,11 @@ function PhonePortfolio() {
               />
             ))
           ) : (
-            <EmptyLine title="No trades yet" />
+            <Text variant="meta" style={{ paddingVertical: space.s8 }}>
+              No trades yet
+            </Text>
           )}
-        </View>
+        </Panel>
       </ScrollView>
     </Screen>
   );
