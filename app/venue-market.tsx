@@ -73,6 +73,7 @@ import { venueName, type Action, type Kind } from '@/trade/model';
 import { xorrApi } from '@/trade/xorr';
 import { useDesktop } from '@/desktop/useDesktop';
 import { marketHref } from '@/web/routes';
+import { VenueName } from '@/ui/VenueLogo';
 
 const cents = (v: number | null | undefined) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
@@ -378,7 +379,7 @@ function AssetPage() {
                           value={percent(((data.stock.sharePrice - data.price) / data.price) * 100)}
                         />
                       ) : null}
-                      <PanelRow label="Venue" value={venueName(data.asset.venue)} />
+                      <PanelRow label="Venue" value={<VenueName venue={data.asset.venue} name={venueName(data.asset.venue)} />} />
                       <PanelRow label="Company" value="About" onPress={() => setTab('about')} />
                     </Panel>
                   </View>
@@ -466,7 +467,7 @@ function AssetPage() {
                         }
                       />
                       <PanelRow label="Funding interval" value={data.funding?.interval ?? '\u2014'} />
-                      <PanelRow label="Venue" value={venueName(data.asset.venue)} />
+                      <PanelRow label="Venue" value={<VenueName venue={data.asset.venue} name={venueName(data.asset.venue)} />} />
                       <PanelRow label="Other venues" value="Compare" onPress={() => setTab('venues')} />
                     </Panel>
                   </View>

@@ -61,6 +61,7 @@ import {
   type PositionView,
   type RawVenuePosition,
 } from './model';
+import { VenueLogo, VenueName } from '@/ui/VenueLogo';
 
 const WIN_ART = require('../../assets/art/scenes/win.png');
 const LOSS_ART = require('../../assets/art/scenes/loss.png');
@@ -158,9 +159,12 @@ function Header({ view, market, venue, owner }: { view: PositionView | null; mar
         <Text variant="section" numberOfLines={1}>
           {!base ? 'Trade' : perp ? `${base}-PERP` : market}
         </Text>
-        <Text variant="meta" numberOfLines={1}>
-          {venue ? venueName(venue) : ' '}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s4 }}>
+          {venue ? <VenueLogo venue={venue} size={14} round /> : null}
+          <Text variant="meta" numberOfLines={1}>
+            {venue ? venueName(venue) : ' '}
+          </Text>
+        </View>
       </View>
       {/* Whose position, in its own case: an address is case-sensitive, so not a badge that capitalises it. */}
       {owner ? (
@@ -310,7 +314,7 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
           ) : null}
           {v.openedAt == null && v.closedAt == null ? <PanelRow label="Opened" value={`Not reported by ${venueName(v.venue)}`} tone="muted" /> : null}
           <PanelRow label="Fees" value={v.feesUsd != null ? money(v.feesUsd) : 'Not reported'} tone={v.feesUsd != null ? 'ink' : 'muted'} />
-          <PanelRow label="Venue" value={venueName(v.venue)} />
+          <PanelRow label="Venue" value={<VenueName venue={v.venue} name={venueName(v.venue)} />} />
           {v.signature ? (
             <PanelRow
               label="Receipt"

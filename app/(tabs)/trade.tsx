@@ -18,6 +18,7 @@ import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
 import { PREDICT_VENUE_LABEL, usePredictList, type PredictChip } from '@/trade/predictList';
+import { VenueStack } from '@/ui/VenueLogo';
 import { groupEvents, type Outcome } from '@/predict/events';
 import { CategoryRail, EventBlock, FeaturedEvent, TrendingCard, type RailItem } from '@/predict/PredictFeed';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -759,7 +760,15 @@ const PerpRow = React.memo(function PerpRow({
       mark={<AssetMark gradient={assetGradient(base)} {...perpLogoProps({ [base]: logo ?? null }, base)} size={size.listMark} />}
       title={base}
       badge={<MiniBadge label={`${row.maxLeverage}\u00D7`} />}
-      meta={venues.length > 1 ? `${venues.length} venues` : venueName(venues[0]!)}
+      // The venues listing it, as their real logos (2026-11-19), then how many.
+      meta={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+          <VenueStack venues={venues} size={16} max={4} />
+          <Text variant="meta" numberOfLines={1}>
+            {venues.length > 1 ? `${venues.length} venues` : venueName(venues[0]!)}
+          </Text>
+        </View>
+      }
       value={row.markPrice == null ? '\u2014' : price(row.markPrice)}
       change={
         row.markPrice == null
