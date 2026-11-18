@@ -22,6 +22,7 @@ import { useRouter } from 'expo-router';
 import { brand } from '@/design/brand';
 import { Button, Fill, Press, Screen, signIn, Text, colors, size, space } from '@/ui';
 import { TourPager, type TourPage } from '@/ui/TourPager';
+import { Lottie } from '@/ui/Lottie';
 import { devAuthAvailable, useDevSession } from '@/auth/devSession';
 
 const WORDMARK = require('../../assets/brand/xorr-wordmark.png');
@@ -31,25 +32,25 @@ const WORDMARK_W = Math.round((WORDMARK_H * 833) / 166);
 
 /**
  * The three slides (2026-11-19, after Clashy v2's welcome, in XORR's own look): what XORR is for, in the order a trader
- * meets it. The art is the app's own 3D set; the slides are where the Lottie versions go once the dev client carries a
- * native Lottie player.
+ * meets it. Each slide's art is a Lottie animation made from the app's own 3D renders (src/ui/Lottie.tsx), still where
+ * the build has no native player or the person asked for less motion.
  */
 const PAGES: readonly TourPage[] = [
   {
     key: 'agent',
-    art: <Image source={require('../../assets/art/agent-avatar.png')} style={{ width: 220, height: 220 }} contentFit="contain" />,
+    art: <Lottie name="agent-hello" size={260} />,
     title: 'Your agent trades for you',
     body: 'Spin one up, set its limits, and it trades stocks, perps, predictions and memes on Solana.',
   },
   {
     key: 'copy',
-    art: <Image source={require('../../assets/art/strategy-candles.png')} style={{ width: 230, height: 230 }} contentFit="contain" />,
+    art: <Lottie name="strategy-rise" size={260} />,
     title: 'Copy strategies with receipts',
     body: 'Every strategy shows its record on chain and a luck score before you copy it.',
   },
   {
     key: 'keys',
-    art: <Image source={require('../../assets/art/verified.png')} style={{ width: 210, height: 210 }} contentFit="contain" />,
+    art: <Lottie name="keys-hold" size={260} />,
     title: 'Your keys, your limits',
     body: 'You sign every limit the agent works inside. One tap stops everything.',
   },
