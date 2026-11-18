@@ -53,6 +53,9 @@ COPY --from=tsx --chown=node:node /opt/tsx /opt/tsx
 COPY --chown=node:node package.json tsconfig.json ./
 COPY --chown=node:node src ./src
 COPY --chown=node:node scripts ./scripts
+# src/venues/predict/xorr.ts imports ../../../keeper/*.mjs (the XORR Markets guards, templates and stats), so the image
+# carries the keeper's code; .dockerignore keeps its key and state files out.
+COPY --chown=node:node keeper ./keeper
 USER node
 
 EXPOSE 8787

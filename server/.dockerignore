@@ -20,8 +20,14 @@ coverage
 *.log
 .DS_Store
 
+# The keeper's code ships: src/venues/predict/xorr.ts imports ../../../keeper/*.mjs at load, so an image without it
+# could not start the predict routes (found 2026-11-19). Its keys, funding record and local resolution files never do.
+keeper/.keeper-*.json
+keeper/.creator-*.json
+keeper/.funding.json
+keeper/resolutions/
+
 # Not part of the running server.
-keeper/
 killswitch.ts
 sectionb.ts
 vitest*.config.ts

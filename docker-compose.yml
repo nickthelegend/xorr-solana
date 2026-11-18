@@ -1,0 +1,116 @@
+# XORR v2 backend for local development (2026-11-19): Postgres, a one-shot migration and the server on :8732, the port
+# the phone app's dev build already points at. docs/v2/DOCKER.md has the commands; the production stack (two API copies,
+# a worker and Caddy) is infra/prod/docker-compose.yml.
+#
+#   cp .env.docker.example .env.docker   # fill in the values; the example has names only
+#   docker compose up -d --build
+#
+# The chain: by default the server talks to a solana-test-validator running on the Mac (host.docker.internal:8899),
+# started the usual way. `--profile fork` builds the mainnet-fork image from infra/solana-fork instead (x86 only; see
+# DOCKER.md before using it on Apple Silicon).
+
+name: xorr-local
+
+x-server-image: &server-image
+  image: xorr-server:local
+  build:
+    context: ./server
+    dockerfile: Dockerfile
+  init: true
+  # Only the variables .env.docker names; never the repository's other .env files.
+  env_file:
+    - path: .env.docker
+      required: true
+  # Docker Desktop resolves host.docker.internal on its own; Linux needs the mapping.
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+x-server-env: &server-env
+  # Pinned here because they must not change locally. The chain (XORR_CHAIN, SOLANA_RPC_URL, XORR_ALLOW_SEED_KEYS) comes
+  # from .env.docker, where the example sets the Mac-validator defaults: a value under `environment:` would override
+  # the file, and `${VAR}` here is filled from the shell, not from .env.docker.
+  #
+  # Not production: developer sign-in (the `xorr-dev.<address>` bearer the phone's dev build uses) is off in production
+  # (server/src/auth/devSession.ts). It still needs XORR_DEV_AUTH=1 and a non-mainnet XORR_CHAIN.
+  NODE_ENV: development
+  PORT: "8732"
+  DATABASE_URL: postgres://xorr:${POSTGRES_PASSWORD:-xorr-local}@postgres:5432/xorr
+  DATABASE_URL_UNPOOLED: postgres://xorr:${POSTGRES_PASSWORD:-xorr-local}@postgres:5432/xorr
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: xorr
+      POSTGRES_DB: xorr
+      # A local-only database, published on this Mac's loopback only. To change the password, export POSTGRES_PASSWORD in
+      # the shell before `docker compose up` (it is interpolated here, so .env.docker cannot set it).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xorr-local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # 5433 so it does not collide with a Postgres already on the Mac (the local server uses 5432).
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xorr -d xorr"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Applies schema.sql and every pending migration (`npm run migrate`, run the way the image runs TypeScript), then
+  # exits 0. The server waits for it.
+  migrate:
+    <<: *server-image
+    restart: "no"
+    environment:
+      <<: *server-env
+    command: ["node", "--import", "/opt/tsx/node_modules/tsx/dist/loader.mjs", "src/db/migrate.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # One process with every role (XORR_ROLE=all): HTTP, the scheduler and the venue sweeps.
+  server:
+    <<: *server-image
+    restart: unless-stopped
+    environment:
+      <<: *server-env
+      XORR_ROLE: all
+    ports:
+      - "8732:8732"
+    stop_grace_period: 25s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Optional: the mainnet fork the hosted executor uses (real USDC and xStocks mints cloned from mainnet, a test-USDC
+  # authority, Jupiter routes). Built from the repository root. It refuses to start without XORR_KEY_PAYER,
+  # XORR_KEY_DELEGATE, XORR_KEY_VENUE_VAULT and XORR_KEY_DEV_OWNER in .env.docker. Point the server at it with
+  # XORR_CHAIN=solana-fork, SOLANA_RPC_URL=http://fork:8080 and XORR_ALLOW_SEED_KEYS=no in .env.docker.
+  fork:
+    profiles: ["fork"]
+    build:
+      context: .
+      dockerfile: infra/solana-fork/Dockerfile
+    # Agave's release binaries are x86_64; on Apple Silicon this runs emulated (see DOCKER.md).
+    platform: linux/amd64
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: .env.docker
+        required: true
+    environment:
+      PORT: "8080"
+      FORK_DATA_DIR: /data
+    volumes:
+      - forkdata:/data
+    ports:
+      # 8898, not 8899, so it never collides with a validator on the Mac.
+      - "127.0.0.1:8898:8080"
+
+volumes:
+  pgdata: {}
+  forkdata: {}
