@@ -44,7 +44,7 @@ export function CrewCalls() {
       <SectionHeader
         title={own ? 'From your crews' : 'Top callers'}
         action="Crews"
-        onAction={() => router.push('/crews')}
+        onAction={() => router.push('/crew')}
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s10 }}>
         {cards.map((m) => {

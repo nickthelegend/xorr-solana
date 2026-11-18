@@ -27,6 +27,8 @@ export type Snapshot = {
   stock?: { company: string; sector: string; sharePrice: number | null; liquidity: number | null };
   /** Perps: the venue's funding, where it reports one. */
   funding?: { ratePercent: number; interval: string; yearlyPercent: number | null } | null;
+  /** Predictions on a venue with a book (Triad): the best resting orders per side, in cents, before the venue's fee. */
+  book?: { yes: { ask: number | null; bid: number | null }; no: { ask: number | null; bid: number | null } } | null;
   /** Memes: the token's market and the safety reads behind its badge. */
   meme?: {
     name: string;
@@ -175,7 +177,10 @@ export async function loadSnapshot(
       endTs: number | null;
       resolved: boolean;
       tradable: boolean;
+      feeBps?: number | null;
+      book?: { yes: { ask: number | null; bid: number | null }; no: { ask: number | null; bid: number | null } };
     }>(`/predict/triad/markets/${encodeURIComponent(market)}`);
+    const cents = (v: number | null | undefined) => (v == null ? null : v * 100);
     const usdc = (v: string | null) => (v == null ? 'Not reported' : `${compactMoney(Number(v))} USDC`);
     const liquidity =
       r.yesLiquidityUsdc == null || r.noLiquidityUsdc == null
@@ -193,10 +198,21 @@ export async function loadSnapshot(
           : 'Open',
       tradable: r.tradable,
       resolved: r.resolved,
+      book: r.book
+        ? {
+            yes: { ask: cents(r.book.yes.ask), bid: cents(r.book.yes.bid) },
+            no: { ask: cents(r.book.no.ask), bid: cents(r.book.no.bid) },
+          }
+        : null,
       rows: [
         ...(r.yesLabel && r.noLabel ? ([['Outcomes', `${r.yesLabel} / ${r.noLabel}`]] as [string, string][]) : []),
         ['Volume', usdc(r.volumeUsdc)],
         ['Liquidity', liquidity == null ? 'Not reported' : `${compactMoney(liquidity)} USDC`],
+        ...(r.feeBps == null
+          ? []
+          : ([['Market fee', `${(r.feeBps / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`]] as [string, string][])),
+        ...(r.endTs ? ([['Ends', `${new Date(r.endTs * 1000).toUTCString().slice(5, 22)} UTC`]] as [string, string][]) : []),
+        ['Settles', 'On chain, by the Triad program'],
       ],
     };
   }

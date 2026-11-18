@@ -31,6 +31,7 @@ import {
   TextTabs,
   colors,
   compactMoney,
+  divider,
   percent,
   price,
   radius,
@@ -165,7 +166,7 @@ function AssetPage() {
   const [tab, setTab] = useState<string>(kind === 'memes' ? 'audit' : kind === 'predict' ? 'rules' : 'overview');
   const [rangeMove, setRangeMove] = useState<{ text: string | null; tone: 'up' | 'down' | 'neutral' }>({ text: null, tone: 'neutral' });
   const onMove = React.useCallback((text: string | null, tone: 'up' | 'down' | 'neutral') => setRangeMove({ text, tone }), []);
-  const findCrew = () => router.push('/crews');
+  const findCrew = () => router.push('/crew');
   const name = data?.asset.name ?? market;
   const mark =
     kind === 'memes' || kind === 'predict' ? null : (
@@ -270,6 +271,7 @@ function AssetPage() {
                     <Text variant="meta">chance</Text>
                   </View>
                 )}
+                {data.book ? <BookTable book={data.book} venue={venueName(data.asset.venue)} /> : null}
                 {compliance.data && !compliance.data.allowed ? (
                   <NoticeRow
                     text={venue === 'jupiter' ? 'Confirm you can trade Jupiter events' : 'Not available in your region'}
@@ -644,6 +646,57 @@ function Outcome({
   );
 }
 
+/**
+ * Polymarket's book, as far as the venue's route goes: Triad's market read returns the best resting ask and bid on each
+ * side (`top()` in the Triad adapter), not the ladder of levels, so this is the top of the book. Before Triad's fee.
+ */
+function BookTable({
+  book,
+  venue,
+}: {
+  book: { yes: { ask: number | null; bid: number | null }; no: { ask: number | null; bid: number | null } };
+  venue: string;
+}) {
+  const cell = (v: number | null) => (v == null ? '\u2014' : cents(v));
+  if ([book.yes.ask, book.yes.bid, book.no.ask, book.no.bid].every((v) => v == null))
+    return <NoticeRow text={`No resting orders on ${venue}\u2019s book`} />;
+  const rows: [string, number | null, number | null][] = [
+    ['Best ask', book.yes.ask, book.no.ask],
+    ['Best bid', book.yes.bid, book.no.bid],
+  ];
+  return (
+    <View testID="predict-book">
+      <View style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 28 }, divider]}>
+        <Text variant="label" style={{ flex: 1 }}>
+          {`Order book \u00B7 ${venue}`}
+        </Text>
+        <Text variant="label" style={{ width: 84, textAlign: 'right' }}>
+          Yes
+        </Text>
+        <Text variant="label" style={{ width: 84, textAlign: 'right' }}>
+          No
+        </Text>
+      </View>
+      {rows.map(([label, yes, no]) => (
+        <View key={label} style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }, divider]}>
+          <Text variant="meta" style={{ flex: 1 }}>
+            {label}
+          </Text>
+          <Price variant="rowValue" figure="market" style={{ width: 84, textAlign: 'right' }} color={colors.accent}>
+            {cell(yes)}
+          </Price>
+          <Price variant="rowValue" figure="market" style={{ width: 84, textAlign: 'right' }}>
+            {cell(no)}
+          </Price>
+        </View>
+      ))}
+      <Text variant="label" style={{ paddingTop: space.s6 }}>
+        Best resting orders, before the venue fee
+      </Text>
+    </View>
+  );
+}
+
 /** §7 Activity: the person's own fills in this market, newest first. */
 function PredictActivity({ market }: { market: string }) {
   const signedIn = !!useStore((st) => st.wallet?.address);
@@ -651,7 +704,8 @@ function PredictActivity({ market }: { market: string }) {
   const mine = (fills.data?.fills ?? []).filter((f) => f.kind === 'predict' && f.market === market);
   if (fills.loading) return <LoadingRows count={2} />;
   if (fills.error) return <NoticeRow text="Your fills didn’t load" onAction={fills.reload} style={{ marginTop: space.s8 }} />;
-  if (!mine.length) return <EmptyLine title="No trades here yet" line="Your fills in this market land here" />;
+  // No venue publishes a public trade feed through this server, so the tab carries the person's own fills only.
+  if (!mine.length) return <EmptyLine title="No recent activity" line="Your fills in this market land here" />;
   return (
     <View>
       {mine.map((f) => (
