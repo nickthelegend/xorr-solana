@@ -16,20 +16,21 @@ import React from 'react';
 import { stamp } from '@/format';
 import { isSolana } from '@/chain';
 import { useGoBack } from '@/nav/useGoBack';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import {
   Button,
   ErrorState,
   Fill,
   HeaderBar,
+  ListRow,
+  Panel,
+  PanelIcon,
   Placeholder,
-  Row,
   Screen,
-  SheetCard,
+  StatPair,
+  StatPanel,
   Text,
   colors,
-  radius,
-  size,
   space,
 } from '@/ui';
 import { useRouter } from 'expo-router';
@@ -54,7 +55,7 @@ export default function AuditChain() {
     <Screen>
       <HeaderBar onBack={goBack} title={<Text variant="screenTitle">The trail</Text>} />
 
-      <Fill style={{ marginTop: space.s20 }}>
+      <Fill style={{ marginTop: space.s8 }}>
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : loading && !data ? (
@@ -64,101 +65,80 @@ export default function AuditChain() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space.s30, gap: space.s12 }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s18}>
-              <Text variant="footnote" color={colors.ink55}>
-                HASH CHAIN
-              </Text>
-              {/*
-                Three headlines, not two. "Someone edited this" and "two writers raced" are
-                different facts and the server distinguishes them deliberately; collapsing both to
-                "Broken" would make a concurrency bug read as tampering, which is the single most
-                alarming thing this screen could say wrongly.
-              */}
+            {/*
+              Sanctum's status sheet (2026-11-19). Three headlines, not two: "someone edited this" and "two writers raced"
+              are different facts and the server distinguishes them deliberately; collapsing both to "Broken" would make a
+              concurrency bug read as tampering, the single most alarming thing this screen could say wrongly.
+            */}
+            <View style={{ alignItems: 'center', paddingVertical: space.s12, gap: space.s6 }}>
+              <PanelIcon
+                name={data.ok ? 'shield' : 'warning'}
+                size={64}
+                tone={data.ok ? 'accent' : data.kind === 'content' ? 'down' : 'muted'}
+              />
               <Text
-                variant="screenTitle"
-                color={data.ok ? colors.accent : data.kind === 'content' ? colors.down : colors.warn}
+                variant="title"
+                color={data.ok ? colors.ink : data.kind === 'content' ? colors.down : colors.warn}
                 style={{ marginTop: space.s6 }}
               >
                 {data.ok ? 'Unbroken' : data.kind === 'content' ? 'Edited' : 'Forked'}
               </Text>
-              <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s10 }}>
+              <Text variant="body" color={colors.ink70} align="center">
                 {data.ok
                   ? `${data.checked} entries, each one committing to the hash of the entry before it.`
                   : data.kind === 'content'
                     ? `Entry ${data.brokenAtSeq ?? '—'} does not hash to its own contents. Something changed a record after it was written.`
                     : `Entry ${data.brokenAtSeq ?? '—'} does not point at the one before it. Two writers claimed the same predecessor — damage, not an edit.`}
               </Text>
-              {/*
-                `intact` is worth showing even when the chain holds: it is the count of rows whose
-                CONTENTS still verify, which is a different question from whether the links line up.
-              */}
-              <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-                {data.intact} of {data.checked} rows still hash to their own contents.
-              </Text>
-            </SheetCard>
-
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="secondary" color={colors.ink65}>
-                {/*
-                  Why there is no "repair" button, said out loud. It is the most obvious missing
-                  affordance on this screen and its absence is the point: recomputing the hashes would
-                  make the trail verify again while proving nothing, which is exactly what an edited
-                  trail would want, and a fork stays forked because the trail is append-only. One line
-                  on the screen (PLAN.md O3); the reasons live here.
-                */}
-                A broken chain can be reported, never repaired.
-              </Text>
-            </SheetCard>
+            </View>
 
             {/*
-              The half of the integrity claim that does not depend on trusting us.
-              Everything above is our code re-hashing our rows and reporting the result, which a
-              sceptic has no reason to accept. The anchor screen shows the head hash sitting in a
-              contract at a named block, readable without our cooperation.
+              `intact` is worth showing even when the chain holds: it is the count of rows whose CONTENTS still verify,
+              which is a different question from whether the links line up.
             */}
+            <StatPair>
+              <StatPanel label="Entries checked" value={String(data.checked)} caption="Linked hash to hash" />
+              <StatPanel
+                label="Still intact"
+                value={`${data.intact} of ${data.checked}`}
+                tone={data.intact === data.checked ? 'ink' : 'down'}
+                caption="Hash to their own contents"
+              />
+            </StatPair>
+
             {/*
-              Not on Solana (2026-09-23): nothing anchors the trail there — `/audit/anchor` is a Base screen and the
-              Solana build hides it — so "the latest hash is also on chain" was a claim with a dead link behind it.
+              Why there is no "repair" button: recomputing the hashes would make the trail verify again while proving
+              nothing, which is exactly what an edited trail would want, and a fork stays forked because the trail is
+              append-only (PLAN.md O3).
+            */}
+            <Text variant="meta" align="center">
+              A broken chain can be reported, never repaired.
+            </Text>
+
+            {/*
+              The half of the claim that does not depend on trusting us: the head hash in a contract at a named block.
+              Not on Solana (2026-09-23): nothing anchors the trail there, and `/audit/anchor` is a Base screen.
             */}
             {isSolana ? null : (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-                {/* No network named here (PLAN.md O3): which chain holds the anchor is the anchor screen's to say. */}
-                <Text variant="secondary" color={colors.ink65}>
-                  That check is ours. The latest hash is also on chain, where anyone can read it.
-                </Text>
-                <Button
-                  label="See it on chain"
-                  variant="ghost"
-                  onPress={() => router.push('/audit/anchor')}
-                  style={{ marginTop: space.s12 }}
-                />
-              </SheetCard>
+              <Panel title="On chain" sub="That check is ours. The latest hash is also on chain, where anyone can read it." mark={<PanelIcon name="external" />}>
+                <Button label="See it on chain" variant="ghost" onPress={() => router.push('/audit/anchor')} style={{ marginTop: space.s6 }} />
+              </Panel>
             )}
 
-            <Button
-              label="The full trail"
-              variant="ghost"
-              onPress={() => router.push('/activity')}
-            />
-
-            {(entries.data ?? []).slice(0, 25).map((e) => (
-              <Row
-                key={e.id}
-                height={size.rowLg}
-                onPress={() => router.push(`/audit/${e.id}`)}
-                title={e.action}
-                secondary={`${e.agent} · ${e.at ? stamp(e.at) : e.t}`}
-                value={
-                  e.amount ? (
-                    <Text variant="rowPrimary">{e.amount}</Text>
-                  ) : (
-                    <Text variant="footnote" color={colors.ink55}>
-                      {e.kind}
-                    </Text>
-                  )
-                }
-              />
-            ))}
+            <Panel title="Latest entries" mark={<PanelIcon name="history" />} action={{ label: 'Full trail', onPress: () => router.push('/activity') }}>
+              {(entries.data ?? []).slice(0, 25).map((e, i, all) => (
+                <ListRow
+                  key={e.id}
+                  onPress={() => router.push(`/audit/${e.id}`)}
+                  title={e.action}
+                  meta={`${e.agent} · ${e.at ? stamp(e.at) : e.t}`}
+                  value={e.amount ? e.amount : e.kind}
+                  valueFigure="own"
+                  divider={i < all.length - 1}
+                />
+              ))}
+              {entries.data && entries.data.length === 0 ? <Text variant="meta">No entries yet.</Text> : null}
+            </Panel>
           </ScrollView>
         )}
       </Fill>
