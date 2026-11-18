@@ -25,6 +25,9 @@ import { useStore } from '@/state/store';
 import { useNow } from '@/state/useNow';
 import {
   ChangePill,
+  PanelRow,
+  PanelIcon,
+  Panel,
   EmptyLine,
   ListRow,
   LoadingRows,
@@ -378,18 +381,19 @@ export function AuditTab({
       safety.top10AccountPct != null && safety.top10AccountPct < 30,
     ],
   ];
+  // Sanctum's profile card (2026-11-19): one grey card of readings, each behind a tick or a warning mark.
   return (
-    <View>
-      {warning ? <NoticeRow text={warning} style={{ marginVertical: space.s8 }} /> : null}
-      {checks.map(([label, value, ok]) => (
-        <View key={label} style={[{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s10 }, divider]}>
-          <Icon name={ok ? 'check' : 'warning'} size={15} color={ok ? colors.ink : colors.warn} />
-          <Text variant="rowTitle" style={{ flex: 1 }}>
-            {label}
-          </Text>
-          <Text variant="meta">{value}</Text>
-        </View>
-      ))}
+    <View style={{ gap: space.s8, marginTop: space.s8 }}>
+      <Panel title="Safety" sub="Read from the chain and RugCheck" mark={<PanelIcon name="shield" />}>
+        {checks.map(([label, value, ok]) => (
+          <PanelRow key={label} label={label} value={value} status={ok ? 'ok' : 'warn'} />
+        ))}
+      </Panel>
+      {warning ? (
+        <Text variant="meta" color={colors.ink40} style={{ paddingHorizontal: space.s4 }}>
+          {warning}
+        </Text>
+      ) : null}
     </View>
   );
 }

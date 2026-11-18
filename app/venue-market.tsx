@@ -484,21 +484,25 @@ function AssetPage() {
                   risky={!!data.safety && /danger|risk|high|warn|fail/i.test(data.safety.badge)}
                   priceUsd={data.price}
                 />
-                <View style={{ gap: space.s2 }}>
-                  <Text variant="label">Market cap</Text>
-                  <Price variant="displayM" figure="market">
-                    {data.meme?.marketCap != null ? compactMoney(data.meme.marketCap) : '\u2014'}
-                  </Price>
-                  <Text variant="meta">
-                    {[
-                      data.meme?.liquidity != null ? `Liquidity ${compactMoney(data.meme.liquidity)}` : null,
-                      data.meme?.fdv != null ? `FDV ${compactMoney(data.meme.fdv)}` : null,
-                      holdersLine(data.meme?.safety?.holders),
-                    ]
-                      .filter(Boolean)
-                      .join(' \u00B7 ')}
-                  </Text>
-                </View>
+                {/* Sanctum's valuation cards (2026-11-19): what the token is worth and how deep its pool is. */}
+                <StatPair>
+                  <StatPanel
+                    label={data.meme?.marketCap != null ? 'Market cap' : 'FDV'}
+                    value={
+                      data.meme?.marketCap != null
+                        ? compactMoney(data.meme.marketCap)
+                        : data.meme?.fdv != null
+                          ? compactMoney(data.meme.fdv)
+                          : '\u2014'
+                    }
+                    caption={holdersLine(data.meme?.safety?.holders) ?? undefined}
+                  />
+                  <StatPanel
+                    label="Liquidity"
+                    value={data.meme?.liquidity != null ? compactMoney(data.meme.liquidity) : '\u2014'}
+                    caption="In the pool"
+                  />
+                </StatPair>
                 {data.pool ? (
                   <PriceChart kind="memes" symbol={data.pool} height={240} bleed fills={fills} caption={'Pool trades \u00B7 GeckoTerminal'} />
                 ) : null}
