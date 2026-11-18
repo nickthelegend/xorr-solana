@@ -41,6 +41,7 @@ import {
   size,
   space,
   Screen,
+  WalletMark,
 } from '@/ui';
 import { toast } from '@/ui/Toast';
 
@@ -73,7 +74,7 @@ function PhoneTrader({ wallet }: { wallet: string }) {
           contentContainerStyle={{ gap: space.s22, paddingTop: space.s16, paddingBottom: space.s30 }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s14 }}>
-            <CrewAvatar name={p.walletShort} size={56} />
+            <WalletMark address={wallet} size={56} />
             <View style={{ flex: 1, gap: space.s4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
                 <Text variant="cardTitleLg" figure="market">
@@ -217,7 +218,7 @@ function CallLine({ m, now }: { m: TraderCall; now: number | null }) {
           —
         </Text>
       ) : (
-        <Price variant="delta" tone={pnlTone(move)}>
+        <Price variant="delta" tone={pnlTone(move, 1)}>
           {percent(move)}
         </Price>
       )}

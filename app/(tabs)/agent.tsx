@@ -43,6 +43,7 @@ import {
   size,
   space,
   typeScale,
+  Emblem,
 } from '@/ui';
 
 /** A desktop window gets the agent's own page (`src/web/agent`); a phone keeps Chats. */
@@ -293,13 +294,8 @@ function CrewPitch({
 }) {
   return (
     <SheetCard padding={space.s18} style={{ gap: space.s12, marginTop: space.s6 }}>
-      <View style={{ flexDirection: 'row' }}>
-        {['Alpha', 'Degen', 'Macro'].map((n, i) => (
-          <View key={n} style={{ marginLeft: i ? -10 : 0 }}>
-            <CrewAvatar name={n} size={40} ring />
-          </View>
-        ))}
-      </View>
+      {/* An emblem rather than a stack of crest faces: those were three crews that do not exist. */}
+      <Emblem icon="users" size={48} />
       <Text variant="cardTitleLg">Trade with a crew</Text>
       <Text variant="body" color={colors.ink55}>
         Callers post longs, shorts and buys. Copy one with a tap, from your own wallet, at your own

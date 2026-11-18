@@ -5,8 +5,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Press, Text, colors, divider, space } from '@/ui';
-import { CrewAvatar } from './CrewAvatar';
+import { Press, Text, WalletMark, colors, divider, space } from '@/ui';
 import type { Leader } from './api';
 
 function plural(n: number, word: string): string {
@@ -35,7 +34,7 @@ export function LeaderList({ leaders }: { leaders: readonly Leader[] }) {
           >
             {l.rank}
           </Text>
-          <CrewAvatar name={l.walletShort} size={36} />
+          <WalletMark address={l.wallet} size={36} />
           <View style={{ flex: 1 }}>
             <Text variant="rowPrimary" figure="market">
               {l.walletShort}

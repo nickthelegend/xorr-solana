@@ -65,7 +65,7 @@ function NewCrew() {
         contentContainerStyle={{ gap: space.s18, paddingVertical: space.s20 }}
       >
         <View style={{ alignItems: 'center', gap: space.s8 }}>
-          <CrewAvatar name={name || 'New crew'} size={84} />
+          <CrewAvatar name={name} size={84} />
           <Text variant="secondary" color={colors.ink45}>
             @{h || 'handle'}
           </Text>

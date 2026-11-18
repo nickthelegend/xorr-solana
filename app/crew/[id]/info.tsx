@@ -26,6 +26,7 @@ import {
   colors,
   divider,
   space,
+  WalletMark,
 } from '@/ui';
 
 /** A desktop window opens it as a dialog over the crew room (`src/web/crews`); a phone keeps this screen. */
@@ -151,7 +152,7 @@ function CrewInfo() {
                     divider,
                   ]}
                 >
-                  <CrewAvatar name={m.walletShort} size={34} />
+                  <WalletMark address={m.wallet} size={34} />
                   <Text variant="rowPrimary" figure="market" style={{ flex: 1 }}>
                     {m.walletShort}
                   </Text>
