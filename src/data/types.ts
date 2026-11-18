@@ -206,7 +206,21 @@ export type Proposal = {
   onSkip: string;
   /** Unix ms. Screen 12's "expires 4:12" counts down to this — [G27]. */
   expiresAt: number;
+  /**
+   * A Strategy Market signal (2026-11-18) carries `source: 'strategy-market'`, the strategy it came from, and no stop or
+   * target of its own: the listing's exit signal is the position's one seller. `execution: 'wallet'` is a perp, whose
+   * approval answers with a Phoenix ticket to sign rather than placing anything.
+   */
+  source?: string;
+  strategyTitle?: string;
+  signal?: 'entry' | 'exit' | string;
+  execution?: 'delegated' | 'wallet' | string;
 };
+
+/** The order a Strategy Market perp approval hands back to sign in the person's own wallet. */
+export type SignalTicket =
+  | { kind: 'perps-open'; venue: string; market: string; side: 'long' | 'short'; usd: number; leverage: number }
+  | { kind: 'perps-close'; venue: string; market: string };
 
 /**
  * What deciding a proposal actually did — PLAN.md 1.3.
@@ -217,7 +231,7 @@ export type Proposal = {
  */
 export type ProposalDecision = {
   /** `approve`, `skip` and `expired` also answer a proposal that had already been decided that way. */
-  status: 'filled' | 'blocked' | 'failed' | 'skip' | 'expired' | 'gone' | 'approve';
+  status: 'filled' | 'blocked' | 'failed' | 'skip' | 'expired' | 'gone' | 'approve' | 'ticket';
   message: string;
   /** With `filled`: the settling transaction. */
   signature?: string;
@@ -225,6 +239,8 @@ export type ProposalDecision = {
   /** The `exit-rules` strategy holding the proposal's stop and target, when one was set. */
   exitStrategyId?: string | null;
   reason?: string;
+  /** With `ticket`: a Strategy Market perp signal's order, to open in the order sheet and sign there. */
+  ticket?: SignalTicket;
 };
 
 // ── Pivot entities ────────────────────────────────────────────────────────────

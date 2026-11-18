@@ -49,7 +49,9 @@ import {
   withDividers,
 } from '@/bot/thread';
 import { useTone } from '@/bot/tone';
-import type { Proposal, ProposalDecision } from '@/data/types';
+import type { Proposal, ProposalDecision, SignalTicket } from '@/data/types';
+import { OrderSheet } from '@/trade/OrderSheet';
+import { ticketOrder } from '@/strategyMarket/ticket';
 import { AgentPicker } from './AgentPicker';
 import { Composer } from './Composer';
 import { GlassOrb } from './GlassOrb';
@@ -152,6 +154,8 @@ export function Chat({
   const [thinking, setThinking] = useState(false);
   /** A decision is on its way to the executor. */
   const [deciding, setDeciding] = useState(false);
+  /** A Strategy Market perp approval's order, open in the order sheet to sign in the person's own wallet. */
+  const [ticket, setTicket] = useState<SignalTicket>();
   /** The roster, opened from the composer. */
   const [agentsOpen, setAgentsOpen] = useState(false);
   /**
@@ -389,6 +393,8 @@ export function Chat({
                       try {
                         setDecided(d);
                         append(decisionMessage(agentName, res));
+                        // A perp signal is signed, not placed: its approval answers with the order to open and sign.
+                        if (res.status === 'ticket' && res.ticket) setTicket(res.ticket);
                       } finally {
                         setDeciding(false);
                       }
@@ -478,6 +484,7 @@ export function Chat({
           footerInset={footerInset}
         />
       </KeyboardAvoidingView>
+      {ticket ? <OrderSheet {...ticketOrder(ticket)} onClose={() => setTicket(undefined)} /> : null}
     </View>
   );
 }
@@ -682,6 +689,7 @@ function ProposalCard({
   }, [proposal, onExpire]);
 
   if (!proposal) return null;
+  const signal = proposal.source === 'strategy-market';
   const expired = remaining === 0;
   const locked = expired || busy;
 
@@ -689,7 +697,7 @@ function ProposalCard({
     <View style={[card(), { borderRadius: 22, padding: space.s16 }]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text color={chat.accentDeep} style={chatType.label}>
-          PROPOSED TRADE
+          {signal ? 'STRATEGY SIGNAL' : 'PROPOSED TRADE'}
         </Text>
         <Text color={expired ? chat.down : chat.muted} style={chatType.small}>
           {expired ? 'expired' : `expires ${mmss(remaining)}`}
@@ -707,10 +715,18 @@ function ProposalCard({
         </Text>
       </View>
 
+      {signal && proposal.strategyTitle ? (
+        <Text color={chat.muted} style={[chatType.small, { marginTop: space.s4 }]} numberOfLines={1}>
+          From {proposal.strategyTitle} on the Strategy Market
+        </Text>
+      ) : null}
+
+      {/* A strategy signal has no stop or target of its own: the listing's exit signal sells it. */}
       <View style={{ flexDirection: 'row', gap: space.s8, marginTop: space.s12 }}>
-        <Stat label="Entry" value={proposal.entry} />
-        <Stat label="Stop" value={proposal.stop} color={chat.down} />
-        <Stat label="Target" value={proposal.target} color={chat.up} />
+        <Stat label={signal && proposal.signal === 'exit' ? 'Exit at' : 'Entry'} value={proposal.entry} />
+        {proposal.stop ? <Stat label="Stop" value={proposal.stop} color={chat.down} /> : null}
+        {proposal.target ? <Stat label="Target" value={proposal.target} color={chat.up} /> : null}
+        {signal ? <Stat label={proposal.execution === 'wallet' ? 'Margin' : 'Size'} value={proposal.notional} /> : null}
       </View>
 
       <Text color={chat.muted} style={[chatType.body, { marginTop: space.s12 }]}>
@@ -765,7 +781,7 @@ function ProposalCard({
             {/* Above the gradient: on web an absolute layer paints over its in-flow siblings. */}
             <View style={{ zIndex: 1 }}>
               <Text color={chat.onAccent} style={chatType.button}>
-                Approve
+                {proposal.execution === 'wallet' ? 'Open ticket' : 'Approve'}
               </Text>
             </View>
           </Press>
