@@ -36,9 +36,8 @@ import { Press } from './Press';
 import { SignInPrompt, signIn } from './SignIn';
 import { Text } from './Text';
 import { duration, timing, useReducedMotion } from './motion';
-import { chart, colors, divider, radius, size, space } from './tokens';
+import { border, chart, colors, divider, radius, size, space } from './tokens';
 import { Emblem } from './Identity';
-import { Clay, CLAY_FOR_ICON } from './Clay';
 
 /** How far the pulse dims. Shallow on purpose — a skeleton should not compete with content. */
 const PULSE_TO = 0.45;
@@ -300,14 +299,11 @@ export function EmptyState({
           padding: space.s20,
           gap: space.s16,
           borderRadius: radius.panel,
-          backgroundColor: colors.card,
+          backgroundColor: colors.surface,
+          ...border.card,
         }}
       >
-        {CLAY_FOR_ICON[icon] ? (
-          <Clay name={CLAY_FOR_ICON[icon]!} size={88} style={{ marginLeft: -space.s6, marginTop: -space.s6 }} />
-        ) : (
-          <Emblem icon={icon} tone={action ? 'accent' : 'quiet'} />
-        )}
+        <Emblem icon={icon} tone={action ? 'accent' : 'quiet'} />
         <View style={{ gap: space.s6 }}>
           {title ? <Text variant="cardTitleLg">{title}</Text> : null}
           <Text variant="body" color={title ? colors.ink55 : colors.ink70}>
