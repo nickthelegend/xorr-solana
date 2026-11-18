@@ -54,6 +54,7 @@ import { labelFigure, setupFor } from '@/strategies/ladder';
 import { agentKinds, agentStrategiesOf, policyLines, STATE_LABEL, useHireAgent, useLookNow } from '@/agents/useAgentActions';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebAgentDetail } from '@/web/agent/WebAgentDetail';
+import { SignalBudgetSection } from '@/strategyMarket/SignalBudgetSection';
 
 const ORB = 84 as const;
 
@@ -194,6 +195,10 @@ function MobileAgentDetail() {
               <AgentRulesCard agentId={agent.id} name={agent.name} policy={(agent.riskLimits ?? {}) as AgentPolicy} />
             </Rise>
           ) : null}
+
+          <Rise index={3}>
+            <SignalBudgetSection agentId={agent.id} agentName={agent.name} hired={!!agent.hired} />
+          </Rise>
 
           <Rise index={3} style={{ paddingVertical: space.s16, ...divider }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
