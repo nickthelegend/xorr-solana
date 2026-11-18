@@ -23,7 +23,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { roleOf, textInk, type as typeScale, variantColor, type Role, type TypeVariant } from './type';
-import { colors } from './tokens';
+import { alpha, colors } from './tokens';
 import { maskFigure, maskLine, maskMode, spokenFigure, type FigureKind } from './mask';
 /*
  * App state, read by the design system in this one place: whether balances are hidden (FEATURES.md #47). A tap on Home
@@ -240,27 +240,30 @@ export function SplitFigure({
   variant = 'displayL',
   figure = 'own',
   numberOfLines = 1,
+  color,
   testID,
 }: {
   children: string;
   variant?: TypeVariant;
   figure?: FigureKind;
   numberOfLines?: number;
+  /** The figure on a filled card (the Home balance card): its ink, with the decimals at 55% of it. */
+  color?: string;
   testID?: string;
 }) {
   const hidden = useBalancesHidden();
   const dot = children.lastIndexOf('.');
   if (hidden || dot < 0) {
     return (
-      <Price testID={testID} variant={variant} figure={figure} numberOfLines={numberOfLines}>
+      <Price testID={testID} variant={variant} figure={figure} numberOfLines={numberOfLines} color={color}>
         {children}
       </Price>
     );
   }
   return (
-    <Text testID={testID} variant={variant} numberOfLines={numberOfLines} accessibilityLabel={children} style={lockTabular}>
+    <Text testID={testID} variant={variant} numberOfLines={numberOfLines} accessibilityLabel={children} style={lockTabular} color={color}>
       {children.slice(0, dot)}
-      <Text variant={variant} color={colors.ink55} style={lockTabular}>
+      <Text variant={variant} color={color ? alpha(color, 0.55) : colors.ink55} style={lockTabular}>
         {children.slice(dot)}
       </Text>
     </Text>

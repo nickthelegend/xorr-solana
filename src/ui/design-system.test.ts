@@ -400,20 +400,22 @@ describe('tokens', () => {
   });
 
   it('the §1 colours are verbatim', () => {
-    // 2026-11-18, the founder's purple theme (the "Phantom Redesign" reference): a near-black ground that cards sit
-    // flush on, a lavender accent with deep ink on it, hairline dividers in place of card outlines.
-    expect(colors.bg).toBe('#0E0E10');
+    // 2026-11-18 evening, PROTOTYPE (mono-proto): black and white after the Sanctum app — a white ground that cards sit
+    // flush on, black for the primary action with white words on it, green and red for gains and Yes / No, purple as
+    // a sparing third colour. Before this, the purple theme (#0E0E10 ground, #A79CEE accent).
+    expect(colors.bg).toBe('#FFFFFF');
     expect(colors.surface).toBe(colors.bg);
-    expect(colors.accent).toBe('#A79CEE');
-    expect(colors.accentInk).toBe('#17132B');
-    expect(colors.chip).toBe('#201E2B');
-    expect(colors.up).toBe('#2BD87A');
-    expect(colors.down).toBe('#FF453A');
-    expect(colors.warn).toBe('#E8C64A');
-    expect(colors.candleUp).toBe('#16C060');
-    expect(colors.candleDown).toBe('#EF3B36');
-    expect(colors.hairline).toBe('#1E1E20');
-    expect(colors.hairlineStrong).toBe('#232326');
+    expect(colors.accent).toBe('#0B0B0C');
+    expect(colors.accentInk).toBe('#FFFFFF');
+    expect(colors.chip).toBe('#EDEDF0');
+    expect(colors.brandLavender).toBe('#7C6CE6');
+    expect(colors.up).toBe('#16A34A');
+    expect(colors.down).toBe('#E5383B');
+    expect(colors.warn).toBe('#B7791F');
+    expect(colors.candleUp).toBe('#16A34A');
+    expect(colors.candleDown).toBe('#E5383B');
+    expect(colors.hairline).toBe('#F0F0F3');
+    expect(colors.hairlineStrong).toBe('#E8E8EC');
     expect(colors.cardBorder).toBe('transparent');
     expect(colors.sheet.bg).toBe('#FFFFFF');
     expect(colors.sheet.fill).toBe('#F2F2F5');

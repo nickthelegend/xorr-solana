@@ -1,6 +1,6 @@
 /** Four destinations; legacy URLs remain registered for links and notifications. */
 import { useCrewUnread } from '@/crew/CallWatcher';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { TabBar, colors } from '@/ui';
@@ -9,6 +9,7 @@ import { useThread } from '@/bot/thread';
 import { useVoice } from '@/chat/voice';
 import { activeTab } from '@/nav/shell';
 import { useDesktopWindow } from '@/desktop/useDesktop';
+import { QuickActions } from '@/shell/QuickActions';
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function TabsLayout() {
   const desktop = useDesktopWindow();
   const hydrate = useThread((s) => s.hydrate);
   const readVoice = useVoice((s) => s.read);
+  const [plus, setPlus] = useState(false);
   useEffect(() => {
     void hydrate();
     void readVoice();
@@ -36,6 +38,7 @@ export default function TabsLayout() {
               onAgent={() => router.navigate('/agent')}
               agentBadge={unread ? String(Math.min(unread, 99)) : undefined}
               onYou={() => router.navigate('/you')}
+              onPlus={() => setPlus(true)}
               hidden={hidden}
             />
           )
@@ -52,6 +55,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="bot" options={{ href: null }} />
         <Tabs.Screen name="pad" options={{ href: null }} />
       </Tabs>
+      <QuickActions visible={plus} onClose={() => setPlus(false)} />
     </View>
   );
 }

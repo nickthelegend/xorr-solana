@@ -79,7 +79,7 @@ function useOpenStock() {
     router.push({ pathname: '/venue-market', params: { kind: 'stocks', venue: 'jupiter', market: symbol } });
 }
 
-function Holdings() {
+export function Holdings() {
   const router = useRouter();
   const openStock = useOpenStock();
   const address = useStore((s) => s.wallet?.address);

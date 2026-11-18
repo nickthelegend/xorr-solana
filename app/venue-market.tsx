@@ -644,6 +644,9 @@ function Outcome({
       testID={`asset-buy-${side}`}
       style={{ flex: 1 }}
       variant={yes ? 'long' : 'short'}
+      // Yes green and No red, with white words (the founder's rule for prediction markets, 2026-11-18).
+      backgroundColor={disabled ? undefined : yes ? colors.up : colors.down}
+      color={disabled ? undefined : colors.upInk}
       label={`${label ? label : `Buy ${yes ? 'Yes' : 'No'}`} ${cents(value)}`}
       figure="market"
       disabled={disabled}

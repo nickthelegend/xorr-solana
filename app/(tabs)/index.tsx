@@ -47,6 +47,7 @@ import { useChecklist } from '@/home/useChecklist';
 import { markHomePaint, scrollProbe, useRenderCount } from '@/perf/probe';
 import { PullToFind } from '@/ui/PullToFind';
 import { tourSeen } from '@/home/tour';
+import { SimpleHome } from '@/home/SimpleHome';
 
 export default function Home() {
   const desktop = useDesktop();
@@ -55,7 +56,8 @@ export default function Home() {
   // A desktop window gets the portfolio page (`src/web/home`); a phone keeps the simple Home.
   return desktop ? <WebHome /> : <SimpleHome />;
 }
-function SimpleHome() {
+/** The purple-theme Home, kept beside the Sanctum-style prototype (`src/home/SimpleHome.tsx`) until the founder picks. */
+export function LayoutHome() {
   useRenderCount('Home');
   const router = useRouter();
   const hydrated = useHasHydrated();

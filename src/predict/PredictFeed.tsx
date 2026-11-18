@@ -16,7 +16,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Icon, type IconName } from '@/design/Icon';
-import { MiniBadge, Press, Text, colors, compactMoney, radius, size, space } from '@/ui';
+import { MiniBadge, Press, Text, alpha, colors, compactMoney, radius, size, space } from '@/ui';
 import { PREDICT_VENUE_LABEL } from '@/trade/predictList';
 import {
   CATEGORY_LABEL,
@@ -187,7 +187,7 @@ export function FeaturedEvent({ event, onOpen }: { event: PredictEvent; onOpen: 
       style={{
         height: 172,
         borderRadius: radius.card,
-        backgroundColor: colors.chip,
+        backgroundColor: colors.accent,
         overflow: 'hidden',
         padding: space.s16,
         justifyContent: 'space-between',
@@ -200,22 +200,22 @@ export function FeaturedEvent({ event, onOpen }: { event: PredictEvent; onOpen: 
         accessibilityIgnoresInvertColors
       />
       <View style={{ maxWidth: '68%', gap: space.s4 }}>
-        <Text variant="label" color={colors.accent} numberOfLines={1}>
+        <Text variant="label" color={colors.brandLavender} numberOfLines={1}>
           {[event.category ? CATEGORY_LABEL[event.category] : null, event.trending ? 'Trending' : null]
             .filter(Boolean)
             .join(' · ') || (PREDICT_VENUE_LABEL[event.venue ?? ''] ?? 'Featured')}
         </Text>
-        <Text variant="title" numberOfLines={2}>
+        <Text variant="title" color={colors.accentInk} numberOfLines={2}>
           {event.title}
         </Text>
         {lead && !event.binary ? (
-          <Text variant="meta" numberOfLines={1}>
+          <Text variant="meta" color={alpha(colors.accentInk, 0.62)} numberOfLines={1}>
             {`${lead.label} leads · ${chanceText(lead.chance)}`}
           </Text>
         ) : null}
       </View>
       <View style={{ maxWidth: '68%', gap: space.s6 }}>
-        <Text variant="label" color={colors.ink70} numberOfLines={1}>
+        <Text variant="label" color={alpha(colors.accentInk, 0.7)} numberOfLines={1}>
           {[
             event.binary ? null : `${event.size} outcomes`,
             event.volumeUsd != null ? `${compactMoney(event.volumeUsd)} vol` : null,
@@ -226,7 +226,7 @@ export function FeaturedEvent({ event, onOpen }: { event: PredictEvent; onOpen: 
         </Text>
         {progress != null ? (
           <View style={{ height: 10, justifyContent: 'center' }} accessibilityLabel={`${Math.round(progress * 100)}% of its run has passed`}>
-            <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.ink28 }} />
+            <View style={{ height: 3, borderRadius: 2, backgroundColor: alpha(colors.accentInk, 0.22) }} />
             <View
               style={{
                 position: 'absolute',
@@ -234,7 +234,7 @@ export function FeaturedEvent({ event, onOpen }: { event: PredictEvent; onOpen: 
                 width: `${progress * 100}%`,
                 height: 3,
                 borderRadius: 2,
-                backgroundColor: colors.accent,
+                backgroundColor: colors.brandLavender,
               }}
             />
             <View
@@ -245,13 +245,13 @@ export function FeaturedEvent({ event, onOpen }: { event: PredictEvent; onOpen: 
                 width: 10,
                 height: 10,
                 borderRadius: 5,
-                backgroundColor: colors.ink,
+                backgroundColor: colors.accentInk,
               }}
             />
           </View>
         ) : null}
         {progress != null ? (
-          <Text variant="label" numberOfLines={1}>
+          <Text variant="label" color={alpha(colors.accentInk, 0.55)} numberOfLines={1}>
             {endsText(event.endTs)}
           </Text>
         ) : null}
@@ -294,7 +294,7 @@ export function TrendingCard({ event, onOpen }: { event: PredictEvent; onOpen: (
           <Text variant="meta" color={colors.ink} numberOfLines={1} style={{ flex: 1 }}>
             {o.label}
           </Text>
-          <Text variant="pill" color={i === 0 ? colors.accent : colors.ink} figure="market">
+          <Text variant="pill" color={event.binary ? outcomeTone(o, i === 0).text : colors.ink} figure="market">
             {chanceText(o.chance)}
           </Text>
         </View>
@@ -381,6 +381,21 @@ export function EventBlock({
   );
 }
 
+/**
+ * An outcome's colours: Yes green and No red on a binary market (the founder's rule, 2026-11-18); on an event with
+ * several outcomes the leader is the black primary and the rest are grey.
+ */
+export function outcomeTone(o: Outcome, lead: boolean): { fill: string; ink: string; bar: string; text: string } {
+  if (!o.row.event) {
+    return o.side === 'yes'
+      ? { fill: colors.up, ink: colors.upInk, bar: colors.up, text: colors.up }
+      : { fill: colors.down, ink: colors.upInk, bar: colors.down, text: colors.down };
+  }
+  return lead
+    ? { fill: colors.accent, ink: colors.accentInk, bar: colors.accent, text: colors.ink }
+    : { fill: colors.control, ink: colors.ink, bar: colors.ink30, text: colors.ink };
+}
+
 /** What a chance pill buys: the side itself on a binary market, Yes on a candidate. */
 const buyName = (o: Outcome) => (o.row.event ? `Yes on ${o.label}` : o.label);
 
@@ -402,6 +417,7 @@ function OutcomeRow({
 }) {
   const chance = outcome.chance;
   const multiple = payoutMultiple(chance);
+  const tone = outcomeTone(outcome, lead);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 50 }}>
       <Press
@@ -422,7 +438,7 @@ function OutcomeRow({
                   width: `${Math.max(2, Math.min(100, chance))}%`,
                   height: 2,
                   borderRadius: 1,
-                  backgroundColor: lead ? colors.accent : colors.ink40,
+                  backgroundColor: tone.bar,
                 }}
               />
             ) : null}
@@ -449,13 +465,13 @@ function OutcomeRow({
             width: 64,
             height: 32,
             borderRadius: radius.square,
-            backgroundColor: lead ? colors.accent : colors.control,
+            backgroundColor: tone.fill,
             alignItems: 'center',
             justifyContent: 'center',
             opacity: outcome.row.tradable ? 1 : 0.45,
           }}
         >
-          <Text variant="pill" color={lead ? colors.accentInk : colors.ink} figure="market">
+          <Text variant="pill" color={tone.ink} figure="market">
             {chanceText(chance)}
           </Text>
         </Press>

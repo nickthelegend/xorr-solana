@@ -71,7 +71,9 @@ export function PredictMarketView({
     const marks = history.data?.series[x.market]?.marks ?? [];
     // A binary market's No line is its Yes marks mirrored: the two sides of one price.
     const drawn = !grouped && i === 1 ? marks.map(([t, c]) => [t, 100 - c] as const) : marks;
-    return { key: `${x.market}:${i}`, label: x.label, marks: drawn, current: x.chance, lead: x.lead };
+    // Binary: Yes green, No red (the founder's rule); an event's lines stay black and grey.
+    const color = grouped ? undefined : i === 0 ? colors.up : colors.down;
+    return { key: `${x.market}:${i}`, label: x.label, marks: drawn, current: x.chance, lead: x.lead, ...(color ? { color } : {}) };
   });
   const series = history.data ? picks.map((x) => history.data!.series[x.market]) : [];
   const reading =
@@ -113,13 +115,13 @@ export function PredictMarketView({
           {picks.map((x) => (
             <View key={`${x.market}:${x.label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 40 }}>
               {x.image ? <OutcomeMark name={x.label} image={x.image} size={26} /> : (
-                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: x.lead ? colors.accent : colors.ink70 }} />
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: grouped ? (x.lead ? colors.accent : colors.ink30) : x.lead ? colors.up : colors.down }} />
               )}
               <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
                 {x.label}
               </Text>
               {grouped && x.volumeUsd != null ? <Text variant="label">{`${compactMoney(x.volumeUsd)} vol`}</Text> : null}
-              <Text variant="rowValue" color={x.lead ? colors.accent : colors.ink} figure="market" style={{ minWidth: 48, textAlign: 'right' }}>
+              <Text variant="rowValue" color={grouped ? colors.ink : x.lead ? colors.up : colors.down} figure="market" style={{ minWidth: 48, textAlign: 'right' }}>
                 {chanceText(x.chance)}
               </Text>
             </View>
@@ -232,7 +234,7 @@ export function PredictMarketView({
                   >
                     {o.image ? <OutcomeMark name={o.title} image={o.image} size={30} /> : null}
                     <View style={{ flex: 1 }}>
-                      <Text variant="body" numberOfLines={1} color={here ? colors.accent : colors.ink}>
+                      <Text variant="body" numberOfLines={1} color={colors.ink}>
                         {o.title}
                       </Text>
                       <Text variant="label" numberOfLines={1}>
@@ -249,9 +251,9 @@ export function PredictMarketView({
                     disabled={!o.tradable}
                     onPress={() => onOpenOutcome(o.market, o.title, 'yes')}
                     hitHeight={size.hit}
-                    style={{ width: 52, height: 30, borderRadius: radius.square, backgroundColor: colors.accentBg, alignItems: 'center', justifyContent: 'center', opacity: o.tradable ? 1 : 0.45 }}
+                    style={{ width: 52, height: 30, borderRadius: radius.square, backgroundColor: colors.upBg, alignItems: 'center', justifyContent: 'center', opacity: o.tradable ? 1 : 0.45 }}
                   >
-                    <Text variant="label" color={colors.accent}>
+                    <Text variant="label" color={colors.up}>
                       Yes
                     </Text>
                   </Press>
@@ -261,9 +263,9 @@ export function PredictMarketView({
                     disabled={!o.tradable}
                     onPress={() => onOpenOutcome(o.market, o.title, 'no')}
                     hitHeight={size.hit}
-                    style={{ width: 52, height: 30, borderRadius: radius.square, backgroundColor: colors.control, alignItems: 'center', justifyContent: 'center', opacity: o.tradable ? 1 : 0.45 }}
+                    style={{ width: 52, height: 30, borderRadius: radius.square, backgroundColor: colors.downBg, alignItems: 'center', justifyContent: 'center', opacity: o.tradable ? 1 : 0.45 }}
                   >
-                    <Text variant="label" color={colors.ink}>
+                    <Text variant="label" color={colors.down}>
                       No
                     </Text>
                   </Press>

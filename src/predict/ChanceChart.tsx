@@ -21,6 +21,8 @@ export type ChanceLine = {
   /** The live chance now, which ends the line. */
   current: number | null;
   lead: boolean;
+  /** The line's own colour (Yes green, No red on a binary market); the lead / second inks otherwise. */
+  color?: string;
 };
 
 const HEIGHT = 196;
@@ -46,7 +48,7 @@ export function ChanceChart({
   const domain = chartDomain(series.filter((s) => s.length >= 2));
   const plotW = Math.max(0, box.width - LABEL_W - space.s12);
   const plotH = HEIGHT - PAD_Y * 2;
-  const tone = (l: ChanceLine) => (l.lead ? colors.accent : colors.ink);
+  const tone = (l: ChanceLine) => l.color ?? (l.lead ? colors.accent : colors.ink);
   const drawn = domain && plotW > 0;
   const ends = drawn ? series.map((s) => PAD_Y + yOf(s.at(-1)![1], domain, plotH)) : [];
   const tops = drawn ? placeLabels(ends, LABEL_H, HEIGHT) : [];
@@ -78,11 +80,11 @@ export function ChanceChart({
                       transform={`translate(0 ${PAD_Y})`}
                       fill="none"
                       stroke={tone(l)}
-                      strokeOpacity={l.lead ? 1 : 0.6}
+                      strokeOpacity={l.lead || l.color ? 1 : 0.4}
                       strokeWidth={2}
                       strokeLinejoin="round"
                     />
-                    <Circle cx={ex} cy={ey} r={9} fill={alpha(l.lead ? colors.accent : colors.ink, 0.18)} />
+                    <Circle cx={ex} cy={ey} r={9} fill={alpha(tone(l), 0.16)} />
                     <Circle cx={ex} cy={ey} r={4} fill={tone(l)} />
                   </React.Fragment>
                 );
@@ -93,10 +95,10 @@ export function ChanceChart({
               key={l.key}
               style={{ position: 'absolute', left: plotW + space.s12 + 4, width: LABEL_W, top: tops[i] ?? 0, height: LABEL_H }}
             >
-              <Text variant="label" color={l.lead ? colors.accent : colors.ink70} numberOfLines={1}>
+              <Text variant="label" color={l.color ?? (l.lead ? colors.accent : colors.ink55)} numberOfLines={1}>
                 {l.label}
               </Text>
-              <Text variant="title" color={l.lead ? colors.accent : colors.ink} figure="market" numberOfLines={1}>
+              <Text variant="title" color={l.color ?? (l.lead ? colors.accent : colors.ink55)} figure="market" numberOfLines={1}>
                 {chanceText(l.current)}
               </Text>
             </View>

@@ -3,11 +3,11 @@ import React, { useEffect } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { Icon } from '@/design/Icon';
+import Svg, { Path } from 'react-native-svg';
 import { arrival, duration, timing, useReducedMotion } from './motion';
 import { Press } from './Press';
 import { Text } from './Text';
+import { TabGlyph } from './TabIcons';
 import { colors, space } from './tokens';
 
 /** Every destination is selectable; labels remain available to assistive technology. */
@@ -20,61 +20,7 @@ const ITEM_H = 50;
 /** Where the mark under the open place starts and ends: nothing, to itself. */
 const MARK_FROM = 0;
 const GLYPH = 26;
-const STROKE = 2.1;
 const BADGE_H = 17;
-
-/** The house, solid, with its door cut out. */
-function HomeGlyph({ color }: { color: string }) {
-  return (
-    <Svg width={GLYPH} height={GLYPH} viewBox="0 0 24 24">
-      <Path
-        d="M3 10.5 L12 3.5 L21 10.5 V20 a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z M9.75 21v-5.25h4.5V21Z"
-        fill={color}
-        fillRule="evenodd"
-        stroke={color}
-        strokeWidth={1.4}
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-const stroked = (color: string) =>
-  ({
-    stroke: color,
-    strokeWidth: STROKE,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    fill: 'none',
-  }) as const;
-
-/** Two arrows passing each other: one token for another. */
-function SwapGlyph({ color }: { color: string }) {
-  return (
-    <Svg width={GLYPH} height={GLYPH} viewBox="0 0 24 24">
-      <Path d="M8 19V5M8 5 4.5 8.5M8 5l3.5 3.5" {...stroked(color)} />
-      <Path d="M16 5v14m0 0-3.5-3.5M16 19l3.5-3.5" {...stroked(color)} />
-    </Svg>
-  );
-}
-
-/**
- * Chats: a speech bubble with three dots — the agent and your crews live behind it (2026-11-12). The smiling face it
- * used to carry read as a toy on a trading app.
- */
-function ChatGlyph({ color }: { color: string }) {
-  return (
-    <Svg width={GLYPH} height={GLYPH} viewBox="0 0 24 24">
-      <Path
-        d="M21 11.5c0 4.14-4.03 7.5-9 7.5a10.5 10.5 0 0 1-2.6-.32L4.5 20.5l1.2-3.2A7.02 7.02 0 0 1 3 11.5C3 7.36 7.03 4 12 4s9 3.36 9 7.5Z"
-        {...stroked(color)}
-      />
-      <Circle cx={8.2} cy={11.5} r={1.15} fill={color} />
-      <Circle cx={12} cy={11.5} r={1.15} fill={color} />
-      <Circle cx={15.8} cy={11.5} r={1.15} fill={color} />
-    </Svg>
-  );
-}
 
 export interface TabBarProps {
   active: TabKey | null;
@@ -84,6 +30,8 @@ export interface TabBarProps {
   /** Unread count on Chats: new calls from your crews. */
   agentBadge?: string;
   onYou: () => void;
+  /** The black round button beside the bar (Sanctum's "+"): the quick actions. */
+  onPlus?: () => void;
   hidden?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -95,7 +43,7 @@ export function TabBar({
   onTrade,
   onAgent,
   agentBadge,
-  onYou,
+  onPlus,
   hidden = false,
   style,
   testID,
@@ -103,8 +51,6 @@ export function TabBar({
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const home = active === 'home';
-  // The open place is the accent (2026-11-18, purple theme); the rest are the reference's grey.
-  const tint = (key: TabKey) => (active === key ? colors.accent : colors.ink55);
 
   /** The bar's whole height, padding and inset included: how far it moves to be entirely below the screen. */
   const travel = space.s6 + BAR_H + Math.max(insets.bottom, space.s12);
@@ -134,37 +80,60 @@ export function TabBar({
         slide,
       ]}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          height: BAR_H,
-          paddingHorizontal: space.s6,
-          borderRadius: BAR_H / 2,
-          backgroundColor: colors.surfaceAlt,
-          borderWidth: 1,
-          borderColor: colors.hairline,
-        }}
-      >
-        <Item label="Home" place selected={home} onPress={onHome} reduced={reduced}>
-          <HomeGlyph color={tint('home')} />
-        </Item>
-        <Item label="Trade" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
-          <SwapGlyph color={tint('trade')} />
-        </Item>
-        <Item
-          label="Chats"
-          place
-          selected={active === 'agent'}
-          onPress={onAgent}
-          reduced={reduced}
-          badge={agentBadge}
+      {/*
+        PROTOTYPE (mono-proto), after the Sanctum app: three places in a grey pill, the open one on a lighter pill, and
+        a separate black round "+" for the quick actions. The wallet ("You") moved to the avatar on Home.
+      */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            height: BAR_H,
+            paddingHorizontal: space.s6,
+            borderRadius: BAR_H / 2,
+            backgroundColor: colors.surfaceAlt,
+          }}
         >
-          <ChatGlyph color={tint('agent')} />
-        </Item>
-        <Item label="You" place selected={active === 'you'} onPress={onYou} reduced={reduced}>
-          <Icon name="assets" size={GLYPH} color={tint('you')} />
-        </Item>
+          <Item label="Home" place selected={home} onPress={onHome} reduced={reduced}>
+            <TabGlyph name="home" on={home} />
+          </Item>
+          <Item label="Markets" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
+            <TabGlyph name="markets" on={active === 'trade'} />
+          </Item>
+          <Item
+            label="Agents"
+            place
+            selected={active === 'agent'}
+            onPress={onAgent}
+            reduced={reduced}
+            badge={agentBadge}
+          >
+            <TabGlyph name="agents" on={active === 'agent'} />
+          </Item>
+        </View>
+        {onPlus ? (
+          <Press
+            testID="tab-plus"
+            onPress={onPlus}
+            accessibilityRole="button"
+            accessibilityLabel="Quick actions"
+            hitHeight={BAR_H}
+            style={{
+              width: BAR_H,
+              height: BAR_H,
+              borderRadius: BAR_H / 2,
+              backgroundColor: colors.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Svg width={22} height={22} viewBox="0 0 24 24">
+              <Path d="M12 4.5v15M4.5 12h15" stroke={colors.accentInk} strokeWidth={2.6} strokeLinecap="round" />
+            </Svg>
+          </Press>
+        ) : null}
       </View>
     </Animated.View>
   );
@@ -228,7 +197,7 @@ function Item({
               top: 0,
               bottom: 0,
               borderRadius: ITEM_H / 2,
-              backgroundColor: colors.chip,
+              backgroundColor: colors.bg,
             },
             grows,
           ]}
