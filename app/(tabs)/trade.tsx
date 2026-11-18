@@ -552,11 +552,18 @@ const MemeRow = React.memo(function MemeRow({
   return (
     <ListRow
       testID="trade-asset-row"
-      mark={<MemeArt uri={r.imageUrl ?? null} />}
+      mark={<MemeArt uri={r.imageUrl ?? null} name={r.name} />}
       title={plainText(r.name)}
       badge={checked ? <MiniBadge label={r.safety.badge} tone={risky ? 'warn' : 'neutral'} /> : null}
       meta={meta || r.symbol}
-      value={r.marketCapUsd == null ? '\u2014' : compactMoney(r.marketCapUsd)}
+      // GeckoTerminal gives no market cap for unverified tokens; their fully diluted value stands in, marked as such.
+      value={
+        r.marketCapUsd != null
+          ? compactMoney(r.marketCapUsd)
+          : r.fdvUsd != null
+            ? `${compactMoney(r.fdvUsd)} FDV`
+            : '\u2014'
+      }
       change={r.change24hPct != null ? { label: percent(r.change24hPct), tone: pnlTone(r.change24hPct, 1) } : null}
       onPress={() => onOpen(asset, undefined, { price: r.priceUsd, sub: r.name, pool: r.pool, image: r.imageUrl ?? null })}
       trailing={
@@ -605,8 +612,8 @@ const perpBase = (market: string) => market.replace(/[-/].*$/, '').toUpperCase()
 
 /**
  * Perps (LAYOUT-BLUEPRINT §2b, Hyperliquid's market list): chips, the column header, and rows of the logo, the market
- * with its leverage badge over how many venues list it, and the mark price over the 24h pill. The venues report no 24h
- * change yet, so the pill reads "—" until the server carries one; venues that did not answer merge into one notice.
+ * with its leverage badge over how many venues list it, and the mark price over the underlying's 24h move (the server
+ * adds it, since no venue reports one); venues that did not answer merge into one notice.
  */
 function Perps({ search }: { search: string }) {
   useRenderCount('Trade.Perps');
@@ -688,6 +695,7 @@ function Perps({ search }: { search: string }) {
                 key={r.row.market}
                 row={r.row}
                 venues={r.venues}
+                change24hPct={r.change24hPct}
                 logo={logos[r.row.market.replace(/[-/].*$/, '')]}
                 onOpen={open}
               />
@@ -732,11 +740,14 @@ const MAJORS = ['SOL', 'BTC', 'ETH', 'JUP', 'BONK', 'WIF', 'HYPE', 'XRP', 'DOGE'
 const PerpRow = React.memo(function PerpRow({
   row,
   venues,
+  change24hPct,
   logo,
   onOpen,
 }: {
   row: PerpMarket;
   venues: string[];
+  /** The underlying's 24h move, from the server (`venues/perps/index.ts` dayMoves); null when no source knows it. */
+  change24hPct: number | null | undefined;
   logo: string | null | undefined;
   onOpen: ReturnType<typeof useOpenAsset>;
 }) {
@@ -750,7 +761,13 @@ const PerpRow = React.memo(function PerpRow({
       badge={<MiniBadge label={`${row.maxLeverage}\u00D7`} />}
       meta={venues.length > 1 ? `${venues.length} venues` : venueName(venues[0]!)}
       value={row.markPrice == null ? '\u2014' : price(row.markPrice)}
-      change={row.markPrice == null ? null : { label: '\u2014', tone: 'neutral' }}
+      change={
+        row.markPrice == null
+          ? null
+          : change24hPct == null
+            ? { label: '\u2014', tone: 'neutral' }
+            : { label: percent(change24hPct), tone: pnlTone(change24hPct, 1) }
+      }
       onPress={() =>
         onOpen(
           { kind: 'perps', market: row.market, name: row.market, venue: venues[0]!, maxLeverage: row.maxLeverage },

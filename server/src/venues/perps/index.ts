@@ -7,6 +7,8 @@ import * as bullet from './bullet.js';
 import * as bulk from './bulk.js';
 import * as gmtrade from './gmtrade.js';
 import { onboarding, type Onboarding } from './onboarding.js';
+import { perpMarkets } from '../../market/hyperliquid.js';
+import { xStockCatalog } from '../xstocks-catalog.js';
 import type { OpenInput } from './shared.js';
 
 export const venueIds = [
@@ -48,6 +50,28 @@ export function venueOf(id: string) {
 }
 
 /** Discovery is dynamic and partial: one venue outage never hides the other markets. */
+/**
+ * The underlying's 24h move for each listed market (2026-11-19). None of the Solana venues reports one, so the phone's
+ * Perps list read "—" on every row. Crypto and metals come from Hyperliquid's public day reference (the move of the
+ * asset, mark against its price a day ago); equities from the xStocks feed for the same share. A market neither
+ * source knows stays null and the row keeps its "—".
+ */
+async function dayMoves(markets: readonly { market: string; assetClass?: string }[]) {
+  const [hl, xs] = await Promise.all([
+    perpMarkets().catch(() => [] as Awaited<ReturnType<typeof perpMarkets>>),
+    xStockCatalog().catch(() => [] as Awaited<ReturnType<typeof xStockCatalog>>),
+  ]);
+  const crypto = new Map(hl.map((m) => [m.symbol.toUpperCase(), m.change24hPct]));
+  const shares = new Map(xs.map((r) => [r.symbol.replace(/x$/, '').toUpperCase(), r.change24hPct]));
+  const out = new Map<string, number>();
+  for (const { market, assetClass } of markets) {
+    const base = market.replace(/[-/].*$/, '').toUpperCase();
+    const move = assetClass === 'equities' ? shares.get(base) : (crypto.get(base) ?? shares.get(base));
+    if (move != null && Number.isFinite(move)) out.set(market, Math.round(move * 100) / 100);
+  }
+  return out;
+}
+
 export async function allMarkets() {
   const results = await Promise.all(
     Object.entries(venues).map(async ([venue, adapter]) => {
@@ -60,14 +84,23 @@ export async function allMarkets() {
   );
   const grouped = new Map<
     string,
-    { row: { market: string; markPrice: number | null; maxLeverage: number }; venues: string[] }
+    {
+      row: { market: string; markPrice: number | null; maxLeverage: number; assetClass?: string };
+      venues: string[];
+      change24hPct?: number | null;
+    }
   >();
   for (const { venue, markets } of results)
     for (const row of markets) {
       const hit = grouped.get(row.market);
-      if (hit) hit.venues.push(venue);
-      else grouped.set(row.market, { row, venues: [venue] });
+      if (hit) {
+        hit.venues.push(venue);
+        // The first venue to list a market may not price it (BONK read "—" with two venues listing it).
+        if (hit.row.markPrice == null && row.markPrice != null) hit.row = { ...row };
+      } else grouped.set(row.market, { row, venues: [venue] });
     }
+  const moves = await dayMoves([...grouped.values()].map((g) => g.row));
+  for (const g of grouped.values()) g.change24hPct = moves.get(g.row.market) ?? null;
   return {
     rows: [...grouped.values()],
     errors: results.filter((r) => r.error).map((r) => ({ venue: r.venue, error: r.error })),

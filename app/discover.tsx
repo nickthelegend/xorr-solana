@@ -198,7 +198,7 @@ function PhoneDiscover() {
           {pools.slice(0, 4).map((p) => (
             <ListRow
               key={p.pool}
-              mark={<MemeArt uri={p.imageUrl ?? null} />}
+              mark={<MemeArt uri={p.imageUrl ?? null} name={p.name} />}
               title={plainText(p.name)}
               meta={p.volume24hUsd != null ? `Vol ${compactMoney(p.volume24hUsd)}` : p.symbol}
               value={p.marketCapUsd == null ? '\u2014' : compactMoney(p.marketCapUsd)}

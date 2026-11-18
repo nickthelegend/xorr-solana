@@ -25,7 +25,7 @@ export const shellApi = {
   perpVenues: () => api.get<{ venues: { id: string; label: string }[] }>('/perps/venues'),
   allPerps: () =>
     api.get<{
-      rows: { row: PerpMarket; venues: string[] }[];
+      rows: { row: PerpMarket; venues: string[]; change24hPct?: number | null }[];
       errors: { venue: string; error: string }[];
     }>('/perps/markets'),
   perps: (venue: string) =>

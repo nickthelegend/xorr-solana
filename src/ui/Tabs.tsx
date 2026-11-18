@@ -12,6 +12,7 @@
  */
 import React from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Icon } from '@/design/Icon';
 import { familyFor } from './fonts';
 import { Press } from './Press';
@@ -123,22 +124,33 @@ export function ChipTabs<T extends string>({
 }: TabsProps<T> & { trailing?: React.ReactNode }) {
   return (
     <View testID={testID} style={[{ flexDirection: 'row', alignItems: 'center', minHeight: size.chipH }, style]}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: space.s4, alignItems: 'center' }}
-      >
-        {options.map((o) => (
-          <Chip
-            key={o.value}
-            label={o.label}
-            selected={o.value === value}
-            onPress={() => onChange(o.value)}
-            testID={testID ? `${testID}-${o.value}` : undefined}
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: space.s4, alignItems: 'center', paddingRight: space.s24 }}
+        >
+          {options.map((o) => (
+            <Chip
+              key={o.value}
+              label={o.label}
+              selected={o.value === value}
+              onPress={() => onChange(o.value)}
+              testID={testID ? `${testID}-${o.value}` : undefined}
+            />
+          ))}
+        </ScrollView>
+        {/* The row runs on under the trailing control; a fade says so, where a hard edge read as a cut-off word. */}
+        {trailing ? (
+          <LinearGradient
+            pointerEvents="none"
+            colors={[colors.bgClear, colors.bg]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: space.s30 }}
           />
-        ))}
-      </ScrollView>
+        ) : null}
+      </View>
       {trailing ? <View style={{ marginLeft: space.s8, flexDirection: 'row', gap: space.s8 }}>{trailing}</View> : null}
     </View>
   );

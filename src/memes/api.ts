@@ -6,6 +6,8 @@ export type MemePool = {
   symbol: string;
   priceUsd: number | null;
   marketCapUsd: number | null;
+  /** Price times total supply; GeckoTerminal gives this where it gives no market cap (unverified tokens). */
+  fdvUsd?: number | null;
   liquidityUsd: number | null;
   imageUrl?: string | null;
   change24hPct?: number | null;

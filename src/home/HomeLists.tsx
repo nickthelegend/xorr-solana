@@ -260,7 +260,7 @@ function Watchlist() {
         return (
           <ListRow
             key={`${it.kind}:${it.market}`}
-            mark={<MemeArt uri={m?.imageUrl ?? null} />}
+            mark={<MemeArt uri={m?.imageUrl ?? null} name={m?.name} />}
             title={plainText(m?.name ?? it.name)}
             meta={m?.priceUsd != null ? tinyPrice(m.priceUsd) : 'Meme'}
             value={m?.marketCapUsd != null ? compactMoney(m.marketCapUsd) : '—'}
@@ -301,11 +301,22 @@ export const Movers = React.memo(function Movers() {
   );
 });
 
-/** A meme's art as the 44pt square mark (G4), or an empty square while it has none. */
-export function MemeArt({ uri, size: s = size.memeMark }: { uri: string | null; size?: number }) {
-  return uri ? (
-    <Image source={{ uri }} style={{ width: s, height: s, borderRadius: radius.square, backgroundColor: colors.control }} />
-  ) : (
-    <View style={{ width: s, height: s, borderRadius: radius.square, backgroundColor: colors.control }} />
+/**
+ * A meme's art as the 44pt square mark (G4). Without art, or when the art does not load (GeckoTerminal hands some
+ * tokens a malformed or dead image address), the square carries the name's first letter instead of reading as a hole.
+ */
+export function MemeArt({ uri, name, size: s = size.memeMark }: { uri: string | null; name?: string; size?: number }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const box = { width: s, height: s, borderRadius: radius.square, backgroundColor: colors.control } as const;
+  if (uri && failed !== uri) return <Image source={{ uri }} style={box} onError={() => setFailed(uri)} />;
+  const letter = plainText(name ?? '').trim().charAt(0).toUpperCase();
+  return (
+    <View style={[box, { alignItems: 'center', justifyContent: 'center' }]}>
+      {letter ? (
+        <Text variant="rowTitle" color={colors.ink55}>
+          {letter}
+        </Text>
+      ) : null}
+    </View>
   );
 }
