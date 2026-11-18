@@ -13,6 +13,8 @@ export const xorr = {
   memePresets: () => api.get<T.MemePresets>("/memes/presets"),
   xstocks: () => api.get<{ rows: T.XStockRow[] }>("/market/xstocks"),
   perps: () => api.get<T.PerpsAll>("/perps/markets"),
+  perpBook: (venue: string, market: string) =>
+    api.get<T.PerpBook>(`/perps/${enc(venue)}/book?market=${enc(market)}`),
   perpVenues: () =>
     api.get<{ venues: { id: string; label: string; signing: string; gated: boolean }[] }>("/perps/venues"),
   memeBalance: (mint: string) =>

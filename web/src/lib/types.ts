@@ -400,3 +400,19 @@ export type XorrMarket = {
   resolved: boolean;
   effectiveLiquidityUsdc: number;
 };
+
+/** A venue's live order book (`GET /perps/:venue/book`); null with a reason where the venue has none. */
+export type BookLevel = { price: number; size: number; totalUsd: number };
+export type PerpBook = {
+  venue: string;
+  market: string;
+  book: {
+    asks: BookLevel[];
+    bids: BookLevel[];
+    mid: number | null;
+    spreadBps: number | null;
+    slot: number;
+    observedAt: string;
+  } | null;
+  reason?: string;
+};

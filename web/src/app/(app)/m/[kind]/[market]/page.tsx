@@ -13,6 +13,7 @@ import { CandleChart, type Candle } from "@/components/CandleChart";
 import { Holders, PoolTape, SocialLinks, TokenInfoPanel, TopTraders, WindowBar } from "@/components/MemePanels";
 import { Icon } from "@/components/Icon";
 import { OrderTicket } from "@/components/OrderTicket";
+import { OrderBook } from "@/components/OrderBook";
 import { PerpTicket } from "@/components/PerpTicket";
 import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Star, Tabs, TokenAvatar, cx } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price, shortAddress, signedUsd, units } from "@/lib/format";
@@ -347,8 +348,8 @@ function Terminal() {
     return <Empty icon="alert" title="Unknown market type" action={{ label: "Back to Discover", href: "/" }} />;
 
   return (
-    <div className="grid min-h-[calc(100dvh-52px-30px-34px)] grid-cols-1 gap-px bg-line lg:h-[calc(100dvh-52px-30px-34px)] lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-h-0 flex-col gap-px">
+    <div className="grid min-h-[calc(100dvh-52px-30px-34px)] grid-cols-1 gap-2 p-2 lg:h-[calc(100dvh-52px-30px-34px)] lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="flex min-h-0 flex-col gap-2">
         {/* Stats strip */}
         <div className="flex min-h-[64px] flex-wrap items-center gap-x-6 gap-y-2 bg-bg px-3 py-2">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -397,7 +398,7 @@ function Terminal() {
           )}
         </div>
         {meta.error && !meta.ok ? (
-          <div className="flex-1 bg-panel">
+          <div className="flex-1 overflow-hidden rounded-panel bg-panel">
             <Failure error={meta.error} />
             <div className="flex justify-center pb-6">
               <Link href="/" className="text-[12px] text-peri hover:underline">
@@ -407,16 +408,24 @@ function Terminal() {
           </div>
         ) : (
           <>
-            <div className="h-[360px] bg-panel lg:h-auto lg:min-h-[360px] lg:flex-[3]">
-              <Chart kind={kind} chartKey={meta.chartKey} label={meta.chartLabel} />
+            {/* Chart left, the live order book beside it on a perp (Phoenix's book), stacked under it on a phone. */}
+            <div className="flex flex-col gap-2 lg:min-h-[360px] lg:flex-[3] lg:flex-row">
+              <div className="h-[360px] min-w-0 overflow-hidden rounded-panel bg-panel lg:h-auto lg:flex-1">
+                <Chart kind={kind} chartKey={meta.chartKey} label={meta.chartLabel} />
+              </div>
+              {kind === "perps" && (
+                <div className="h-[440px] overflow-hidden rounded-panel bg-panel lg:h-auto lg:w-[280px] lg:shrink-0">
+                  <OrderBook market={market} />
+                </div>
+              )}
             </div>
-            <div className="min-h-[320px] bg-panel lg:min-h-[220px] lg:flex-[2]">
+            <div className="min-h-[320px] overflow-hidden rounded-panel bg-panel lg:min-h-[220px] lg:flex-[2]">
               <Below kind={kind} market={market} symbol={meta.symbol} meta={meta} />
             </div>
           </>
         )}
       </div>
-      <aside className="scroll bg-panel lg:overflow-y-auto">
+      <aside className="scroll overflow-hidden rounded-panel bg-panel lg:overflow-y-auto">
         {kind === "memes" && <WindowBar pool={meme.pool} />}
         {meta.ok && kind === "perps" ? (
           <PerpTicket key={market} market={market} maxLeverage={meta.maxLeverage} />
