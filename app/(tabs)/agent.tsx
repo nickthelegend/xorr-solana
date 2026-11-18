@@ -43,7 +43,7 @@ import {
   size,
   space,
   typeScale,
-  Clay,
+  Emblem,
 } from '@/ui';
 
 /** A desktop window gets the agent's own page (`src/web/agent`); a phone keeps Chats. */
@@ -78,24 +78,11 @@ function Chats() {
           accessibilityLabel="Discover crews"
           onPress={() => router.push('/crew')}
         />
-        {/* A new crew as a labelled button, the one action of this screen, rather than a bare plus. */}
-        <Press
-          accessibilityRole="button"
+        <IconButton
+          name="plus"
           accessibilityLabel="Create a crew"
           onPress={() => (signedOut ? signIn() : router.push('/crew/new'))}
-          style={{
-            height: 34,
-            paddingHorizontal: space.s14,
-            borderRadius: radius.square,
-            backgroundColor: colors.accent,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text variant="control" color={colors.accentInk}>
-            New
-          </Text>
-        </Press>
+        />
       </View>
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
@@ -308,7 +295,7 @@ function CrewPitch({
   return (
     <SheetCard padding={space.s18} style={{ gap: space.s12, marginTop: space.s6 }}>
       {/* An emblem rather than a stack of crest faces: those were three crews that do not exist. */}
-      <Clay name="bubbles" size={72} style={{ marginLeft: -space.s6 }} />
+      <Emblem icon="users" size={48} />
       <Text variant="cardTitleLg">Trade with a crew</Text>
       <Text variant="body" color={colors.ink55}>
         Callers post longs, shorts and buys. Copy one with a tap, from your own wallet, at your own
