@@ -98,7 +98,7 @@ function PhoneTrades() {
                     key={f.signature}
                     accessibilityRole="button"
                     accessibilityLabel={`${fillTitle(f)}, open the receipt`}
-                    onPress={() => router.push({ pathname: '/trades/[signature]', params: { signature: f.signature } })}
+                    onPress={() => router.push({ pathname: '/position/[id]', params: { id: f.signature, kind: 'fill' } })}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
                   >
                     <PanelIcon name="swap" size={36} />

@@ -228,7 +228,7 @@ function PhonePortfolio() {
                 meta={new Date(f.landedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 value={fillNotional(f) ?? undefined}
                 valueFigure="own"
-                onPress={() => router.push({ pathname: '/trades/[signature]', params: { signature: f.signature } })}
+                onPress={() => router.push({ pathname: '/position/[id]', params: { id: f.signature, kind: 'fill' } })}
               />
             ))
           ) : (

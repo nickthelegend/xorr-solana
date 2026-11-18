@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { shellApi } from '@/shell/api';
 import { api } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
@@ -142,6 +143,7 @@ export function TradePositions({
   title?: string;
 }) {
   const { owner, state } = usePositionBook({ kind, accepted, source });
+  const router = useRouter();
   const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
   useFreshOnReturn(state);
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
@@ -188,7 +190,14 @@ export function TradePositions({
             key={`${p.asset.venue}:${p.asset.market}:${i}`}
             accessibilityRole="button"
             accessibilityLabel={`${p.asset.name} ${p.side ?? ''}. ${p.detail}`}
-            onPress={() => setOpen(p)}
+            onPress={() =>
+              kind === 'perps'
+                ? router.push({
+                    pathname: '/position/[id]',
+                    params: { id: p.asset.market, kind: 'perp', venue: p.asset.venue, ...(p.side ? { side: p.side } : {}) },
+                  })
+                : setOpen(p)
+            }
           >
             <SheetCard padding={space.s14} style={{ width: 176, gap: space.s6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>

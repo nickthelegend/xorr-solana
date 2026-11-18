@@ -70,6 +70,7 @@ import { replayNote } from '@/markets/placed';
 import { useLogo } from '@/data/useLogos';
 import { errorText, wasReplayed } from '@/data/apiError';
 import { useLiveRead } from '@/markets/useLiveRead';
+import { PositionPage } from '@/position/PositionPage';
 
 /** The close bar. 6pt — a readout, not a control; the pills below it do the setting. */
 const BAR_H = 6;
@@ -94,7 +95,16 @@ function isSpot(p: { leverage: number; liquidation: number; fundingPaid: number 
   return isSolana || (p.leverage <= 1 && p.liquidation <= 0 && p.fundingPaid === 0);
 }
 
-export default function PositionScreen() {
+/**
+ * A perp position (`?kind=perp&venue=&owner=&side=`) or a booked trade (`?kind=fill`, the id is its signature) opens the
+ * full position page (`src/position/PositionPage.tsx`, 2026-11-19); a spot holding keyed by its symbol keeps this screen.
+ */
+export default function PositionRoute() {
+  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  return kind === 'perp' || kind === 'fill' ? <PositionPage /> : <SpotPositionScreen />;
+}
+
+function SpotPositionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();

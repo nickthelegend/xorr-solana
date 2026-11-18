@@ -6,7 +6,7 @@
 import React from 'react';
 import { Linking, ScrollView } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useDesktop } from '@/desktop/useDesktop';
 import { useAsync } from '@/data/useAsync';
@@ -37,6 +37,7 @@ export default function Receipt() {
 
 function PhoneReceipt({ signature }: { signature: string }) {
   const goBack = useGoBack();
+  const router = useRouter();
   const fill = useAsync(() => me.fill(signature), [signature]);
   const f = fill.data;
   return (
@@ -75,6 +76,10 @@ function PhoneReceipt({ signature }: { signature: string }) {
               {fillGap(f)}
             </Text>
           ) : null}
+          <Button
+            label="View position"
+            onPress={() => router.push({ pathname: '/position/[id]', params: { id: f.signature, kind: 'fill' } })}
+          />
           <Button label="View on Solscan" variant="secondary" onPress={() => void Linking.openURL(f.solscan)} />
         </ScrollView>
       )}
