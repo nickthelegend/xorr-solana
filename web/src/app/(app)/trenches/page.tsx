@@ -21,6 +21,7 @@ import { useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { useFavourites, useMemeFeed, useMemeSparks } from "@/lib/useMarkets";
 import { xorr } from "@/lib/xorr";
+import { THEME } from "@/lib/theme";
 
 function safetyTone(p: MemePool) {
   if (p.safety.score == null) return "mute" as const;
@@ -52,7 +53,7 @@ const PoolCard = memo(
           className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri"
         />
         <div className="flex shrink-0 flex-col items-center gap-1">
-          <TokenAvatar src={p.imageUrl} name={p.symbol} size={60} ring={p.dex === "pump-fun" ? "#2bd87a55" : "#3d6bff55"} />
+          <TokenAvatar src={p.imageUrl} name={p.symbol} size={60} ring={p.dex === "pump-fun" ? `${THEME.up}55` : `${THEME.accent}55`} />
           <span className="num text-[10px] text-faint">{shortAddress(p.mint, 4)}</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -157,7 +158,7 @@ function Column({
   card: (p: MemePool) => React.ReactNode;
 }) {
   return (
-    <section aria-label={title} className="flex min-h-[420px] w-full min-w-0 flex-col rounded-[6px] bg-panel lg:min-h-0">
+    <section aria-label={title} className="flex min-h-[420px] w-full min-w-0 flex-col rounded-panel bg-panel lg:min-h-0">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-line px-3">
         <Icon name={icon} size={14} className="text-mute" />
         <h2 className="text-[13px] font-semibold" title={hint}>
@@ -280,7 +281,7 @@ export default function TrenchesPage() {
           </button>
         ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-px lg:grid-cols-3">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-3">
         {cols.map((c, i) => (
           <div key={c.title} className={cx("min-h-0 lg:flex", mobile === i ? "flex" : "hidden")}>
             <Column title={c.title} icon={c.icon} hint={c.hint} pools={c.pools} loading={c.s.loading} error={c.s.error} reload={c.s.reload} empty={c.empty} card={card} />

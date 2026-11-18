@@ -238,7 +238,7 @@ export function OrderTicket({
                 max={Math.max(1, Math.min(maxLeverage ?? 10, 50))}
                 value={leverage}
                 onChange={(e) => setLeverage(Number(e.target.value))}
-                className="w-full accent-[#3d6bff]"
+                className="w-full accent-peri"
               />
             </label>
           )}

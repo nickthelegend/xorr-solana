@@ -118,7 +118,7 @@ function CallCard({ m, now }: { m: CrewMessage; now: number | null }) {
           {m.copyCount} {m.copyCount === 1 ? "copy" : "copies"}
           {m.copiedByMe && " · you copied"}
         </span>
-        <Link href={href} className="inline-flex h-7 items-center gap-1 rounded-md bg-btn px-2.5 text-[12px] font-semibold text-btn-ink hover:bg-btn-hover">
+        <Link href={href} className="inline-flex h-7 items-center gap-1 rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink hover:bg-btn-hover">
           <Icon name="copy" size={12} /> Copy
         </Link>
       </div>
@@ -391,8 +391,8 @@ export default function CrewsPage() {
           New or join
         </Button>
       </div>
-      <div className="grid grid-cols-1 min-h-0 flex-1 gap-px bg-line p-px lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="min-h-0 bg-panel">
+      <div className="grid grid-cols-1 min-h-0 flex-1 gap-2 p-2 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <aside className="min-h-0 overflow-hidden rounded-panel bg-panel">
           <div className="flex h-9 items-center justify-between border-b border-line px-3 text-[12px] text-mute">
             <span>My crews</span>
             <button type="button" aria-label="Create or join a crew" onClick={() => setDialog(true)} className="text-mute hover:text-ink">
@@ -414,7 +414,7 @@ export default function CrewsPage() {
             )}
           </div>
         </aside>
-        <section className="min-h-[520px] bg-panel lg:min-h-0">
+        <section className="min-h-[520px] overflow-hidden rounded-panel bg-panel lg:min-h-0">
           {tab === "discover" ? (
             <div className="scroll h-full overflow-y-auto p-3">
               {joinProblem && <p className="mb-2 text-[12px] text-down">{joinProblem}</p>}

@@ -162,7 +162,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
           <span>Leverage</span>
           <span className="num text-ink">{leverage}{"×"}</span>
         </span>
-        <input type="range" min={1} max={Math.max(1, Math.min(maxLeverage ?? 10, 50))} value={leverage} onChange={(e) => setLeverage(Number(e.target.value))} className="w-full accent-[#3d6bff]" />
+        <input type="range" min={1} max={Math.max(1, Math.min(maxLeverage ?? 10, 50))} value={leverage} onChange={(e) => setLeverage(Number(e.target.value))} className="w-full accent-peri" />
       </label>
 
       <div>

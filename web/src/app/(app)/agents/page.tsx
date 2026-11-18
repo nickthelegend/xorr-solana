@@ -16,6 +16,7 @@ import { age, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
 import type { LeaderboardRow } from "@/lib/types";
 import { prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
+import { THEME } from "@/lib/theme";
 
 type Tab = "arena" | "fleet" | "positions" | "runs";
 const NAV: { value: Tab; label: string; icon: IconName }[] = [
@@ -66,7 +67,7 @@ function WinRing({ win, trades }: { win: number; trades: number }) {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" aria-label={trades ? `${win}% win rate` : "No trades"}>
       <circle cx="11" cy="11" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
-      {trades > 0 && <circle cx="11" cy="11" r={r} fill="none" stroke="#2bd87a" strokeWidth="3" strokeDasharray={`${(win / 100) * c} ${c}`} transform="rotate(-90 11 11)" strokeLinecap="round" />}
+      {trades > 0 && <circle cx="11" cy="11" r={r} fill="none" stroke={THEME.up} strokeWidth="3" strokeDasharray={`${(win / 100) * c} ${c}`} transform="rotate(-90 11 11)" strokeLinecap="round" />}
     </svg>
   );
 }
@@ -88,7 +89,7 @@ function Arena() {
 
   return (
     <div className="space-y-px">
-      <section className="relative overflow-hidden rounded-[8px] bg-panel px-4 pb-0 pt-6">
+      <section className="relative overflow-hidden rounded-panel bg-panel px-4 pb-0 pt-6">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[520px] -translate-x-1/2 rounded-full bg-blue/15 blur-3xl" />
         {board.data && totalTrades === 0 && (
           <p className="relative mb-4 text-center text-[12px] text-mute">
@@ -120,14 +121,14 @@ function Arena() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-px sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { icon: "robot" as IconName, label: "Agents on the board", sub: "the four plus any you made that traded", value: board.data ? String(rows.length) : "—" },
           { icon: "candles" as IconName, label: "Trades", sub: "by every agent on this wallet", value: board.data ? String(totalTrades) : "—" },
           { icon: "target" as IconName, label: "Win rate", sub: traded.length ? `${wins} won · ${totalTrades - wins} lost` : "no trades yet", value: totalTrades ? `${Math.round((wins / totalTrades) * 100)}%` : "—" },
           { icon: "trophy" as IconName, label: "Top 30-day P&L", sub: best?.name ?? "—", value: best && best.trades ? signedUsd(best.pnl30d) : "—" },
         ].map((s) => (
-          <div key={s.label} className="flex items-center gap-3 bg-panel p-3.5">
+          <div key={s.label} className="flex items-center gap-3 overflow-hidden rounded-panel bg-panel p-3.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white/[0.05] text-mute">
               <Icon name={s.icon} size={15} />
             </span>
@@ -140,8 +141,8 @@ function Arena() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-px lg:grid-cols-[minmax(0,1fr)_300px]">
-        <section className="bg-panel">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="overflow-hidden rounded-panel bg-panel">
           <header className="flex h-10 items-center gap-2 border-b border-line px-3 text-[13px] font-semibold">
             <Icon name="trophy" size={14} className="text-mute" /> Leaderboard
           </header>
@@ -211,7 +212,7 @@ function Arena() {
             {board.data && rows.length === 0 && <Empty icon="robot" title="No agents on this wallet yet" />}
           </div>
         </section>
-        <section className="bg-panel">
+        <section className="overflow-hidden rounded-panel bg-panel">
           <header className="flex h-10 items-center gap-2 border-b border-line px-3 text-[13px] font-semibold">
             <Icon name="pulse" size={14} className="text-mute" /> Recent agent runs
           </header>
@@ -270,11 +271,11 @@ function Fleet() {
   return (
     <div className="space-y-3">
       {problem && <Failure error={new Error(problem)} compact />}
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[8px] bg-line md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {!roster.data
           ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-none" />)
           : roster.data.map((a) => (
-              <div key={a.id} className="flex flex-col bg-panel p-4">
+              <div key={a.id} className="flex flex-col overflow-hidden rounded-panel bg-panel p-4">
                 <div className="flex items-start gap-3">
                   <AgentFace a={a} size={40} />
                   <div className="min-w-0 flex-1">
@@ -325,7 +326,7 @@ function Positions() {
   if (!p.data) return <Skeleton className="h-24" />;
   if (p.data.length === 0) return <Empty icon="layers" title="No open positions" detail="Positions your agents or you open on this wallet appear here." action={{ label: "Find a market", href: "/" }} />;
   return (
-    <div className="scroll overflow-x-auto rounded-[8px] bg-panel">
+    <div className="scroll overflow-x-auto rounded-panel bg-panel">
       <table className="w-full min-w-[560px] text-[12px]">
         <thead className="text-left text-mute">
           <tr className="h-9 border-b border-line">
@@ -366,7 +367,7 @@ function Runs() {
   if (!r.data) return <Skeleton className="h-24" />;
   if (r.data.length === 0) return <Empty icon="history" title="No runs yet" detail="Every strategy run, filled, skipped or refused, is recorded here." />;
   return (
-    <div className="scroll overflow-x-auto rounded-[8px] bg-panel">
+    <div className="scroll overflow-x-auto rounded-panel bg-panel">
       <table className="w-full min-w-[720px] text-[12px]">
         <thead className="text-left text-mute">
           <tr className="h-9 border-b border-line">

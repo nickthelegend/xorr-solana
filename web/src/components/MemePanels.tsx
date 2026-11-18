@@ -15,6 +15,7 @@ import { xorr } from "@/lib/xorr";
 import { Icon, type IconName } from "./Icon";
 import { tfLabel } from "./MarketBits";
 import { Age, CopyButton, Empty, Failure, Skeleton, cx } from "./ui";
+import { THEME } from "@/lib/theme";
 
 const LINK_ICON: Record<TokenInfo["links"][number]["kind"], IconName> = {
   website: "globe",
@@ -181,8 +182,8 @@ export function Holders({ mint, info }: { mint: string; info: TokenInfo | undefi
 
 function Distribution({ h, className }: { h: NonNullable<TokenInfo["holders"]>; className?: string }) {
   const parts = [
-    { label: "Top 10", v: h.top10Pct, c: "#3d6bff" },
-    { label: "11-20", v: h.next10Pct, c: "#b7a6ff" },
+    { label: "Top 10", v: h.top10Pct, c: THEME.accent },
+    { label: "11-20", v: h.next10Pct, c: THEME.second },
     { label: "21-40", v: h.next20Pct, c: "#0dd87e" },
     { label: "Rest", v: h.restPct, c: "rgba(255,255,255,0.18)" },
   ];

@@ -36,6 +36,7 @@ import { useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { useFavourites, useMarketWindows, useMemeFeed, useMemeSparks, usePerps, useXStocks } from "@/lib/useMarkets";
 import { xorr } from "@/lib/xorr";
+import { THEME } from "@/lib/theme";
 
 type Scope = "all" | Kind | "starred";
 const AGES = [
@@ -49,8 +50,8 @@ type AgeWin = (typeof AGES)[number]["value"];
 
 const KIND_BADGE: Record<Kind, { label: string; color: string; title: string }> = {
   memes: { label: "M", color: "#f0be55", title: "Meme" },
-  stocks: { label: "S", color: "#b7a6ff", title: "xStock" },
-  perps: { label: "P", color: "#3d6bff", title: "Perp" },
+  stocks: { label: "S", color: THEME.second, title: "xStock" },
+  perps: { label: "P", color: THEME.accent, title: "Perp" },
 };
 
 const COLS = "grid-cols-[minmax(220px,2.2fr)_118px_minmax(96px,1fr)_minmax(80px,0.8fr)_minmax(80px,0.8fr)_minmax(84px,0.85fr)_minmax(156px,1.35fr)_88px]";
@@ -150,7 +151,7 @@ function BuyButton({ r, amount }: { r: MarketRow; amount: string | null }) {
     <Link
       href={href}
       title={r.kind === "memes" ? `Open the ticket with ${amount ?? "no"} SOL filled in` : "Open the market ticket"}
-      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md bg-btn px-2.5 text-[12px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover"
+      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover"
     >
       {r.kind === "memes" ? (
         <>

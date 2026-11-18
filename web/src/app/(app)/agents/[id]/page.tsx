@@ -15,6 +15,7 @@ import { describe } from "@/lib/errors";
 import { age, duration, signedUsd, usd } from "@/lib/format";
 import { prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
+import { THEME } from "@/lib/theme";
 
 type Range = "1D" | "1W" | "1M" | "ALL";
 
@@ -73,7 +74,7 @@ export default function AgentPage() {
       />
     );
 
-  const c1 = agent?.c1 ?? row?.c1 ?? "#3d6bff";
+  const c1 = agent?.c1 ?? row?.c1 ?? THEME.accent;
   const c2 = agent?.c2 ?? row?.c2 ?? "#1b44ce";
 
   return (
@@ -110,7 +111,7 @@ export default function AgentPage() {
         {problem && <Failure error={new Error(problem)} compact className="w-full" />}
       </section>
 
-      <div className="grid grid-cols-2 gap-px lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
           { label: "30-day P&L", value: row ? <Change value={row.pnl30d}>{row.trades ? signedUsd(row.pnl30d) : "$0.00"}</Change> : "—", sub: row?.trades ? "from this wallet's fills" : "no trades yet" },
           { label: "Trades", value: row ? String(row.trades) : "—", sub: "last 30 days" },
@@ -121,7 +122,7 @@ export default function AgentPage() {
             sub: last?.walletUsdc != null ? `USDC, read ${age(last.at)} ago` : agent?.hired ? "not funded, or not readable" : "hire to give it a wallet",
           },
         ].map((s) => (
-          <div key={s.label} className="bg-panel p-3.5">
+          <div key={s.label} className="overflow-hidden rounded-panel bg-panel p-3.5">
             <p className="text-[11px] text-mute">{s.label}</p>
             <p className="num mt-1 text-[20px] font-semibold">{s.value}</p>
             <p className="mt-0.5 truncate text-[11px] text-faint">{s.sub}</p>

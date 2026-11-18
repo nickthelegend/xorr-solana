@@ -21,7 +21,7 @@ import { xorr } from "@/lib/xorr";
 type Chip = "all" | PredictSource;
 const CHIPS: Chip[] = ["all", "jupiter", "pmamm", "triad", "world", "xorr"];
 const VENUE_TONE: Record<PredictSource, string> = {
-  jupiter: "bg-[#3d6bff]/15 text-[#7d9bff]",
+  jupiter: "bg-peri-tint text-peri",
   pmamm: "bg-mint/10 text-mint",
   triad: "bg-lavender/15 text-lavender",
   world: "bg-warn/10 text-warn",

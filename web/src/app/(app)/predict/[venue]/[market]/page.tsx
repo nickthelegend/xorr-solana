@@ -122,7 +122,7 @@ function Detail() {
             href="https://world.xyz"
             target="_blank"
             rel="noreferrer"
-            className="flex h-10 items-center justify-center gap-1.5 rounded-md bg-btn text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-btn text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
           >
             Open world.xyz <Icon name="external" size={13} />
           </a>
@@ -152,7 +152,7 @@ function Detail() {
             </>
           )}
           <label className="mt-2 flex items-center gap-2 text-ink-2">
-            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="accent-[#3d6bff]" />
+            <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="accent-peri" />
             I accept these eligibility terms
           </label>
         </div>

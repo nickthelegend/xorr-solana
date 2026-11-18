@@ -51,7 +51,7 @@ export function Button({
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45",
         size === "sm" && "h-7 px-2.5 text-[12px]",
         size === "md" && "h-8 px-3 text-[13px]",
         size === "lg" && "h-11 px-4 text-[14px]",
@@ -305,7 +305,7 @@ export function Empty({
         (action.href ? (
           <Link
             href={action.href}
-            className="mt-1 inline-flex h-8 items-center rounded-md bg-btn px-3 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
+            className="mt-1 inline-flex h-8 items-center rounded-full bg-btn px-3 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
           >
             {action.label}
           </Link>
@@ -396,7 +396,7 @@ export function Badge({ children, tone: t = "mute", className }: { children: Rea
 /** A dense panel: near-black, separated from its neighbours by the page's 1px gutter rather than a border. */
 export function Panel({ children, className, ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cx("rounded-[6px] bg-panel", className)} {...rest}>
+    <section className={cx("rounded-panel bg-panel", className)} {...rest}>
       {children}
     </section>
   );

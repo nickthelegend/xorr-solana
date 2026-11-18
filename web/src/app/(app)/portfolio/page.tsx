@@ -129,7 +129,7 @@ function Checklist() {
 
 function Tile({ label, children, sub }: { label: string; children: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="min-w-0 bg-panel p-3">
+    <div className="min-w-0 overflow-hidden rounded-panel bg-panel p-3">
       <div className="text-[11px] text-mute">{label}</div>
       <div className="num mt-1 truncate text-[20px] font-semibold">{children}</div>
       {sub && <div className="mt-0.5 text-[11px] text-mute">{sub}</div>}
@@ -164,8 +164,8 @@ export default function PortfolioPage() {
         <Tabs kind="pill" value={range} onChange={setRange} items={[{ value: "1D", label: "1D" }, { value: "1W", label: "7D" }, { value: "1M", label: "30D" }, { value: "ALL", label: "MAX" }]} />
       </div>
 
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[8px] bg-line lg:grid-cols-2">
-        <div className="flex min-h-[260px] flex-col bg-panel">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        <div className="flex min-h-[260px] flex-col overflow-hidden rounded-panel bg-panel">
           <div className="flex items-center gap-2 px-4 pt-3 text-[12px] text-mute">
             Realized PNL <span className={cx("num text-[13px] font-semibold", (realised.data?.total ?? 0) >= 0 ? "text-ink" : "text-down")}>{realised.data ? signedUsd(realised.data.total) : "—"}</span>
             {history.data?.everyMinutes && <span className="ml-auto text-[11px] text-faint">Snapshot every {history.data.everyMinutes} min</span>}
@@ -182,8 +182,8 @@ export default function PortfolioPage() {
             )}
           </div>
         </div>
-        <div className="flex flex-col gap-px bg-line">
-          <div className="grid grid-cols-1 gap-px sm:grid-cols-3">
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Tile label="Total value">{bal.data ? usd(bal.data.usd) : "—"}</Tile>
             <Tile label="Unrealized PNL">
               <Change value={unreal}>{unreal == null ? "—" : signedUsd(unreal)}</Change>
@@ -192,7 +192,7 @@ export default function PortfolioPage() {
               {bal.data?.cashUsd != null ? usd(bal.data.cashUsd) : "—"}
             </Tile>
           </div>
-          <div className="flex-1 bg-panel p-4">
+          <div className="flex-1 overflow-hidden rounded-panel bg-panel p-4">
             <div className="flex items-start justify-between">
               <div className="flex gap-6">
                 <div>
@@ -228,8 +228,8 @@ export default function PortfolioPage() {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-[8px] bg-line lg:grid-cols-2">
-        <div className="min-h-[300px] bg-panel">
+      <div className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
+        <div className="min-h-[300px] overflow-hidden rounded-panel bg-panel">
           <div className="border-b border-line px-1">
             <Tabs kind="underline" value={left} onChange={setLeft} items={[{ value: "active", label: "Active positions" }, { value: "history", label: "History" }]} />
           </div>
@@ -316,7 +316,7 @@ export default function PortfolioPage() {
             )}
           </div>
         </div>
-        <div id="activity" className="min-h-[300px] bg-panel">
+        <div id="activity" className="min-h-[300px] overflow-hidden rounded-panel bg-panel">
           <div className="border-b border-line px-1">
             <Tabs kind="underline" value="activity" onChange={() => {}} items={[{ value: "activity", label: "Activity" }]} />
           </div>

@@ -1,41 +1,53 @@
 @import "tailwindcss";
 
 /*
- * XORR terminal tokens. Dense, near-black, nearly borderless panels separated by 1px gutters; periwinkle for the
- * active place, cyan for the buy side, green/red for buys and sells, a single blue for every commit button.
+ * XORR's tokens, the phone's (src/ui/tokens.ts): grey rounded panels on black with space between them, one lavender
+ * accent, lavender pill buttons, green/red for numbers and the trade sides.
  */
 @theme {
-  /* XORR's own theme (src/ui/tokens.ts, src/ui/fonts.ts): Inter, black grounds, one accent blue for every commit. */
+  /* XORR's own theme (src/ui/tokens.ts, src/ui/fonts.ts): Inter, black grounds. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
+  /*
+   * The phone's palette (2026-11-19, Nick: "web is the same UI and style as the app"): black ground, one grey card
+   * surface, a purple-grey for chips and controls, one lavender accent with dark ink on it, and green and red only for
+   * numbers and the trade sides. Same values as src/ui/tokens.ts (dark).
+   */
   --color-bg: #000000;
-  --color-panel: #0c0c0d;
-  --color-raise: #141516;
-  --color-hover: #141516;
-  --color-line: rgb(255 255 255 / 0.05);
-  --color-line-strong: rgb(255 255 255 / 0.09);
-  --color-ink: #ffffff;
-  --color-ink-2: rgb(255 255 255 / 0.7);
-  --color-mute: rgb(255 255 255 / 0.45);
-  --color-faint: rgb(255 255 255 / 0.38);
-  /* Accent: active nav and tabs, Buy, Deposit and every commit button. */
-  --color-peri: #3d6bff;
-  --color-peri-tint: rgb(61 107 255 / 0.16);
-  --color-cyan: #3d6bff;
-  --color-blue: #3d6bff;
-  --color-blue-hover: #5a82ff;
-  --color-preset: #3d6bff;
-  /* Buttons are XORR white with black ink (the founder's call, 2026-11-14); blue stays for active state and accents. */
-  --color-btn: #ffffff;
-  --color-btn-hover: rgb(255 255 255 / 0.86);
-  --color-btn-ink: #000000;
-  --color-up: #2bd87a;
+  --color-panel: #0f0f12;
+  --color-raise: #1e1c25;
+  --color-hover: #17161c;
+  --color-line: rgb(247 247 248 / 0.06);
+  --color-line-strong: rgb(247 247 248 / 0.09);
+  --color-ink: #f7f7f8;
+  --color-ink-2: rgb(247 247 248 / 0.7);
+  --color-mute: #a0a0aa;
+  --color-faint: rgb(247 247 248 / 0.38);
+  /* Accent: active nav and tabs, selection and highlights. */
+  --color-peri: #ab9ff2;
+  --color-peri-tint: rgb(171 159 242 / 0.16);
+  --color-cyan: #ab9ff2;
+  --color-blue: #ab9ff2;
+  --color-blue-hover: #bdb3f5;
+  --color-preset: #ab9ff2;
+  /* Primary buttons are the phone's: lavender pills with dark ink. */
+  --color-btn: #ab9ff2;
+  --color-btn-hover: #bdb3f5;
+  --color-btn-ink: #160f33;
+  --color-up: #30d158;
   --color-down: #ff453a;
   --color-mint: #0dd87e;
-  --color-lavender: #b7a6ff;
-  --color-warn: #f0be55;
-  --color-chip: #1c1d1f;
+  --color-lavender: #ab9ff2;
+  --color-warn: #e8c64a;
+  --color-chip: #1e1c25;
+
+  /* Shapes: the phone's rounder cards and controls. Buttons are pills (rounded-full). */
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-panel: 18px;
 }
 
 html,
@@ -74,7 +86,7 @@ body {
 }
 
 ::selection {
-  background: rgb(61 107 255 / 0.4);
+  background: rgb(171 159 242 / 0.4);
 }
 
 @keyframes shimmer {
