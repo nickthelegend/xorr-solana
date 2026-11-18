@@ -25,10 +25,10 @@ import { alertSymbol } from '@/watch/quickAlert';
 import { QuickAlertSheet } from '@/watch/QuickAlertSheet';
 import { WebWatchlist } from '@/web/watch/WebWatchlist';
 import {
+  ArtHero,
   AssetMark,
-  EmptyState,
+  Button,
   ErrorState,
-  Eyebrow,
   Fill,
   HeaderBar,
   LoadingRows,
@@ -45,9 +45,12 @@ import {
   percent,
   pnlTone,
   price as fmtPrice,
+  radius,
   size,
   space,
 } from '@/ui';
+
+const WATCH_ART = require('../assets/art/strategy-candles.png');
 
 const ROW_H = 66;
 const kindLabel = { stocks: 'xStock', perps: 'Perp', memes: 'Meme' } as const;
@@ -79,40 +82,36 @@ function PhoneWatchlist() {
 
   return (
     <Screen>
-      <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Watchlist</Text>} />
-      <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
-        Markets you starred, on every device you sign in on.
-      </Text>
-      {items.length ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginTop: space.s22,
-          }}
-        >
-          <Eyebrow small>{`${items.length} ${items.length === 1 ? 'market' : 'markets'} · 24h`}</Eyebrow>
-          {items.length > 1 ? (
+      <HeaderBar
+        onBack={goBack}
+        title={<Text variant="screenTitle">Watchlist</Text>}
+        right={
+          items.length > 1 ? (
             <Press
               onPress={() => setArranging((v) => !v)}
               accessibilityRole="button"
               accessibilityLabel={arranging ? 'Finish arranging' : 'Arrange your watchlist'}
               hitHeight={size.hit}
+              style={{ height: 36, paddingHorizontal: space.s14, borderRadius: radius.full, backgroundColor: colors.control, justifyContent: 'center' }}
             >
-              <Text variant="footnote" color={arranging ? colors.ink : colors.ink55}>
+              <Text variant="pill" color={arranging ? colors.accent : colors.ink}>
                 {arranging ? 'Done' : 'Arrange'}
               </Text>
             </Press>
-          ) : null}
-        </View>
-      ) : null}
+          ) : undefined
+        }
+      />
+      <Text variant="meta" style={{ marginTop: space.s4 }}>
+        {items.length
+          ? `${items.length} ${items.length === 1 ? 'market' : 'markets'} · 24h move · on every device you sign in on`
+          : 'Markets you starred, on every device you sign in on.'}
+      </Text>
       {failed.length ? (
         <Text variant="footnote" color={colors.warn} style={{ marginTop: space.s8 }}>
           {`${failed.join(', ')} prices could not be read.`}
         </Text>
       ) : null}
-      <Fill style={{ marginTop: space.s6 }}>
+      <Fill style={{ marginTop: space.s12 }}>
         {signedOut ? (
           <SignInPrompt />
         ) : error ? (
@@ -120,13 +119,14 @@ function PhoneWatchlist() {
         ) : !loaded ? (
           <LoadingRows count={4} height={ROW_H} spark />
         ) : !items.length ? (
-          <EmptyState
-            icon="star"
+          // Sanctum's empty sheet (2026-11-19): the art, one title, one line and the one thing to do.
+          <ArtHero
+            art={WATCH_ART}
             title="Nothing starred yet"
-            text="Tap the star on any stock, perp or meme and it shows here with its price."
-            actionLabel="Browse markets"
-            onAction={() => router.push('/trade')}
-          />
+            line="Tap the star on any stock, perp or meme and it shows here with its price."
+          >
+            <Button label="Browse markets" onPress={() => router.push('/trade')} />
+          </ArtHero>
         ) : (
           <ScrollView showsVerticalScrollIndicator={false}>
             {items.map((w, i) => {
@@ -146,7 +146,7 @@ function PhoneWatchlist() {
                     <AssetMark
                       gradient={assetGradient(w.kind === 'perps' ? base(w.market) : name)}
                       {...mark}
-                      size={32}
+                      size={size.listMark}
                     />
                   }
                   title={name}

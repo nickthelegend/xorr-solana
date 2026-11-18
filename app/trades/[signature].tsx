@@ -4,23 +4,25 @@
  * the transaction does not carry says why. On a desktop window it is the desktop receipt.
  */
 import React from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, ScrollView } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useDesktop } from '@/desktop/useDesktop';
 import { useAsync } from '@/data/useAsync';
 import { me } from '@/data/me';
-import { fillGap, fillTitle, receiptLines } from '@/trade/fillText';
+import { fillGap, fillNotional, fillTitle, receiptLines } from '@/trade/fillText';
 import { WebReceipt } from '@/web/portfolio/WebTrades';
 import {
+  AmountHero,
   Button,
-  DetailRow,
   ErrorState,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Screen,
-  SheetCard,
   Text,
   colors,
   space,
@@ -47,17 +49,13 @@ function PhoneReceipt({ signature }: { signature: string }) {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: space.s18, paddingTop: space.s16, paddingBottom: space.s30 }}
+          contentContainerStyle={{ gap: space.s14, paddingTop: space.s8, paddingBottom: space.s30 }}
         >
-          <View style={{ gap: space.s4 }}>
-            <Text variant="cardTitleLg">{fillTitle(f)}</Text>
-            <Text variant="secondary" color={colors.ink55}>
-              Settled on Solana. The transaction is the record.
-            </Text>
-          </View>
-          <SheetCard padding={space.s16}>
+          {/* Sanctum's withdraw confirmation (2026-11-19): what moved, big and centred, then one card of details. */}
+          <AmountHero figure={fillNotional(f) ?? fillTitle(f)} sub={fillNotional(f) ? fillTitle(f) : undefined} />
+          <Panel title="Settled on Solana" sub="The transaction is the record" mark={<PanelIcon name="check" tone="up" />}>
             {receiptLines(f).map(([label, value]) => (
-              <DetailRow
+              <PanelRow
                 key={label}
                 label={label}
                 value={value}
@@ -71,13 +69,13 @@ function PhoneReceipt({ signature }: { signature: string }) {
                 }
               />
             ))}
-          </SheetCard>
+          </Panel>
           {fillGap(f) ? (
-            <Text variant="secondarySm" color={colors.ink45}>
+            <Text variant="meta" color={colors.ink40} style={{ paddingHorizontal: space.s4 }}>
               {fillGap(f)}
             </Text>
           ) : null}
-          <Button label="View on Solscan" variant="ghost" onPress={() => void Linking.openURL(f.solscan)} />
+          <Button label="View on Solscan" variant="secondary" onPress={() => void Linking.openURL(f.solscan)} />
         </ScrollView>
       )}
     </Screen>

@@ -18,20 +18,22 @@ import { me, type Fill } from '@/data/me';
 import { fillNotional, fillPrice, fillTitle } from '@/trade/fillText';
 import { WebTrades } from '@/web/portfolio/WebTrades';
 import {
-  EmptyState,
+  ArtHero,
+  Button,
   ErrorState,
-  Eyebrow,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelIcon,
   Press,
   Screen,
   SignInPrompt,
   Text,
-  colors,
-  divider,
   space,
 } from '@/ui';
 import { useRefreshControl } from '@/ui/useRefreshControl';
+
+const EMPTY_ART = require('../../assets/art/empty-wallet.png');
 
 export default function Trades() {
   return useDesktop() ? <WebTrades /> : <PhoneTrades />;
@@ -71,44 +73,49 @@ function PhoneTrades() {
       ) : fills.loading && !fills.data ? (
         <LoadingRows count={6} />
       ) : !groups.length ? (
-        <EmptyState
-          icon="receipt"
+        // Sanctum's empty sheet (2026-11-19): the art, one title, one line and the one thing to do.
+        <ArtHero
+          art={EMPTY_ART}
           title="No trades yet"
-          text="Every order you send from XORR lands here once the chain confirms it, with its price, fees and transaction."
-          actionLabel="Make a trade"
-          onAction={() => router.push('/trade')}
-        />
+          line="Every order you send from XORR lands here once the chain confirms it, with its price, fees and transaction."
+        >
+          <Button label="Make a trade" onPress={() => router.push('/trade')} />
+        </ArtHero>
       ) : (
         <ScrollView
           refreshControl={refresh.control}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: space.s10, paddingBottom: space.s30, gap: space.s18 }}
+          contentContainerStyle={{ paddingTop: space.s10, paddingBottom: space.s30, gap: space.s20 }}
         >
           {refresh.notice}
+          {/* One grey card per day, a section title over it, like Settings' groups. */}
           {groups.map((g) => (
-            <View key={g.day}>
-              <Eyebrow small>{g.day}</Eyebrow>
-              {g.rows.map((f) => (
-                <Press
-                  key={f.signature}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${fillTitle(f)}, open the receipt`}
-                  onPress={() => router.push({ pathname: '/trades/[signature]', params: { signature: f.signature } })}
-                  style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 64 }, divider]}
-                >
-                  <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
-                    <Text variant="rowPrimary" numberOfLines={1}>
-                      {fillTitle(f)}
+            <View key={g.day} style={{ gap: space.s8 }}>
+              <Text variant="section">{g.day}</Text>
+              <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+                {g.rows.map((f) => (
+                  <Press
+                    key={f.signature}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${fillTitle(f)}, open the receipt`}
+                    onPress={() => router.push({ pathname: '/trades/[signature]', params: { signature: f.signature } })}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
+                  >
+                    <PanelIcon name="swap" size={36} />
+                    <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                      <Text variant="rowTitle" numberOfLines={1}>
+                        {fillTitle(f)}
+                      </Text>
+                      <Text variant="meta" numberOfLines={1}>
+                        {`${f.venue.charAt(0).toUpperCase()}${f.venue.slice(1)} · ${new Date(f.landedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}${fillPrice(f) ? ` · at ${fillPrice(f)}` : ''}`}
+                      </Text>
+                    </View>
+                    <Text variant="rowValue" figure="own">
+                      {fillNotional(f) ?? '—'}
                     </Text>
-                    <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-                      {`${f.venue.charAt(0).toUpperCase()}${f.venue.slice(1)} · ${new Date(f.landedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}${fillPrice(f) ? ` · at ${fillPrice(f)}` : ''}`}
-                    </Text>
-                  </View>
-                  <Text variant="value" figure="own">
-                    {fillNotional(f) ?? '—'}
-                  </Text>
-                </Press>
-              ))}
+                  </Press>
+                ))}
+              </Panel>
             </View>
           ))}
         </ScrollView>
