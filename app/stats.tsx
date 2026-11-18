@@ -6,8 +6,23 @@
  */
 import React, { useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
-import { Link, useLocalSearchParams, router } from 'expo-router';
-import { Screen, Text, Button, Press, colors, space } from '@/ui';
+import { useLocalSearchParams, router } from 'expo-router';
+import {
+  Button,
+  HeaderBar,
+  InlineError,
+  NavGroup,
+  NavRow,
+  NoticeCard,
+  Screen,
+  Segmented,
+  StatGrid,
+  Text,
+  colors,
+  radius,
+  space,
+} from '@/ui';
+import { useGoBack } from '@/nav/useGoBack';
 import {
   collateralAmount,
   explorerUrl,
@@ -18,33 +33,29 @@ import { usePublicStats } from '@/data/usePublicStats';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebStats } from '@/web/predict/WebStats';
 
-function EvidenceLink({ label, url }: { label: string; url: string }) {
+/** One link out to the chain, as a row: the explorer is where these numbers are checked, so it gets a row's weight. */
+function EvidenceLink({ label, url, detail, last }: { label: string; url: string; detail?: string; last?: boolean }) {
   const [error, setError] = useState(false);
   return (
-    <View>
-      <Press
-        accessibilityRole="link"
-        onPress={() => {
-          setError(false);
-          void Linking.openURL(url).catch(() => setError(true));
-        }}
-        style={{ minHeight: 44, justifyContent: 'center' }}
-      >
-        <Text style={{ textDecorationLine: 'underline' }}>{label}</Text>
-      </Press>
-      {error ? <Text variant="secondary">Could not open this link. Try again.</Text> : null}
-    </View>
+    <NavRow
+      icon="external"
+      title={label}
+      detail={error ? 'Could not open this link. Try again.' : detail}
+      last={last}
+      onPress={() => {
+        setError(false);
+        void Linking.openURL(url).catch(() => setError(true));
+      }}
+    />
   );
 }
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ paddingVertical: space.s12, gap: space.s4 }}>
-      <Text variant="secondary">{label}</Text>
-      <Text variant="priceMd" style={{ fontVariant: ['tabular-nums'] }}>
-        {value}
-      </Text>
-    </View>
-  );
+
+/** The server's blocked reason, in the app's words: who has to act is the owner, not a named person. */
+function setupSentence(text: string | undefined | null): string | undefined {
+  if (!text) return undefined;
+  return /creator wallet/i.test(text)
+    ? 'Mainnet market creation waits on a funded creator wallet and the owner’s approval (XORR_MARKETS_MAINNET_CREATOR).'
+    : text;
 }
 /** A desktop window gets the public numbers as a page in the desktop app's parts (`src/web/predict`). */
 export default function StatsRoute() {
@@ -59,173 +70,184 @@ function StatsPage() {
   const testnet = cluster === 'devnet';
   const units = testnet ? 'test mUSDC' : 'USDC';
   const complete = data?.complete === true;
+  const back = useGoBack('/trade?kind=predict');
   return (
     <Screen
       testID="public-pmamm-stats"
       style={{ width: '100%', maxWidth: 760, alignSelf: 'center' }}
     >
-      <ScrollView contentContainerStyle={{ gap: space.s16, paddingBottom: space.s26 }}>
-        <Text variant="screenTitle">XORR market activity</Text>
-        <Text variant="secondary">Public on-chain activity for XORR’s pm-AMM markets.</Text>
-        <View style={{ flexDirection: 'row', gap: space.s8 }} accessibilityRole="tablist">
-          {(['mainnet-beta', 'devnet'] as const).map((network) => (
-            <Press
-              key={network}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: cluster === network }}
-              aria-selected={cluster === network}
-              onPress={() => router.setParams({ cluster: network })}
-              style={{
-                flex: 1,
-                minHeight: 48,
-                paddingHorizontal: space.s12,
-                justifyContent: 'center',
-                backgroundColor: cluster === network ? colors.control : colors.bg,
-              }}
-            >
-              <Text align="center">{network === 'devnet' ? 'Devnet preview' : 'Mainnet'}</Text>
-            </Press>
-          ))}
-        </View>
-        <Text variant="body">
-          {testnet
-            ? 'Devnet test activity. Test tokens have no monetary value and do not count as mainnet traction.'
-            : 'Mainnet activity only. Market creation is BLOCKED until Nick approves and funds a creator wallet.'}
+      <HeaderBar
+        onBack={back}
+        title={<Text variant="screenTitle">Market activity</Text>}
+      />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: space.s18, paddingTop: space.s8, paddingBottom: space.s30 }}
+      >
+        <Text variant="body" color={colors.ink55}>
+          Public on-chain activity for XORR’s pm-AMM markets, read from Solana and nothing else.
         </Text>
-        <View accessibilityLiveRegion="polite">
+        <Segmented
+          options={[
+            { value: 'mainnet-beta', label: 'Mainnet' },
+            { value: 'devnet', label: 'Devnet preview' },
+          ]}
+          value={cluster}
+          onChange={(network) => router.setParams({ cluster: network })}
+        />
+        <NoticeCard
+          tone={testnet ? 'info' : 'setup'}
+          title={testnet ? 'Devnet test activity' : 'Mainnet activity only'}
+          body={
+            testnet
+              ? 'Test tokens have no monetary value and do not count as mainnet traction.'
+              : 'Market creation on mainnet is not live yet: it waits on a funded creator wallet.'
+          }
+        />
+        <View accessibilityLiveRegion="polite" style={{ gap: space.s12 }}>
           {loading || !current ? (
-            <Text>Reading chain history…</Text>
+            <StatGrid
+              items={[
+                { label: 'Verified markets', value: '…' },
+                { label: 'Trader wallets', value: '…' },
+                { label: 'Trades', value: '…' },
+                { label: `Volume · ${units}`, value: '…' },
+              ]}
+            />
           ) : current.error ? (
-            <Text selectable>{current.error}</Text>
+            /creator wallet/i.test(current.error) ? (
+              // Not a failed read: mainnet has nothing to read until the creator exists, and retrying will not change that.
+              <Text variant="secondary" color={colors.ink55}>
+                {setupSentence(current.error)}
+              </Text>
+            ) : (
+              <InlineError error={new Error(current.error)} onRetry={reread} />
+            )
           ) : data ? (
             <>
-              <Text>
-                {complete
-                  ? data.markets === 0
-                    ? 'No verified XORR markets found.'
-                    : 'Chain history complete for the discovered markets.'
-                  : 'History incomplete. Totals unavailable.'}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                <View
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: radius.full,
+                    backgroundColor: complete ? colors.up : colors.warn,
+                  }}
+                />
+                <Text variant="secondary" color={colors.ink65} style={{ flex: 1 }}>
+                  {complete
+                    ? data.markets === 0
+                      ? 'No verified XORR markets found.'
+                      : 'Chain history complete for the discovered markets.'
+                    : 'History incomplete, so totals are not shown.'}
+                </Text>
+              </View>
+              <StatGrid
+                items={[
+                  { label: 'Verified markets', value: String(data.markets) },
+                  { label: 'Trader wallets', value: complete ? String(data.uniqueTraderWallets) : 'Unavailable' },
+                  { label: 'Trades', value: complete ? String(data.swaps) : 'Unavailable' },
+                  { label: `Volume · ${units}`, value: complete ? collateralAmount(data.volumeUsdc) : 'Unavailable' },
+                  {
+                    label: `Creator fees · ${units}`,
+                    value: complete ? collateralAmount(data.creatorFeesUsdc) : 'Unavailable',
+                  },
+                  { label: 'Signatures scanned', value: String(data.history.successfulSignatures) },
+                ]}
+              />
+              <Text variant="secondarySm" color={colors.ink45}>
+                Observed {new Date(data.observedAt).toUTCString()} · confirmed · refreshes every 60 seconds
               </Text>
-              <Text variant="secondary">
-                Observed {new Date(data.observedAt).toUTCString()} · confirmed · refreshes every 60
-                seconds
-              </Text>
-              {!complete ? <Text>{data.setupRequired}</Text> : null}
-              <Metric label="Verified markets" value={String(data.markets)} />
-              <Metric
-                label="Unique trader wallets"
-                value={complete ? String(data.uniqueTraderWallets) : 'Unavailable'}
-              />
-              <Metric
-                label="Trades (swap instructions)"
-                value={complete ? String(data.swaps) : 'Unavailable'}
-              />
-              <Metric
-                label={`Volume · ${units}`}
-                value={complete ? collateralAmount(data.volumeUsdc) : 'Unavailable'}
-              />
-              <Metric
-                label={`Creator fees received · ${units}`}
-                value={complete ? collateralAmount(data.creatorFeesUsdc) : 'Unavailable'}
-              />
+              {!complete && setupSentence(data.setupRequired) ? (
+                <Text variant="secondary" color={colors.ink55}>
+                  {setupSentence(data.setupRequired)}
+                </Text>
+              ) : null}
             </>
           ) : null}
         </View>
         <Button
           label={loading ? 'Reading chain history…' : 'Refresh chain stats'}
+          variant="secondary"
           disabled={loading}
           onPress={reread}
         />
-        <EvidenceLink label="Open source JSON" url={statsUrl(cluster)} />
-        {data ? (
-          <>
-            <Text variant="cardTitle">Verify the numbers</Text>
-            <Text selectable variant="secondary">
-              {data.scope}
-            </Text>
-            <Text variant="secondary">
-              Source: {data.source}. Unique signer wallets are addresses, not verified people.
-              Self-trades are included; these totals do not establish organic acquisition.
-            </Text>
-            <Text variant="secondary">{data.volumeDefinition}</Text>
-            <Text variant="secondary">{data.creatorFeeDefinition}</Text>
-            <Text variant="secondary">
-              Liquidity deposits, claims and failed transactions do not count as trades. Protocol
-              fee shares are not included in creator fees.
-            </Text>
+        <NavGroup title="Verify">
+          <EvidenceLink label="Source JSON" detail="What this page reads, as served" url={statsUrl(cluster)} />
+          {data ? (
             <EvidenceLink
-              label="Creator on Solana Explorer"
+              label="Creator wallet"
+              detail={`${data.creator.slice(0, 6)}…${data.creator.slice(-6)} on Solana Explorer`}
               url={explorerUrl('address', data.creator, cluster)}
             />
-            <Text selectable variant="secondary">
-              {data.creator}
-            </Text>
+          ) : null}
+          {data ? (
             <EvidenceLink
-              label="pm-AMM program on Solana Explorer"
+              label="pm-AMM program"
+              detail="On Solana Explorer"
               url={explorerUrl('address', data.program, cluster)}
             />
+          ) : null}
+          {data ? (
             <EvidenceLink
-              label="Collateral mint on Solana Explorer"
+              label="Collateral mint"
+              detail="On Solana Explorer"
               url={explorerUrl('address', data.collateralMint, cluster)}
             />
-            <Text variant="cardTitle">Markets in this scan</Text>
-            {data.perMarket.length === 0 ? (
-              <Text variant="secondary">
-                No verified market accounts found. No activity inferred.
-              </Text>
-            ) : null}
+          ) : null}
+        </NavGroup>
+        {data && data.perMarket.length ? (
+          <NavGroup title="Markets in this scan">
             {data.perMarket.map((m) => (
-              <View key={m.market} style={{ gap: space.s4, paddingVertical: space.s8 }}>
-                <EvidenceLink
-                  label={`${m.market.slice(0, 8)}…${m.market.slice(-8)} on Explorer`}
-                  url={explorerUrl('address', m.market, cluster)}
-                />
-                <Text variant="secondary">
-                  {complete
-                    ? `${m.uniqueTraderWallets} wallets · ${m.swaps} swaps`
-                    : 'Partial observations; excluded from headline totals.'}
-                </Text>
-                {complete ? (
-                  <Text variant="secondary">
-                    {collateralAmount(m.volumeUsdc)} {units} volume ·{' '}
-                    {collateralAmount(m.creatorFeesUsdc)} {units} creator fees
-                  </Text>
-                ) : null}
-              </View>
+              <EvidenceLink
+                key={m.market}
+                label={`${m.market.slice(0, 8)}…${m.market.slice(-8)}`}
+                detail={
+                  complete
+                    ? `${m.uniqueTraderWallets} wallets · ${m.swaps} swaps · ${collateralAmount(m.volumeUsdc)} ${units}`
+                    : 'Partial observations; not in the totals'
+                }
+                url={explorerUrl('address', m.market, cluster)}
+              />
             ))}
-            <Text variant="cardTitle">Recent successful activity</Text>
-            <Text variant="secondary">
-              A sample of up to 20 transactions in this scan; includes non-trade activity.{' '}
-              {data.history.successfulSignatures} successful signatures scanned.
-            </Text>
+          </NavGroup>
+        ) : null}
+        {data && data.history.sampleSignatures.length ? (
+          <NavGroup title="Recent successful activity">
             {data.history.sampleSignatures.map((tx) => (
               <EvidenceLink
                 key={tx.signature}
-                label={`Slot ${tx.slot} · ${tx.signature.slice(0, 12)}…`}
+                label={`${tx.signature.slice(0, 12)}…`}
+                detail={`Slot ${tx.slot}`}
                 url={explorerUrl('tx', tx.signature, cluster)}
               />
             ))}
-            {!complete ? (
-              <Text variant="secondary">
-                Missing transactions: {data.history.missingTransactions.length}. Markets missing
-                creation proof: {data.history.marketsWithoutCreation.length}. Supply complete
-                archive history for this cluster.
-              </Text>
-            ) : null}
-          </>
+          </NavGroup>
         ) : null}
-        <Text variant="cardTitle">How this is measured</Text>
-        <Text variant="secondary">
-          The server verifies XORR’s dedicated creator, collateral and deterministic template PDAs,
-          then scans successful on-chain instructions and actual SPL transfers. No analytics,
-          database totals or keeper journal counts are added. Missing creator setup or RPC history
-          never becomes zero traction.
-        </Text>
-        <Link href="/trade?kind=predict" asChild>
-          <Press accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={{ textDecorationLine: 'underline' }}>Open XORR Predict</Text>
-          </Press>
-        </Link>
+        <View style={{ gap: space.s8 }}>
+          <Text variant="cardTitle">How this is measured</Text>
+          <Text variant="secondary" color={colors.ink55}>
+            The server verifies XORR’s dedicated creator, collateral and deterministic template PDAs, then scans
+            successful on-chain instructions and actual SPL transfers. No analytics, database totals or keeper journal
+            counts are added. Missing creator setup or RPC history never becomes zero traction.
+          </Text>
+          {data ? (
+            <>
+              <Text variant="secondary" color={colors.ink55}>
+                Source: {data.source}. Unique signer wallets are addresses, not verified people. Self-trades are
+                included; these totals do not establish organic acquisition. {data.volumeDefinition}{' '}
+                {data.creatorFeeDefinition} Liquidity deposits, claims and failed transactions do not count as trades.
+              </Text>
+              {!complete ? (
+                <Text variant="secondary" color={colors.ink55}>
+                  Missing transactions: {data.history.missingTransactions.length}. Markets missing creation proof:{' '}
+                  {data.history.marketsWithoutCreation.length}.
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+        <Button label="Open XORR Predict" variant="accent" onPress={() => router.push('/trade?kind=predict')} />
       </ScrollView>
     </Screen>
   );
