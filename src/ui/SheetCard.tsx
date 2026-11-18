@@ -34,9 +34,7 @@ export function SheetCard({
   children,
   borderRadius = radius.panel,
   padding = space.s18,
-  // Flat by default (2026-11-18): a card is its own surface one step above black, with no outline, the way the money
-  // apps draw them. A card that needs separating from a surface of the same tone still asks for the hairline.
-  bordered = false,
+  bordered = true,
   light = false,
   fill = false,
   style,
@@ -47,7 +45,7 @@ export function SheetCard({
       testID={testID}
       style={[
         {
-          backgroundColor: light ? colors.sheet.bg : colors.card,
+          backgroundColor: light ? colors.sheet.bg : colors.surface,
           borderRadius,
           padding,
         },

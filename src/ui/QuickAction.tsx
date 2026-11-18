@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
 import { Press } from './Press';
 import { Text } from './Text';
-import { colors, divider, radius, size, space } from './tokens';
+import { border, colors, divider, radius, size, space } from './tokens';
 
 export function QuickAction({
   icon,
@@ -130,7 +130,8 @@ export function NavGroup({ title, children }: { title?: string; children: React.
       <View
         style={{
           borderRadius: radius.panel,
-          backgroundColor: colors.card,
+          backgroundColor: colors.surface,
+          ...border.card,
           paddingHorizontal: space.s14,
         }}
       >
