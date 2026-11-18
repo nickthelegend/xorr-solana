@@ -182,6 +182,10 @@ hash    = sha256(canonicalJSON([prevHash, body]))
 - On a loopback localnet or fork, the payer is topped up by the validator's airdrop.
 - On devnet, the payer must be funded.
 - On mainnet, anchoring is **off** unless `XORR_STRATEGY_ANCHOR=on`.
+- A row is stored only after the transaction is read back through the verifier's own connection and carries exactly
+  the sent memo. The row keeps the read-back slot and the cluster's genesis hash.
+- When the head's last anchor cannot be found on this cluster, the sweep publishes the head again. When it is found but
+  does not match, the sweep leaves it alone, because re-anchoring would bless the change.
 
 **Verifier.** `GET /market/strategies/:id/verify` is public. It does three things:
 
@@ -189,7 +193,20 @@ hash    = sha256(canonicalJSON([prevHash, body]))
 2. For each of the latest 20 anchors, reads the transaction back from the cluster. It checks that the transaction
    succeeded, that the memo is exactly the expected text, that the delegate signed it, and that the head equals the
    hash held here at that sequence number.
-3. Returns `ok`, a sentence, the chain check, each anchor's result, the method and every signal.
+3. Returns `ok`, `anchorState` (`none`, `verified`, `unfindable` or `mismatch`), the cluster and RPC host it read, a
+   sentence, the chain check, each anchor's result, the method and every signal.
+
+Each anchor has a `status`. `match` and `mismatch` mean the transaction was found. `not_found` means the cluster has no
+such transaction, and `why` gives the reason:
+
+- `reset`: the genesis changed, or the anchor's slot is past the chain's tip. The chain was reset since the anchor was
+  written.
+- `pruned`: same genesis, but the slot is older than the validator's first kept block. `solana-test-validator` keeps
+  only `--limit-ledger-size` shreds, 10,000 by default, which is about a minute of slots.
+- `unknown`: the cluster has no record of it, so it was likely reset or sent to another cluster.
+
+`other_cluster` and `unreachable` are also possible. A missing anchor is never called a mismatch. The newest matching
+anchor commits to every signal up to its seq, so `ok` needs one match and no mismatch.
 
 An edit or deletion before an anchor breaks the chain. A rewrite that re-hashes everything no longer matches the memo on
 Solana.
@@ -318,7 +335,7 @@ are the real results on 2026-11-18, each with 0 forward days:
 | Unit | `engine.test.ts`: replay on the saved real fixtures, costs, funding sign, walk-forward split, bar order, refusals | 14 |
 | Unit | `chain.test.ts`: verify, canonical hashing, edits, re-hashed edits, deletions | 6 |
 | Unit | `forward-stats.test.ts`: forward stats, subscriber limits, hiring criteria | 5 |
-| Live | `market.live.test.ts`: auth boundaries, the shared backtest path, compose, real backtests, venue leverage cap, **sealed-rules access on every route**, subscribe and limits, delivery and decisions, fees, settlement BLOCKED, the runner, the localnet anchor and verifier, the append-only trigger, hire and drop, unsubscribe and unlist | 27 |
+| Live | `market.live.test.ts`: auth boundaries, the shared backtest path, compose, real backtests, venue leverage cap, **sealed-rules access on every route**, subscribe and limits, delivery and decisions, fees, settlement BLOCKED, the runner, the localnet anchor and verifier (stored only after read-back, reset/pruned/unknown named and never a mismatch, re-anchoring after a reset, no re-anchor over a mismatch), the append-only trigger, hire and drop, unsubscribe and unlist | 30 |
 
 How to run them:
 

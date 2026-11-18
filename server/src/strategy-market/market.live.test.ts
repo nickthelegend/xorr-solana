@@ -12,7 +12,8 @@
  * what is tested.
  */
 import { randomUUID } from 'node:crypto';
-import { Keypair } from '@solana/web3.js';
+import { Keypair, Transaction, TransactionInstruction, sendAndConfirmTransaction } from '@solana/web3.js';
+import bs58 from 'bs58';
 import { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pool, query, tx } from '../db/index.js';
@@ -21,7 +22,9 @@ import { errorResponse } from '../http/errors.js';
 import { strategyMarketRoutes } from './routes.js';
 import { appendSignal } from './chain.js';
 import { deliver, decideSignal } from './delivery.js';
-import { anchorStrategy, checkAnchor } from './anchor.js';
+import { MEMO_PROGRAM, anchorStrategy, checkAnchor, memoText } from './anchor.js';
+import { connection } from '../solana/connection.js';
+import { delegateKeypair, payerKeypair } from '../solana/keys.js';
 import { evaluateStrategy } from './forward.js';
 import { hireSweep } from './hire.js';
 import { strategyById } from './store.js';
@@ -88,6 +91,8 @@ const solRules = {
   sizePct: 50,
   exits: { takeProfitPct: 12, stopPct: 9, timeStopBars: 15 },
 };
+
+type AnchorRow = { seq: number; signature: string; cluster: string; signer: string; memo: string; head: string; slot: string | null; genesis_hash: string | null };
 
 let perpId = '';
 let solId = '';
@@ -391,11 +396,100 @@ describe('prove', () => {
     const v = await get('public', `/market/strategies/${perpId}/verify`);
     expect(v.body.ok, v.text).toBe(true);
     expect(v.body.chain).toMatchObject({ ok: true, length: 3 });
-    expect(v.body.anchors[0]).toMatchObject({ seq: 3, ok: true, cluster: 'solana-localnet' });
-    const a = (await query<{ seq: number; signature: string; cluster: string; signer: string; memo: string }>(`SELECT * FROM strategy_anchors WHERE strategy_id = $1`, [perpId]))[0]!;
+    expect(v.body.anchorState).toBe('verified');
+    expect(v.body.anchors[0]).toMatchObject({ seq: 3, ok: true, status: 'match', cluster: 'solana-localnet' });
+    const a = (await query<AnchorRow>(`SELECT * FROM strategy_anchors WHERE strategy_id = $1`, [perpId]))[0]!;
+    // Stored only after the verifier's own read found it: the slot is the read-back's, the genesis the cluster's.
+    expect(a.signature).toBe(out.anchored && out.signature);
+    expect(Number(a.slot)).toBe(out.anchored && out.slot);
+    expect(a.genesis_hash).toBe(await connection.getGenesisHash());
+    expect((await connection.getTransaction(a.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }))?.slot).toBe(Number(a.slot));
     const wrong = await checkAnchor(a, perpId, 'f'.repeat(64));
-    expect(wrong.ok).toBe(false);
+    expect(wrong).toMatchObject({ ok: false, status: 'mismatch' });
     expect(wrong.detail).toMatch(/memo on chain/);
+  }, 90_000);
+
+  it('an anchor this cluster cannot find is named for why, never called a mismatch', async () => {
+    const real = (await query<AnchorRow>(`SELECT * FROM strategy_anchors WHERE strategy_id = $1 ORDER BY id DESC LIMIT 1`, [perpId]))[0]!;
+    const never = bs58.encode(Keypair.generate().secretKey); // 64 bytes, the shape of a signature no cluster has
+    const slotNow = await connection.getSlot('confirmed');
+    const genesis = await connection.getGenesisHash();
+    const phantom = { ...real, signature: never };
+
+    const reset = await checkAnchor({ ...phantom, genesis_hash: bs58.encode(Keypair.generate().publicKey.toBytes()) }, perpId, real.head);
+    expect(reset).toMatchObject({ ok: false, status: 'not_found', why: 'reset' });
+    expect(reset.detail).toMatch(/^Not found on solana-localnet \(.+\): this chain was reset since the anchor was written/);
+
+    const ahead = await checkAnchor({ ...phantom, genesis_hash: null, slot: slotNow + 1_000_000 }, perpId, real.head);
+    expect(ahead).toMatchObject({ status: 'not_found', why: 'reset' });
+    expect(ahead.detail).toMatch(/reset since the anchor was written .*only at slot/);
+
+    const nowhere = await checkAnchor({ ...phantom, genesis_hash: genesis, slot: slotNow }, perpId, real.head);
+    expect(nowhere).toMatchObject({ status: 'not_found', why: 'unknown' });
+    expect(nowhere.detail).toMatch(/Not found on solana-localnet .*reset since the anchor was written, or the anchor was sent to another cluster/);
+
+    // solana-test-validator keeps only --limit-ledger-size shreds, so a long-running one forgets its oldest slots.
+    const firstKept = await connection.getFirstAvailableBlock();
+    const old = await checkAnchor({ ...phantom, genesis_hash: genesis, slot: Math.max(0, firstKept - 1) }, perpId, real.head);
+    if (firstKept > 0) {
+      expect(old).toMatchObject({ status: 'not_found', why: 'pruned' });
+      expect(old.detail).toMatch(new RegExp(`not reset, but this validator no longer keeps slot ${firstKept - 1} \\(its history now starts at slot ${firstKept}\\)`));
+    } else {
+      expect(old).toMatchObject({ status: 'not_found', why: 'unknown' });
+    }
+    for (const c of [reset, ahead, nowhere, old]) expect(c.detail).not.toMatch(/does not match|memo on chain/);
+  }, 60_000);
+
+  it('verify says a reset chain was reset, and the head is anchored again', async () => {
+    const real = (await query<AnchorRow>(`SELECT * FROM strategy_anchors WHERE strategy_id = $1 ORDER BY id DESC LIMIT 1`, [perpId]))[0]!;
+    // The state a `--reset` leaves behind: the row is here, the cluster (new genesis) has never seen its signature.
+    await query(`DELETE FROM strategy_anchors WHERE strategy_id = $1`, [perpId]);
+    await query(
+      `INSERT INTO strategy_anchors (strategy_id, seq, head, memo, signature, cluster, signer, slot, genesis_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [perpId, real.seq, real.head, real.memo, bs58.encode(Keypair.generate().secretKey), real.cluster, real.signer, real.slot, bs58.encode(Keypair.generate().publicKey.toBytes())],
+    );
+    const before = await get('public', `/market/strategies/${perpId}/verify`);
+    expect(before.body.ok).toBe(false);
+    expect(before.body.anchorState).toBe('unfindable');
+    expect(before.body.cluster.key).toBe('solana-localnet');
+    expect(before.body.anchors[0]).toMatchObject({ seq: 3, status: 'not_found', why: 'reset' });
+    expect(before.body.verdict).toMatch(/hash correctly from genesis, but no anchor can be read back\. Not found on solana-localnet .*this chain was reset since the anchor was written/);
+    expect(before.body.verdict).not.toMatch(/does not match/);
+
+    const again = await anchorStrategy(perpId);
+    expect(again, JSON.stringify(again)).toMatchObject({ anchored: true, reanchored: true, seq: 3 });
+    expect((await anchorStrategy(perpId)).anchored).toBe(false);
+    const after = await get('public', `/market/strategies/${perpId}/verify`);
+    expect(after.body.ok, after.text).toBe(true);
+    expect(after.body.anchorState).toBe('verified');
+    expect(after.body.anchors.map((x: { status: string }) => x.status)).toEqual(['match', 'not_found']);
+    expect(after.body.verdict).toMatch(/matches its Solana anchor at signal 3\.$/);
+  }, 90_000);
+
+  it('a found anchor that disagrees is evidence: verify says so and the sweep never anchors over it', async () => {
+    const head = (await query<{ seq: number; hash: string }>(`SELECT seq, hash FROM strategy_signals WHERE strategy_id = $1 ORDER BY seq DESC LIMIT 1`, [solId]))[0]!;
+    // A real memo transaction on the validator naming a different head at this seq.
+    const payer = payerKeypair();
+    const signer = delegateKeypair();
+    const memo = memoText(solId, head.seq, 'f'.repeat(64));
+    const t = new Transaction().add(new TransactionInstruction({ programId: MEMO_PROGRAM, keys: [{ pubkey: signer.publicKey, isSigner: true, isWritable: false }], data: Buffer.from(memo, 'utf8') }));
+    t.feePayer = payer.publicKey;
+    const sig = await sendAndConfirmTransaction(connection, t, [payer, signer], { commitment: 'confirmed' });
+    await query(
+      `INSERT INTO strategy_anchors (strategy_id, seq, head, memo, signature, cluster, signer, slot, genesis_hash) VALUES ($1,$2,$3,$4,$5,'solana-localnet',$6,NULL,$7)`,
+      [solId, head.seq, 'f'.repeat(64), memo, sig, signer.publicKey.toBase58(), await connection.getGenesisHash()],
+    );
+    try {
+      const v = await get('public', `/market/strategies/${solId}/verify`);
+      expect(v.body.ok).toBe(false);
+      expect(v.body.anchorState).toBe('mismatch');
+      expect(v.body.verdict).toMatch(/does not match the chain held here: signal \d+\. The memo on chain is/);
+      const out = await anchorStrategy(solId);
+      expect(out).toMatchObject({ anchored: false, reason: 'mismatch' });
+      expect((await query(`SELECT 1 FROM strategy_anchors WHERE strategy_id = $1`, [solId])).length).toBe(1);
+    } finally {
+      await query(`DELETE FROM strategy_anchors WHERE strategy_id = $1`, [solId]);
+    }
   }, 90_000);
 
   it('the record cannot be edited', async () => {

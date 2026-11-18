@@ -33,7 +33,8 @@ import { backtest, LeverageTooHigh, phoenixFacts, type BacktestReport } from './
 import { SeriesUnavailable } from './candles.js';
 import { luckScore } from './luck.js';
 import { appendSignal, verifyChain } from './chain.js';
-import { checkAnchor } from './anchor.js';
+import { checkAnchor, rpcHost } from './anchor.js';
+import { activeClusterKey } from '../solana/clusters.js';
 import { closeForUnlist } from './forward.js';
 import { deliver } from './delivery.js';
 import { accrueMonthly, prepareSettlement, SettlementBlocked, verifySettlementTransfer, type SubscriptionRow } from './fees.js';
@@ -431,25 +432,36 @@ strategyMarketRoutes.get('/market/strategies/:id/verify', async (c) => {
   if (!row || !row.first_listed_at) return notFound(c);
   const signals = await signalsOf(row.id);
   const chain = verifyChain(row.id, signals.map((s) => ({ seq: s.seq, body: s.body as never, prev_hash: s.prev_hash, hash: s.hash })));
-  const anchors = await query<{ seq: number; signature: string; cluster: string; signer: string; memo: string; head: string; at: Date }>(
-    `SELECT seq, signature, cluster, signer, memo, head, at FROM strategy_anchors WHERE strategy_id = $1 ORDER BY seq DESC LIMIT 20`,
+  const anchors = await query<{ seq: number; signature: string; cluster: string; signer: string; memo: string; head: string; slot: string | null; genesis_hash: string | null; at: Date }>(
+    `SELECT seq, signature, cluster, signer, memo, head, slot, genesis_hash, at FROM strategy_anchors WHERE strategy_id = $1 ORDER BY seq DESC, at DESC, id DESC LIMIT 20`,
     [row.id],
   );
   const hashAt = new Map(signals.map((s) => [s.seq, s.hash]));
   const checks = [];
   for (const a of anchors) checks.push({ ...(await checkAnchor(a, row.id, hashAt.get(a.seq))), recordedAt: new Date(a.at).toISOString() });
-  const latestAnchored = checks.find((x) => x.ok)?.seq ?? 0;
-  const ok = chain.ok && checks.every((x) => x.ok);
+  // A found anchor that disagrees is evidence; one this cluster cannot find (reset, pruned, elsewhere) proves nothing
+  // either way. The newest anchor that matches commits to every signal up to its seq, so one is enough.
+  const mismatched = checks.filter((x) => x.status === 'mismatch');
+  const matched = checks.filter((x) => x.status === 'match');
+  const latestAnchored = matched[0]?.seq ?? 0;
+  const anchorState = checks.length === 0 ? 'none' : mismatched.length > 0 ? 'mismatch' : matched.length > 0 ? 'verified' : 'unfindable';
+  const ok = chain.ok && (anchorState === 'none' || anchorState === 'verified');
+  // Older anchors that can no longer be read are listed in `anchors`; the newest one is worth a sentence.
+  const newestNote = anchorState === 'verified' && checks[0]!.status !== 'match' ? ` The newest anchor, at signal ${checks[0]!.seq}, could not be read back: ${checks[0]!.detail}` : '';
   return c.json({
     strategyId: row.id,
     ok,
+    anchorState,
+    cluster: { key: activeClusterKey(), rpcHost: rpcHost() },
     verdict: !chain.ok
       ? `The chain is broken at signal ${chain.brokenAt}: ${chain.reason}.`
-      : checks.length === 0
+      : anchorState === 'none'
         ? `All ${chain.length} signals hash correctly from genesis; none is anchored on Solana yet.`
-        : checks.every((x) => x.ok)
-          ? `All ${chain.length} signals hash correctly from genesis, and the chain matches its Solana anchor at signal ${latestAnchored}${chain.length > latestAnchored ? ` (${chain.length - latestAnchored} written since)` : ''}.`
-          : 'An anchor on Solana does not match the chain held here.',
+        : anchorState === 'mismatch'
+          ? `An anchor on Solana does not match the chain held here: signal ${mismatched[0]!.seq}. ${mismatched[0]!.detail}`
+          : anchorState === 'unfindable'
+            ? `All ${chain.length} signals hash correctly from genesis, but no anchor can be read back. ${checks[0]!.detail}`
+            : `All ${chain.length} signals hash correctly from genesis, and the chain matches its Solana anchor at signal ${latestAnchored}${chain.length > latestAnchored ? ` (${chain.length - latestAnchored} written since)` : ''}.${newestNote}`,
     chain,
     rulesCommitment: row.commitment,
     anchors: checks,
