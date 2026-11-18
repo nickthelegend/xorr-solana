@@ -63,12 +63,6 @@ const surfaces = {
    * places before it had a name here.
    */
   bubble: '#111214',
-  /**
-   * The flat card (2026-11-18): one step above black, no border, the surface every card, input and position sits on
-   * in the money-app layout. `chip` is the step above it, for chips, icon buttons and secondary buttons.
-   */
-  card: '#111113',
-  chip: '#1C1C1F',
 } as const;
 
 /**
