@@ -16,17 +16,16 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import {
   BackButton,
   Button,
-  ConsequenceCard,
   Fill,
   NoteStrip,
   Pill,
+  Panel,
+  PanelIcon,
   Screen,
-  SheetCard,
   Stepper,
   Text,
   colors,
   money,
-  radius,
   size,
   space,
   SignInButton,
@@ -124,7 +123,7 @@ export default function GrantDelegation() {
       */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Let the bot trade</Text>
+        <Text variant="screenTitle">Let the agent trade</Text>
       </View>
       <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
         What it can and can’t do.
@@ -141,24 +140,24 @@ export default function GrantDelegation() {
         Both are on the screen where someone decides whether to give a bot access to their money,
         and a consent screen whose warning cannot be read is not consent.
       */}
-      <Fill style={{ marginTop: space.s22 }}>
+      <Fill style={{ marginTop: space.s16 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s16 }}>
-        <View style={{ gap: space.s10 }}>
+        <Panel title="What it can do" sub="Said as the chain keeps it" padding={space.s16}>
           {/*
             On Solana the permission is an SPL token approval (2026-09-19), and these three promises are said as the chain
             keeps them. An approval does not choose where the tokens go and has no end date, so "it cannot move your money
             out" and "it expires on its own" — true of the Base contract — would be false here: what the chain enforces is
             the total approved, on the USDC account alone; the daily cap, the venue and the end date are xorr's own rules.
           */}
-          <ConsequenceCard
-            tone="up"
+          <ConsentRow
+            kind="can"
             label="It can place trades"
             detail={isSolana ? `Up to ${capLabel(cap)}. xorr counts every trade against it.` : `Up to ${capLabel(cap)}.`}
           />
           {isSolana ? (
             <>
-              <ConsequenceCard
-                tone="down"
+              <ConsentRow
+                kind="limit"
                 label="It can spend only the USDC you approve"
                 detail={`At most ${usd(cap * grantDays)} in all, and xorr only spends it on xStock and pre-IPO token buys through Jupiter.`}
               />
@@ -167,27 +166,27 @@ export default function GrantDelegation() {
                 away. Said plainly: the chain lets that approval move those shares; xorr only ever moves them into a sale that
                 pays you USDC, and the stop revokes it with the rest.
               */}
-              <ConsequenceCard
-                tone="down"
+              <ConsentRow
+                kind="limit"
                 label="It can sell the stock tokens you hold"
                 detail="xStocks and pre-IPO tokens, so a stop-loss or take-profit can fire while you are away. xorr only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable."
               />
               {/* The one disclosure a new holder must see before granting (2026-09-19); the rest is in Risk disclosure. */}
-              <ConsequenceCard
-                tone="warn"
+              <ConsentRow
+                kind="warn"
                 label="xStocks are not for US persons"
                 detail="They are issued by Backed, which does not offer them to US persons. The issuer can pause or freeze the token. Settings → Risk disclosure has the rest."
               />
             </>
           ) : (
-            <ConsequenceCard
-              tone="down"
+            <ConsentRow
+              kind="limit"
               label="It cannot move your money out"
               detail="No transfers or withdrawals, ever."
             />
           )}
-          <ConsequenceCard
-            tone="up"
+          <ConsentRow
+            kind="time"
             label={isSolana ? 'xorr stops using it on its own' : 'It expires on its own'}
             detail={
               isSolana
@@ -195,14 +194,14 @@ export default function GrantDelegation() {
                 : `After ${RUN_FOR[runFor]!.toLowerCase()}.`
             }
           />
-          <ConsequenceCard
-            tone="up"
+          <ConsentRow
+            kind="stop"
             label="You can take it back in one tap"
             detail="From Safety, anytime."
           />
-        </View>
+        </Panel>
 
-        <SheetCard borderRadius={radius.panel} padding={space.s16} style={{ marginTop: space.s18 }}>
+        <Panel title="Your limits" sub="Signed into the permission" style={{ marginTop: space.s14 }}>
           <View
             style={{
               flexDirection: 'row',
@@ -226,14 +225,14 @@ export default function GrantDelegation() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              marginTop: space.s18,
+              marginTop: space.s14,
               gap: space.s12,
             }}
           >
             <Text variant="rowPrimary">For how long</Text>
             <Pill label={RUN_FOR[runFor]!} selected onPress={cycleRunFor} />
           </View>
-        </SheetCard>
+        </Panel>
 
         <NoteStrip kind="risk" style={{ marginTop: space.s16 }}>
           Trading can lose money within these limits.
@@ -303,3 +302,21 @@ export default function GrantDelegation() {
   );
 }
 
+/**
+ * One thing the permission does or does not let the agent do (2026-11-19, in place of a card each): a mark for its kind,
+ * the promise in a line, and how the chain or xorr keeps it under it.
+ */
+function ConsentRow({ kind, label, detail }: { kind: 'can' | 'limit' | 'warn' | 'time' | 'stop'; label: string; detail: string }) {
+  const icon = kind === 'can' ? 'check' : kind === 'limit' ? 'shield' : kind === 'warn' ? 'warning' : kind === 'time' ? 'history' : 'close';
+  return (
+    <View style={{ flexDirection: 'row', gap: space.s12, paddingVertical: space.s10 }}>
+      <PanelIcon name={icon} tone={kind === 'warn' ? 'muted' : kind === 'can' ? 'accent' : 'ink'} />
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+        <Text variant="rowTitle" color={kind === 'warn' ? colors.warn : colors.ink}>
+          {label}
+        </Text>
+        <Text variant="meta">{detail}</Text>
+      </View>
+    </View>
+  );
+}
