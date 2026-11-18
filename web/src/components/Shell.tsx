@@ -20,6 +20,7 @@ import { xorr } from "@/lib/xorr";
 import { ChatHub } from "./ChatHub";
 import { Icon, type IconName } from "./Icon";
 import { SearchDialog } from "./SearchDialog";
+import { VenueLogo } from "./VenueLogo";
 import { CopyButton, Empty, Failure, Mark, Skeleton, Wordmark, cx } from "./ui";
 
 type ShellCtx = { openChat: (seed?: string, agent?: string) => void; openDeposit: () => void };
@@ -236,7 +237,7 @@ function DepositDialog({ onClose }: { onClose: () => void }) {
           key.
         </p>
         <div className="mt-4 rounded-lg border border-line bg-panel p-3">
-          <div className="mb-1 text-[11px] text-mute">Your Solana address</div>
+          <div className="mb-1 flex items-center gap-1.5 text-[11px] text-mute"><VenueLogo venue="solana" size={13} round />Your Solana address</div>
           <div className="flex items-center gap-2">
             <code className="num min-w-0 flex-1 break-all text-[12px] text-ink">{address ?? "—"}</code>
             {address && <CopyButton value={address} label="Copy address" />}
@@ -245,7 +246,7 @@ function DepositDialog({ onClose }: { onClose: () => void }) {
         <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
           <div className="rounded-md bg-panel p-2.5">
             <dt className="text-mute">Network</dt>
-            <dd className="mt-0.5 font-medium">{wallet.data?.chain ?? wallet.data?.cluster ?? "—"}</dd>
+            <dd className="mt-0.5 flex items-center gap-1.5 font-medium"><VenueLogo venue="solana" size={14} round />{wallet.data?.chain ?? wallet.data?.cluster ?? "—"}</dd>
           </div>
           <div className="rounded-md bg-panel p-2.5">
             <dt className="text-mute">Wallet kind</dt>
