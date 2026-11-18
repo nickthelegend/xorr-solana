@@ -33,7 +33,7 @@ const NOTE_PADDING = 13;
  * what "risk" looks like should not depend on three screens remembering.
  */
 export const noteDotColor: Readonly<Record<NoteKind, string>> = Object.freeze({
-  acted: colors.up,
+  acted: colors.accent,
   risk: colors.warn,
   blocked: colors.down,
 });
@@ -74,9 +74,8 @@ export function NoteStrip({
           flexDirection: 'row',
           alignItems: 'flex-start',
           gap: space.s10,
-          backgroundColor: colors.surface,
-          borderRadius: radius.note,
-          padding: NOTE_PADDING,
+          // On the ground, no box (2026-11-18).
+          paddingVertical: NOTE_PADDING,
         },
         style,
       ]}

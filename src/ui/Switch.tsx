@@ -70,7 +70,7 @@ export function Switch({
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      [colors.switchOff, colors.up],
+      [colors.switchOff, colors.accent],
     ),
   }));
 

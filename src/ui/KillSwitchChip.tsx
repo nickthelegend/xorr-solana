@@ -46,7 +46,7 @@ export function KillSwitchChip({ standing, failed = false, detail = false, style
    * Green only for armed — the one state the P&L-colour exception exists for. Amber for the two that do not know, so
    * they cannot be mistaken for a settled, harmless "off". Grey for the three that are genuinely, knowably off.
    */
-  const tone = chip.armed ? colors.up : chip.unknown ? colors.warn : colors.ink30;
+  const tone = chip.armed ? colors.accent : chip.unknown ? colors.warn : colors.ink30;
 
   return (
     <View testID={testID} style={style}>

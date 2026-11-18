@@ -37,39 +37,43 @@ const light = {
   accentDeep: '#6A56C8',
   primaryTop: '#B7A5F6',
   primaryBottom: '#8670E0',
+  /** Words and glyphs on `accentDeep` and on the primary fill. */
+  onAccent: '#FFFFFF',
   handle: 'rgba(59,46,82,0.18)',
   /** The rule between rows in the Messages list. */
   hairline: 'rgba(59,46,82,0.08)',
-  brandGreen: '#19C97A',
   up: '#17935C',
   down: '#D23E4B',
 };
 
 export type ChatPalette = { [K in keyof typeof light]: string };
 
-/** The app's black, with the light room's accent: white words on it still read, and so does it on black. */
+/**
+ * The app's ground (2026-11-18, the founder's purple theme from the "Phantom Redesign" reference): one flat near-black,
+ * the lavender accent with deep ink on it, no card outlines, and the reference's grey and dividers.
+ */
 const black: ChatPalette = {
-  groundTop: '#0E0D12',
-  groundMid: '#08080B',
-  groundBottom: '#000000',
-  heading: '#F5F3FA',
-  onHeading: '#15131B',
-  ink: '#F2F0F7',
-  inkSoft: '#C6C1D3',
-  muted: '#8D889B',
-  faint: '#5E596B',
-  card: '#17161D',
-  cardBorder: 'rgba(255,255,255,0.07)',
-  glass: 'rgba(255,255,255,0.08)',
-  glassBorder: 'rgba(255,255,255,0.12)',
-  tile: '#1E1C25',
-  toolActive: 'rgba(134,112,224,0.22)',
-  accentDeep: '#8670E0',
-  primaryTop: '#B7A5F6',
-  primaryBottom: '#8670E0',
+  groundTop: '#0E0E10',
+  groundMid: '#0E0E10',
+  groundBottom: '#0E0E10',
+  heading: '#FFFFFF',
+  onHeading: '#17132B',
+  ink: '#FFFFFF',
+  inkSoft: '#C9C9CF',
+  muted: '#8E8E96',
+  faint: '#5C5C63',
+  card: '#18171D',
+  cardBorder: 'transparent',
+  glass: 'rgba(255,255,255,0.07)',
+  glassBorder: 'rgba(255,255,255,0.10)',
+  tile: '#201E2B',
+  toolActive: 'rgba(167,156,238,0.20)',
+  accentDeep: '#A79CEE',
+  primaryTop: '#A79CEE',
+  primaryBottom: '#A79CEE',
+  onAccent: '#17132B',
   handle: 'rgba(255,255,255,0.22)',
-  hairline: 'rgba(255,255,255,0.08)',
-  brandGreen: '#19C97A',
+  hairline: '#1E1E20',
   up: '#2FD08A',
   down: '#FF5A67',
 };

@@ -87,7 +87,7 @@ export function ReservesHistoryChart({
         />
         <Path
           d={path}
-          stroke={everShort ? colors.warn : colors.up}
+          stroke={everShort ? colors.warn : colors.accent}
           strokeWidth={1.4}
           strokeLinejoin="round"
           fill="none"

@@ -27,7 +27,7 @@ import { Press } from './Press';
 import { Text } from './Text';
 import { selectionTick } from './haptics';
 import { duration, timing, useReducedMotion } from './motion';
-import { border, colors, size, space } from './tokens';
+import { colors, size, space } from './tokens';
 
 export interface SegmentedOption<T extends string | number> {
   value: T;
@@ -67,9 +67,9 @@ export function Segmented<T extends string | number>({
           gap: space.s4,
           padding: size.segPad,
           borderRadius: trackRadius,
-          backgroundColor: light ? colors.sheet.fill : colors.inputBg,
+          // Filled chips on the ground (2026-11-18): no track, no outline; the selected one carries the fill.
+          backgroundColor: light ? colors.sheet.fill : 'transparent',
         },
-        light ? null : border.input,
         style,
       ]}
     >
@@ -114,7 +114,7 @@ function Segment({
     progress.value = withTiming(selected ? 1 : 0, timing(duration.fast, reduced));
   }, [selected, reduced, progress]);
 
-  const selectedBg = light ? colors.sheet.ink : colors.ink;
+  const selectedBg = light ? colors.sheet.ink : colors.chip;
 
   const fill = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], ['transparent', selectedBg]),
@@ -163,10 +163,10 @@ function Segment({
             selected
               ? light
                 ? colors.sheet.bg
-                : colors.sheet.ink
+                : colors.ink
               : light
                 ? colors.sheet.muted
-                : colors.ink50
+                : colors.ink55
           }
         >
           {label}

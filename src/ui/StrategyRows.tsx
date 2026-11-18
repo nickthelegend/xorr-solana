@@ -50,10 +50,10 @@ function Verdict({ survives }: { survives: boolean }) {
         paddingHorizontal: space.s8,
         paddingVertical: 2,
         borderRadius: radius.glyph,
-        backgroundColor: survives ? 'rgba(43,216,122,0.14)' : colors.surfaceAlt,
+        backgroundColor: survives ? colors.accentBg : colors.surfaceAlt,
       }}
     >
-      <Text variant="eyebrowSm" color={survives ? colors.up : colors.ink55}>
+      <Text variant="eyebrowSm" color={survives ? colors.accent : colors.ink55}>
         {survives ? 'SURVIVED' : 'CUT'}
       </Text>
     </View>

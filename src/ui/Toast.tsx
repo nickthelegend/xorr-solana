@@ -79,7 +79,7 @@ export function ToastHost() {
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   if (!current) return null;
   const tint =
-    current.tone === 'success' ? colors.up : current.tone === 'error' ? colors.down : colors.accent;
+    current.tone === 'success' ? colors.accent : current.tone === 'error' ? colors.down : colors.accent;
   return (
     <Animated.View
       pointerEvents="box-none"
@@ -105,9 +105,7 @@ export function ToastHost() {
           paddingHorizontal: space.s14,
           paddingVertical: space.s12,
           borderRadius: radius.card,
-          backgroundColor: colors.surfaceAlt,
-          borderWidth: 1,
-          borderColor: colors.cardBorder,
+          backgroundColor: colors.sheetBg,
           boxShadow: '0 12px 32px rgba(0,0,0,0.55)',
         }}
       >
@@ -118,7 +116,7 @@ export function ToastHost() {
             borderRadius: 15,
             backgroundColor:
               current.tone === 'success'
-                ? colors.upBg
+                ? colors.accentBg
                 : current.tone === 'error'
                   ? colors.downBg
                   : colors.neutralBg,

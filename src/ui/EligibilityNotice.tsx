@@ -60,7 +60,7 @@ export function EligibilityChecks({ eligibility }: { eligibility?: Eligibility }
    * this list exists to hold open.
    */
   const MARK: Record<string, { label: string; color: string }> = {
-    pass: { label: 'OK', color: colors.up },
+    pass: { label: 'OK', color: colors.accent },
     blocked: { label: 'BLOCKED', color: colors.warn },
     unknown: { label: 'UNKNOWN', color: colors.ink50 },
     'not-configured': { label: 'NONE SET', color: colors.ink50 },

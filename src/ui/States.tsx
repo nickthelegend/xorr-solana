@@ -36,7 +36,7 @@ import { Press } from './Press';
 import { SignInPrompt, signIn } from './SignIn';
 import { Text } from './Text';
 import { duration, timing, useReducedMotion } from './motion';
-import { border, chart, colors, divider, radius, size, space } from './tokens';
+import { chart, colors, divider, radius, size, space } from './tokens';
 import { Emblem } from './Identity';
 
 /** How far the pulse dims. Shallow on purpose — a skeleton should not compete with content. */
@@ -296,11 +296,8 @@ export function EmptyState({
         testID={testID}
         style={{
           marginTop: space.s8,
-          padding: space.s20,
+          paddingVertical: space.s20,
           gap: space.s16,
-          borderRadius: radius.panel,
-          backgroundColor: colors.surface,
-          ...border.card,
         }}
       >
         <Emblem icon={icon} tone={action ? 'accent' : 'quiet'} />

@@ -58,7 +58,7 @@ export function Progress({ step, total, onBack, style, testID }: ProgressProps) 
       >
         <Animated.View
           style={[
-            { height: TRACK, borderRadius: TRACK / 2, backgroundColor: colors.ink },
+            { height: TRACK, borderRadius: TRACK / 2, backgroundColor: colors.accent },
             bar,
           ]}
         />

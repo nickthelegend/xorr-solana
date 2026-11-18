@@ -267,7 +267,7 @@ export function Emblem({
           stroke={colors.ghostBorder}
           strokeWidth={1}
         />
-        <Circle cx={size - r * 0.62} cy={r * 0.62} r={size * 0.05} fill={colors.brandMint} />
+        <Circle cx={size - r * 0.62} cy={r * 0.62} r={size * 0.05} fill={colors.ink} />
       </Svg>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={icon} size={Math.round(size * 0.43)} color={colors.ink} />

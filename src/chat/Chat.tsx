@@ -605,7 +605,7 @@ function Turn({ message, onOpen }: { message: ThreadMessage; onOpen?: (href: Hre
   if (message.type === 'user') {
     return (
       <View style={[yours(), { alignSelf: 'flex-end', maxWidth: USER_MAX }]}>
-        <Text color="#FFFFFF" style={chatType.message}>
+        <Text color={chat.onAccent} style={chatType.message}>
           {message.text}
         </Text>
       </View>
@@ -619,7 +619,7 @@ function Turn({ message, onOpen }: { message: ThreadMessage; onOpen?: (href: Hre
    * would spend the P&L palette on tone of voice.
    */
   const color =
-    message.type === 'fill' ? chat.up : message.type === 'declined' ? chat.down : chat.ink;
+    message.type === 'fill' ? chat.accentDeep : message.type === 'declined' ? chat.down : chat.ink;
   const who = 'agent' in message ? message.agent : undefined;
 
   return (
@@ -764,7 +764,7 @@ function ProposalCard({
             />
             {/* Above the gradient: on web an absolute layer paints over its in-flow siblings. */}
             <View style={{ zIndex: 1 }}>
-              <Text color="#FFFFFF" style={chatType.button}>
+              <Text color={chat.onAccent} style={chatType.button}>
                 Approve
               </Text>
             </View>

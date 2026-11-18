@@ -1,6 +1,12 @@
 /**
  * SheetCard.tsx — the card and the bottom sheet.
  *
+ * 2026-11-18, the founder's purple theme: there are no outlined or boxed cards. A dark `SheetCard` is a block of rows
+ * that sits directly on the ground — no fill, no radius, no side inset — closed by one thin divider under it, the way
+ * the "Phantom Redesign" reference lists its accounts. The light sheet (Auto Close, the order ticket) is unchanged, and
+ * the bottom sheet stays a filled plane, as the reference keeps it. The notes below describe the old box and stay for
+ * the light card.
+ *
  * design.md §5: `background #0C0C0D · border cardBorder · radius 22–34 · padding 16–26`.
  * A full-bleed sheet uses `radius: 30px 30px 0 0` and sits at the bottom of the frame.
  *
@@ -12,7 +18,7 @@
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './Text';
-import { border, colors, radius, space } from './tokens';
+import { colors, divider, radius, space } from './tokens';
 
 export interface SheetCardProps {
   children?: React.ReactNode;
@@ -20,7 +26,7 @@ export interface SheetCardProps {
   borderRadius?: number;
   /** §5: 16–26. */
   padding?: number;
-  /** Drop the outline — for a card that sits inside another bordered surface. */
+  /** Drop the divider under the block — for the last block in a list, or one inside another surface. */
   bordered?: boolean;
   /** The light sheet (Auto Close, order ticket). */
   light?: boolean;
@@ -44,13 +50,11 @@ export function SheetCard({
     <View
       testID={testID}
       style={[
-        {
-          backgroundColor: light ? colors.sheet.bg : colors.surface,
-          borderRadius,
-          padding,
-        },
+        light
+          ? { backgroundColor: colors.sheet.bg, borderRadius, padding }
+          : { paddingVertical: padding, paddingHorizontal: 0 },
         fill ? { flex: 1, minHeight: 0 } : null,
-        bordered && !light ? border.card : null,
+        bordered && !light ? divider : null,
         style,
       ]}
     >
@@ -87,11 +91,10 @@ export function BottomSheet({
         {
           flex: 1,
           minHeight: 0,
-          backgroundColor: light ? colors.sheet.bg : colors.surface,
+          backgroundColor: light ? colors.sheet.bg : colors.sheetBg,
           borderTopLeftRadius: borderRadius,
           borderTopRightRadius: borderRadius,
         },
-        light ? null : border.card,
         style,
       ]}
     >
@@ -126,7 +129,8 @@ export function ConsequenceCard({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const dot = tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.warn;
+  // Purple for "this does not happen to you", not the P&L green: green is gains only (2026-11-18).
+  const dot = tone === 'up' ? colors.accent : tone === 'down' ? colors.down : colors.warn;
   return (
     <SheetCard testID={testID} borderRadius={radius.note} padding={space.s14} style={style}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s10 }}>

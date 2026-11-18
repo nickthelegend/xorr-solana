@@ -15,7 +15,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Press } from './Press';
 import { Tag } from './Tag';
 import { Text } from './Text';
-import { border, colors, radius, space } from './tokens';
+import { colors, divider, radius, space } from './tokens';
 
 /** 20pt radio; a 6pt white ring reads as filled at that diameter without a second view. */
 const RADIO = 20;
@@ -63,14 +63,13 @@ export function RadioCard({
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
       style={[
         {
-          backgroundColor: colors.surface,
-          borderRadius: radius.panel,
-          padding: space.s16,
+          // A row on the ground with a hairline under it (2026-11-18); the filled purple radio says which is chosen.
+          paddingVertical: space.s16,
           flexDirection: 'row',
           alignItems: 'center',
           gap: space.s14,
         },
-        selected ? border.selected : border.card,
+        divider,
         style,
       ]}
     >
@@ -81,7 +80,7 @@ export function RadioCard({
             height: RADIO,
             borderRadius: radius.full,
             borderWidth: selected ? RADIO_FILL : RADIO_RING,
-            borderColor: selected ? colors.ink : colors.radioBorder,
+            borderColor: selected ? colors.accent : colors.radioBorder,
           }}
         />
       ) : null}

@@ -234,10 +234,8 @@ function CompactBanner({
         left: space.s16,
         right: space.s16,
         top: insets.top + space.s4,
-        backgroundColor: colors.surfaceAlt,
+        backgroundColor: colors.sheetBg,
         borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: colors.cardBorder,
         paddingHorizontal: space.s14,
         paddingVertical: space.s8,
         gap: space.s6,
@@ -250,7 +248,7 @@ function CompactBanner({
             width: 8,
             height: 8,
             borderRadius: 4,
-            backgroundColor: banner.tone === 'down' ? colors.down : colors.up,
+            backgroundColor: banner.tone === 'down' ? colors.down : colors.accent,
           }}
         />
         <Press

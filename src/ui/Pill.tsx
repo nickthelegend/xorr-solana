@@ -15,7 +15,7 @@ import { Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'reac
 import { Press } from './Press';
 import { Text } from './Text';
 import { selectionTick } from './haptics';
-import { border, colors, radius, size, space } from './tokens';
+import { colors, radius, size, space } from './tokens';
 
 export interface PillProps {
   label: string;
@@ -41,21 +41,30 @@ export function Pill({
   testID,
 }: PillProps) {
   const isSelected = selected ?? false;
+  /*
+   * The reference's chips (2026-11-18): the selected one is filled dark purple-grey with white words, the others are
+   * plain grey words on the ground. An action pill (`$100`, `Max`), which passes no `selected`, keeps a quiet fill so it
+   * still reads as something to press.
+   */
   const bg = isSelected
     ? light
       ? colors.sheet.ink
-      : colors.ink
+      : colors.chip
     : light
       ? colors.sheet.fill
-      : colors.surfaceAlt;
+      : selected === undefined
+        ? colors.control
+        : 'transparent';
 
   const fg = isSelected
     ? light
       ? colors.sheet.bg
-      : colors.sheet.ink
+      : colors.ink
     : light
       ? colors.sheet.muted
-      : colors.ink50;
+      : selected === undefined
+        ? colors.ink
+        : colors.ink55;
 
   return (
     <Press
@@ -96,7 +105,7 @@ export function Pill({
           flexShrink: 0,
           height: size.pillH,
           paddingHorizontal: size.pillPadX,
-          borderRadius: radius.card,
+          borderRadius: radius.full,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: bg,
@@ -197,14 +206,13 @@ export function ChoiceChip({
           borderRadius: radius.panel,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: selected ? colors.ink : colors.bubble,
+          backgroundColor: selected ? colors.chip : 'transparent',
           opacity: disabled ? 0.4 : 1,
         },
-        selected ? null : border.input,
         style,
       ]}
     >
-      <Text variant="control" color={selected ? colors.sheet.ink : colors.ink70} numberOfLines={1}>
+      <Text variant="control" color={selected ? colors.ink : colors.ink55} numberOfLines={1}>
         {label}
       </Text>
     </Press>

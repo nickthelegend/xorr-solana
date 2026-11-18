@@ -103,7 +103,8 @@ export function TabBar({
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const home = active === 'home';
-  const tint = (key: TabKey) => (active === key ? colors.ink : colors.ink55);
+  // The open place is the accent (2026-11-18, purple theme); the rest are the reference's grey.
+  const tint = (key: TabKey) => (active === key ? colors.accent : colors.ink55);
 
   /** The bar's whole height, padding and inset included: how far it moves to be entirely below the screen. */
   const travel = space.s6 + BAR_H + Math.max(insets.bottom, space.s12);
@@ -142,11 +143,11 @@ export function TabBar({
           borderRadius: BAR_H / 2,
           backgroundColor: colors.surfaceAlt,
           borderWidth: 1,
-          borderColor: colors.ghostBorder,
+          borderColor: colors.hairline,
         }}
       >
         <Item label="Home" place selected={home} onPress={onHome} reduced={reduced}>
-          <HomeGlyph color={home ? colors.ink : colors.ink55} />
+          <HomeGlyph color={tint('home')} />
         </Item>
         <Item label="Trade" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
           <SwapGlyph color={tint('trade')} />
@@ -227,7 +228,7 @@ function Item({
               top: 0,
               bottom: 0,
               borderRadius: ITEM_H / 2,
-              backgroundColor: colors.control,
+              backgroundColor: colors.chip,
             },
             grows,
           ]}
@@ -247,12 +248,12 @@ function Item({
               borderRadius: BADGE_H / 2,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: colors.ink,
+              backgroundColor: colors.accent,
               borderWidth: 2,
               borderColor: colors.surfaceAlt,
             }}
           >
-            <Text variant="tagSm" color={colors.bg}>
+            <Text variant="tagSm" color={colors.accentInk}>
               {badge}
             </Text>
           </View>

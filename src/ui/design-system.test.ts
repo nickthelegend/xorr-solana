@@ -258,6 +258,35 @@ describe('the one product rule — green and red are P&L only', () => {
   });
 });
 
+describe('the purple theme — 2026-11-18', () => {
+  // The founder's rule: black, purple and white. Green is gains (and red losses) in figures and candles, and the one
+  // green that is not a gain is the dot beside the XORR wordmark, which is art (`assets/brand/xorr-wordmark.png`).
+  // `brandMint` exists for that dot alone, so no screen or primitive may reach for it.
+  it('no code draws the brand mint', () => {
+    const root = path.resolve(UI, '..', '..');
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) {
+          if (e.name !== 'node_modules' && e.name !== 'web') walk(p);
+        } else if (/\.tsx?$/.test(e.name) && !e.name.endsWith('.test.ts') && e.name !== 'tokens.ts') {
+          if (/colors\.brandMint|chat\.brandGreen/.test(stripComments(fs.readFileSync(p, 'utf8')))) {
+            offenders.push(path.relative(root, p));
+          }
+        }
+      }
+    };
+    walk(path.join(root, 'src'));
+    walk(path.join(root, 'app'));
+    expect(offenders).toEqual([]);
+  });
+
+  it('the accent fill carries deep ink, never white', () => {
+    expect(colors.accentInk).not.toBe(colors.ink);
+  });
+});
+
 describe('platform rules', () => {
   it('no card carries an elevation — the 1px cardBorder is the whole separation', () => {
     for (const { rel, src } of sources()) {
@@ -312,16 +341,21 @@ describe('tokens', () => {
   });
 
   it('the §1 colours are verbatim', () => {
-    expect(colors.bg).toBe('#000000');
-    expect(colors.surface).toBe('#0C0C0D');
+    // 2026-11-18, the founder's purple theme (the "Phantom Redesign" reference): a near-black ground that cards sit
+    // flush on, a lavender accent with deep ink on it, hairline dividers in place of card outlines.
+    expect(colors.bg).toBe('#0E0E10');
+    expect(colors.surface).toBe(colors.bg);
+    expect(colors.accent).toBe('#A79CEE');
+    expect(colors.accentInk).toBe('#17132B');
+    expect(colors.chip).toBe('#201E2B');
     expect(colors.up).toBe('#2BD87A');
     expect(colors.down).toBe('#FF453A');
     expect(colors.warn).toBe('#E8C64A');
     expect(colors.candleUp).toBe('#16C060');
     expect(colors.candleDown).toBe('#EF3B36');
-    expect(colors.hairline).toBe('rgba(255,255,255,0.05)');
-    expect(colors.hairlineStrong).toBe('rgba(255,255,255,0.055)');
-    expect(colors.cardBorder).toBe('rgba(255,255,255,0.06)');
+    expect(colors.hairline).toBe('#1E1E20');
+    expect(colors.hairlineStrong).toBe('#232326');
+    expect(colors.cardBorder).toBe('transparent');
     expect(colors.sheet.bg).toBe('#FFFFFF');
     expect(colors.sheet.fill).toBe('#F2F2F5');
     expect(colors.sheet.tick).toBe('#E4E4E9');

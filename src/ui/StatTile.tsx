@@ -127,7 +127,7 @@ export function StatGrid({ items, columns = 2, style, testID }: StatGridProps) {
           gap: 1,
           borderRadius: radius.card,
           overflow: 'hidden',
-          backgroundColor: colors.cardBorder,
+          backgroundColor: colors.hairline,
         },
         style,
       ]}

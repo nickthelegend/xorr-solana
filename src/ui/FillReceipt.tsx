@@ -111,7 +111,7 @@ export function FillReceipt({ signature, venue, slot, receipt, animate = true, t
           </Text>
         )}
 
-        <View style={{ height: 1, backgroundColor: colors.cardBorder, marginVertical: space.s12 }} />
+        <View style={{ height: 1, backgroundColor: colors.hairline, marginVertical: space.s12 }} />
 
         <Text variant="footnote" color={colors.ink55}>XORR FEE</Text>
         <Text variant="footnoteSm" color={colors.ink65} style={{ marginTop: space.s4 }}>

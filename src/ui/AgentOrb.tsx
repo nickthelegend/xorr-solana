@@ -342,7 +342,7 @@ export function AgentOrb({
       {status !== undefined && (
         <Text
           variant="orbStatus"
-          color={status === 'paused' ? colors.ink40 : colors.up}
+          color={status === 'paused' ? colors.ink40 : colors.accent}
         >
           {statusLabel ?? STATUS_LABEL[status]}
         </Text>

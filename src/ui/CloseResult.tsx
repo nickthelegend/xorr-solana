@@ -73,8 +73,6 @@ export function CloseResult({ outcome, symbol, style, testID }: CloseResultProps
           padding: space.s14,
           borderRadius: radius.panel,
           backgroundColor: colors.surfaceAlt,
-          borderWidth: 1,
-          borderColor: colors.cardBorder,
         },
         style,
         arriving,

@@ -17,7 +17,7 @@ import { useRouter, type Href } from 'expo-router';
 import { Icon, type IconName } from '@/design/Icon';
 import { Press } from './Press';
 import { Text } from './Text';
-import { border, colors, radius, size, space } from './tokens';
+import { colors, divider, radius, size, space } from './tokens';
 
 export type NoticeTone = 'setup' | 'wait' | 'info';
 
@@ -48,11 +48,10 @@ export function NoticeCard({ tone = 'info', title, body, detail, action, style, 
         {
           flexDirection: 'row',
           gap: space.s14,
-          padding: space.s16,
-          borderRadius: radius.card,
-          backgroundColor: colors.surface,
+          // A row on the ground with a hairline under it (2026-11-18), not a boxed card.
+          paddingVertical: space.s16,
         },
-        border.card,
+        divider,
         style,
       ]}
     >

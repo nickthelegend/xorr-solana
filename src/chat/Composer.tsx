@@ -195,7 +195,7 @@ export function Composer({
                   style={StyleSheet.absoluteFill}
                 />
                 <View style={ABOVE}>
-                  <Icon name="send" size={16} color="#FFFFFF" strokeWidth={2.2} />
+                  <Icon name="send" size={16} color={chat.onAccent} strokeWidth={2.2} />
                 </View>
               </Press>
             </View>

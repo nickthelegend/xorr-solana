@@ -44,7 +44,7 @@ export function AgentStatus({
   const [error, setError] = useState<Error>();
   const running = state.label === 'Running';
   const dot =
-    state.label === 'Status unavailable' ? colors.warn : running ? colors.up : colors.ink38;
+    state.label === 'Status unavailable' ? colors.warn : running ? colors.accent : colors.ink38;
   return (
     <View style={{ gap: space.s12 }}>
       <Press
@@ -58,9 +58,8 @@ export function AgentStatus({
           minHeight: size.hit,
           paddingHorizontal: space.s14,
           borderRadius: radius.full,
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.cardBorder,
+          // A filled chip, as the reference fills its chips: no outline (2026-11-18).
+          backgroundColor: colors.chip,
           alignSelf: controls ? 'stretch' : 'flex-start',
         }}
       >

@@ -216,7 +216,7 @@ export function Messages({ onClose, onOpen, onOpenScreen, footerInset }: Message
                     style={{ width: tile, alignItems: 'center', gap: space.s6 }}
                   >
                     {/* The ring the list's "Hired" tag stands for; every orb sits in the same box, so the row stays level. */}
-                    <View style={[RING_BOX, { borderColor: hired ? chat.up : 'transparent' }]}>
+                    <View style={[RING_BOX, { borderColor: hired ? chat.accentDeep : 'transparent' }]}>
                       <AgentOrb
                         gradient={agentGradient(agent.name)}
                         size={ORB}
@@ -322,8 +322,8 @@ function hireWords(hired: boolean | undefined): string {
 }
 
 /**
- * Hired or not, in words beside the name. Green is the roster's own colour for "Hired" (`hiredBg` in the tokens) — a
- * state, never a P&L reading — in the room's green so it holds on white and on black; "Not hired" asks for nothing.
+ * Hired or not, in words beside the name. "Hired" takes the room's accent (`hiredBg` in the tokens) — a state, never a
+ * P&L reading, so never green (2026-11-18); "Not hired" asks for nothing.
  */
 function HireTag({ hired }: { hired: boolean }) {
   return (
@@ -331,7 +331,7 @@ function HireTag({ hired }: { hired: boolean }) {
       label={hired ? 'Hired' : 'Not hired'}
       small
       radius={radius.full}
-      colors={hired ? { bg: alpha(chat.up, 0.14), fg: chat.up } : { bg: chat.glass, fg: chat.muted }}
+      colors={hired ? { bg: alpha(chat.accentDeep, 0.16), fg: chat.accentDeep } : { bg: chat.glass, fg: chat.muted }}
       style={{ alignSelf: 'center', flexShrink: 0 }}
     />
   );
@@ -620,7 +620,7 @@ function PrimaryPill({
       />
       {/* Above the gradient: on web an absolute layer paints over its in-flow siblings. */}
       <View style={{ zIndex: 1 }}>
-        <Text color="#FFFFFF" style={chatType.chip}>
+        <Text color={chat.onAccent} style={chatType.chip}>
           {label}
         </Text>
       </View>

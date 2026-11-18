@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
 import { Press } from './Press';
 import { Text } from './Text';
-import { border, colors, divider, radius, size, space } from './tokens';
+import { colors, divider, radius, size, space } from './tokens';
 
 export function QuickAction({
   icon,
@@ -85,8 +85,6 @@ export function NavRow({
             height: 32,
             borderRadius: radius.square - 2,
             backgroundColor: colors.control,
-            borderWidth: 1,
-            borderColor: colors.inputBorder,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -123,18 +121,12 @@ export function NavGroup({ title, children }: { title?: string; children: React.
   return (
     <View style={{ gap: space.s8 }}>
       {title ? (
-        <Text variant="eyebrow" color={colors.ink45} style={{ paddingHorizontal: space.s4 }}>
+        <Text variant="eyebrow" color={colors.ink45}>
           {title}
         </Text>
       ) : null}
-      <View
-        style={{
-          borderRadius: radius.panel,
-          backgroundColor: colors.surface,
-          ...border.card,
-          paddingHorizontal: space.s14,
-        }}
-      >
+      {/* Rows straight on the ground, a hairline between each (2026-11-18): no boxed group. */}
+      <View>
         {rows.map((row, i) =>
           i === rows.length - 1 ? React.cloneElement(row as React.ReactElement<{ last?: boolean }>, { last: true }) : row,
         )}

@@ -104,15 +104,15 @@ export const type = Object.freeze({
   /* ---- Titles ---- */
 
   /** Onboarding title. 26 · 700 · line-height 1.2 (the one §2 states outright). */
-  onboardingTitle: v('700', 26, 31.2, 0),
+  onboardingTitle: v('700', 26, 31.2, -0.6),
   /** Kill-switch headline. 24 · 700 */
-  titleLg: v('700', 24, 29, 0),
+  titleLg: v('700', 26, 31, -0.6),
   /** Screen title. 22 · 700 */
-  screenTitle: v('700', 22, 26, 0),
+  screenTitle: v('700', 22, 26, -0.4),
   /** Sheet title. 19 · 700 */
-  sheetTitle: v('700', 19, 23, 0),
+  sheetTitle: v('700', 19, 23, -0.3),
   /** Card title, heavy. 17 · 700 */
-  cardTitleLg: v('700', 17, 20, 0),
+  cardTitleLg: v('700', 17, 20, -0.2),
   /** Card title. 16 · 600 */
   cardTitle: v('600', 16, 19, 0),
 
@@ -228,7 +228,7 @@ export const variantColor: Readonly<Record<TypeVariant, string>> = Object.freeze
   control: colors.ink,
   button: colors.ink,
   orbName: colors.ink,
-  orbStatus: colors.up,
+  orbStatus: colors.accent,
   chipSm: colors.ink,
   chip: colors.ink,
   chipLg: colors.ink,

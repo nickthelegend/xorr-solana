@@ -46,16 +46,27 @@ export function alpha(hex: string, opacity: number): string {
 
 /* ------------------------------------------------------------------ §1 Colour */
 
-/** Surfaces. `bg` is true black, never a dark grey. */
+/**
+ * Surfaces (2026-11-18, the founder's purple theme, drawn from the "Phantom Redesign" reference).
+ *
+ * `bg` is the reference's near-black ground. `surface` is the SAME colour on purpose: a card is no longer a box but a run
+ * of rows on the ground with thin dividers, so anything still painted in `surface` sits flush. Only the reference's own
+ * filled things keep a fill — chips (`chip`), the primary button (`accent`), the bottom sheet (`sheetBg`) and inputs
+ * (`inputBg`).
+ */
 const surfaces = {
-  bg: '#000000',
-  surface: '#0C0C0D',
-  surfaceAlt: '#141516',
-  control: '#1B1C1E',
+  bg: '#0E0E10',
+  surface: '#0E0E10',
+  surfaceAlt: '#161619',
+  control: '#1C1C20',
   /** Press state on `control`. There is no hover on a touch device — see `Press.tsx`. */
-  controlPress: '#252629',
-  switchOff: '#2A2B2E',
-  inputBg: '#121213',
+  controlPress: '#26262B',
+  switchOff: '#2A2A2F',
+  inputBg: '#17171A',
+  /** The bottom sheet and other overlays: the one raised plane the reference keeps. */
+  sheetBg: '#151518',
+  /** A selected chip: the reference's dark purple-grey, white words on it. */
+  chip: '#201E2B',
   /**
    * The raised surface between `surface` and `surfaceAlt`. design.md §1's table omits it,
    * but §5 names it for a segmented track on black ("#111214 + inputBorder") and the
@@ -97,7 +108,8 @@ const ink = {
   ink: '#FFFFFF',
   ink70: 'rgba(255,255,255,0.7)',
   ink65: 'rgba(255,255,255,0.65)',
-  ink55: 'rgba(255,255,255,0.55)',
+  /** The reference's secondary grey, opaque so it reads the same on the ground and on a sheet. */
+  ink55: '#8E8E96',
   ink50: 'rgba(255,255,255,0.5)',
   ink45: 'rgba(255,255,255,0.45)',
   ink40: 'rgba(255,255,255,0.4)',
@@ -110,20 +122,23 @@ const ink = {
 
 /** Hairlines and borders. All are 1px — see `border` below for the width/colour pair. */
 const hairline = {
-  /** List row dividers. The most-used border in the app. */
-  hairline: 'rgba(255,255,255,0.05)',
+  /** List row dividers, the reference's `#1E1E20`. The most-used border in the app. */
+  hairline: '#1E1E20',
   /** Tab-bar top edge, section splits. */
-  hairlineStrong: 'rgba(255,255,255,0.055)',
-  /** Card and sheet outlines. Cards get this instead of an elevation. */
-  cardBorder: 'rgba(255,255,255,0.06)',
-  /** Composer, segmented track. */
-  inputBorder: 'rgba(255,255,255,0.07)',
-  /** Ghost / outline buttons. */
+  hairlineStrong: '#232326',
+  /**
+   * Card outlines are gone (2026-11-18): no bordered or outlined cards anywhere. Kept as a name so a card that still
+   * spreads `border.card` draws nothing rather than failing to compile; new code uses `divider`.
+   */
+  cardBorder: 'transparent',
+  /** Inputs and the chip track are filled, not outlined. */
+  inputBorder: 'transparent',
+  /** Ghost / outline buttons and the few controls that still need an edge. */
   ghostBorder: 'rgba(255,255,255,0.09)',
   /** A step not reached yet — the 2pt ring on a sequential setup row (screens 8/9). */
   pending: 'rgba(255,255,255,0.18)',
-  /** Selected radio card (funding). */
-  selectedBorder: 'rgba(255,255,255,0.55)',
+  /** Selected radio card (funding): the accent, since selection is purple now. */
+  selectedBorder: '#A79CEE',
   /** The 1.5pt ring on an unselected radio. Brighter than a card border: it is a control. */
   radioBorder: 'rgba(255,255,255,0.25)',
 } as const;
@@ -147,8 +162,8 @@ const semantic = {
      category chip that carries no outcome. */
   warnBg: 'rgba(232,198,74,0.14)',
   neutralBg: 'rgba(255,255,255,0.07)',
-  /** The "Hired" state on a roster card — `up` at 15%, not a P&L reading. */
-  hiredBg: 'rgba(43,216,122,0.15)',
+  /** The "Hired" state on a roster card: the accent at 16%. A state, never the P&L green. */
+  hiredBg: 'rgba(167,156,238,0.16)',
   /** First place on the leaderboard. The only gold that is not the gold contract's. */
   rankFirst: '#F0BE55',
   /** Deeper than `up` so it holds against white. */
@@ -167,17 +182,24 @@ const semantic = {
    * there is an account — and therefore before the P&L colour law applies. Anywhere past
    * the splash, blue on a control would compete with green-means-profit.
    */
-  preAccount: '#29A3F5',
+  preAccount: '#A79CEE',
   /**
-   * The action colour (2026-11-12, owner's direction): every primary action that is not a side of a trade — Review,
-   * Get started, Deposit, Sign in, Send. Cobalt, so it never reads as profit or loss next to a price.
+   * The theme accent (2026-11-18, founder's direction, from the "Phantom Redesign" reference): lavender purple for every
+   * primary action, active state, link, toggle, progress segment, checkbox and badge. It replaced cobalt `#3D6BFF`.
+   * Never a side of a trade, and never a gain: green and red stay P&L only.
    */
-  accent: '#3D6BFF',
-  accentInk: '#FFFFFF',
-  /** The xorr.finance palette, for the agent mark: lavender rim and the mint point of the X. */
-  brandLavender: '#B7A6FF',
+  accent: '#A79CEE',
+  /** Words and glyphs on an accent fill: deep purple ink, never white. */
+  accentInk: '#17132B',
+  /** The accent at 16%, for a tinted badge or a selected row's wash. */
+  accentBg: 'rgba(167,156,238,0.16)',
+  /** The accent a step deeper, for the far stop of a mark's gradient. */
+  accentDeep: '#6E5FD6',
+  /** The brand palette, for the agent mark. Lavender is the accent itself now. */
+  brandLavender: '#A79CEE',
+  /** The ONE green that is not P&L: the dot next to the XORR wordmark. Nothing else may use it. */
   brandMint: '#0DD87E',
-  brandNight: '#030304',
+  brandNight: '#08080A',
   goldFill: '#F5CE5F',
   goldInk: '#1A1204',
   goldBg: 'rgba(245,206,95,0.14)',
@@ -194,11 +216,12 @@ const semantic = {
  */
 const agent = {
   /** Momentum Scout / Signals */
-  momentum: { c1: '#5B93FF', c2: '#1B44CE' },
+  momentum: { c1: '#8E80F2', c2: '#4A3BB5' },
   /** Earnings Desk / Stocks */
   earnings: { c1: '#F0BE55', c2: '#C98518' },
   /** Yield Keeper / Crypto */
-  yield: { c1: '#49E39B', c2: '#12A45F' },
+  /** Was green until 2026-11-18; green is P&L and the wordmark dot only, so the yield face is a pale lilac. */
+  yield: { c1: '#DCD6FF', c2: '#8F86D6' },
   /** Drawdown Guard */
   drawdown: { c1: '#B58CFF', c2: '#7A45E0' },
   /** Portfolio strategist */
@@ -252,8 +275,10 @@ export const allocationUnknown = surfaces.switchOff;
 export const border = Object.freeze({
   hairline: { borderWidth: 1, borderColor: colors.hairline },
   hairlineStrong: { borderWidth: 1, borderColor: colors.hairlineStrong },
-  card: { borderWidth: 1, borderColor: colors.cardBorder },
-  input: { borderWidth: 1, borderColor: colors.inputBorder },
+  /** No outlined cards (2026-11-18): spreading this draws no edge. Separate with `divider` instead. */
+  card: { borderWidth: 0, borderColor: colors.cardBorder },
+  /** Inputs are filled, not outlined. */
+  input: { borderWidth: 0, borderColor: colors.inputBorder },
   ghost: { borderWidth: 1, borderColor: colors.ghostBorder },
   selected: { borderWidth: 1, borderColor: colors.selectedBorder },
 } as const);
