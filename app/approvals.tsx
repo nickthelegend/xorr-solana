@@ -19,12 +19,12 @@ import {
   Fill,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelIcon,
   Screen,
-  SheetCard,
   Text,
   colors,
   quantity,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -45,7 +45,7 @@ export default function Approvals() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Approvals</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
           What can take tokens from this wallet, read from the chain.
         </Text>
       </View>
@@ -64,7 +64,7 @@ export default function Approvals() {
         ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30, gap: space.s10 }}
+            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30, gap: space.s14 }}
           >
             {error ? (
               <Text variant="secondary" color={colors.down}>
@@ -92,37 +92,30 @@ function SpenderSection({
 }) {
   const tokens = spender.tokens ?? [];
   const unlimited = tokens.filter((t) => t.unlimited).length;
+  // Sanctum's profile card (2026-11-19): one grey card per spender, its count first, then each token as a row.
   return (
-    <View style={{ gap: space.s10 }}>
-      <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-        <Text variant="footnote" color={colors.ink55}>
-          {spender.role === 'router' ? 'Spender · the swap router' : 'Spender · the delegation contract'}
-        </Text>
-        <Text variant="rowPrimary" style={{ marginTop: space.s4 }}>
-          {spender.address ? shortAddress(spender.address) : 'Could not be read'}
-        </Text>
-        {/*
-          Counted rather than asserted. "You have three unlimited approvals" is a fact this screen can check;
-          "your approvals are safe" is not.
-        */}
-        <Text
-          variant="secondarySm"
-          color={spender.tokens === null ? colors.ink40 : unlimited > 0 ? colors.warn : colors.ink40}
-          style={{ marginTop: space.s8 }}
-        >
-          {spender.tokens === null
-            ? 'Its allowances could not be read just now.'
-            : unlimited === 0
-              ? 'No unlimited approvals.'
-              : unlimited === 1
-                ? 'One token is approved without a limit.'
-                : `${unlimited} tokens are approved without a limit.`}
-        </Text>
-      </SheetCard>
+    <Panel
+      title={spender.role === 'router' ? 'Swap router' : 'Delegation contract'}
+      sub={spender.address ? shortAddress(spender.address) : 'Could not be read'}
+      mark={<PanelIcon name="key" />}
+    >
+      {/*
+        Counted rather than asserted. "You have three unlimited approvals" is a fact this screen can check;
+        "your approvals are safe" is not.
+      */}
+      <Text variant="meta" color={spender.tokens === null ? colors.ink40 : unlimited > 0 ? colors.warn : colors.ink55}>
+        {spender.tokens === null
+          ? 'Its allowances could not be read just now.'
+          : unlimited === 0
+            ? 'No unlimited approvals.'
+            : unlimited === 1
+              ? 'One token is approved without a limit.'
+              : `${unlimited} tokens are approved without a limit.`}
+      </Text>
       {tokens.map((t) => (
         <ApprovalRow key={`${spender.role}:${t.address}`} token={t} spender={spender.address} revoke={revoke} revoking={revoking} />
       ))}
-    </View>
+    </Panel>
   );
 }
 
@@ -151,18 +144,18 @@ function ApprovalRow({
       ? Number(token.display)
       : undefined;
   return (
-    <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text variant="rowPrimary">{token.symbol}</Text>
-        <Text variant="control" color={tone}>
+    <View style={{ paddingVertical: space.s12, gap: space.s4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="rowTitle">{token.symbol}</Text>
+          <Text variant="meta">{shortAddress(token.address)}</Text>
+        </View>
+        <Text variant="pill" color={tone}>
           {state}
         </Text>
       </View>
-      <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
-        {shortAddress(token.address)}
-      </Text>
       {token.none || token.unlimited || token.unread || amount === undefined ? null : (
-        <Text variant="secondarySm" color={colors.ink65} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" color={colors.ink65}>
           {`${quantity(amount, amount >= 1 ? 2 : 4)} ${token.symbol}`}
         </Text>
       )}
@@ -171,19 +164,19 @@ function ApprovalRow({
         uint256 with an ellipsis in the middle cannot be compared to anything.
       */}
       {token.none || token.unread ? null : (
-        <Text variant="footnoteSm" color={colors.ink55} style={{ marginTop: space.s6 }}>
+        <Text variant="footnoteSm" color={colors.ink40}>
           {token.allowance}
         </Text>
       )}
       {canTakeBack ? (
         <Button
           label={busy ? 'Taking it back…' : 'Take it back'}
-          variant="ghost"
+          variant="secondary"
           loading={busy}
           onPress={() => void revoke(token, spender)}
-          style={{ marginTop: space.s10 }}
+          style={{ marginTop: space.s6 }}
         />
       ) : null}
-    </SheetCard>
+    </View>
   );
 }
