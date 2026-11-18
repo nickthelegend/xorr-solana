@@ -241,6 +241,16 @@ export default function Fund() {
               ) : null}
               <Outcome outcome={outcome} />
             </Panel>
+          ) : status.reason && status.reason !== 'real_money' ? (
+            /*
+              A test network whose faucet can't send right now says why (2026-11-19), instead of the section quietly
+              not being there: e.g. a local chain started without XORR's bootstrap, whose USDC XORR cannot mint.
+            */
+            <Panel title="Test money" sub="Not available on this chain right now" mark={<PanelIcon name="gift" />}>
+              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
+                {status.detail}
+              </Text>
+            </Panel>
           ) : null}
         </ScrollView>
       </Fill>
