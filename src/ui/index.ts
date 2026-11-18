@@ -118,6 +118,7 @@ export {
 } from './Sheet';
 export { QuickAction, NavRow, NavGroup } from './QuickAction';
 export { AgentMark } from './AgentMark';
+export { XorrLogo, XorrLogoLavender, XorrLogoNight, XorrLogoSplit, XORR_LOGO_OPTIONS, type XorrLogoOption } from './XorrLogo';
 export { toast, ToastHost } from './Toast';
 export { NoticeCard, SetupNotice, setupRequired, type NoticeCardProps, type NoticeTone } from './Notice';
 export { CrewCrest, Emblem, WalletMark, crestLetters, identityGradient, identityHash, walletField } from './Identity';
