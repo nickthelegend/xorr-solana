@@ -174,6 +174,21 @@ function marketId(id: string) {
     throw new PredictionError('Triad market IDs are integers');
   return Number(id);
 }
+/** A market's account address, for reading the transactions that touched it (`triad-history.ts`). */
+export function marketAddress(id: string): PublicKey {
+  return sdk.getMarketPDA(PROGRAM, marketId(id));
+}
+const sdkRequire = createRequire(createRequire(import.meta.url).resolve('@triadxyz/triad-protocol'));
+let coder: InstanceType<typeof import('@coral-xyz/anchor').BorshCoder>['events'] | undefined;
+/** The program's event decoder, from the IDL the SDK bundles (its own Anchor copy); no connection is needed. */
+export function eventCoder() {
+  if (!coder) {
+    const { BorshCoder } = sdkRequire('@coral-xyz/anchor') as typeof import('@coral-xyz/anchor');
+    const idl = sdkRequire('./types/idl_triad_protocol.json') as ConstructorParameters<typeof BorshCoder>[0];
+    coder = new BorshCoder(idl).events;
+  }
+  return coder;
+}
 async function onChainMarket(c: Awaited<ReturnType<typeof context>>, id: string) {
   const pda = sdk.getMarketPDA(PROGRAM, marketId(id));
   const info = await c.connection.getAccountInfo(pda, 'confirmed');
@@ -197,13 +212,27 @@ export async function market(id: string) {
   const book = await orderBook(c, Number(m.marketId));
   return { ...describeMarket(m), book: top(book) };
 }
+let poolScan: { at: number; promise: Promise<Awaited<ReturnType<Client['market']['getAllPools']>>> } | undefined;
+/** Pool titles change rarely; one scan serves every list for ten minutes. */
+async function allPools() {
+  if (poolScan && Date.now() - poolScan.at < 10 * 60_000) return poolScan.promise;
+  const entry = {
+    at: Date.now(),
+    promise: withScanConnection('TRIAD_RPC', async (connection) =>
+      triadClient(connection, PublicKey.default, { commitment: 'confirmed' }).market.getAllPools(),
+    ),
+  };
+  poolScan = entry;
+  entry.promise.catch(() => {
+    if (poolScan === entry) poolScan = undefined;
+  });
+  return entry.promise;
+}
 export async function events(input: { includeClosed?: boolean } = {}) {
   const rows = await markets(input);
   const pools = new Map<string, typeof rows>();
   for (const m of rows) pools.set(m.event, [...(pools.get(m.event) ?? []), m]);
-  const named = await withScanConnection('TRIAD_RPC', async (connection) =>
-    triadClient(connection, PublicKey.default, { commitment: 'confirmed' }).market.getAllPools(),
-  );
+  const named = await allPools();
   const titles = new Map(named.map((p) => [String(p.id), text(p.question)]));
   return [...pools].map(([eventId, list]) => ({
     venue: 'triad' as const,

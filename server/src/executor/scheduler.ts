@@ -24,6 +24,7 @@ import { anchorSweep } from '../audit/anchor-sweep.js';
 import { sweepCorporateActions } from '../venues/corporate-actions.js';
 import { snapshotSweep } from '../portfolio/snapshots.js';
 import { seriesSweep } from '../venues/memes/series.js';
+import { historySweep } from '../venues/predict/triad-history.js';
 import { agentSnapshotSweep } from '../agents/history.js';
 import { strategyMarketSweep } from '../strategy-market/sweep.js';
 
@@ -78,6 +79,11 @@ export async function tick(now: Date = new Date()): Promise<number> {
    * feeds left this minute, and a slow upstream must not hold the tick.
    */
   void seriesSweep().catch((e: unknown) => log.error('[meme-series]', e instanceof Error ? e.message : e));
+  /*
+   * Triad chance history for the prediction market page (venues/predict/triad-history.ts), unawaited: a few paced
+   * transaction reads of the most recently wanted market, so the public RPC is never burst.
+   */
+  void historySweep().catch((e: unknown) => log.error('[predict-history]', e instanceof Error ? e.message : e));
 
   try {
     await observeSweep(now);

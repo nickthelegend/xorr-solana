@@ -14,6 +14,7 @@ vi.mock('../audit/anchor-sweep.js', () => ({ anchorSweep: vi.fn(async () => null
 vi.mock('../portfolio/snapshots.js', () => ({ snapshotSweep: vi.fn(async () => ({ recorded: 0, failed: 0 })) }));
 // The meme series and agent history sweeps (2026-11-14), stubbed like the sweeps above; each has its own live suite.
 vi.mock('../venues/memes/series.js', () => ({ seriesSweep: vi.fn(async () => ({ fetched: 0, failed: 0 })) }));
+vi.mock('../venues/predict/triad-history.js', () => ({ historySweep: vi.fn(async () => ({ market: null, read: 0, marks: 0 })) }));
 vi.mock('../agents/history.js', () => ({ agentSnapshotSweep: vi.fn(async () => ({ wallets: 0, rows: 0, failed: 0 })) }));
 /*
  * The price observation sweep, stubbed like the sweeps above.

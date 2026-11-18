@@ -1,0 +1,64 @@
+{
+ "_source": "Real Triad transactions read from Solana mainnet on 2026-11-18 with getTransaction; only the 'Program ...' log lines are kept.",
+ "lula_fill": {
+  "market": "2446",
+  "signature": "2i5CGVMz9sG6EfPzFVVbXZES2GZkUYzZL2k5YS4qk976ygAohpDqwDWyT8E9sendKgPC6BtdxSXiEoKn2dakxxgB",
+  "blockTime": 1762543852,
+  "mark": 65.79,
+  "logs": [
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss invoke [1]",
+   "Program log: Instruction: MarketBidOrder",
+   "Program data: v5RdcD+LELqOCQAAAAAAALRRAAAAAAAA7EgOaQAAAAA=",
+   "Program data: 0TOSzlh/cEU+j7PkKOe/5NVQHJKxPmNcPFdkz3TTJxJcE+tR9nJ9e44JAAAAAAAAEgAAAAAAAAABAAABCu4HAAAAAADB7yAAAAAAAAAAAADsSA5pAAAAAMHvIAAAAAAA7EgOaQAAAAC0UQAAAAAAAAA=",
+   "Program data: 0TOSzlh/cEWB0br2iEIiESo8kFBNdjVfl35hDUx6iVcuhAGLZg6OoY4JAAAAAAAADAAAAAAAAAAAAAABEHoHAAAAAADB7yAAAAAAAAAAAADsSA5pAAAAAMHvIAAAAAAAUrsCaQAAAAAAAAAAAAAAAAA=",
+   "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+   "Program log: Instruction: TransferChecked",
+   "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 6200 of 567489 compute units",
+   "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+   "Program data: HyiNfYT94eWOCQAAAAAAAB0KCgAAAAAAIjgFAAAAAADsSA5pAAAAAA==",
+   "Program data: 1EORFzpoNFO+rbl6MTUCFCpqmq2nqqkMVtT+UxUBhzG+NklFYLuPhI4JAAAAAAAAHQoKAAAAAAAiOAUAAAAAAOUbXQEAAAAACn61AAAAAAD8mRICAAAAAPyZEgIAAAAA3ul6GgAAAADG+nrzvtutOj1l82qryXQxsbvkwtL24OR8pgIDRS9dYexIDmkAAAAAEwAAAAAAAAC8AgAAAAAAAAAAAAAAAAAAAAAhsQYAAAAAAEZ1BAAAAAAAAKAT8mgAAAAARFI5bAAAAABMdWl6IEluw6FjaW8gTHVsYSBkYSBTaWx2YSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAACAAAAAAAAAAcAAAA0AAAAAAAAAFQulIbEQgqEOqMF7nIIpcgo6VUM82eCV447Lw72r4moAAAAAAAAAAA=",
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss consumed 65566 of 603000 compute units",
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss success",
+   "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+   "Program ComputeBudget111111111111111111111111111111 success",
+   "Program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95 invoke [1]",
+   "Program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95 consumed 1424 of 537284 compute units",
+   "Program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95 success",
+   "Program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95 invoke [1]",
+   "Program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95 consumed 2891 of 535860 compute units",
+   "Program L2TExMFKdjpN9kozasaurPirfHy9P8sbXoAN1qA3S95 success"
+  ]
+ },
+ "lula_resting": {
+  "market": "2446",
+  "signature": "26zqu7Eqbk4zYfmdhJTG6W6ji7JRY5toiSYa1EZxyBFm7ErLhWZna3uQot5heWvZ8n15BvvnXqj8GpWJTagRRTC4",
+  "blockTime": 1790427276,
+  "logs": [
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss invoke [1]",
+   "Program log: Instruction: CancelBidOrder",
+   "Program data: r9g94GLXtT6OCQAAAAAAAIzAt2oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADa3apFuNVlVsOjdrpauyASUQT1UfrpIGSkFLwdNWfpuAAAAAA9PQAA",
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss consumed 6339 of 203000 compute units",
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss success",
+   "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+   "Program ComputeBudget111111111111111111111111111111 success"
+  ]
+ },
+ "bitcoin_fill": {
+  "market": "2993",
+  "signature": "56b9EfxTFBLeCs2Ec24NJLZYQK1vQVXbGadqRoBe9FJApdrqBa693HAwz6xay5N3BtCNmbt31x4qDwyH6FNozQuS",
+  "blockTime": 1791401090,
+  "mark": 40.09,
+  "logs": [
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss invoke [1]",
+   "Program log: Instruction: MarketAskOrder",
+   "Program data: 5+GOaNFhJ8rViaI7TreuOyBfUmp9dUkMkKpPWZOow7AprC9u5rsldczbLYHm9Zk7JZE5p07O135FG8hNJjm9Heub4/Bzks8UsQsAAAAAAAABAQACqFUCAAAAAABxIBYAAAAAAExgAAAAAAAAgpzGagAAAAA=",
+   "Program data: 5+GOaNFhJ8pWmp3SHU1P+wQhpt4heGjcXg4hgxlPFUmukKYmEo1hBdrdqkW41WVWw6N2ulq7IBJRBPVR+ukgZKQUvB01Z+m4sQsAAAAAAAABAAABEJgCAAAAAABxIBYAAAAAAAAAAAAAAAAAgpzGagAAAAA=",
+   "Program data: 35ZktbSqXVuxCwAAAAAAANMdBgAAAAAAayQJAAAAAACN38AGAAAAANMCqwUAAAAAE+NrDAAAAAAT42sMAAAAAJF068UAAAAAgpzGagAAAAA=",
+   "Program data: HyiNfYT94eWxCwAAAAAAAAAAAAAAAAAAEJgCAAAAAACCnMZqAAAAAA==",
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss consumed 12841 of 203000 compute units",
+   "Program TRDwq3BN4mP3m9KsuNUWSN6QDff93VKGSwE95Jbr9Ss success",
+   "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+   "Program ComputeBudget111111111111111111111111111111 success"
+  ]
+ }
+}

@@ -4,6 +4,8 @@ import { jupiter, pmamm, triad, venueOf, world } from '../venues/predict/index.j
 import { gate, notices, verifiedCountry } from '../venues/predict/compliance.js';
 import { PredictionError, categories } from '../venues/predict/shared.js';
 import * as xorr from '../venues/predict/xorr.js';
+import { triadMeta } from '../venues/predict/triad-meta.js';
+import { WINDOWS, requestHistory, type Window } from '../venues/predict/triad-history.js';
 import { venueOf as perpsVenue, venueIds as perpsVenueIds } from '../venues/perps/index.js';
 
 export const predictRoutes = new Hono();
@@ -93,6 +95,22 @@ predictRoutes.get('/predict/markets', async (c) => {
     noCents: number | null;
     tradable: boolean;
     endTs: number | null;
+    /**
+     * The event this market is one outcome of, where the venue groups markets (Triad's pools): its id, title and how
+     * many open outcomes it has in all, so a list can show "20 outcomes" even when it carries only some of them.
+     */
+    event?: string | null;
+    eventTitle?: string | null;
+    eventSize?: number;
+    image?: string | null;
+    eventImage?: string | null;
+    category?: string | null;
+    /** Lifetime volume in USD, where the venue reports it. */
+    volumeUsd?: number | null;
+    startTs?: number | null;
+    yesLabel?: string | null;
+    noLabel?: string | null;
+    trending?: boolean;
   };
   const loaders: Record<string, () => Promise<Row[]>> = {
     pmamm: async () =>
@@ -105,16 +123,41 @@ predictRoutes.get('/predict/markets', async (c) => {
         tradable: m.tradable,
         endTs: m.endTs,
       })),
-    triad: async () =>
-      (await triad.markets()).map((m) => ({
-        venue: 'triad',
-        market: m.market,
-        title: m.question,
-        yesCents: m.yesCents,
-        noCents: m.noCents,
-        tradable: m.tradable,
-        endTs: m.endTs,
-      })),
+    triad: async () => {
+      const [events, meta] = await Promise.all([triad.events(), triadMeta()]);
+      // Whole events, the busiest first, so an event's outcomes are never split across a page.
+      const ranked = events
+        .map((e) => ({ e, volume: e.markets.reduce((sum, m) => sum + Number(m.volumeUsdc), 0) }))
+        .sort((a, b) => b.volume - a.volume);
+      return ranked.flatMap(({ e }) => {
+        const pool = e.markets.length > 1 ? meta.pools.get(e.eventId) : undefined;
+        return [...e.markets]
+          .sort((a, b) => Number(b.volumeUsdc) - Number(a.volumeUsdc))
+          .map((m) => {
+            const own = meta.markets.get(m.market);
+            return {
+              venue: 'triad',
+              market: m.market,
+              title: m.question,
+              yesCents: m.yesCents,
+              noCents: m.noCents,
+              tradable: m.tradable,
+              endTs: m.endTs,
+              startTs: m.startTs,
+              event: e.markets.length > 1 ? e.eventId : null,
+              eventTitle: e.markets.length > 1 ? e.title : null,
+              eventSize: e.markets.length,
+              image: own?.image ?? null,
+              eventImage: pool?.image ?? null,
+              category: own?.category ?? pool?.category ?? null,
+              volumeUsd: Number(m.volumeUsdc),
+              yesLabel: own?.yesLabel ?? null,
+              noLabel: own?.noLabel ?? null,
+              trending: !!(own?.trending || pool?.trending),
+            };
+          });
+      });
+    },
     world: async () =>
       (await world.markets({ start: 0, end: limit })).data.map((m) => ({
         venue: 'world',
@@ -147,7 +190,13 @@ predictRoutes.get('/predict/markets', async (c) => {
   const settled = await Promise.all(
     Object.entries(loaders).map(async ([venue, load]) => {
       try {
-        return { venue, status: 'ok' as const, rows: (await load()).slice(0, limit) };
+        const rows = await load();
+        // Triad answers whole events (its outcomes are rows); the limit counts events there, not outcomes.
+        if (venue === 'triad') {
+          const keep = new Set([...new Set(rows.map((r) => r.event ?? r.market))].slice(0, limit));
+          return { venue, status: 'ok' as const, rows: rows.filter((r) => keep.has(r.event ?? r.market)) };
+        }
+        return { venue, status: 'ok' as const, rows: rows.slice(0, limit) };
       } catch (e) {
         return {
           venue,
@@ -253,6 +302,23 @@ predictRoutes.use('/predict/:venue/*', async (c, next) => {
     );
   await next();
 });
+/**
+ * A market's chance over time (`venues/predict/triad-history.ts`): the marks stored so far, read from the venue's own
+ * fills on chain. Markets not read yet are queued for the scheduler and listed under `pending`. Triad only: the other
+ * venues serve no history XORR can read.
+ */
+predictRoutes.get('/predict/:venue/history', async (c) => {
+  const v = venueOf(c.req.param('venue'));
+  if (v !== 'triad')
+    throw new PredictionError(`No chance history is read for ${v} markets`, 409);
+  const input = z
+    .object({
+      markets: z.string().trim().regex(/^\d{1,16}(,\d{1,16}){0,7}$/, 'Up to 8 Triad market IDs, comma separated'),
+      window: z.enum(Object.keys(WINDOWS) as [Window, ...Window[]]).default('all'),
+    })
+    .parse(c.req.query());
+  return c.json(await requestHistory(input.markets.split(','), input.window));
+});
 predictRoutes.get('/predict/:venue/categories', (c) =>
   c.json({
     categories: venueOf(c.req.param('venue')) === 'jupiter' ? categories : [],
@@ -324,8 +390,38 @@ predictRoutes.get('/predict/:venue/markets/:market', async (c) => {
       return c.json(await jupiter.market(market, verifiedCountry(c.req.raw.headers)));
     case 'pmamm':
       return c.json(await pmamm.market(market));
-    case 'triad':
-      return c.json(await triad.market(market));
+    case 'triad': {
+      const [row, meta, events] = await Promise.all([triad.market(market), triadMeta(), triad.events()]);
+      const own = meta.markets.get(market);
+      const event = events.find((e) => e.markets.some((m) => m.market === market));
+      const grouped = !!event && event.markets.length > 1;
+      return c.json({
+        ...row,
+        // Triad's own side names where it gives them ("Bitcoin" / "Ibovespa"); otherwise plain Yes and No.
+        yesLabel: own?.yesLabel ?? null,
+        noLabel: own?.noLabel ?? null,
+        image: own?.image ?? null,
+        category: own?.category ?? (grouped ? meta.pools.get(event!.eventId)?.category : null) ?? null,
+        event: grouped ? event!.eventId : null,
+        eventTitle: grouped ? event!.title : null,
+        eventImage: grouped ? (meta.pools.get(event!.eventId)?.image ?? null) : null,
+        // The event's other outcomes, the busiest first, with their images, for the page's outcome rows and chart.
+        outcomes: grouped
+          ? [...event!.markets]
+              .filter((m) => m.tradable || m.market === market)
+              .sort((a, b) => Number(b.volumeUsdc) - Number(a.volumeUsdc))
+              .map((m) => ({
+                market: m.market,
+                title: m.question,
+                yesCents: m.yesCents,
+                noCents: m.noCents,
+                tradable: m.tradable,
+                volumeUsd: Number(m.volumeUsdc),
+                image: meta.markets.get(m.market)?.image ?? null,
+              }))
+          : [],
+      });
+    }
     case 'world':
       return c.json(await world.market(market));
   }
