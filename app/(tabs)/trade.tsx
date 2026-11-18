@@ -17,7 +17,9 @@ import { TradePositions } from '@/trade/Positions';
 import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
-import { PREDICT_CHIPS, PREDICT_VENUE_LABEL, usePredictList, type PredictChip } from '@/trade/predictList';
+import { PREDICT_VENUE_LABEL, usePredictList, type PredictChip } from '@/trade/predictList';
+import { groupEvents, type Outcome } from '@/predict/events';
+import { CategoryRail, EventBlock, FeaturedEvent, TrendingCard, type RailItem } from '@/predict/PredictFeed';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebTrade } from '@/web/trade/WebTrade';
 import { scrollProbe, useRenderCount } from '@/perf/probe';
@@ -37,14 +39,12 @@ import {
   NoticeRow,
   PickerSheet,
   Press,
-  Price,
   Screen,
   SortChip,
   Text,
   TextTabs,
   colors,
   compactMoney,
-  divider,
   percent,
   pnlTone,
   price,
@@ -53,6 +53,7 @@ import {
   size,
   space,
   typeScale,
+  SectionHeader,
 } from '@/ui';
 import { MemeArt } from '@/home/HomeLists';
 import { plainText } from '@/format';
@@ -761,16 +762,30 @@ const PerpRow = React.memo(function PerpRow({
   );
 });
 
-const CHIPS = PREDICT_CHIPS;
 type Chip = PredictChip;
-const cents = (v: number | null) =>
-  v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
+/**
+ * The phone's category rail (Polymarket's Home · MLB · Pro row): every venue at once, the venues' own categories across
+ * them, then the sources that are lists of their own.
+ */
+const PREDICT_RAIL: readonly RailItem[] = [
+  { value: 'all', label: 'All', icon: 'compass' },
+  { value: 'politics', label: 'Politics', icon: 'users' },
+  { value: 'sports', label: 'Sports', icon: 'target' },
+  { value: 'crypto', label: 'Crypto', icon: 'candles' },
+  { value: 'culture', label: 'Culture', icon: 'sparkle' },
+  { value: 'xorr', label: 'Hourly', icon: 'history' },
+  { value: 'world', label: 'World', icon: 'grid' },
+  { value: 'pmamm', label: 'pm-AMM', icon: 'pulse' },
+];
+const RAIL_CATEGORIES = new Set(['politics', 'sports', 'crypto', 'culture']);
 
 function Predict({ search }: { search: string }) {
   const router = useRouter(),
     open = useOpenAsset();
   // Every venue at once by default: a server without the XORR keeper or Jupiter's region check still lists Triad and World.
-  const [chip, setChip] = useState<Chip>('all');
+  const [rail, setRail] = useState<string>('all');
+  const chip: Chip = rail === 'xorr' || rail === 'world' || rail === 'pmamm' ? rail : 'all';
+  const category = RAIL_CATEGORIES.has(rail) ? rail : null;
   const [cluster, setCluster] = useState<'devnet' | 'mainnet-beta'>('devnet');
   const [info, setInfo] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -780,16 +795,39 @@ function Predict({ search }: { search: string }) {
     cluster,
     search,
     accepted,
+    category,
+    limit: 40,
   });
+  const events = useMemo(() => groupEvents(rows), [rows]);
+  // Polymarket's banner: the busiest open event with several outcomes, when the list is long enough to carry one.
+  const featured =
+    !search && events.length >= 4 ? (events.find((e) => !e.binary && e.tradable && !e.readOnly) ?? null) : null;
+  const trending = featured
+    ? [
+        ...events.filter((e) => e !== featured && e.trending && e.tradable && !e.readOnly),
+        ...events.filter((e) => e !== featured && !e.trending && e.tradable && !e.readOnly),
+      ].slice(0, 6)
+    : [];
+  const listed = events.filter((e) => e !== featured);
+  const openOutcome = (o: Outcome, action?: Action) =>
+    open(
+      {
+        kind: 'predict',
+        market: o.row.market,
+        name: o.row.name,
+        venue: o.row.venue ?? venue,
+        ...(source === 'xorr' ? { cluster } : {}),
+      },
+      action,
+    );
   useFreshOnReturn(state, ours, venueList);
   const setup = failure && setupRequired(failure) && !['all', 'triad', 'world'].includes(source) ? setupRequired(failure) : null;
   return (
     <View style={{ flex: 1 }}>
-      <ChipTabs
-        testID="trade-predict-venues"
-        options={CHIPS}
-        value={chip}
-        onChange={setChip}
+      <CategoryRail
+        items={PREDICT_RAIL}
+        value={rail}
+        onChange={setRail}
         trailing={<InfoButton onPress={() => setInfo(true)} accessibilityLabel="About these markets" />}
       />
       <ScrollView
@@ -840,54 +878,40 @@ function Predict({ search }: { search: string }) {
           />
         ) : loading ? (
           <LoadingRows count={5} />
-        ) : rows.length ? (
-          rows.map((r) => {
-            const asset: Asset = {
-              kind: 'predict',
-              market: r.market,
-              name: r.name,
-              venue: r.venue ?? venue,
-              ...(source === 'xorr' ? { cluster } : {}),
-            };
-            return (
-              <View key={r.market} style={[{ paddingVertical: space.s10, gap: space.s8 }, divider]}>
-                {/* Polymarket's event card: the question over its venue line, and its chance as the number on the right. */}
-                <Press
-                  testID="trade-asset-row"
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${r.name}`}
-                  onPress={() => open(asset)}
-                  style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}
-                >
-                  <View style={{ flex: 1, gap: space.s4 }}>
-                    <Text variant="rowTitle" numberOfLines={2}>
-                      {r.name}
-                    </Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-                      <Text variant="meta" numberOfLines={1} style={{ flexShrink: 1 }}>
-                        {r.liquidity != null ? `${r.meta} \u00B7 ${compactMoney(r.liquidity)} liquidity` : r.meta}
-                      </Text>
-                      {r.readOnly ? <MiniBadge label="View only" /> : !r.tradable ? <MiniBadge label="Closed" /> : null}
-                    </View>
-                  </View>
-                  {r.yes != null ? (
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Price variant="section" figure="market">{`${Math.round(r.yes)}%`}</Price>
-                      <Text variant="label">chance</Text>
-                    </View>
-                  ) : null}
-                </Press>
-                {r.readOnly ? null : (
-                  <View style={{ flexDirection: 'row', gap: space.s8 }}>
-                    <OutcomeButton side="yes" cents={r.yes} onPress={() => open(asset, 'yes')} disabled={!r.tradable} />
-                    <OutcomeButton side="no" cents={r.no} onPress={() => open(asset, 'no')} disabled={!r.tradable} />
-                  </View>
-                )}
+        ) : events.length ? (
+          <View style={{ gap: space.s16, paddingTop: space.s8 }}>
+            {featured ? <FeaturedEvent event={featured} onOpen={() => openOutcome(featured.outcomes[0]!)} /> : null}
+            {trending.length ? (
+              <View style={{ gap: space.s8 }}>
+                <SectionHeader title="Trending" />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s8 }}>
+                  {trending.map((e) => (
+                    <TrendingCard key={e.key} event={e} onOpen={() => openOutcome(e.outcomes[0]!)} />
+                  ))}
+                </ScrollView>
               </View>
-            );
-          })
+            ) : null}
+            <View>
+              <SectionHeader
+                title={
+                  category
+                    ? (PREDICT_RAIL.find((r) => r.value === category)?.label ?? 'Markets')
+                    : source === 'xorr'
+                      ? 'XORR Markets'
+                      : source === 'world'
+                        ? 'World'
+                        : source === 'pmamm'
+                          ? 'pm-AMM'
+                          : 'All markets'
+                }
+              />
+              {listed.map((e) => (
+                <EventBlock key={e.key} event={e} onOpen={(o) => openOutcome(o)} onBuy={(o) => openOutcome(o, o.side)} />
+              ))}
+            </View>
+          </View>
         ) : (
-          <EmptyLine title={search ? 'No markets match' : 'No live markets right now'} />
+          <EmptyLine title={search ? 'No markets match' : category ? 'No live markets in this category' : 'No live markets right now'} />
         )}
         {source === 'xorr' ? (
           <ListRow
@@ -984,46 +1008,6 @@ function Predict({ search }: { search: string }) {
         />
       ) : null}
     </View>
-  );
-}
-
-/**
- * Yes / No with its price, on the card's own row (Polymarket): two 36pt buttons, Yes on the accent tint and No on the
- * dark `control` fill. Green and red stay for gains and losses; the label always says which side.
- */
-function OutcomeButton({
-  side,
-  cents: value,
-  onPress,
-  disabled,
-}: {
-  side: 'yes' | 'no';
-  cents: number | null;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  const yes = side === 'yes';
-  return (
-    <Press
-      accessibilityRole="button"
-      accessibilityLabel={`${yes ? 'Yes' : 'No'} at ${cents(value)}`}
-      disabled={disabled}
-      onPress={onPress}
-      hitHeight={size.hit}
-      style={{
-        flex: 1,
-        height: 36,
-        borderRadius: radius.square,
-        backgroundColor: yes ? colors.accentBg : colors.control,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.45 : 1,
-      }}
-    >
-      <Text variant="pill" color={yes ? colors.accent : colors.ink} figure="market">
-        {yes ? 'Yes' : 'No'} {cents(value)}
-      </Text>
-    </Press>
   );
 }
 

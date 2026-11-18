@@ -61,6 +61,7 @@ import {
 } from '@/trade/AssetDetail';
 import { OrderSheet } from '@/trade/OrderSheet';
 import { usePredictionEligibility } from '@/trade/eligibility';
+import { PredictMarketView } from '@/predict/PredictMarketView';
 import { tradeApi } from '@/trade/api';
 import { useMemePreferences } from '@/trade/storage';
 import { useWatchlist } from '@/watch/watchlist';
@@ -254,23 +255,18 @@ function AssetPage() {
           <>
             {kind === 'predict' ? (
               <>
-                {/* §7, Polymarket's market page: the question, its venue line, then the chance as the hero figure. */}
-                <View style={{ gap: space.s6 }}>
-                  <Text variant="title">{data.asset.name}</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s6 }}>
-                    <Text variant="meta">{`${venueName(data.asset.venue)} · ${data.stat}`}</Text>
-                    {data.asset.cluster === 'devnet' ? <MiniBadge label="Devnet" tone="warn" /> : null}
-                    {venue === 'world' ? <MiniBadge label="View only" /> : !data.tradable ? <MiniBadge label="Closed" /> : null}
-                  </View>
-                </View>
-                {venue === 'world' ? null : (
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8, minHeight: 48 }}>
-                    <Price variant="displayM" figure="market">
-                      {data.yes == null ? '—' : `${Math.round(data.yes)}%`}
-                    </Price>
-                    <Text variant="meta">chance</Text>
-                  </View>
-                )}
+                {/* §7, Polymarket's market page: status line, title, the outcomes, the chance chart and the agent card. */}
+                <PredictMarketView
+                  data={data}
+                  venue={venue}
+                  market={market}
+                  onOpenOutcome={(next, title, side) =>
+                    router.push({
+                      pathname: '/venue-market',
+                      params: { kind: 'predict', venue, market: next, ...(side ? { action: side } : {}), seedSub: title },
+                    })
+                  }
+                />
                 {data.book ? <BookTable book={data.book} venue={venueName(data.asset.venue)} /> : null}
                 {compliance.data && !compliance.data.allowed ? (
                   <NoticeRow
@@ -515,6 +511,7 @@ function AssetPage() {
             <>
               <Outcome
                 side="yes"
+                label={data.predict?.yesLabel}
                 value={data.yes}
                 disabled={!canOrder}
                 onPress={() => {
@@ -522,7 +519,13 @@ function AssetPage() {
                   setOrder({ action: 'yes' });
                 }}
               />
-              <Outcome side="no" value={data.no} disabled={!canOrder} onPress={() => setOrder({ action: 'no' })} />
+              <Outcome
+                side="no"
+                label={data.predict?.noLabel}
+                value={data.no}
+                disabled={!canOrder}
+                onPress={() => setOrder({ action: 'no' })}
+              />
             </>
           ) : (
             <>
@@ -623,11 +626,14 @@ function AssetPage() {
 
 function Outcome({
   side,
+  label,
   value,
   onPress,
   disabled,
 }: {
   side: 'yes' | 'no';
+  /** The venue's own name for this side ("Bitcoin"); Yes / No otherwise. */
+  label?: string | null;
   value?: number | null;
   onPress: () => void;
   disabled?: boolean;
@@ -638,7 +644,7 @@ function Outcome({
       testID={`asset-buy-${side}`}
       style={{ flex: 1 }}
       variant={yes ? 'long' : 'short'}
-      label={`Buy ${yes ? 'Yes' : 'No'} ${cents(value)}`}
+      label={`${label ? label : `Buy ${yes ? 'Yes' : 'No'}`} ${cents(value)}`}
       figure="market"
       disabled={disabled}
       onPress={onPress}

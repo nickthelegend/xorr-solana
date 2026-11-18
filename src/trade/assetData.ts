@@ -29,6 +29,30 @@ export type Snapshot = {
   funding?: { ratePercent: number; interval: string; yearlyPercent: number | null } | null;
   /** Predictions on a venue with a book (Triad): the best resting orders per side, in cents, before the venue's fee. */
   book?: { yes: { ask: number | null; bid: number | null }; no: { ask: number | null; bid: number | null } } | null;
+  /**
+   * Predictions: what the Polymarket-style page draws above the book. The event this market is one outcome of and its
+   * other outcomes (Triad's pools), the venue's side names, category and end time. Empty `outcomes` for a market of
+   * its own.
+   */
+  predict?: {
+    category?: string | null;
+    image?: string | null;
+    eventId?: string | null;
+    eventTitle?: string | null;
+    endTs?: number | null;
+    volumeUsd?: number | null;
+    yesLabel?: string | null;
+    noLabel?: string | null;
+    outcomes: {
+      market: string;
+      title: string;
+      yesCents: number | null;
+      noCents: number | null;
+      tradable: boolean;
+      volumeUsd: number | null;
+      image: string | null;
+    }[];
+  };
   /** Memes: the token's market and the safety reads behind its badge. */
   meme?: {
     name: string;
@@ -179,6 +203,11 @@ export async function loadSnapshot(
       tradable: boolean;
       feeBps?: number | null;
       book?: { yes: { ask: number | null; bid: number | null }; no: { ask: number | null; bid: number | null } };
+      image?: string | null;
+      category?: string | null;
+      event?: string | null;
+      eventTitle?: string | null;
+      outcomes?: NonNullable<Snapshot['predict']>['outcomes'];
     }>(`/predict/triad/markets/${encodeURIComponent(market)}`);
     const cents = (v: number | null | undefined) => (v == null ? null : v * 100);
     const usdc = (v: string | null) => (v == null ? 'Not reported' : `${compactMoney(Number(v))} USDC`);
@@ -198,6 +227,17 @@ export async function loadSnapshot(
           : 'Open',
       tradable: r.tradable,
       resolved: r.resolved,
+      predict: {
+        category: r.category ?? null,
+        image: r.image ?? null,
+        eventId: r.event ?? null,
+        eventTitle: r.eventTitle ?? null,
+        endTs: r.endTs,
+        volumeUsd: r.volumeUsdc == null ? null : Number(r.volumeUsdc),
+        yesLabel: r.yesLabel,
+        noLabel: r.noLabel,
+        outcomes: r.outcomes ?? [],
+      },
       book: r.book
         ? {
             yes: { ask: cents(r.book.yes.ask), bid: cents(r.book.yes.bid) },
