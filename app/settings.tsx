@@ -263,6 +263,11 @@ function PhoneSettings() {
             <PanelRow icon="sparkle" label="XORR Pro" value="Coming soon · no billing yet" tone="muted" />
           </Group>
 
+          <Group title="Help">
+            <PanelRow icon="document" label="How XORR works" onPress={() => router.push('/help' as never)} />
+            <PanelRow icon="chat" label="Send feedback" onPress={() => router.push('/feedback?from=%2Fsettings' as never)} />
+          </Group>
+
           <Group title="Legal">
             <PanelRow icon="document" label="Terms" onPress={() => router.push('/legal/terms')} />
             <PanelRow icon="shield" label="Privacy policy" onPress={() => router.push('/legal/privacy')} />

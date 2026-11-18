@@ -11,6 +11,7 @@ import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { Icon, type IconName } from '@/design/Icon';
 import { NotSignedIn } from '@/data/apiError';
 import { appCommit, shortCommit } from '@/version';
+import { isSolana } from '@/chain';
 import {
   Button,
   InlineError,
@@ -43,7 +44,8 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
     title: 'Safety',
     links: [
       ['Kill switch', '/safety', 'shield'],
-      ['Token approvals', '/approvals', 'key'],
+      // ERC-20 approvals exist on the Base build only; on Solana the route says "Not on this network".
+      ...(isSolana ? [] : ([['Token approvals', '/approvals', 'key']] as [string, string, IconName][])),
       ['Recovery', '/recovery', 'eye'],
       ['Return funds', '/return-funds', 'withdraw'],
     ],
@@ -51,6 +53,7 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
   {
     title: 'App',
     links: [
+      ['How XORR works', '/help', 'document'],
       ['Notifications', '/notifications', 'bell'],
       ['Settings', '/settings', 'gear'],
       ['xorrpad', '/pad', 'device'],
