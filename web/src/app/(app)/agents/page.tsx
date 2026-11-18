@@ -209,7 +209,7 @@ function Arena() {
                 ))}
               </tbody>
             </table>
-            {board.data && rows.length === 0 && <Empty icon="robot" title="No agents on this wallet yet" />}
+            {board.data && rows.length === 0 && <Empty icon="robot" art="new-agent" title="No agents on this wallet yet" />}
           </div>
         </section>
         <section className="overflow-hidden rounded-panel bg-panel">
@@ -224,7 +224,7 @@ function Arena() {
               <Skeleton className="h-9" />
             </div>
           ) : runs.data.length === 0 ? (
-            <Empty icon="history" title="No runs yet" detail="Hire an agent and its runs appear here as they happen." />
+            <Empty icon="history" art="strategy-market" title="No runs yet" detail="Hire an agent and its runs appear here as they happen." />
           ) : (
             <ul className="scroll max-h-[420px] overflow-y-auto">
               {runs.data.slice(0, 30).map((r) => (
@@ -324,7 +324,7 @@ function Positions() {
   const p = useApi("positions", xorr.positions, { refreshMs: 30_000 });
   if (p.error && !p.data) return <Failure error={p.error} onRetry={p.reload} />;
   if (!p.data) return <Skeleton className="h-24" />;
-  if (p.data.length === 0) return <Empty icon="layers" title="No open positions" detail="Positions your agents or you open on this wallet appear here." action={{ label: "Find a market", href: "/" }} />;
+  if (p.data.length === 0) return <Empty icon="layers" art="empty-positions" title="No open positions" detail="Positions your agents or you open on this wallet appear here." action={{ label: "Find a market", href: "/" }} />;
   return (
     <div className="scroll overflow-x-auto rounded-panel bg-panel">
       <table className="w-full min-w-[560px] text-[12px]">
@@ -365,7 +365,7 @@ function Runs() {
   const r = useApi("runs:200", () => xorr.runs(200), { refreshMs: 30_000 });
   if (r.error && !r.data) return <Failure error={r.error} onRetry={r.reload} />;
   if (!r.data) return <Skeleton className="h-24" />;
-  if (r.data.length === 0) return <Empty icon="history" title="No runs yet" detail="Every strategy run, filled, skipped or refused, is recorded here." />;
+  if (r.data.length === 0) return <Empty icon="history" art="strategy-market" title="No runs yet" detail="Every strategy run, filled, skipped or refused, is recorded here." />;
   return (
     <div className="scroll overflow-x-auto rounded-panel bg-panel">
       <table className="w-full min-w-[720px] text-[12px]">

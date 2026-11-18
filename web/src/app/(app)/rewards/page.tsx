@@ -5,7 +5,7 @@
  */
 import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icon";
-import { Badge, Button, CopyButton, Empty, Failure, Mark, Skeleton, cx } from "@/components/ui";
+import { Badge, Button, CopyButton, Empty, Failure, Skeleton, cx } from "@/components/ui";
 import { duration } from "@/lib/format";
 import type { BetaInviteCode } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -54,9 +54,8 @@ export default function RewardsPage() {
     <div className="mx-auto w-full max-w-[1100px] px-3 py-5 lg:px-5">
       <section className="relative flex flex-col items-center overflow-hidden rounded-[10px] border border-line bg-panel px-4 pb-8 pt-10 text-center">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-blue/25 blur-3xl" />
-        <span className="relative flex h-24 w-24 items-center justify-center rounded-[26px] border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.01] shadow-[0_20px_60px_-20px_rgba(61,107,255,0.6)]">
-          <Mark size={56} />
-        </span>
+        {/* Two agents waving at each other (2026-11-19 art), for bringing a friend in. */}
+        <img src="/art/scenes/follow.png" alt="" width={150} height={150} className="relative h-[150px] w-[150px] object-contain" />
         {me.error && !me.data ? (
           <Failure error={me.error} onRetry={me.reload} />
         ) : !me.data ? (
@@ -100,7 +99,7 @@ export default function RewardsPage() {
             <Skeleton className="h-10" />
           </div>
         ) : me.data.codes.length === 0 ? (
-          <Empty icon="gift" title="No invite codes yet" detail={me.data.gate ? "Codes are issued to members." : "This server has the beta gate off, so nobody needs a code to join."} />
+          <Empty icon="gift" art="follow" title="No invite codes yet" detail={me.data.gate ? "Codes are issued to members." : "This server has the beta gate off, so nobody needs a code to join."} />
         ) : (
           <div className="scroll overflow-x-auto">
             <table className="w-full min-w-[640px] text-[12px]">

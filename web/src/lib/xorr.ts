@@ -81,6 +81,9 @@ export const xorr = {
   connectWallet: (address: string) => api.post<T.Wallet>("/wallet/connect", { address }),
   balance: () => api.get<T.WalletBalance>("/wallet/balance"),
   betaMe: () => api.get<T.BetaMe>("/beta/me"),
+  /** Your profile: the name, handle and mascot avatar you picked (server/src/routes/profiles.ts). */
+  profile: () =>
+    api.get<{ wallet: string | null; displayName: string | null; handle: string | null; bio: string | null; avatar?: string | null }>("/profile"),
   redeem: (code: string) => api.post<{ member: true; joined: boolean; joinedAt: string }>("/beta/redeem", { code }),
   checklist: () =>
     api.get<{ hasWallet: boolean; trades: number; copies: number; crews: number; devices: number; alerts: number }>("/me/checklist"),

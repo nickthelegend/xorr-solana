@@ -259,7 +259,7 @@ function Room({ crew }: { crew: string }) {
             <Skeleton className="h-24 w-1/2" />
           </div>
         ) : messages.length === 0 ? (
-          <Empty icon="chat" title="No messages yet" detail="Say hello, or post a call from the XORR app so the crew can copy it." />
+          <Empty icon="chat" art="empty-inbox" title="No messages yet" detail="Say hello, or post a call from the XORR app so the crew can copy it." />
         ) : (
           messages.map((m) => {
             const mine = m.author.wallet === address;
@@ -423,7 +423,7 @@ export default function CrewsPage() {
               ) : !discover.data ? (
                 <Skeleton className="h-16" />
               ) : discover.data.crews.length === 0 ? (
-                <Empty icon="users" title="No public crews yet" action={{ label: "Start one", onClick: () => setDialog(true) }} />
+                <Empty icon="users" art="crew" title="No public crews yet" action={{ label: "Start one", onClick: () => setDialog(true) }} />
               ) : (
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {discover.data.crews.map((c) => (
@@ -456,6 +456,7 @@ export default function CrewsPage() {
             <div className="flex h-full flex-col items-center justify-center">
               <Empty
                 icon="users"
+                art="crew"
                 title="No crew room yet"
                 detail="Crews share calls you can copy from your own wallet. Join one with a code, or start your own."
                 action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}

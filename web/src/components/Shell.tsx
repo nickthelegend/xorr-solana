@@ -20,7 +20,7 @@ import { xorr } from "@/lib/xorr";
 import { ChatHub } from "./ChatHub";
 import { Icon, type IconName } from "./Icon";
 import { SearchDialog } from "./SearchDialog";
-import { CopyButton, Empty, Failure, Mark, Skeleton, cx } from "./ui";
+import { CopyButton, Empty, Failure, Mark, Skeleton, Wordmark, cx } from "./ui";
 
 type ShellCtx = { openChat: (seed?: string, agent?: string) => void; openDeposit: () => void };
 const Ctx = createContext<ShellCtx>({ openChat: () => {}, openDeposit: () => {} });
@@ -149,7 +149,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
             <Skeleton className="h-9" />
           </div>
         ) : wallets.data.length === 0 ? (
-          <Empty icon="wallet" title="No wallet registered yet" detail="Your sign-in wallet is registered with XORR as soon as it is ready." />
+          <Empty icon="wallet" art="deposit" title="No wallet registered yet" detail="Your sign-in wallet is registered with XORR as soon as it is ready." />
         ) : (
           <ul>
             {wallets.data.map((w) => (
@@ -319,14 +319,40 @@ function Watchlist({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
+/** The mascot avatar a profile picked (public/art/avatars), or null for none. */
+const AVATAR_KEYS = new Set(["classic", "cap", "shades", "headphones", "crown", "beanie", "visor", "scarf"]);
+export const avatarSrc = (key: string | null | undefined) => (key && AVATAR_KEYS.has(key) ? `/art/avatars/${key}.png` : null);
+
+/** A small glass icon (public/art/icons, the phone's src/ui/GlassIcon.tsx). */
+function Glass({ name, size = 18 }: { name: string; size?: number }) {
+  return <img src={`/art/icons/${name}.png`} alt="" width={size} height={size} className="shrink-0" style={{ width: size, height: size }} />;
+}
+
 function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { address, email, mode, logout } = useAuth();
   const router = useRouter();
+  const profile = useApi(open ? "profile:me" : null, xorr.profile, { staleMs: 60_000 });
+  const p = profile.data;
+  const avatar = avatarSrc(p?.avatar);
   return (
-    <Popover open={open} onClose={onClose} className="w-[280px]">
-      <div className="border-b border-line p-3">
-        <div className="text-[12px] font-semibold">{email ?? "Signed in"}</div>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mute">
+    <Popover open={open} onClose={onClose} className="w-[300px] overflow-hidden">
+      {/* The phone's profile header (2026-11-19): the banner of XORR's glass objects, the avatar over its edge. */}
+      <div className="relative h-[72px] bg-raise">
+        <img src="/art/scenes/profile-banner.png" alt="" className="absolute inset-x-3 top-2 h-[60px] w-[calc(100%-24px)] object-contain" />
+      </div>
+      <div className="px-3 pb-3">
+        <div className="relative z-10 -mt-6 mb-2">
+          {avatar ? (
+            <img src={avatar} alt="" width={48} height={48} className="h-12 w-12 rounded-full ring-4 ring-panel" />
+          ) : (
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-bg ring-4 ring-panel">
+              <Mark size={26} />
+            </span>
+          )}
+        </div>
+        <div className="text-[13px] font-semibold">{p?.displayName ?? email ?? "Signed in"}</div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-mute">
+          {p?.handle ? <span>@{p.handle} ·</span> : null}
           <span className="num">{shortAddress(address, 6)}</span>
           {address && <CopyButton value={address} label="Copy address" />}
         </div>
@@ -334,23 +360,28 @@ function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) 
           <div className="mt-2 rounded bg-warn/10 px-2 py-1 text-[11px] text-warn">Developer session: cannot sign trades</div>
         )}
       </div>
-      <Link href="/rewards" onClick={onClose} className="flex items-center gap-2 px-3 py-2 text-[12px] hover:bg-white/5">
-        <Icon name="gift" size={14} className="text-mute" /> Invites
-      </Link>
-      <Link href="/agents" onClick={onClose} className="flex items-center gap-2 px-3 py-2 text-[12px] hover:bg-white/5">
-        <Icon name="robot" size={14} className="text-mute" /> Your agents
-      </Link>
-      <button
-        type="button"
-        onClick={async () => {
-          onClose();
-          await logout();
-          router.replace("/login");
-        }}
-        className="flex w-full items-center gap-2 border-t border-line px-3 py-2.5 text-left text-[12px] text-down hover:bg-white/5"
-      >
-        <Icon name="logout" size={14} /> Sign out
-      </button>
+      <div className="px-1.5 pb-1.5">
+        <Link href="/rewards" onClick={onClose} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-white/5">
+          <Glass name="gem" /> Invites
+        </Link>
+        <Link href="/agents" onClick={onClose} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-white/5">
+          <Glass name="tab-agents" /> Your agents
+        </Link>
+        <Link href="/portfolio" onClick={onClose} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-white/5">
+          <Glass name="pie" /> Portfolio
+        </Link>
+        <button
+          type="button"
+          onClick={async () => {
+            onClose();
+            await logout();
+            router.replace("/login");
+          }}
+          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] text-down hover:bg-white/5"
+        >
+          <Glass name="door" /> Sign out
+        </button>
+      </div>
     </Popover>
   );
 }
@@ -435,14 +466,14 @@ export function SubToolbar() {
 function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () => void }) {
   const path = usePathname();
   const [menu, setMenu] = useState<"bell" | "account" | "watch" | "wallet" | null>(null);
+  // The avatar picked on the phone (onboarding or Edit profile), on the account button (2026-11-19).
+  const me = useApi("profile:me", xorr.profile, { staleMs: 60_000 });
+  const myAvatar = avatarSrc(me.data?.avatar);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="flex h-[52px] items-center gap-2 px-3 lg:px-5">
         <Link href="/" className="mr-3 flex shrink-0 items-center gap-2" aria-label="XORR home">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-line-strong bg-[#050506]">
-            <Mark size={20} />
-          </span>
-          <span className="text-[17px] font-semibold tracking-[-0.02em]">XORR</span>
+          <Wordmark height={17} />
         </Link>
         <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
           {NAV.map((n) => (
@@ -487,20 +518,24 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
           </button>
           <WalletMenu open={menu === "wallet"} onToggle={() => setMenu(menu === "wallet" ? null : "wallet")} onClose={() => setMenu(null)} onDeposit={onDeposit} />
           <div className="relative hidden sm:block">
-            <button type="button" aria-label="Watchlist" onClick={() => setMenu(menu === "watch" ? null : "watch")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
+            <button type="button" aria-label="Watchlist" onClick={() => setMenu(menu === "watch" ? null : "watch")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
               <Icon name="star" size={15} />
             </button>
             <Watchlist open={menu === "watch"} onClose={() => setMenu(null)} />
           </div>
           <div className="relative">
-            <button type="button" aria-label="Notifications" onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
+            <button type="button" aria-label="Notifications" onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
               <Icon name="bell" size={15} />
             </button>
             <Notifications open={menu === "bell"} onClose={() => setMenu(null)} />
           </div>
           <div className="relative">
-            <button type="button" aria-label="Account" onClick={() => setMenu(menu === "account" ? null : "account")} className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink">
-              <Icon name="user" size={15} />
+            <button type="button" aria-label="Account" onClick={() => setMenu(menu === "account" ? null : "account")} className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 hover:text-ink">
+              {myAvatar ? (
+                <img src={myAvatar} alt="" width={32} height={32} className="h-8 w-8" />
+              ) : (
+                <Icon name="user" size={15} />
+              )}
             </button>
             <AccountMenu open={menu === "account"} onClose={() => setMenu(null)} />
           </div>
