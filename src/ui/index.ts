@@ -123,3 +123,4 @@ export { NoticeCard, SetupNotice, setupRequired, type NoticeCardProps, type Noti
 export { CrewCrest, Emblem, WalletMark, crestLetters, identityGradient, identityHash, walletField } from './Identity';
 export { Money, splitCents } from './Money';
 export { StatStrip, type StatStripItem } from './StatStrip';
+export { Clay, CLAY_FOR_ICON, type ClayName } from './Clay';
