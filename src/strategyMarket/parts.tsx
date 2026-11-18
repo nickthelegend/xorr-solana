@@ -3,7 +3,7 @@
  * filled chips, the lavender accent for what is chosen or good, and green/red only on a return.
  */
 import React from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { assetGradient } from '@/design/gradients';
 import { logoProps, perpLogoProps } from '@/data/useLogos';
 import {
@@ -41,6 +41,28 @@ const VERDICT_SKIN: Record<Verdict, { bg: string; fg: string }> = {
 export function VerdictBadge({ verdict, small = true }: { verdict: Verdict | null | undefined; small?: boolean }) {
   if (!verdict) return <Tag label="Unscored" small={small} />;
   return <Tag label={VERDICT_LABEL[verdict]} small={small} colors={VERDICT_SKIN[verdict]} />;
+}
+
+/**
+ * The verdict as a glass medallion (2026-11-19, ChatGPT, in the crests' style): a chrome check for robust, hairline
+ * cracks for fragile, a horseshoe for likely luck (the Luck score panel already wears dice). It sits beside the verdict's words, never in place of them.
+ */
+const VERDICT_ART: Record<Verdict, number> = {
+  robust: require('../../assets/art/icons/verdict-robust.png'),
+  fragile: require('../../assets/art/icons/verdict-fragile.png'),
+  'likely luck': require('../../assets/art/icons/verdict-luck.png'),
+};
+
+export function VerdictEmblem({ verdict, size = 52 }: { verdict: Verdict; size?: number }) {
+  return (
+    <Image
+      source={VERDICT_ART[verdict]}
+      style={{ width: size, height: size }}
+      resizeMode="contain"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
 }
 
 /** The mark for what a strategy trades: the share's logo, the perp's coin, or SOL. */

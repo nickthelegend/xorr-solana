@@ -62,7 +62,7 @@ import {
   shortHash,
   signalLine,
 } from '@/strategyMarket/format';
-import { Fact, InstrumentMark, LuckPanel, RuleChips, SectionTitle, VerdictBadge } from '@/strategyMarket/parts';
+import { Fact, InstrumentMark, LuckPanel, RuleChips, SectionTitle, VerdictBadge, VerdictEmblem } from '@/strategyMarket/parts';
 import { SubscribeSheet } from '@/strategyMarket/SubscribeSheet';
 
 const VERIFIED = require('../../assets/art/verified.png');
@@ -279,13 +279,18 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
               title="Luck score"
               mark={<Image source={LUCK} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginBottom: space.s6 }}>
-                <VerdictBadge verdict={s.luck.verdict} />
-                <Text variant="meta" figure="market">{`${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? '' : 's'} tried`}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginBottom: space.s6 }}>
+                    <VerdictBadge verdict={s.luck.verdict} />
+                    <Text variant="meta" figure="market">{`${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? '' : 's'} tried`}</Text>
+                  </View>
+                  <Text variant="body" color={colors.ink55} numberOfLines={2}>
+                    {s.luck.why}
+                  </Text>
+                </View>
+                <VerdictEmblem verdict={s.luck.verdict} />
               </View>
-              <Text variant="body" color={colors.ink55} numberOfLines={2}>
-                {s.luck.why}
-              </Text>
             </Panel>
           </Press>
         ) : null}
