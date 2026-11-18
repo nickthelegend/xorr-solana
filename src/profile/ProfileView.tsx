@@ -64,6 +64,7 @@ import {
 import { toast } from '@/ui/Toast';
 import { profileApi, type Profile } from './api';
 import { dayStreak } from './streak';
+import { FollowButtons } from '@/social/FollowButtons';
 
 type Range = '1D' | '1W' | '1M' | 'ALL';
 type Tab = 'positions' | 'calls' | 'strategies' | 'crews';
@@ -150,7 +151,10 @@ export function ProfileView({
                   Edit profile
                 </Text>
               </Press>
-            ) : null}
+            ) : (
+              // Follow / Requested / Following and Message (src/social/FollowButtons.tsx, 2026-11-19).
+              <FollowButtons wallet={wallet} />
+            )}
             <RoundIcon icon="send" label="Share profile" onPress={() => void share()} />
           </View>
         </View>
