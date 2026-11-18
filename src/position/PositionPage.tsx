@@ -65,6 +65,8 @@ import { VenueLogo, VenueName } from '@/ui/VenueLogo';
 
 const WIN_ART = require('../../assets/art/scenes/win.png');
 const LOSS_ART = require('../../assets/art/scenes/loss.png');
+/** The mascot behind its shield as the candles fall: the stop that closes the trade for you. */
+const STOP_ART = require('../../assets/art/scenes/stop-loss.png');
 
 const LIVE_MS = 15_000;
 const when = (ms: number) =>
@@ -327,7 +329,13 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
 
         {mine && open && perp ? (
           <Panel>
-            <PanelRow label="Take profit / stop loss" value="Set" tone="accent" onPress={() => setOrder({ asset, action: 'tpsl' })} />
+            <PanelRow
+              label="Take profit / stop loss"
+              value="Set"
+              tone="accent"
+              mark={<Image source={STOP_ART} style={{ width: 34, height: 34 }} resizeMode="contain" accessibilityIgnoresInvertColors />}
+              onPress={() => setOrder({ asset, action: 'tpsl' })}
+            />
             <Hedge asset={asset} onBuy={(a, action) => setOrder({ asset: a, action })} />
           </Panel>
         ) : null}
