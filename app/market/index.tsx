@@ -3,6 +3,8 @@
  * Solana and an honest luck score. Sorted by what has been proven live, by deflated Sharpe, by subscribers or by the
  * shallowest drawdown, and narrowed by what it trades and its verdict. Every row is a listing as `GET
  * /market/strategies` returned it.
+ *
+ * Laid out as Sanctum's library (2026-11-19, mono-proto): the top three as Home's strategy cards, then the rest as rows.
  */
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -22,6 +24,7 @@ import {
   Screen,
   Text,
   TextTabs,
+  colors,
   signIn,
   size,
   space,
@@ -30,6 +33,7 @@ import { HeaderIcon } from '@/trade/AssetDetail';
 import { strategyMarket, type InstrumentKind, type MarketSort, type Verdict } from '@/strategyMarket/api';
 import { instrumentSymbol } from '@/strategyMarket/format';
 import { MarketRow } from '@/strategyMarket/parts';
+import { StrategyCard } from '@/home/SimpleHome';
 
 const SORTS: readonly { value: MarketSort; label: string }[] = [
   { value: 'forward_return', label: 'Proven live' },
@@ -68,6 +72,8 @@ export default function StrategyMarket() {
   const rows = list.data?.strategies ?? [];
   const logos = useLogos(rows.map((s) => instrumentSymbol(s.instrument.label, s.instrument.kind)));
   const filtered = !!(filter.kind || filter.verdict);
+  const featured = !filtered && rows.length > 3 ? rows.slice(0, 3) : [];
+  const rest = rows.slice(featured.length);
 
   const make = () => (signedOut ? signIn() : router.push('/market/new'));
   const [about, setAbout] = useState(false);
@@ -105,9 +111,6 @@ export default function StrategyMarket() {
           }
           style={{ marginTop: space.s4 }}
         />
-        <Text variant="meta" style={{ marginTop: space.s8 }}>
-          Past performance says nothing about tomorrow.
-        </Text>
       </View>
 
       <Fill style={{ marginTop: space.s4 }}>
@@ -130,22 +133,38 @@ export default function StrategyMarket() {
             />
           </View>
         ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30 }}
-          >
-            {rows.map((s, i) => (
-              <MarketRow
-                key={s.id}
-                s={s}
-                logos={logos}
-                last={i === rows.length - 1}
-                onPress={() => router.push(`/market/${s.id}`)}
-              />
-            ))}
-            <Text variant="label" style={{ marginTop: space.s12 }}>
-              {`${list.data?.total ?? rows.length} listed`}
-            </Text>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30 }}>
+            {/* Sanctum's library: the top three as cards, then the rest as rows. Filtered, it is rows only. */}
+            {featured.length ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingHorizontal: space.gutter, gap: space.s12, paddingTop: space.s12 }}
+              >
+                {featured.map((s, i) => (
+                  <StrategyCard key={s.id} s={s} index={i} onPress={() => router.push(`/market/${s.id}`)} />
+                ))}
+              </ScrollView>
+            ) : null}
+            <View style={{ paddingHorizontal: space.gutter, marginTop: featured.length ? space.s20 : space.s4 }}>
+              {featured.length && rest.length ? (
+                <Text variant="section" style={{ marginBottom: space.s4 }}>
+                  More strategies
+                </Text>
+              ) : null}
+              {rest.map((s, i) => (
+                <MarketRow
+                  key={s.id}
+                  s={s}
+                  logos={logos}
+                  last={i === rest.length - 1}
+                  onPress={() => router.push(`/market/${s.id}`)}
+                />
+              ))}
+              <Text variant="label" color={colors.ink45} style={{ marginTop: space.s16 }}>
+                {`${list.data?.total ?? rows.length} listed \u00B7 Past performance says nothing about tomorrow.`}
+              </Text>
+            </View>
           </ScrollView>
         )}
       </Fill>

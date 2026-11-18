@@ -8,7 +8,7 @@ import { assetGradient } from '@/design/gradients';
 import { logoProps, perpLogoProps } from '@/data/useLogos';
 import {
   AssetMark,
-  ChangePill,
+  MiniBadge,
   Press,
   Price,
   Tag,
@@ -61,9 +61,10 @@ export function InstrumentMark({
 }
 
 /**
- * One listing, a leaderboard row (LAYOUT-BLUEPRINT §13, after fomo's and GMGN's): what it trades, the title on one
- * line, then the luck badge carrying the deflated Sharpe and what it trades; the forward return as a filled pill on the
- * right with its price under it.
+ * One listing, as Home's rows read (2026-11-19, mono-proto: Clashy v14's MarketRow inside Sanctum's lists): what it
+ * trades, the title with its luck verdict as one small badge, one grey line (instrument, timeframe, how long it has been
+ * live), and the forward return in green or red on the right with its price under it. The deflated Sharpe lives on
+ * the strategy's page, not on every row.
  */
 export function MarketRow({
   s,
@@ -79,35 +80,34 @@ export function MarketRow({
   const fwd = s.forward;
   const live = fwd.daysLive > 0;
   const age = !live ? 'not started' : fwd.daysLive < 1 ? '<1d live' : `${Math.floor(fwd.daysLive)}d live`;
+  const tone = live ? pnlTone(fwd.returnPct, 1) : 'neutral';
   return (
     <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${s.title}. ${s.luck ? VERDICT_LABEL[s.luck.verdict] : 'Unscored'}. Forward ${returnPct(fwd.returnPct)}, ${daysLive(fwd.daysLive)}.`}
-      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 76, paddingVertical: space.s10 }, last ? null : divider]}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68, paddingVertical: space.s10 }, last ? null : divider]}
     >
-      <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} />
-      <View style={{ flex: 1, minWidth: 0, gap: space.s4 }}>
+      <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={44} />
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
         <Text variant="rowTitle" numberOfLines={1}>
           {s.title}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-          <Tag
-            label={`${s.luck ? VERDICT_LABEL[s.luck.verdict] : 'Unscored'}${s.luck ? ` \u00B7 DSR ${ratio(s.luck.deflatedSharpe)}` : ''}`}
-            small
-            colors={s.luck ? VERDICT_SKIN[s.luck.verdict] : undefined}
-          />
+          {s.luck ? <MiniBadge label={VERDICT_LABEL[s.luck.verdict]} tone={s.luck.verdict === 'likely luck' ? 'warn' : 'neutral'} /> : null}
           <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>
-            {`${s.instrument.label} \u00B7 ${s.timeframe} \u00B7 ${s.side} \u00B7 ${s.subscribers} sub${s.subscribers === 1 ? '' : 's'} \u00B7 ${age}`}
+            {`${s.instrument.label} \u00B7 ${s.timeframe} \u00B7 ${age}`}
           </Text>
         </View>
       </View>
-      <View style={{ alignItems: 'flex-end', gap: space.s4 }}>
-        <ChangePill
-          label={live ? returnPct(fwd.returnPct) : '\u2014'}
-          tone={live ? pnlTone(fwd.returnPct, 1) : 'neutral'}
-          style={{ alignSelf: 'flex-end' }}
-        />
+      <View style={{ alignItems: 'flex-end', gap: space.s2 }}>
+        <Text
+          variant="rowValue"
+          color={tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.ink}
+          style={{ fontVariant: ['tabular-nums'] }}
+        >
+          {live ? returnPct(fwd.returnPct) : '\u2014'}
+        </Text>
         <Text variant="meta" numberOfLines={1}>
           {priceShort(s.price)}
         </Text>
