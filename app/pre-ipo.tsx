@@ -23,6 +23,7 @@ import {
   Fill,
   HeaderBar,
   LoadingRows,
+  Panel,
   Row,
   Screen,
   Text,
@@ -90,7 +91,7 @@ function MobilePreStocks() {
     <Screen gutter="none" testID="pre-ipo">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Pre-IPO</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
           Private companies, tokenised by Tessera and traded on Solana pools.
         </Text>
       </View>
@@ -103,7 +104,9 @@ function MobilePreStocks() {
         ) : rows.length === 0 ? (
           <EmptyState text="No pre-IPO tokens on this network." />
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30 }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30, paddingTop: space.s4 }}>
+            {/* One grey card of companies (2026-11-19), each with the issuer's mark against its pool. */}
+            <Panel padding={space.s4} style={{ paddingHorizontal: space.s14 }}>
             {rows.map((r, i) => (
               <Row
                 key={r.symbol}
@@ -118,6 +121,7 @@ function MobilePreStocks() {
                 testID={`pre-ipo-${r.symbol}`}
               />
             ))}
+            </Panel>
 
             {/*
               * The two sentences somebody needs before they buy one of these.
@@ -126,12 +130,12 @@ function MobilePreStocks() {
               * out. The mark is the issuer's own valuation of a company with no market price —
               * saying "mark" without saying whose would imply an independence it does not have.
               */}
-            <Text variant="bodySm" color={colors.ink55} style={{ marginTop: space.s20 }}>
+            <Text variant="meta" style={{ marginTop: space.s16 }}>
               {feeBps === null
                 ? null
                 : `Each of these mints charges ${feeBps} bps on every transfer — in and out, so about ${(feeBps * 2) / 100}% over a round trip. It is charged by the token, not by a venue, and no route avoids it.`}
             </Text>
-            <Text variant="bodySm" color={colors.ink55} style={{ marginTop: space.s12 }}>
+            <Text variant="meta" style={{ marginTop: space.s10 }}>
               The mark is Tessera&apos;s own valuation. These companies are private, so there is no exchange price to
               check it against — unlike a tokenised listed share, where the pool can be measured against the real one.
             </Text>

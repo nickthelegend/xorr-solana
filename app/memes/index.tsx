@@ -9,16 +9,21 @@ import {
   HeaderBar,
   Text,
   Segmented,
-  Row,
+  ListRow,
   ErrorState,
   EmptyState,
   LoadingRows,
   Button,
   colors,
+  percent,
+  pnlTone,
+  radius,
+  size,
   space,
 } from '@/ui';
 import { type as typeScale } from '@/ui/type';
-import { price } from '@/format';
+import { plainText, price } from '@/format';
+import { MemeArt } from '@/home/HomeLists';
 export default function Memes() {
   const back = useGoBack(),
     router = useRouter(),
@@ -38,8 +43,11 @@ export default function Memes() {
         style={{
           ...typeScale.rowPrimary,
           color: colors.ink,
-          backgroundColor: colors.inputBg,
-          padding: space.s12,
+          backgroundColor: colors.surfaceAlt,
+          borderRadius: radius.full,
+          height: size.search,
+          paddingHorizontal: space.s16,
+          marginTop: space.s8,
           marginBottom: space.s12,
         }}
       />
@@ -59,7 +67,7 @@ export default function Memes() {
         value={kind}
         onChange={setKind}
       />
-      <Text variant="secondarySm" color={colors.ink65} style={{ marginVertical: space.s12 }}>
+      <Text variant="meta" style={{ marginVertical: space.s10 }}>
         Solana · GeckoTerminal · 1-minute API cache. Check safety before trading.
       </Text>
       <ScrollView contentContainerStyle={{ paddingBottom: space.s30 }}>
@@ -70,16 +78,16 @@ export default function Memes() {
         ) : !data?.pools.length ? (
           <EmptyState text="No pools reported. Try again shortly." />
         ) : (
+          // Markets' meme rows (2026-11-19): the art, the name over its symbol and safety read, the price over the 24h move.
           data.pools.map((p) => (
-            <Row
+            <ListRow
               key={p.pool}
-              title={p.symbol}
-              secondary={`${p.name} · Safety: ${p.safety.badge}`}
+              mark={<MemeArt uri={p.imageUrl ?? null} name={p.name} />}
+              title={plainText(p.name)}
+              meta={`${p.symbol} · Safety: ${p.safety.badge}`}
               value={p.priceUsd === null ? 'No price' : price(p.priceUsd)}
-              figure="market"
-              onPress={() =>
-                router.push({ pathname: '/memes/[mint]', params: { mint: p.mint, pool: p.pool } })
-              }
+              change={p.change24hPct != null ? { label: percent(p.change24hPct), tone: pnlTone(p.change24hPct, 1) } : null}
+              onPress={() => router.push({ pathname: '/memes/[mint]', params: { mint: p.mint, pool: p.pool } })}
             />
           ))
         )}

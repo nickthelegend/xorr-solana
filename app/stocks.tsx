@@ -23,9 +23,8 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  ListRow,
   LoadingRows,
-  Price,
-  Row,
   Screen,
   Text,
   colors,
@@ -52,7 +51,7 @@ export default function Stocks() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Stocks</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
           {/* On Solana the mark is Jupiter's market price, not a buy divided out (see `xStockPriceUsd`, 2026-09-23). */}
           {isSolana ? 'Priced at Jupiter’s market price for each token.' : 'Priced by what a real buy would cost.'}
         </Text>
@@ -84,38 +83,19 @@ export default function Stocks() {
             ) : null}
 
             {rows.map((s) => (
-              <Row
+              <ListRow
                 key={s.address}
-                height={size.rowLg}
                 /*
-                 * To the readings, not the asset screen.
-                 *
-                 * These have no market-data feed — the only history that exists is what this
-                 * executor recorded by probing, and `/oracle` is the only screen that shows it.
-                 * The asset screen is one tap further and predates this work. On Solana it is the xStock's trade desk,
-                 * with the recorded history as its chart, so a row opens that (2026-09-25).
+                 * To the readings, not the asset screen: these have no market-data feed, and `/oracle` is the only
+                 * screen that shows what this executor recorded by probing. On Solana the asset screen is the xStock's
+                 * trade desk, with the recorded history as its chart, so a row opens that (2026-09-25).
                  */
                 onPress={() => router.push(isSolana ? `/asset/${s.symbol}` : `/oracle/${s.symbol}`)}
-                left={
-                  <AssetMark
-                    gradient={assetGradient(s.symbol)}
-                    {...logoProps(logos, s.symbol)}
-                    size={size.mark}
-                  />
-                }
+                mark={<AssetMark gradient={assetGradient(s.symbol)} {...logoProps(logos, s.symbol)} size={size.listMark} />}
                 title={s.symbol}
-                secondary={s.name}
-                value={
-                  s.price === null ? (
-                    <Text variant="rowPrimary" color={colors.ink55}>
-                      No route
-                    </Text>
-                  ) : (
-                    <Price variant="rowPrimary" figure="market">
-                      {fmtPrice(s.price)}
-                    </Price>
-                  )
-                }
+                meta={s.name}
+                value={s.price === null ? 'No route' : fmtPrice(s.price)}
+                valueFigure="market"
               />
             ))}
           </ScrollView>
