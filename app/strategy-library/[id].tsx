@@ -20,7 +20,7 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { BackButton, Button, colors, LoadingRows, PnlBars, radius, Ring, Row, Screen, size, space, StatTile, Text } from '@/ui';
+import { BackButton, Button, colors, divider, LoadingRows, PnlBars, radius, Ring, Row, Screen, size, space, StatTile, Text } from '@/ui';
 import { useGoBack } from '@/nav/useGoBack';
 import { count, plainPct, ratio, returnPct, tone, usd } from '@/strategies/format';
 import { pnlStructure, pnlStructureFromDetail } from '@/strategies/pnl';
@@ -64,7 +64,7 @@ function SplitCompare({ inSample, outOfSample }: { inSample: Split; outOfSample:
     { label: 'Trades', a: count(inSample.trades), b: count(outOfSample.trades), tone: colors.ink },
   ];
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.panel, padding: space.s16 }}>
+    <View style={{ paddingVertical: space.s16, ...divider }}>
       <View style={{ flexDirection: 'row', marginBottom: space.s8 }}>
         <View style={{ flex: 1.2 }} />
         <View style={{ flex: 1, alignItems: 'flex-end' }}>
@@ -122,7 +122,7 @@ function Sensitivity({ values, label }: { values: (number | null)[]; label: stri
   }
   const max = Math.max(...real.map(Math.abs), 0.0001);
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.panel, padding: space.s16 }}>
+    <View style={{ paddingVertical: space.s16, ...divider }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 96, gap: space.s8 }}>
         {values.map((v, i) => {
           const h = v === null ? 0 : Math.max(3, (Math.abs(v) / max) * 84);
@@ -435,7 +435,7 @@ export default function StrategyLibraryDetail() {
         title="Put it to work"
         note="Hires an agent on this wallet that follows the persona below. It trades inside the permission you already granted — the same cap, the same kill switch — and nothing about this strategy's past is a promise about its future."
       >
-        <View style={{ backgroundColor: colors.surface, borderRadius: radius.panel, padding: space.s16 }}>
+        <View style={{ paddingVertical: space.s16, ...divider }}>
           <Text variant="rowPrimary" color={colors.ink}>
             {seed.name}
           </Text>

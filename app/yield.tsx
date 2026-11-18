@@ -23,6 +23,7 @@ import {
   SheetCard,
   Text,
   colors,
+  divider,
   money,
   radius,
   size,
@@ -181,9 +182,8 @@ export default function Yield() {
                 <View
                   style={{
                     marginTop: space.s16,
-                    padding: space.s14,
-                    borderRadius: radius.tile,
-                    backgroundColor: colors.surface,
+                    paddingVertical: space.s14,
+                    ...divider,
                   }}
                 >
                   <Text variant="rowPrimary" color={colors.accent}>

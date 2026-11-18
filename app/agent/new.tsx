@@ -30,6 +30,7 @@ import {
   Text,
   border,
   colors,
+  divider,
   radius,
   space,
   typeScale,
@@ -163,16 +164,12 @@ function NewAgent() {
                   key={t.key}
                   style={[
                     {
-                      backgroundColor: colors.surface,
-                      borderRadius: radius.panel,
                       paddingVertical: space.s12,
-                      paddingLeft: space.s16,
-                      paddingRight: space.s8,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: space.s8,
                     },
-                    border.card,
+                    divider,
                   ]}
                 >
                   <View style={{ flex: 1 }}>

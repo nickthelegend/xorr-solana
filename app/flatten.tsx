@@ -298,9 +298,8 @@ function Outcome({ result }: { result: Result }) {
           key={l.symbol}
           style={{
             marginTop: space.s10,
-            padding: space.s14,
-            borderRadius: radius.tile,
-            backgroundColor: colors.surface,
+            paddingVertical: space.s14,
+            ...divider,
           }}
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

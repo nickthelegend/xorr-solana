@@ -35,6 +35,7 @@ import {
   Screen,
   Text,
   colors,
+  divider,
   money,
   quantity,
   pnlTone,
@@ -194,7 +195,7 @@ function MobileAgentDetail() {
             </Rise>
           ) : null}
 
-          <Rise index={3} style={{ borderRadius: radius.panel, backgroundColor: colors.surfaceAlt, padding: space.s16 }}>
+          <Rise index={3} style={{ paddingVertical: space.s16, ...divider }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text variant="cardTitle">Strategies</Text>
               <Press
@@ -264,7 +265,7 @@ function AgentWalletCard({ agentId, name }: { agentId: string; name: string }) {
   useFreshOnReturn(wallet);
   const w = wallet.data;
   return (
-    <View style={{ borderRadius: radius.panel, backgroundColor: colors.surfaceAlt, padding: space.s16 }} testID="agent-wallet-summary">
+    <View style={{ paddingVertical: space.s16, ...divider }} testID="agent-wallet-summary">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="cardTitle">Its wallet</Text>
         {w ? (
@@ -326,7 +327,7 @@ function LookNow({ agentId, name }: { agentId: string; name: string }) {
     <View style={{ gap: space.s8 }}>
       <Button label={busy ? `${name} is looking` : `Ask ${name} to look now`} variant="ghost" loading={busy} onPress={() => void look()} testID="agent-look" />
       {out?.executed ? (
-        <View style={{ borderRadius: radius.card, backgroundColor: colors.surfaceAlt, padding: space.s12, gap: space.s4 }} testID="agent-look-filled">
+        <View style={{ paddingVertical: space.s12, ...divider, gap: space.s4 }} testID="agent-look-filled">
           <Text variant="rowPrimary">{`Bought ${quantity(out.units)} ${out.symbol} for ${money(out.usd)}`}</Text>
           <Text variant="secondarySm" color={colors.ink55}>
             {out.reason}
@@ -357,7 +358,7 @@ function AgentRulesCard({ agentId, name, policy }: { agentId: string; name: stri
       onPress={() => router.push(`/agent/policy?id=${encodeURIComponent(agentId)}`)}
       accessibilityRole="button"
       accessibilityLabel={`${name}'s rules`}
-      style={{ borderRadius: radius.panel, backgroundColor: colors.surfaceAlt, padding: space.s16 }}
+      style={{ paddingVertical: space.s16, ...divider }}
       testID="agent-rules-summary"
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

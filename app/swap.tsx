@@ -33,6 +33,7 @@ import {
   Screen,
   Text,
   colors,
+  divider,
   money,
   quantity,
   radius,
@@ -210,7 +211,7 @@ export default function Swap() {
         </Fill>
       ) : (
         <Fill style={{ marginTop: space.s18 }}>
-          <View style={{ backgroundColor: colors.surface, borderRadius: radius.panelXl, padding: CARD_PAD, gap: space.s12 }}>
+          <View style={{ paddingVertical: CARD_PAD, ...divider, gap: space.s12 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Eyebrow small>You pay</Eyebrow>
               {signedOut ? null : (
@@ -262,7 +263,7 @@ export default function Swap() {
             </Press>
           </View>
 
-          <View style={{ backgroundColor: colors.surface, borderRadius: radius.panelXl, padding: CARD_PAD, gap: space.s12 }}>
+          <View style={{ paddingVertical: CARD_PAD, ...divider, gap: space.s12 }}>
             <Eyebrow small>You receive</Eyebrow>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexShrink: 1 }}>

@@ -354,7 +354,8 @@ const Card = React.memo(function Card({
         {
           flex: 1,
           borderRadius: radius.panelXl,
-          backgroundColor: colors.surface,
+          // A card you swipe is a physical card: the one raised plane, like the sheet (2026-11-18).
+          backgroundColor: colors.sheetBg,
           padding: space.s20,
           gap: space.s14,
         },

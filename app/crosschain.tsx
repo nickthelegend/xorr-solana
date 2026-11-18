@@ -28,9 +28,9 @@ import {
   Segmented,
   Text,
   colors,
+  divider,
   money,
   quantity,
-  radius,
   size,
   space,
   type KeypadKey,
@@ -145,10 +145,9 @@ export default function CrosschainQuoteScreen() {
           <View
             style={{
               marginTop: space.s14,
-              backgroundColor: colors.surface,
-              borderRadius: radius.panelXl,
-              padding: CARD_PAD,
+              paddingVertical: CARD_PAD,
               gap: space.s12,
+              ...divider,
             }}
           >
             <Eyebrow small>{origin ? `You send on ${origin}` : 'You send'}</Eyebrow>
