@@ -27,17 +27,17 @@ const WORDMARK_H = 18;
 const WORDMARK_W = Math.round((WORDMARK_H * 833) / 166);
 
 type Slide = { art: LottieName; title: string; body: string };
-/** What XORR is, in the order a trader meets it: the agent, the markets, copying with proof, and staying in control. */
+/** What XORR does first: an agent trading for you, inside limits you sign; then copying with proof; the markets last. */
 const SLIDES: readonly Slide[] = [
   {
     art: 'onb-agent',
     title: 'Your agent trades for you.',
-    body: 'Spin one up, set its limits, and it trades on Solana around the clock while you get on with your day.',
+    body: 'Spin one up and it trades on Solana around the clock while you get on with your day.',
   },
   {
-    art: 'onb-markets',
-    title: 'Every market in one app.',
-    body: 'Tokenized stocks, perps across Solana venues, prediction markets and memecoins, from one wallet.',
+    art: 'onb-keys',
+    title: 'Inside limits you sign.',
+    body: 'You choose what it may spend and for how long, you sign it, and one tap stops it.',
   },
   {
     art: 'onb-copy',
@@ -45,9 +45,9 @@ const SLIDES: readonly Slide[] = [
     body: 'Every strategy shows its live record on chain and a luck check before you copy it.',
   },
   {
-    art: 'onb-keys',
-    title: 'Your keys. Your limits.',
-    body: 'You sign every limit your agent works inside, and one tap stops it.',
+    art: 'onb-markets',
+    title: 'Every market in one app.',
+    body: 'Tokenized stocks, perps, prediction markets and memecoins, from one wallet.',
   },
 ];
 
