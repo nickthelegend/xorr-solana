@@ -62,6 +62,11 @@ export interface HoldButtonProps {
    * Under reduced motion the ring is full at once and the beats still come: they are timing, not movement.
    */
   ramp?: boolean;
+  /**
+   * `stop` (the default) is the red of a kill switch. `accent` is a commitment that is not a stop (2026-11-18): the
+   * lavender primary with deep ink on it, the way every other primary action in the purple theme reads.
+   */
+  tone?: 'stop' | 'accent';
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -103,6 +108,7 @@ export function HoldButton({
   disabled = false,
   height = size.buttonLg,
   ramp = false,
+  tone = 'stop',
   style,
   testID,
 }: HoldButtonProps) {
@@ -170,7 +176,7 @@ export function HoldButton({
 
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   const ringProps = useAnimatedProps(() => ({ strokeDashoffset: RING_C * (1 - fill.value) }));
-  const ink = disabled ? colors.ink35 : colors.ink;
+  const ink = disabled ? colors.ink35 : tone === 'accent' ? colors.accentInk : colors.ink;
 
   return (
     <Press
@@ -193,7 +199,7 @@ export function HoldButton({
           justifyContent: 'center',
           gap: space.s8,
           paddingHorizontal: space.s20,
-          backgroundColor: disabled ? colors.control : colors.candleDown,
+          backgroundColor: disabled ? colors.control : tone === 'accent' ? colors.accent : colors.candleDown,
         },
         style,
       ]}
