@@ -129,6 +129,9 @@ export async function positions(owner: string, _options?: AccountInput) {
         amount: string;
         entry_price: string;
         liquidation_price: string | null;
+        margin?: string;
+        isolated?: boolean;
+        created_at?: number;
       }[]
     >(`/positions?account=${owner}`),
     prices(),
@@ -150,6 +153,12 @@ export async function positions(owner: string, _options?: AccountInput) {
           positive(p.amount) *
           (p.side === 'bid' ? 1 : -1)
         : null,
+      // For the position page (2026-11-19): the mark the P&L was taken at, when the position opened, and its margin
+      // where it is isolated (a cross position's margin is the whole account's, which Pacifica reports as 0).
+      markPrice: mark ? positive(mark.mark) : null,
+      openedAt: typeof p.created_at === 'number' && p.created_at > 0 ? p.created_at : null,
+      isolated: p.isolated === true,
+      marginUsd: p.isolated === true && Number(p.margin) > 0 ? Number(p.margin) : null,
     };
   });
 }
