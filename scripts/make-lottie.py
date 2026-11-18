@@ -5,6 +5,7 @@ Each file embeds one cutout from assets/art as an image layer and animates it, w
   agent-hello.json      the agent bobs and squashes while four sparks twinkle around it (slide 1)
   strategy-rise.json    the candles rise and settle while a ring pulses under them (slide 2)
   keys-hold.json        the chain link rocks and a lavender halo breathes behind it (slide 3)
+  onb-*.json            the four onboarding scenes (assets/art/scenes) float and breathe among twinkling sparks
 All loop, 3 s at 60 fps, and draw on a transparent 360x360 canvas.
 
   python3 scripts/make-lottie.py      -> assets/lottie/*.json
@@ -131,9 +132,34 @@ def keys_hold():
     return doc('keys-hold', [a], sparks + [body, halo])
 
 
+SCENES = os.path.join(HERE, '..', 'assets', 'art', 'scenes')
+
+
+def scene(name, delays=(0, 50, 100, 140)):
+    """An onboarding scene (2026-11-19, ChatGPT renders of the agent in the app's style): it floats and breathes while
+    four sparks twinkle at its corners and a soft lavender glow pulses behind it."""
+    im = Image.open(os.path.join(SCENES, f'{name}.png')).convert('RGBA')
+    im.thumbnail((330, 330))
+    buf = io.BytesIO()
+    im.save(buf, 'PNG', optimize=True)
+    a = {'id': name, 'w': im.width, 'h': im.height, 'u': '', 'p': 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode(), 'e': 1}
+    c = W / 2
+    float_ = kf([(0, [c, c + 5, 0]), (90, [c, c - 7, 0]), (OP, [c, c + 5, 0])])
+    breathe = kf([(0, [99, 99, 100]), (90, [102, 102, 100]), (OP, [99, 99, 100])])
+    body = image_layer(1, a['id'], transform(float_, s=breathe, a=(a['w'] / 2, a['h'] / 2)))
+    glow_s = kf([(0, [85, 85, 100]), (90, [100, 100, 100]), (OP, [85, 85, 100])])
+    glow_o = kf([(0, 4), (90, 10), (OP, 4)])
+    glow = shape_layer(2, 'glow', [group([ellipse(300)], fill=LAVENDER)], transform((c, c + 10), s=glow_s, o=glow_o))
+    corners = [(46, 60, 13), (318, 58, 11), (322, 300, 14), (40, 306, 10)]
+    sparks = [twinkle(3 + i, x, y, r, delays[i]) for i, (x, y, r) in enumerate(corners)]
+    return doc(name, [a], sparks + [body, glow])
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name, make in (('agent-hello', agent_hello), ('strategy-rise', strategy_rise), ('keys-hold', keys_hold)):
+    jobs = [('agent-hello', agent_hello), ('strategy-rise', strategy_rise), ('keys-hold', keys_hold)]
+    jobs += [(n, (lambda n=n: scene(n))) for n in ('onb-agent', 'onb-markets', 'onb-copy', 'onb-keys') if os.path.exists(os.path.join(SCENES, f'{n}.png'))]
+    for name, make in jobs:
         path = os.path.join(OUT, f'{name}.json')
         with open(path, 'w') as f:
             json.dump(make(), f, separators=(',', ':'))

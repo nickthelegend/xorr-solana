@@ -14,11 +14,19 @@ const FILES = {
   'agent-hello': require('../../assets/lottie/agent-hello.json'),
   'strategy-rise': require('../../assets/lottie/strategy-rise.json'),
   'keys-hold': require('../../assets/lottie/keys-hold.json'),
+  'onb-agent': require('../../assets/lottie/onb-agent.json'),
+  'onb-markets': require('../../assets/lottie/onb-markets.json'),
+  'onb-copy': require('../../assets/lottie/onb-copy.json'),
+  'onb-keys': require('../../assets/lottie/onb-keys.json'),
 } as const;
 const STILLS: Record<LottieName, ImageSourcePropType> = {
   'agent-hello': require('../../assets/art/agent-avatar.png'),
   'strategy-rise': require('../../assets/art/strategy-candles.png'),
   'keys-hold': require('../../assets/art/verified.png'),
+  'onb-agent': require('../../assets/art/scenes/onb-agent.png'),
+  'onb-markets': require('../../assets/art/scenes/onb-markets.png'),
+  'onb-copy': require('../../assets/art/scenes/onb-copy.png'),
+  'onb-keys': require('../../assets/art/scenes/onb-keys.png'),
 };
 export type LottieName = keyof typeof FILES;
 
@@ -32,9 +40,10 @@ const NATIVE_LOTTIE = (() => {
   }
 })();
 
-export function Lottie({ name, size = 240 }: { name: LottieName; size?: number }) {
+/** `still` draws the frame without playing it: a slide off screen, so only the one in view runs its loop. */
+export function Lottie({ name, size = 240, still = false }: { name: LottieName; size?: number; still?: boolean }) {
   const reduced = useReducedMotion();
-  if (!NATIVE_LOTTIE || reduced) {
+  if (!NATIVE_LOTTIE || reduced || still) {
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         {/* The still sits a little inside the frame, where the animation's art sits. */}
