@@ -25,6 +25,7 @@ import { clearSearched, clearViewed, noteSearched, noteViewed, useRecentFinds, t
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { findScore } from '@/nav/findScore';
 import {
+  ArtHero,
   AssetMark,
   CloseButton,
   InlineError,
@@ -43,6 +44,8 @@ import {
   space,
   typeScale,
 } from '@/ui';
+
+const SEARCH_ART = require('../assets/art/scenes/search.png');
 
 const PAGES: { title: string; sub: string; href: string; icon: IconName }[] = [
   { title: 'Home', sub: 'Balance and positions', href: '/', icon: 'home' },
@@ -205,6 +208,10 @@ export default function Find() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s20, paddingTop: space.s18, paddingBottom: space.s30 }}
       >
+        {!query && !recent.searched.length && !recent.viewed.length ? (
+          // Nothing typed and nothing recent (2026-11-19): the agent with its magnifier, saying what can be found.
+          <ArtHero art={SEARCH_ART} title="Find anything" line="Stocks, perps, memes, prediction markets, traders and crews." />
+        ) : null}
         {!query && (recent.searched.length || recent.viewed.length) ? (
           <View style={{ gap: space.s14 }}>
             {recent.searched.length ? (

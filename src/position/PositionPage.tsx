@@ -14,7 +14,7 @@
  * Every figure is the venue's or the fill's own (`model.ts`); one nothing reported says "Not reported".
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { Image, ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { api } from '@/data/api';
@@ -61,6 +61,9 @@ import {
   type PositionView,
   type RawVenuePosition,
 } from './model';
+
+const WIN_ART = require('../../assets/art/scenes/win.png');
+const LOSS_ART = require('../../assets/art/scenes/loss.png');
 
 const LIVE_MS = 15_000;
 const when = (ms: number) =>
@@ -224,6 +227,15 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: space.gutter, paddingBottom: space.s30, gap: space.s12 }}>
         {/* The result: what it made or lost, and on what. */}
         <Panel padding={space.s16} style={{ backgroundColor: v.pnlUsd == null ? colors.surfaceAlt : v.pnlUsd >= 0 ? colors.upBg : colors.downBg }}>
+          {/* The agent's reaction in the corner, as Clashy's trade page has its sticker (2026-11-19 ChatGPT scenes). */}
+          {v.pnlUsd != null && v.pnlUsd !== 0 ? (
+            <Image
+              source={v.pnlUsd > 0 ? WIN_ART : LOSS_ART}
+              style={{ position: 'absolute', right: space.s8, top: space.s8, width: 96, height: 96 }}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
+          ) : null}
           <View style={{ flexDirection: 'row', gap: space.s8 }}>
             <Tag text={sideText} color={sideCol} bg={sideBg} />
             <Tag text={open ? 'Open' : v.status === 'closed' ? 'Closed' : 'Filled'} color={colors.ink} bg={colors.control} dot={open ? colors.up : undefined} />

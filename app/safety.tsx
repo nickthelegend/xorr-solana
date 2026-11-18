@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { shownHere } from '@/nav/solanaRoutes';
-import { ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
@@ -35,12 +35,13 @@ import {
   space,
 } from '@/ui';
 import { shortAddress } from '@/format';
-import { Icon } from '@/design/Icon';
 import { capUsedFigure, expiryNote, expiryState, killCta, killExplanation, killTitle } from '@/state/derived';
 import { isSolana } from '@/chain';
 import { stoppedDetail, useKillSwitch } from '@/wallet/useKillSwitch';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebSafety } from '@/web/safety/WebSafety';
+
+const KILL_SWITCH_ART = require('../assets/art/scenes/kill-switch.png');
 
 /** The state chip's dot. 7pt — screens.md gives this one exactly. */
 const DOT = 7;
@@ -107,18 +108,13 @@ function Safety() {
         >
           {/* Sanctum's security sheet (2026-11-19): the shield, the state and what it means, centred, before any detail. */}
           <View style={{ alignItems: 'center', paddingTop: space.s12 }}>
-            <View
-              style={{
-                width: 72,
-                height: 72,
-                borderRadius: 36,
-                backgroundColor: colors.control,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="shield" size={34} color={live ? colors.accent : colors.ink55} strokeWidth={2} />
-            </View>
+            {/* The agent at its stop button (2026-11-19 ChatGPT scene); dimmed while there is no live permission to stop. */}
+            <Image
+              source={KILL_SWITCH_ART}
+              style={{ width: 140, height: 140, opacity: live ? 1 : 0.7 }}
+              resizeMode="contain"
+              accessibilityIgnoresInvertColors
+            />
           </View>
           <View>
           <View

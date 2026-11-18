@@ -8,7 +8,7 @@
  * Money landing is a moment (FEATURES.md #21): the balance it lands in rolls to its new figure, with one success tap.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
   Button,
@@ -46,6 +46,8 @@ import type { FaucetOutcome, WalletFunds } from '@/data/deposit';
 import { againIn, depositClock as clock, useDeposit } from '@/deposit/useDeposit';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebDeposit } from '@/web/money/WebDeposit';
+
+const DEPOSIT_ART = require('../assets/art/scenes/deposit.png');
 
 const QR_SIZE = 168;
 
@@ -115,7 +117,10 @@ function Deposit() {
               <View style={{ alignSelf: 'center', padding: space.s10, borderRadius: radius.panel, backgroundColor: colors.scanBg }}>
                 <AddressQR value={depositUri(address)} size={QR_SIZE} />
               </View>
-            ) : null}
+            ) : (
+              // Where no code is true (a fork build), the card carries the agent filling its wallet instead (2026-11-19).
+              <Image source={DEPOSIT_ART} style={{ alignSelf: 'center', width: 132, height: 132 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            )}
             <View style={{ gap: space.s4 }}>
               <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
                 {`Your ${chainLabel} address`}

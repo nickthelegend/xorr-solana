@@ -48,6 +48,7 @@ import {
 
 const AGENT_AVATAR = require('../../assets/art/agent-avatar.png');
 const EMPTY_CREW = require('../../assets/art/empty-crew.png');
+const EMPTY_INBOX = require('../../assets/art/scenes/empty-inbox.png');
 
 /**
  * A desktop window gets the agent's own page (`src/web/agent`). The phone gets the Agents tab (PROTOTYPE on mono-proto,
@@ -175,7 +176,7 @@ export function Chats({ embedded = false, threads }: { embedded?: boolean; threa
             line="Callers post calls; copy at your size"
             action="Find a crew"
             onAction={() => router.push('/crew')}
-            art={EMPTY_CREW}
+            art={embedded ? EMPTY_INBOX : EMPTY_CREW}
           />
         )}
       </View>

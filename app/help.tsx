@@ -12,7 +12,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { Icon, type IconName } from '@/design/Icon';
 import { ArtHero, HeaderBar, Panel, PanelIcon, Press, Screen, Text, colors, radius, size, space } from '@/ui';
 
-const ART = require('../assets/art/agent-avatar.png');
+const ART = require('../assets/art/scenes/help.png');
 
 type Section = { key: string; icon: IconName; title: string; body: string; tags: string[]; link?: { label: string; href: string } };
 
