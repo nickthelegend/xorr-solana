@@ -33,6 +33,7 @@
     "programs",
     "server",
     "subgraph",
-    "subgraph-aqua"
+    "subgraph-aqua",
+    "web"
   ]
 }
