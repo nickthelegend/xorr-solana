@@ -16,16 +16,16 @@ import {
   BackButton,
   Button,
   signIn,
-  Eyebrow,
   Fill,
   HoldButton,
   NoteStrip,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Placeholder,
   Press,
   Ring,
-  Row,
   Screen,
-  SheetCard,
   StopCurtain,
   Text,
   colors,
@@ -35,6 +35,7 @@ import {
   space,
 } from '@/ui';
 import { shortAddress } from '@/format';
+import { Icon } from '@/design/Icon';
 import { capUsedFigure, expiryNote, expiryState, killCta, killExplanation, killTitle } from '@/state/derived';
 import { isSolana } from '@/chain';
 import { stoppedDetail, useKillSwitch } from '@/wallet/useKillSwitch';
@@ -43,7 +44,6 @@ import { WebSafety } from '@/web/safety/WebSafety';
 
 /** The state chip's dot. 7pt — screens.md gives this one exactly. */
 const DOT = 7;
-const SETTING_ROW = 52;
 
 /** A desktop window gets the Safety page in the desktop app's parts (`src/web/safety`); a phone keeps this screen. */
 export default function SafetyRoute() {
@@ -99,97 +99,113 @@ function Safety() {
         <Text variant="screenTitle">Safety</Text>
       </View>
 
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.s8,
-          alignSelf: 'flex-start',
-          marginTop: space.s20,
-          backgroundColor: colors.surfaceAlt,
-          borderRadius: radius.card,
-          paddingHorizontal: space.s12,
-          paddingVertical: space.s6,
-        }}
-      >
-        <View
-          style={{
-            width: DOT,
-            height: DOT,
-            borderRadius: radius.full,
-            backgroundColor:
-              asking || unreadable
-                ? colors.ink30
-                : unusable || expired
-                  ? colors.down
-                  : killed || !granted
-                    ? colors.ink30
-                    : colors.accent,
-          }}
-        />
-        {/* "Unknown" outranks everything: saying "Not granted" because a read failed is the one claim this must never make. */}
-        <Text
-          variant="tagSm"
-          color={
-            asking || unreadable
-              ? colors.ink55
-              : unusable || expired
-                ? colors.down
-                : killed || !granted
-                  ? colors.ink55
-                  : colors.up
-          }
-        >
-          {signedOut
-            ? 'Not signed in'
-            : asking
-              ? '· · ·'
-              : unreadable
-                ? 'Unknown'
-                : unusable
-                  ? 'Disconnected'
-                  : !granted
-                    ? 'Not granted'
-                    : expired
-                      ? 'Expired'
-                      : killed
-                        ? 'Stopped'
-                        : 'Live'}
-        </Text>
-      </View>
-
-      {!signedOut && asking ? (
-        <Placeholder width={240} height={30} style={{ marginTop: space.s16 }} />
-      ) : (
-        <Text variant="onboardingTitle" style={{ marginTop: space.s16 }}>
-          {signedOut
-            ? 'Sign in to see what can trade'
-            : unreadable
-              ? 'Couldn’t read your permission'
-              : killTitle(killed, unusable, granted, expired)}
-        </Text>
-      )}
-      {!signedOut && (asking || (needsCount && counting)) ? (
-        <Placeholder width={220} height={18} style={{ marginTop: space.s8 }} />
-      ) : (
-        <Text variant="body" color={colors.ink55} style={{ marginTop: space.s8 }}>
-          {signedOut || unreadable
-            ? 'Anything you granted stays in force.'
-            : fromChain === 'live'
-              ? 'Our server isn’t answering. Stopping still works.'
-              : killExplanation(killed, running, unusable, granted, expired)}
-        </Text>
-      )}
-
       {/* Scrolls on a short phone; the stop button stays pinned below rather than scrolling away. */}
-      <Fill style={{ marginTop: space.s20 }}>
+      <Fill style={{ marginTop: space.s8 }}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: space.s16, gap: space.s12 }}
         >
+          {/* Sanctum's security sheet (2026-11-19): the shield, the state and what it means, centred, before any detail. */}
+          <View style={{ alignItems: 'center', paddingTop: space.s12 }}>
+            <View
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: 36,
+                backgroundColor: colors.control,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="shield" size={34} color={live ? colors.accent : colors.ink55} strokeWidth={2} />
+            </View>
+          </View>
+          <View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.s8,
+              alignSelf: 'center',
+              marginTop: space.s14,
+              backgroundColor: colors.control,
+              borderRadius: radius.full,
+              paddingHorizontal: space.s12,
+              paddingVertical: space.s6,
+            }}
+          >
+            <View
+              style={{
+                width: DOT,
+                height: DOT,
+                borderRadius: radius.full,
+                backgroundColor:
+                  asking || unreadable
+                    ? colors.ink30
+                    : unusable || expired
+                      ? colors.down
+                      : killed || !granted
+                        ? colors.ink30
+                        : colors.accent,
+              }}
+            />
+            {/* "Unknown" outranks everything: saying "Not granted" because a read failed is the one claim this must never make. */}
+            <Text
+              variant="tagSm"
+              color={
+                asking || unreadable
+                  ? colors.ink55
+                  : unusable || expired
+                    ? colors.down
+                    : killed || !granted
+                      ? colors.ink55
+                      : colors.up
+              }
+            >
+              {signedOut
+                ? 'Not signed in'
+                : asking
+                  ? '· · ·'
+                  : unreadable
+                    ? 'Unknown'
+                    : unusable
+                      ? 'Disconnected'
+                      : !granted
+                        ? 'Not granted'
+                        : expired
+                          ? 'Expired'
+                          : killed
+                            ? 'Stopped'
+                            : 'Live'}
+            </Text>
+          </View>
+
+          {!signedOut && asking ? (
+            <Placeholder width={240} height={30} style={{ marginTop: space.s16, alignSelf: 'center' }} />
+          ) : (
+            <Text variant="title" align="center" style={{ marginTop: space.s14 }}>
+              {signedOut
+                ? 'Sign in to see what can trade'
+                : unreadable
+                  ? 'Couldn’t read your permission'
+                  : killTitle(killed, unusable, granted, expired)}
+            </Text>
+          )}
+          {!signedOut && (asking || (needsCount && counting)) ? (
+            <Placeholder width={220} height={18} style={{ marginTop: space.s8, alignSelf: 'center' }} />
+          ) : (
+            <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s8, paddingHorizontal: space.s12 }}>
+              {signedOut || unreadable
+                ? 'Anything you granted stays in force.'
+                : fromChain === 'live'
+                  ? 'Our server isn’t answering. Stopping still works.'
+                  : killExplanation(killed, running, unusable, granted, expired)}
+            </Text>
+          )}
+          </View>
           {/* Today's cap used and the time left, while the permission can trade: a stopped or ended one has neither. */}
           {live ? (
-            <SheetCard borderRadius={radius.panel} padding={space.s16}>
+            <Panel>
               <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
                 <Ring
                   fraction={spent}
@@ -204,7 +220,7 @@ function Safety() {
                   accessibilityLabel={`Time left, ${left.words}`}
                 />
               </View>
-            </SheetCard>
+            </Panel>
           ) : null}
 
           {/*
@@ -216,53 +232,35 @@ function Safety() {
           ) : asking ? (
             <Placeholder height={110} style={{ borderRadius: radius.panel }} />
           ) : record || chainPolicy ? (
-            <SheetCard borderRadius={radius.panel} padding={space.s16}>
-              <Row
-                title="Your wallet"
+            <Panel title="Permission" sub="As the chain holds it" mark={<PanelIcon name="key" />}>
+              <PanelRow
+                label="Your wallet"
                 value={
-                  <Text variant="rowPrimary" color={colors.ink55} selectable>
+                  <Text variant="rowValue" color={colors.ink55} selectable>
                     {ownerShown ? shortAddress(ownerShown) : '—'}
                   </Text>
                 }
-                height={SETTING_ROW}
               />
-              <Row
-                title="Agent key"
-                /*
-                 * On Solana the key holds an SPL approval: it can move the approved USDC, and only that (2026-09-19).
-                 *
-                 * Two lines, not one (2026-09-25). A string secondary is cut to a line, and beside the key this one
-                 * read "Your approved USDC, and selling you…" — the half of the sentence that says what the key may
-                 * sell was the half that was cut.
-                 */
-                secondary={
-                  isSolana ? (
-                    <Text variant="secondarySm" color={colors.ink38} numberOfLines={2} style={{ marginTop: space.s2 }}>
-                      Can spend your approved USDC and sell your stock tokens
-                    </Text>
-                  ) : (
-                    'Can’t withdraw'
-                  )
-                }
+              <PanelRow
+                label="Agent key"
                 value={
-                  <Text variant="rowPrimary" color={colors.ink55} selectable>
+                  <Text variant="rowValue" color={colors.ink55} selectable>
                     {delegateShown ? shortAddress(delegateShown) : '—'}
                   </Text>
                 }
-                height={size.rowLg}
-                divider={false}
               />
-            </SheetCard>
+              {/*
+                On Solana the key holds an SPL approval: it can move the approved USDC, and only that (2026-09-19). Its own
+                line in full (2026-09-25): cut to one line it lost the half that says what the key may sell.
+              */}
+              <Text variant="meta" color={colors.ink40}>
+                {isSolana ? 'The agent key can spend your approved USDC and sell your stock tokens.' : 'The agent key can’t withdraw.'}
+              </Text>
+            </Panel>
           ) : unreadable ? null : (
-            <SheetCard borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="rowPrimary">Nothing granted yet</Text>
-              <Button
-                label="Set limits"
-                variant="ghost"
-                onPress={() => router.push('/delegate')}
-                style={{ marginTop: space.s12 }}
-              />
-            </SheetCard>
+            <Panel title="Permission" sub="Choose what an agent may spend, and for how long" mark={<PanelIcon name="key" />}>
+              <Button label="Set limits" variant="secondary" onPress={() => router.push('/delegate')} style={{ marginTop: space.s6 }} />
+            </Panel>
           )}
 
           {/* The deadline the contract enforces whether or not anyone is watching — only when it is close. */}
@@ -274,9 +272,8 @@ function Safety() {
 
           {/* What the contract can still pull, and the way to take it back. Only when something is approved. */}
           {approvals && heldApprovals.length > 0 ? (
-            <SheetCard borderRadius={radius.panel} padding={space.s16}>
-              <Eyebrow small>Token approvals</Eyebrow>
-              <View style={{ gap: space.s10, marginTop: space.s10 }}>
+            <Panel title="Token approvals" mark={<PanelIcon name="receipt" />}>
+              <View style={{ gap: space.s10, marginTop: space.s4 }}>
                 {heldApprovals.map((t) => (
                   <View
                     key={t.address}
@@ -305,54 +302,49 @@ function Safety() {
                   </View>
                 ))}
               </View>
-            </SheetCard>
+            </Panel>
           ) : null}
 
           {signedOut ? null : (
-            <SheetCard borderRadius={radius.panel} padding={space.s16}>
+            <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
               {/* The Privy wallet policy is the Base build's; Solana has no policy row (`src/nav/solanaRoutes.ts`). */}
               {shownHere('/policy') ? (
-              <Row
-                title="Wallet policy"
-                value={
-                  <Text variant="rowPrimary" color={colors.ink55}>
-                    {/* A policy nobody could read is not a policy that is off, and not a row to leave out. */}
-                    {privy.error ? '—' : privy.data ? (privy.data.enforced ? 'On' : 'Off') : '· · ·'}
-                  </Text>
-                }
-                height={SETTING_ROW}
-                onPress={() => router.push('/policy')}
-              />
+                <PanelRow
+                  icon="shield"
+                  label="Wallet policy"
+                  // A policy nobody could read is not a policy that is off, and not a row to leave out.
+                  value={privy.error ? '—' : privy.data ? (privy.data.enforced ? 'On' : 'Off') : '· · ·'}
+                  tone="muted"
+                  onPress={() => router.push('/policy')}
+                />
               ) : null}
-              <Row
-                title="Allowlist"
+              <PanelRow
+                icon="send"
+                label="Allowlist"
+                // A count the executor has not given is not zero addresses.
                 value={
-                  <Text variant="rowPrimary" color={colors.ink55}>
-                    {/* A count the executor has not given is not zero addresses. */}
-                    {allowlistError
-                      ? '—'
-                      : allowlistLoading
-                        ? '· · ·'
-                        : addresses.length === 1
-                          ? '1 address'
-                          : `${addresses.length} addresses`}
-                  </Text>
+                  allowlistError
+                    ? '—'
+                    : allowlistLoading
+                      ? '· · ·'
+                      : addresses.length === 1
+                        ? '1 address'
+                        : `${addresses.length} addresses`
                 }
-                height={SETTING_ROW}
+                tone="muted"
                 onPress={() => router.push('/allowlist')}
               />
-              <Row
-                title="Recovery"
+              <PanelRow
+                icon="eye"
+                label="Recovery"
                 value={
-                  <Text variant="rowPrimary" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
+                  <Text variant="rowValue" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
                     {recoveryBackedUp ? 'Done' : 'Review'}
                   </Text>
                 }
-                height={SETTING_ROW}
-                divider={false}
                 onPress={() => router.push('/recovery')}
               />
-            </SheetCard>
+            </Panel>
           )}
         </ScrollView>
       </Fill>
