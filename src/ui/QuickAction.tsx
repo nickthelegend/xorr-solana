@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
 import { Press } from './Press';
 import { Text } from './Text';
-import { colors, divider, radius, size, space } from './tokens';
+import { border, colors, divider, radius, size, space } from './tokens';
 
 export function QuickAction({
   icon,
@@ -55,6 +55,7 @@ export function NavRow({
   detail,
   value,
   onPress,
+  last = false,
   testID,
 }: {
   icon?: IconName;
@@ -62,6 +63,8 @@ export function NavRow({
   detail?: string;
   value?: string;
   onPress: () => void;
+  /** The last row of a `NavGroup` card draws no divider under itself; the card's edge is the end. */
+  last?: boolean;
   testID?: string;
 }) {
   return (
@@ -70,7 +73,10 @@ export function NavRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={detail ? `${title}. ${detail}` : title}
-      style={[{ minHeight: size.row, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
+      style={[
+        { minHeight: size.row, flexDirection: 'row', alignItems: 'center', gap: space.s12 },
+        last ? null : divider,
+      ]}
     >
       {icon ? (
         <View
@@ -79,11 +85,13 @@ export function NavRow({
             height: 32,
             borderRadius: radius.square - 2,
             backgroundColor: colors.control,
+            borderWidth: 1,
+            borderColor: colors.inputBorder,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name={icon} size={17} color={colors.ink70} strokeWidth={2} />
+          <Icon name={icon} size={17} color={colors.ink} strokeWidth={1.9} />
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0, gap: space.s2, paddingVertical: space.s10 }}>
@@ -103,5 +111,34 @@ export function NavRow({
       ) : null}
       <Icon name="chevron" size={14} color={colors.ink38} />
     </Press>
+  );
+}
+
+/**
+ * A titled group of `NavRow`s in one card (2026-11-18): the settings-list anatomy of every phone OS, inside XORR's
+ * surface and hairline. Rows read as one set, and a long page of links breaks into groups the eye can count.
+ */
+export function NavGroup({ title, children }: { title?: string; children: React.ReactNode }) {
+  const rows = React.Children.toArray(children).filter(React.isValidElement);
+  return (
+    <View style={{ gap: space.s8 }}>
+      {title ? (
+        <Text variant="eyebrow" color={colors.ink45} style={{ paddingHorizontal: space.s4 }}>
+          {title}
+        </Text>
+      ) : null}
+      <View
+        style={{
+          borderRadius: radius.panel,
+          backgroundColor: colors.surface,
+          ...border.card,
+          paddingHorizontal: space.s14,
+        }}
+      >
+        {rows.map((row, i) =>
+          i === rows.length - 1 ? React.cloneElement(row as React.ReactElement<{ last?: boolean }>, { last: true }) : row,
+        )}
+      </View>
+    </View>
   );
 }

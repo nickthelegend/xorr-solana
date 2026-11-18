@@ -14,6 +14,7 @@ import {
   Button,
   InlineError,
   MiniBadge,
+  NavGroup,
   NavRow,
   Press,
   Screen,
@@ -24,27 +25,28 @@ import {
   size,
   signIn,
   space,
+  WalletMark,
 } from '@/ui';
 
 const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] = [
   {
     title: 'Money',
     links: [
-      ['Deposit', '/deposit', 'plus'],
-      ['Withdraw', '/send', 'send'],
-      ['Trade history', '/trades', 'activity', 'Every fill, with its receipt'],
-      ['Portfolio', '/portfolio', 'assets', 'Value over time, allocation and P&L'],
+      ['Deposit', '/deposit', 'deposit'],
+      ['Withdraw', '/send', 'withdraw'],
+      ['Trade history', '/trades', 'receipt', 'Every fill, with its receipt'],
+      ['Portfolio', '/portfolio', 'pie', 'Value over time, allocation and P&L'],
       ['Watchlist', '/watchlist', 'star'],
-      ['Agent activity', '/activity', 'bot'],
+      ['Agent activity', '/activity', 'history'],
     ],
   },
   {
     title: 'App',
     links: [
-      ['Invite friends', '/invite', 'send', 'Codes to share for the beta'],
+      ['Invite friends', '/invite', 'gift', 'Codes to share for the beta'],
       ['Notifications', '/notifications', 'bell'],
       ['Settings', '/settings', 'gear'],
-      ['Device', '/pad', 'grid', 'xorrpad · desk mode'],
+      ['Device', '/pad', 'device', 'xorrpad · desk mode'],
       ['All tools', '/tools', 'more'],
     ],
   },
@@ -52,15 +54,15 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
     title: 'Help',
     links: [
       ['Send feedback', '/feedback?from=%2Fyou', 'chat'],
-      ['System status', '/service-status', 'activity'],
+      ['System status', '/service-status', 'pulse'],
     ],
   },
   {
     title: 'Legal',
     links: [
-      ['Terms', '/legal/terms', 'assets'],
+      ['Terms', '/legal/terms', 'document'],
       ['Privacy', '/legal/privacy', 'shield'],
-      ['Risk disclosure', '/legal/risk', 'activity'],
+      ['Risk disclosure', '/legal/risk', 'warning'],
     ],
   },
 ];
@@ -86,18 +88,23 @@ function PhoneYou() {
             onPress={() => router.push('/profile')}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
           >
-            <View
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: radius.full,
-                backgroundColor: colors.control,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="assets" size={22} color={colors.ink70} />
-            </View>
+            {/* The wallet's own pattern once it is known (the same face it wears in a crew); the wallet glyph until then. */}
+            {address ? (
+              <WalletMark address={address} size={48} />
+            ) : (
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: radius.square + 2,
+                  backgroundColor: colors.control,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="assets" size={22} color={colors.ink70} />
+              </View>
+            )}
             <View style={{ flex: 1, gap: space.s2 }}>
               <Text variant="cardTitleLg">Wallet</Text>
               <Text variant="secondary" color={colors.ink55} figure="market" numberOfLines={1}>
@@ -146,10 +153,7 @@ function PhoneYou() {
           ) : null}
         </SheetCard>
         {GROUPS.map((group) => (
-          <View key={group.title}>
-            <Text variant="eyebrow" color={colors.ink45} style={{ marginBottom: space.s4 }}>
-              {group.title}
-            </Text>
+          <NavGroup key={group.title} title={group.title}>
             {group.links.map(([label, href, icon, detail]) => (
               <NavRow
                 key={href}
@@ -159,20 +163,8 @@ function PhoneYou() {
                 onPress={() => router.push(href as never)}
               />
             ))}
-          </View>
+          </NavGroup>
         ))}
-        <SheetCard
-          padding={space.s16}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
-        >
-          <Icon name="sparkle" size={20} color={colors.rankFirst} />
-          <View style={{ flex: 1 }}>
-            <Text variant="rowPrimary">XORR Pro</Text>
-            <Text variant="secondarySm" color={colors.ink45}>
-              Coming soon · no billing yet
-            </Text>
-          </View>
-        </SheetCard>
       </ScrollView>
     </Screen>
   );

@@ -116,7 +116,7 @@ export {
   type SheetProps,
   type PickerOption,
 } from './Sheet';
-export { QuickAction, NavRow } from './QuickAction';
+export { QuickAction, NavRow, NavGroup } from './QuickAction';
 export { AgentMark } from './AgentMark';
 export { toast, ToastHost } from './Toast';
 export { NoticeCard, SetupNotice, setupRequired, type NoticeCardProps, type NoticeTone } from './Notice';
