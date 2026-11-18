@@ -34,7 +34,7 @@ import { useRefreshControl } from '@/ui/useRefreshControl';
 const DOT = 10;
 
 function toneColor(tone: Tone): string {
-  return tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.warn;
+  return tone === 'up' ? colors.accent : tone === 'down' ? colors.down : colors.warn;
 }
 
 function PhoneServiceStatus() {

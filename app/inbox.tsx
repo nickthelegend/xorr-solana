@@ -121,16 +121,16 @@ function PhoneInbox() {
                           paddingVertical: space.s2,
                           borderRadius: radius.glyph,
                           backgroundColor: ['long', 'buy', 'yes'].includes(it.call.call.side)
-                            ? colors.upBg
-                            : colors.downBg,
+                            ? colors.accentBg
+                            : colors.neutralBg,
                         }}
                       >
                         <Text
                           variant="tagSm"
                           color={
                             ['long', 'buy', 'yes'].includes(it.call.call.side)
-                              ? colors.up
-                              : colors.down
+                              ? colors.accent
+                              : colors.ink
                           }
                         >
                           {it.call.call.side}

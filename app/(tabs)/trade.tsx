@@ -560,12 +560,12 @@ const MemeRow = React.memo(function MemeRow({
               width: 44,
               height: 34,
               borderRadius: radius.full,
-              backgroundColor: colors.upBg,
+              backgroundColor: colors.accentBg,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Icon name="plus" size={18} color={colors.up} strokeWidth={2.6} />
+            <Icon name="plus" size={18} color={colors.accent} strokeWidth={2.6} />
           </Press>
         </View>
       }
@@ -1016,13 +1016,13 @@ function OutcomeButton({
         flex: 1,
         height: size.hit,
         borderRadius: radius.square,
-        backgroundColor: yes ? colors.upBg : colors.downBg,
+        backgroundColor: yes ? colors.accentBg : colors.neutralBg,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.45 : 1,
       }}
     >
-      <Text variant="control" color={yes ? colors.up : colors.down} figure="market">
+      <Text variant="control" color={yes ? colors.accent : colors.ink} figure="market">
         {yes ? 'Yes' : 'No'} {cents(value)}
       </Text>
     </Press>

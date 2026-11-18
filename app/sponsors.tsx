@@ -53,7 +53,7 @@ const LEVEL_LABEL: Record<Level, string> = {
 };
 
 function toneFor(level: Level): string {
-  if (level === 'live') return colors.up;
+  if (level === 'live') return colors.accent;
   if (level === 'partial') return colors.warn;
   return colors.ink40;
 }

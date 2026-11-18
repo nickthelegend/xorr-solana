@@ -155,7 +155,7 @@ export default function Allowlist() {
                   : a.address
               }
               value={
-                <Price color={pending ? colors.warn : colors.up}>{pending ? 'Pending' : 'Active'}</Price>
+                <Price color={pending ? colors.warn : colors.accent}>{pending ? 'Pending' : 'Active'}</Price>
               }
               right={
                 <Press

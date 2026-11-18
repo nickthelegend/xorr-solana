@@ -279,7 +279,7 @@ function Outcome({ result }: { result: Result }) {
   return (
     <>
       <SheetCard borderRadius={radius.note} padding={space.s16}>
-        <Text variant="rowPrimaryLg" color={failed.length ? colors.warn : colors.up}>
+        <Text variant="rowPrimaryLg" color={failed.length ? colors.warn : colors.accent}>
           {failed.length
             ? `${result.sold} sold, ${failed.length} could not be`
             : result.sold === 0

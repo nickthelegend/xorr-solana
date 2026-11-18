@@ -137,7 +137,7 @@ function ApprovalRow({
   revoke: (token: TokenApproval, spender: Address) => Promise<unknown>;
   revoking: string | undefined;
 }) {
-  const tone = token.unread || token.none ? colors.ink40 : token.unlimited ? colors.warn : colors.up;
+  const tone = token.unread || token.none ? colors.ink40 : token.unlimited ? colors.warn : colors.accent;
   const state = token.unread ? 'Could not be read' : token.none ? 'None' : token.unlimited ? 'Unlimited' : 'Limited';
   const busy = spender !== null && revoking === `${spender}:${token.symbol}`;
   const canTakeBack = !token.none && !token.unread && spender !== null;

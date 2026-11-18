@@ -282,7 +282,7 @@ export default function ReturnFunds() {
                   Checking your allowlist…
                 </Text>
               ) : listed?.usable ? (
-                <Text variant="secondarySm" color={colors.up}>
+                <Text variant="secondarySm" color={colors.accent}>
                   On your allowlist
                 </Text>
               ) : listed ? (

@@ -53,11 +53,11 @@ export function CallCard({
         style={{
           paddingHorizontal: space.s14,
           paddingVertical: space.s12,
-          backgroundColor: buy ? colors.upBg : colors.downBg,
+          backgroundColor: buy ? colors.accentBg : colors.neutralBg,
           gap: space.s2,
         }}
       >
-        <Text variant="secondarySm" color={buy ? colors.up : colors.down} figure="market">
+        <Text variant="secondarySm" color={buy ? colors.accent : colors.ink} figure="market">
           {mine ? 'Your call' : `${message.author.walletShort} called`} · {call.kind}
         </Text>
         <Text variant="titleLg" numberOfLines={1}>

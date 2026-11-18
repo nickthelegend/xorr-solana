@@ -124,7 +124,7 @@ function Safety() {
                   ? colors.down
                   : killed || !granted
                     ? colors.ink30
-                    : colors.up,
+                    : colors.accent,
           }}
         />
         {/* "Unknown" outranks everything: saying "Not granted" because a read failed is the one claim this must never make. */}

@@ -542,11 +542,7 @@ function SheetSession({
         onCommit={confirm}
         style={{
           backgroundColor:
-            sideVariant === 'long'
-              ? colors.up
-              : sideVariant === 'short'
-                ? colors.down
-                : colors.accent,
+            sideVariant === 'short' ? colors.ink : colors.accent,
         }}
       />
     ) : !signer.ready && devSigned ? (
@@ -623,12 +619,12 @@ function SheetSession({
               width: 56,
               height: 56,
               borderRadius: 28,
-              backgroundColor: colors.upBg,
+              backgroundColor: colors.accentBg,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Icon name="check" size={28} color={colors.up} strokeWidth={2.6} />
+            <Icon name="check" size={28} color={colors.accent} strokeWidth={2.6} />
           </View>
           <Text variant="sheetTitle">Confirmed</Text>
           <View style={{ alignSelf: 'stretch' }}>

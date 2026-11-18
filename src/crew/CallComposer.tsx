@@ -287,11 +287,11 @@ export function CallComposer({
               backgroundColor:
                 side === s
                   ? i === 0
-                    ? colors.up
-                    : colors.down
+                    ? colors.accent
+                    : colors.ink
                   : i === 0
-                    ? colors.upBg
-                    : colors.downBg,
+                    ? colors.accentBg
+                    : colors.neutralBg,
             }}
           >
             <Text
@@ -299,11 +299,11 @@ export function CallComposer({
               color={
                 side === s
                   ? i === 0
-                    ? colors.upInk
-                    : colors.ink
+                    ? colors.accentInk
+                    : colors.bg
                   : i === 0
-                    ? colors.up
-                    : colors.down
+                    ? colors.accent
+                    : colors.ink
               }
             >
               {s.charAt(0).toUpperCase() + s.slice(1)}

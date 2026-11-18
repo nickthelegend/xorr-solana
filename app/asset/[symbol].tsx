@@ -40,6 +40,7 @@ import {
   candleMarks,
   closeLine,
   colors,
+  divider,
   lineMarks,
   markDetail,
   money,
@@ -719,11 +720,7 @@ function MobileAssetDetail() {
                 flexBasis: '48%',
                 flexGrow: 1,
                 paddingVertical: space.s10,
-                paddingHorizontal: space.s12,
-                borderRadius: radius.tile,
-                backgroundColor: colors.surfaceAlt,
-                borderWidth: 1,
-                borderColor: colors.cardBorder,
+                ...divider,
               }}
             >
               <Text variant="footnote" color={colors.ink45}>

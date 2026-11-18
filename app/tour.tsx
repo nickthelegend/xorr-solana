@@ -82,9 +82,7 @@ function MarketsArt() {
             width: 112,
             height: 112,
             borderRadius: radius.panel,
-            backgroundColor: colors.surface,
-            borderWidth: 1,
-            borderColor: colors.cardBorder,
+            backgroundColor: colors.chip,
             alignItems: 'center',
             justifyContent: 'center',
             gap: space.s10,
@@ -115,8 +113,8 @@ function DeckArt() {
   // Each card carries a real market's mark and name, as the deck deals them; no figure, because none is live here.
   const stamps = [
     { text: 'SKIP', color: colors.ink70, deg: -14, x: -74, side: 'flex-start' as const, symbol: 'BONK', kind: 'Meme', perp: true },
-    { text: 'BUY', color: colors.up, deg: 14, x: 74, side: 'flex-end' as const, symbol: 'SOL', kind: 'Perp', perp: true },
-    { text: 'WATCH', color: colors.accent, deg: 0, x: 0, side: 'center' as const, symbol: 'NVDAx', kind: 'Stock', perp: false },
+    { text: 'BUY', color: colors.accent, deg: 14, x: 74, side: 'flex-end' as const, symbol: 'SOL', kind: 'Perp', perp: true },
+    { text: 'WATCH', color: colors.ink, deg: 0, x: 0, side: 'center' as const, symbol: 'NVDAx', kind: 'Stock', perp: false },
   ];
   const logos = useLogos(stamps.map((c) => c.symbol));
   return (
@@ -129,9 +127,7 @@ function DeckArt() {
             width: 130,
             height: 180,
             borderRadius: radius.panelXl,
-            backgroundColor: i === 2 ? colors.control : colors.surface,
-            borderWidth: 1,
-            borderColor: colors.ghostBorder,
+            backgroundColor: i === 2 ? colors.chip : colors.surfaceAlt,
             alignItems: s.side,
             justifyContent: 'flex-start',
             padding: space.s12,
@@ -179,7 +175,7 @@ function HoldArt() {
           cx={d / 2}
           cy={d / 2}
           r={r}
-          stroke={colors.up}
+          stroke={colors.accent}
           strokeWidth={8}
           fill="none"
           strokeLinecap="round"
@@ -192,7 +188,7 @@ function HoldArt() {
           paddingHorizontal: space.s22,
           height: 48,
           borderRadius: radius.full,
-          backgroundColor: colors.up,
+          backgroundColor: colors.accent,
           justifyContent: 'center',
         }}
       >

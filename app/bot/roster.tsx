@@ -175,7 +175,7 @@ function MobileRoster() {
                       backgroundColor: isHired ? colors.hiredBg : colors.ink,
                     }}
                   >
-                    <Text variant="control" color={isHired ? colors.up : colors.bg}>
+                    <Text variant="control" color={isHired ? colors.accent : colors.bg}>
                       {inFlight ? '…' : isHired ? 'Hired' : 'Hire'}
                     </Text>
                   </Press>

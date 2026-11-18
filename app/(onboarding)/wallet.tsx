@@ -242,13 +242,13 @@ export default function WalletSetup() {
                     borderRadius: radius.full,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: isDone ? colors.up : 'transparent',
+                    backgroundColor: isDone ? colors.accent : 'transparent',
                     borderWidth: isDone ? 0 : RING,
                     borderColor: isCurrent ? colors.ink : colors.pending,
                   }}
                 >
                   {isDone ? (
-                    <Icon name="check" size={14} color={colors.upInk} strokeWidth={2.4} />
+                    <Icon name="check" size={14} color={colors.accentInk} strokeWidth={2.4} />
                   ) : null}
                 </View>
                 <View style={{ flex: 1, gap: space.s2 }}>

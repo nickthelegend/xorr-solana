@@ -389,8 +389,8 @@ export default function OrderTicket() {
       {signedOut ? (
         <SignInButton
           label="Sign in to trade"
-          backgroundColor={side === 'buy' ? colors.candleUp : colors.candleDown}
-          color={colors.ink}
+          backgroundColor={side === 'buy' ? colors.accent : colors.ink}
+          color={side === 'buy' ? colors.accentInk : colors.bg}
         />
       ) : tradable ? (
         <Button
@@ -401,8 +401,8 @@ export default function OrderTicket() {
           }
           // What filled is the person's money and hides while balances are hidden; the order being typed does not.
           figure={filled ? 'units' : undefined}
-          backgroundColor={side === 'buy' ? colors.candleUp : colors.candleDown}
-          color={colors.ink}
+          backgroundColor={side === 'buy' ? colors.accent : colors.ink}
+          color={side === 'buy' ? colors.accentInk : colors.bg}
           disabled={
             settleable === 'checking' || limit.state !== 'ok' || amount <= 0 || filled !== undefined
           }

@@ -186,7 +186,7 @@ export default function Yield() {
                     backgroundColor: colors.surface,
                   }}
                 >
-                  <Text variant="rowPrimary" color={colors.up}>
+                  <Text variant="rowPrimary" color={colors.accent}>
                     Withdrawal sent.
                   </Text>
                   <Text

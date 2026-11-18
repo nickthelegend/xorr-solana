@@ -192,8 +192,8 @@ export default function ProChart() {
           right={
             <Button
               label="Buy"
-              backgroundColor={colors.candleUp}
-              color={colors.ink}
+              backgroundColor={colors.accent}
+              color={colors.accentInk}
               disabled={settleable === 'checking'}
               onPress={() => router.push(`/order/${into}?side=buy`)}
             />

@@ -198,10 +198,10 @@ function CallLine({ m, now }: { m: TraderCall; now: number | null }) {
           paddingHorizontal: space.s6,
           paddingVertical: space.s2,
           borderRadius: radius.glyph,
-          backgroundColor: buy ? colors.upBg : colors.downBg,
+          backgroundColor: buy ? colors.accentBg : colors.neutralBg,
         }}
       >
-        <Text variant="tagSm" color={buy ? colors.up : colors.down}>
+        <Text variant="tagSm" color={buy ? colors.accent : colors.ink}>
           {call.side}
         </Text>
       </View>

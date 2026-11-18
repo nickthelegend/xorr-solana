@@ -118,7 +118,7 @@ export default function Briefing() {
                         width: DOT,
                         height: DOT,
                         borderRadius: radius.full,
-                        backgroundColor: colors.up,
+                        backgroundColor: colors.accent,
                         marginTop: space.s4,
                       }}
                     />

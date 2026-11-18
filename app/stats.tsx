@@ -131,7 +131,7 @@ function StatsPage() {
                     width: 6,
                     height: 6,
                     borderRadius: radius.full,
-                    backgroundColor: complete ? colors.up : colors.warn,
+                    backgroundColor: complete ? colors.accent : colors.warn,
                   }}
                 />
                 <Text variant="secondary" color={colors.ink65} style={{ flex: 1 }}>

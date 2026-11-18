@@ -54,7 +54,7 @@ const DOT = 8;
 
 /** Green passes, red fails, and grey is "not asked" — three states, because there are three. */
 function toneFor(status: VerifyCheck['status']): string {
-  if (status === 'pass') return colors.up;
+  if (status === 'pass') return colors.accent;
   if (status === 'fail') return colors.down;
   return colors.ink30;
 }
@@ -157,7 +157,7 @@ export default function Verify() {
                 paddingBottom: space.s12,
               }}
             >
-              <Tally label="Passed" value={data.passed} tone={colors.up} />
+              <Tally label="Passed" value={data.passed} tone={colors.accent} />
               <Tally label="Failed" value={data.failed} tone={data.failed > 0 ? colors.down : colors.ink40} />
               <Tally label="Not asked" value={data.skipped} tone={colors.ink40} />
             </View>

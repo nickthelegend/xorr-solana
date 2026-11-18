@@ -55,7 +55,7 @@ export default function Pad() {
   const state = pad.link.state;
   const connected = state === 'connected';
   const busy = checking || state === 'scanning' || state === 'connecting';
-  const dot = connected ? colors.up : busy ? colors.warn : colors.ink38;
+  const dot = connected ? colors.accent : busy ? colors.warn : colors.ink38;
 
   return (
     <Screen tabBar>
@@ -365,7 +365,7 @@ function SignalCard({
           alignItems: 'center',
           gap: space.s10,
           padding: space.s14,
-          backgroundColor: buy ? colors.upBg : colors.downBg,
+          backgroundColor: buy ? colors.accentBg : colors.neutralBg,
         }}
       >
         <Text variant="cardTitleLg" style={{ flex: 1 }} numberOfLines={1}>

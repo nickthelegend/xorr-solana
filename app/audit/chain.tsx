@@ -76,7 +76,7 @@ export default function AuditChain() {
               */}
               <Text
                 variant="screenTitle"
-                color={data.ok ? colors.up : data.kind === 'content' ? colors.down : colors.warn}
+                color={data.ok ? colors.accent : data.kind === 'content' ? colors.down : colors.warn}
                 style={{ marginTop: space.s6 }}
               >
                 {data.ok ? 'Unbroken' : data.kind === 'content' ? 'Edited' : 'Forked'}

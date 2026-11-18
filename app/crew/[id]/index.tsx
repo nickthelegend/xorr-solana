@@ -384,14 +384,14 @@ function CrewRoom() {
                       height: 44,
                       paddingHorizontal: space.s14,
                       borderRadius: radius.full,
-                      backgroundColor: colors.upBg,
+                      backgroundColor: colors.accentBg,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: space.s6,
                     }}
                   >
-                    <Icon name="plus" size={16} color={colors.up} strokeWidth={2.6} />
-                    <Text variant="control" color={colors.up}>
+                    <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.6} />
+                    <Text variant="control" color={colors.accent}>
                       Call
                     </Text>
                   </Press>

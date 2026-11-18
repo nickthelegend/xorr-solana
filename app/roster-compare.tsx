@@ -81,7 +81,7 @@ export default function RosterCompare() {
                       </Text>
                     </View>
                     {a.hired ? (
-                      <Text variant="footnote" color={colors.up}>
+                      <Text variant="footnote" color={colors.accent}>
                         hired
                       </Text>
                     ) : null}

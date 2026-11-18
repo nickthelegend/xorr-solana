@@ -196,7 +196,7 @@ export default function Sources() {
                 >
                   <Text variant="rowPrimary">{s.name}</Text>
                   {live === undefined ? null : (
-                    <Text variant="footnote" color={live ? colors.up : colors.down}>
+                    <Text variant="footnote" color={live ? colors.accent : colors.down}>
                       {live ? 'reachable' : 'not answering'}
                     </Text>
                   )}

@@ -39,7 +39,7 @@ import { kindLabel, labelFigure } from '@/strategies/ladder';
 const RUNS_WINDOW = 200;
 
 function toneFor(status: StrategyRunRow['status']): string {
-  if (status === 'filled') return colors.up;
+  if (status === 'filled') return colors.accent;
   if (status === 'failed') return colors.down;
   if (status === 'pending') return colors.ink40;
   return colors.warn;

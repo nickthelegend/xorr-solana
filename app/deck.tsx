@@ -74,11 +74,11 @@ const FILTERS: { value: 'all' | DeckKind; label: string }[] = [
 ];
 const KIND_LABEL: Record<DeckKind, string> = { stocks: 'Stock', perps: 'Perp', memes: 'Meme' };
 const LABELS = {
-  right: { text: 'Buy', color: colors.up },
+  right: { text: 'Buy', color: colors.accent },
   left: { text: 'Skip', color: colors.ink70 },
   up: { text: 'Watch', color: colors.accent },
 } as const;
-const PERP_LABELS = { ...LABELS, right: { text: 'Long', color: colors.up } } as const;
+const PERP_LABELS = { ...LABELS, right: { text: 'Long', color: colors.accent } } as const;
 /** Height of the button row under the deck. */
 const ACTIONS_H = 76;
 
@@ -324,7 +324,7 @@ function RoundAction({
           borderRadius: d / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: primary ? colors.up : colors.control,
+          backgroundColor: primary ? colors.accent : colors.control,
           opacity: disabled ? 0.4 : 1,
         },
       ]}

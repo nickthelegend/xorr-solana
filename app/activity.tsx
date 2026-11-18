@@ -234,7 +234,7 @@ function MobileActivity() {
               const amountColor = activityAmountIsTransfer(r.kind)
                 ? colors.ink
                 : activityAmountIsCredit(r.amount)
-                  ? colors.up
+                  ? colors.accent
                   : colors.ink55;
               return (
                 /*

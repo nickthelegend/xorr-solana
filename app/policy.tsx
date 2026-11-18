@@ -87,7 +87,7 @@ export default function Policy() {
               </Text>
               <Text
                 variant="screenTitle"
-                color={data.enforced ? colors.up : colors.ink40}
+                color={data.enforced ? colors.accent : colors.ink40}
                 style={{ marginTop: space.s6 }}
               >
                 {data.enforced ? 'Enforcing' : 'Not attached'}

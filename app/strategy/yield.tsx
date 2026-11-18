@@ -170,7 +170,7 @@ export default function YieldSetup() {
             {rate.loading ? 'Loading…' : noRate ? 'Couldn’t read the rate.' : 'Variable rate.'}
           </Text>
         </View>
-        <Price color={apy === undefined ? colors.sheet.muted : colors.up} figure="market">
+        <Price color={apy === undefined ? colors.sheet.muted : colors.accent} figure="market">
           {/* A rate is unsigned: the unsigned percent, not the signed one with its "+" cut off. */}
           {rate.loading
             ? '…'
@@ -302,7 +302,7 @@ export default function YieldSetup() {
         same way — see `noRate`.
       */}
       {signedOut ? (
-        <SignInButton label="Sign in to start" backgroundColor={colors.candleUp} color={colors.ink} />
+        <SignInButton label="Sign in to start" backgroundColor={colors.accent} color={colors.accentInk} />
       ) : (
         <Button
           label={
@@ -313,7 +313,7 @@ export default function YieldSetup() {
                 : `Sweep up to ${money(usd, { decimals: 0 })} ${phrase(cadence)}`
           }
           figure="own"
-          backgroundColor={colors.candleUp}
+          backgroundColor={colors.accent}
           color={colors.ink}
           disabled={bad.state !== 'ok' || unavailable || apy === undefined}
           loading={busy}

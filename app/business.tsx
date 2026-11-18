@@ -33,7 +33,7 @@ function standing(t: TreasuryView): { text: string; color: string } {
   if (p.state === 'live') {
     return {
       text: `Trading · ${money(p.dailyCapUsd, { decimals: 0 })} a day · ${money(p.remainingUsd)} left`,
-      color: colors.up,
+      color: colors.accent,
     };
   }
   if (p.state === 'stopped') return { text: 'Stopped', color: colors.warn };

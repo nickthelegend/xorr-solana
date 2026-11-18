@@ -73,7 +73,7 @@ function SplitCompare({ inSample, outOfSample }: { inSample: Split; outOfSample:
           </Text>
         </View>
         <View style={{ flex: 1, alignItems: 'flex-end' }}>
-          <Text variant="eyebrowSm" color={colors.up}>
+          <Text variant="eyebrowSm" color={colors.accent}>
             OUT OF SAMPLE
           </Text>
         </View>
@@ -228,10 +228,10 @@ export default function StrategyLibraryDetail() {
             paddingHorizontal: space.s12,
             paddingVertical: space.s4,
             borderRadius: radius.glyph,
-            backgroundColor: s.survives ? 'rgba(43,216,122,0.14)' : colors.surfaceAlt,
+            backgroundColor: s.survives ? colors.accentBg : colors.surfaceAlt,
           }}
         >
-          <Text variant="eyebrowSm" color={s.survives ? colors.up : colors.ink55}>
+          <Text variant="eyebrowSm" color={s.survives ? colors.accent : colors.ink55}>
             {s.survives ? 'SURVIVED THE GAUNTLET' : 'CUT BY THE GAUNTLET'}
           </Text>
         </View>

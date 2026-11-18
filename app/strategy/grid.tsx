@@ -413,11 +413,11 @@ export default function GridSetup() {
       ) : null}
 
       {signedOut ? (
-        <SignInButton label="Sign in to start" backgroundColor={colors.candleUp} color={colors.ink} />
+        <SignInButton label="Sign in to start" backgroundColor={colors.accent} color={colors.accentInk} />
       ) : (
         <Button
           label={valid ? `Run this range on ${symbol}` : 'Set a range and a rung size'}
-          backgroundColor={colors.candleUp}
+          backgroundColor={colors.accent}
           color={colors.ink}
           disabled={!valid}
           loading={busy}

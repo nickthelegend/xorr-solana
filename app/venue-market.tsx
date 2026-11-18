@@ -510,13 +510,13 @@ function Outcome({
         flex: 1,
         height: 54,
         borderRadius: radius.full,
-        backgroundColor: yes ? colors.upBg : colors.downBg,
+        backgroundColor: yes ? colors.accentBg : colors.neutralBg,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.45 : 1,
       }}
     >
-      <Text variant="button" color={yes ? colors.up : colors.down} figure="market">
+      <Text variant="button" color={yes ? colors.accent : colors.ink} figure="market">
         {yes ? 'Yes' : 'No'} {cents(value)}
       </Text>
     </Press>

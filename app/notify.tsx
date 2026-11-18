@@ -65,8 +65,6 @@ export default function Notify() {
                     height: 36,
                     borderRadius: radius.square,
                     backgroundColor: colors.control,
-                    borderWidth: 1,
-                    borderColor: colors.inputBorder,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}

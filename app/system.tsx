@@ -42,7 +42,7 @@ const DOT = 8;
 const ISO_STAMP = /\b(?:at )?(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)/g;
 
 function toneFor(status: string): string {
-  if (status === 'up') return colors.up;
+  if (status === 'up') return colors.accent;
   if (status === 'down') return colors.down;
   return colors.warn;
 }
@@ -120,7 +120,7 @@ export default function Status() {
               </Text>
               <Text
                 variant="screenTitle"
-                color={criticalDown > 0 ? colors.down : colors.up}
+                color={criticalDown > 0 ? colors.down : colors.accent}
                 style={{ marginTop: space.s6 }}
               >
                 {criticalDown > 0 ? 'Degraded' : 'Up'}

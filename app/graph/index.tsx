@@ -69,7 +69,7 @@ export default function GraphHealth() {
               </Text>
               <Text
                 variant="secondary"
-                color={graph.data.healthy ? colors.up : colors.down}
+                color={graph.data.healthy ? colors.accent : colors.down}
                 style={{ marginTop: space.s10 }}
               >
                 {graph.data.healthy ? 'No indexing errors.' : 'The index reported errors.'}

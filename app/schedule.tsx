@@ -203,7 +203,7 @@ function AgentNext({
               title={l.symbol}
               secondary={l.detail}
               value={
-                <Text variant="footnote" color={l.verdict === 'candidate' ? colors.up : colors.ink55}>
+                <Text variant="footnote" color={l.verdict === 'candidate' ? colors.accent : colors.ink55}>
                   {VERDICT_LABEL[l.verdict] ?? l.verdict}
                 </Text>
               }

@@ -64,13 +64,13 @@ const STATE: Record<
    */
   match: {
     label: 'COMMITTED',
-    tone: colors.up,
+    tone: colors.accent,
     line: (r) =>
       `All ${r.entryCount.toLocaleString('en-US')} entries are covered by the hash the chain is holding.`,
   },
   ahead: {
     label: 'COMMITTED · NEWER ENTRIES',
-    tone: colors.up,
+    tone: colors.accent,
     line: (r) =>
       `${(r.entryCount - (r.latest?.entryCount ?? 0)).toLocaleString('en-US')} entries have been ` +
       'written since the last anchor. The entry that was anchored still hashes to what the chain holds.',
@@ -120,7 +120,7 @@ async function checkOnDevice(report: AnchorReport, subject: string | undefined):
 }
 
 /** The device's result is a verdict of its own, so it takes the verdict colours the state above uses. */
-const DEVICE_TONE = { up: colors.up, down: colors.down, quiet: colors.ink40 } as const;
+const DEVICE_TONE = { up: colors.accent, down: colors.down, quiet: colors.ink40 } as const;
 
 export default function AuditAnchorScreen() {
   const goBack = useGoBack();

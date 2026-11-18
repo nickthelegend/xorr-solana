@@ -169,12 +169,12 @@ function DcaSetup() {
       ) : null}
 
       {signedOut ? (
-        <SignInButton label="Sign in to start" backgroundColor={colors.candleUp} color={colors.ink} />
+        <SignInButton label="Sign in to start" backgroundColor={colors.accent} color={colors.accentInk} />
       ) : (
         <Button
           label={`Buy ${sentence}`}
           figure="own"
-          backgroundColor={colors.candleUp}
+          backgroundColor={colors.accent}
           color={colors.ink}
           disabled={bad.state !== 'ok'}
           loading={busy}

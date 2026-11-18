@@ -65,7 +65,8 @@ const black: ChatPalette = {
   card: '#18171D',
   cardBorder: 'transparent',
   glass: 'rgba(255,255,255,0.07)',
-  glassBorder: 'rgba(255,255,255,0.10)',
+  /** Filled glass, no outline (2026-11-18). */
+  glassBorder: 'transparent',
   tile: '#201E2B',
   toolActive: 'rgba(167,156,238,0.20)',
   accentDeep: '#A79CEE',

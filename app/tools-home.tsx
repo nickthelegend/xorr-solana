@@ -236,10 +236,10 @@ function SetupCard({ steps, onOpen }: { steps: readonly SetupStep[]; onOpen: (hr
     <View
       style={{
         flexDirection: 'row',
-        borderRadius: radius.card,
-        borderWidth: 1,
-        borderColor: colors.cardBorder,
-        backgroundColor: colors.surface,
+        // On the ground between two hairlines (2026-11-18): no outlined card.
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: colors.hairline,
       }}
     >
       {steps.map((step, i) => (
@@ -260,7 +260,7 @@ function SetupCard({ steps, onOpen }: { steps: readonly SetupStep[]; onOpen: (hr
         >
           <View style={{ width: STEP_MARK, height: STEP_MARK, alignItems: 'center', justifyContent: 'center' }}>
             {step.state === 'done' ? (
-              <Icon name="check" size={STEP_MARK} color={colors.ink55} />
+              <Icon name="check" size={STEP_MARK} color={colors.accent} />
             ) : step.state === 'todo' ? (
               <View
                 style={{
@@ -375,7 +375,7 @@ function AgentTile({
           height: ORB_BOX,
           borderRadius: ORB_BOX / 2,
           borderWidth: RING_W,
-          borderColor: hired ? colors.up : 'transparent',
+          borderColor: hired ? colors.accent : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
           opacity: hired ? 1 : UNHIRED_OPACITY,
@@ -394,7 +394,7 @@ function AgentTile({
         {agent.name}
       </Text>
       <View style={{ alignItems: 'center', gap: space.s2 }}>
-        <Text variant="orbStatus" color={hired ? colors.up : colors.ink30}>
+        <Text variant="orbStatus" color={hired ? colors.accent : colors.ink30}>
           {hired ? 'Hired' : 'Not hired'}
         </Text>
         {toTrade ? (
@@ -1200,7 +1200,7 @@ function MobileHome() {
                       */}
                     <Text variant="bodySm" color={colors.ink55} style={{ marginBottom: space.s8 }}>
                       {library.data.counts.total} tested against a walk-forward gauntlet ·{' '}
-                      <Text variant="bodySm" color={colors.up}>
+                      <Text variant="bodySm" color={colors.accent}>
                         {library.data.counts.survivors} survived
                       </Text>
                       . Backtests, not a live record.

@@ -43,7 +43,7 @@ const FILTERS = ['All', 'Filled', 'Refused', 'Skipped', 'Failed'] as const;
  * period had already run, there was nothing to do, or it waits on a yes. It is quiet, not amber.
  */
 function toneFor(status: StrategyRunRow['status']): string {
-  if (status === 'filled') return colors.up;
+  if (status === 'filled') return colors.accent;
   if (status === 'failed') return colors.down;
   if (status === 'pending' || status === 'skipped') return colors.ink40;
   return colors.warn;

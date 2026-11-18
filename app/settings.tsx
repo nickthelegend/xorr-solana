@@ -110,7 +110,7 @@ function PhoneSettings() {
             ? { label: 'Expired', color: colors.down }
             : killed
               ? { label: 'Stopped', color: colors.ink55 }
-              : { label: 'Live', color: colors.up };
+              : { label: 'Live', color: colors.accent };
 
   /*
    * Sign out. There was no way to.

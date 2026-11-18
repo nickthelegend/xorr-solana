@@ -47,7 +47,7 @@ export default function Crosscheck() {
     : !data.compared
       ? { label: 'Only one source answered', tone: colors.ink40 }
       : data.agree
-        ? { label: 'They agree', tone: colors.up }
+        ? { label: 'They agree', tone: colors.accent }
         : { label: 'They disagree', tone: colors.warn };
 
   return (

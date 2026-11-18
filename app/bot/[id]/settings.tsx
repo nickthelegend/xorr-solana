@@ -148,7 +148,7 @@ export default function TradeSettings() {
           <View style={{ marginTop: space.s14 }}>
             <View style={{ height: RAIL_H, borderRadius: radius.full, overflow: 'hidden' }}>
               <LinearGradient
-                colors={[colors.up, colors.warn, colors.down]}
+                colors={[colors.accent, colors.warn, colors.down]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={{ height: RAIL_H }}

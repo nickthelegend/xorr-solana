@@ -110,7 +110,7 @@ function Chats() {
                       status.label === 'Status unavailable'
                         ? colors.warn
                         : running
-                          ? colors.up
+                          ? colors.accent
                           : colors.ink38,
                   }}
                 />

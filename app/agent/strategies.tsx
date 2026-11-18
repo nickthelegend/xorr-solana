@@ -22,9 +22,8 @@ import {
   SignInPrompt,
   Tag,
   Text,
-  border,
+  divider,
   colors,
-  radius,
   space,
 } from '@/ui';
 import { Icon } from '@/design/Icon';
@@ -197,14 +196,13 @@ function StrategyRow({
       accessibilityLabel={`${template.title}, ${template.what}`}
       style={[
         {
-          backgroundColor: colors.surface,
-          borderRadius: radius.panel,
-          padding: space.s16,
+          // A row on the ground with a hairline under it (2026-11-18); the purple checkbox says which are chosen.
+          paddingVertical: space.s16,
           flexDirection: 'row',
           alignItems: 'center',
           gap: space.s14,
         },
-        selected ? border.selected : border.card,
+        divider,
       ]}
     >
       <View
@@ -216,17 +214,17 @@ function StrategyRow({
           justifyContent: 'center',
           borderWidth: selected ? 0 : CHECK_RING,
           borderColor: colors.radioBorder,
-          backgroundColor: selected ? colors.ink : colors.surface,
+          backgroundColor: selected ? colors.accent : colors.control,
         }}
       >
-        {selected ? <Icon name="check" size={15} color={colors.bg} strokeWidth={2.6} /> : null}
+        {selected ? <Icon name="check" size={15} color={colors.accentInk} strokeWidth={2.6} /> : null}
       </View>
       <View style={{ flex: 1, gap: space.s2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
           <Text variant="rowPrimary" numberOfLines={1} style={{ flexShrink: 1 }}>
             {template.title}
           </Text>
-          {isWorking(replay) ? <Tag label="Working" small colors={{ bg: colors.surfaceAlt, fg: colors.up }} /> : null}
+          {isWorking(replay) ? <Tag label="Working" small colors={{ bg: colors.accentBg, fg: colors.accent }} /> : null}
         </View>
         <Text variant="secondarySm" numberOfLines={2}>
           {template.what}

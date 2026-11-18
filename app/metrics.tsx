@@ -31,7 +31,7 @@ import { system, type Metrics as MetricsReport } from '@/data/system';
 
 /** Green for what landed, amber for what was refused, red for what broke. */
 function toneFor(status: string): string {
-  if (status === 'filled') return colors.up;
+  if (status === 'filled') return colors.accent;
   if (status === 'failed') return colors.down;
   if (status === 'pending') return colors.ink40;
   return colors.warn;

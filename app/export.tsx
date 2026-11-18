@@ -130,7 +130,7 @@ export default function Export() {
               {problem}
             </Text>
           ) : done ? (
-            <Text variant="secondarySm" color={colors.up}>
+            <Text variant="secondarySm" color={colors.accent}>
               {done}
             </Text>
           ) : null}

@@ -36,7 +36,7 @@ import { system, type ProposalRow } from '@/data/system';
 const FILTERS = ['All', 'Approved', 'Skipped', 'Expired'] as const;
 
 function toneFor(decision: ProposalRow['decision']): string {
-  if (decision === 'approve') return colors.up;
+  if (decision === 'approve') return colors.accent;
   if (decision === 'skip') return colors.ink40;
   if (decision === 'expired') return colors.warn;
   return colors.ink65;

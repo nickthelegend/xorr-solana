@@ -64,7 +64,7 @@ function DelegationDetail() {
 
   // The grant's state, its sentence and what is left today, worded once for this screen and the desktop page.
   const { expired, live, state, leftToday, summary } = permissionView(data, now);
-  const tone = live ? colors.up : colors.down;
+  const tone = live ? colors.accent : colors.down;
 
   const venues = data?.venueAllowlist ?? [];
 
