@@ -15,16 +15,15 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   ErrorState,
   Fill,
   HeaderBar,
   Placeholder,
   Row,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -86,7 +85,7 @@ export default function StrategyDetail() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space.s30, gap: space.s10 }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s18}>
+            <Panel padding={space.s18}>
               <Text variant="footnote" color={colors.ink55}>
                 {kindLabel(strategy.kind).toUpperCase()} · {strategy.state.toUpperCase()}
               </Text>
@@ -96,9 +95,9 @@ export default function StrategyDetail() {
               <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
                 {strategy.symbol}
               </Text>
-            </SheetCard>
+            </Panel>
 
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
+            <Panel padding={space.s16}>
               <Text variant="footnote" color={colors.ink55}>
                 SET TO
               </Text>
@@ -131,9 +130,9 @@ export default function StrategyDetail() {
                   </View>
                 ))
               )}
-            </SheetCard>
+            </Panel>
 
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
+            <Panel padding={space.s16}>
               <Text variant="footnote" color={colors.ink55}>
                 HAS DONE
               </Text>
@@ -157,7 +156,7 @@ export default function StrategyDetail() {
                   </Text>
                 </>
               )}
-            </SheetCard>
+            </Panel>
 
             {mine.slice(0, 20).map((r) => (
               <Row

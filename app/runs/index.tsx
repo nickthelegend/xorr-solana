@@ -17,7 +17,8 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebRuns } from '@/web/agent/WebRuns';
 import {
-  EmptyState,
+  Panel,
+  ArtHero,
   ErrorState,
   Fill,
   HeaderBar,
@@ -35,6 +36,8 @@ import { money, quantity, when } from '@/format';
 import { useAsync } from '@/data/useAsync';
 import { system, type StrategyRunRow } from '@/data/system';
 import { labelFigure } from '@/strategies/ladder';
+
+const RUNS_ART = require('../../assets/art/strategy-candles.png');
 
 const FILTERS = ['All', 'Filled', 'Refused', 'Skipped', 'Failed'] as const;
 
@@ -89,18 +92,17 @@ function Runs() {
         ) : loading && !data ? (
           <LoadingRows count={7} height={size.rowLg} />
         ) : rows.length === 0 ? (
-          <EmptyState
-            text={
-              filter === 'All'
-                ? 'No strategy has run yet.'
-                : `No ${filter.toLowerCase()} runs.`
-            }
+          <ArtHero
+            art={RUNS_ART}
+            title={filter === 'All' ? 'No strategy has run yet' : `No ${filter.toLowerCase()} runs`}
+            line={filter === 'All' ? 'Every run lands here, filled or refused, with its reason.' : undefined}
           />
         ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space.s30 }}
           >
+            <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
             {rows.map((r) => (
               <Row
                 key={r.id}
@@ -125,6 +127,7 @@ function Runs() {
                 delta={r.status === 'filled' && r.units !== null ? quantity(r.units) : undefined}
               />
             ))}
+            </Panel>
           </ScrollView>
         )}
       </Fill>

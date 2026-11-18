@@ -17,10 +17,11 @@ import { isSolana } from '@/chain';
 import { ScrollView, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
+  ArtHero,
+  Panel,
   NoteStrip,
   BackButton,
   Button,
-  EmptyList,
   ErrorState,
   Fill,
   LoadingRows,
@@ -30,7 +31,6 @@ import {
   Row,
   Screen,
   Segmented,
-  SheetCard,
   Text,
   colors,
   money,
@@ -52,6 +52,8 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import { STRATEGY_LADDER, labelFigure } from '@/strategies/ladder';
 import type { Strategy } from '@/data/types';
+
+const STRATEGY_ART = require('../assets/art/strategy-candles.png');
 
 type Tab = 'running' | 'library';
 
@@ -155,25 +157,23 @@ function Strategies() {
             ) : error ? (
               <ErrorState error={error} onRetry={reload} />
             ) : shown.length === 0 ? (
-              <View style={{ gap: space.s16, paddingTop: space.s10 }}>
-                <EmptyList list="strategies" />
-                <Text variant="secondarySm" align="center">
-                  A recurring buy is the simplest place to start.
-                </Text>
+              <ArtHero art={STRATEGY_ART} title="Nothing running yet" line="A recurring buy is the simplest place to start.">
                 <Button label="Set up a recurring buy" onPress={() => router.push('/strategy/dca')} />
-              </View>
+              </ArtHero>
             ) : (
               <>
-                {shown.map((s) => (
-                  <StrategyRow key={s.id} s={s} onChanged={reload} />
-                ))}
+                <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+                  {shown.map((s) => (
+                    <StrategyRow key={s.id} s={s} onChanged={reload} />
+                  ))}
+                </Panel>
                 <PauseIsNotTheKillSwitch onOpenSafety={() => router.push(KILL_SWITCH_ROUTE as never)} />
               </>
             )
           ) : (
             <View style={{ gap: space.s12, paddingTop: space.s6 }}>
               {STRATEGY_LADDER.map((entry) => (
-                <SheetCard key={entry.kind} borderRadius={radius.panel} padding={space.s16}>
+                <Panel key={entry.kind} padding={space.s16}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
                     <View
                       style={{
@@ -213,7 +213,7 @@ function Strategies() {
                       onPress={() => router.push(entry.route as never)}
                     />
                   ) : null}
-                </SheetCard>
+                </Panel>
               ))}
             </View>
           )}

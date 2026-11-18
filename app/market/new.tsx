@@ -14,6 +14,7 @@ import { useSignedOut } from '@/auth/useSignedOut';
 import { ApiError, apiReason } from '@/data/apiError';
 import { Icon } from '@/design/Icon';
 import {
+  Panel,
   AreaChart,
   Button,
   HeaderBar,
@@ -196,10 +197,8 @@ export default function NewStrategy() {
           </Text>
 
           {!asked ? (
-            <View style={{ gap: space.s4 }}>
-              <Text variant="eyebrowSm" color={colors.ink45}>
-                Try one
-              </Text>
+            // The examples as one grey card of rows (2026-11-19): tap one to put it in the box.
+            <Panel title="Try one" sub="Tap to put it in the box" padding={space.s14}>
               {STARTERS.map((t, i) => (
                 <Press
                   key={t}
@@ -214,7 +213,7 @@ export default function NewStrategy() {
                   <Icon name="plus" size={14} color={colors.accent} />
                 </Press>
               ))}
-            </View>
+            </Panel>
           ) : null}
 
           {asked ? (

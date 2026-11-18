@@ -14,6 +14,10 @@ import { useSignedOut } from '@/auth/useSignedOut';
 import { apiReason } from '@/data/apiError';
 import { day } from '@/format';
 import {
+  radius,
+  alpha,
+  SplitFigure,
+  Panel,
   Button,
   EmptyState,
   ErrorState,
@@ -91,28 +95,29 @@ export default function MyStrategies() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.s18, paddingBottom: space.s30, gap: space.s18 }}
       >
-        <View style={{ gap: space.s4 }}>
-          <Text variant="secondary" color={colors.ink55}>
+        {/* Sanctum's balance card (2026-11-19): what this person has earned as a creator, on the one lavender card. */}
+        <View style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s4 }}>
+          <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
             Earned as a creator
           </Text>
           {earnings.error && !e ? (
             <ErrorState error={earnings.error} onRetry={earnings.reload} />
           ) : (
             <>
-              <Text variant="heroBalance" figure="own">
+              <SplitFigure variant="displayL" color={colors.brandCardInk}>
                 {e ? money(e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : '—'}
-              </Text>
-              <Text variant="secondary" color={colors.ink55} figure="own">
+              </SplitFigure>
+              <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)} figure="own">
                 {e
                   ? `${money(e.asCreator.settledUsdc)} settled · ${money(e.asCreator.accruedUsdc)} accrued · you owe ${money(e.asSubscriber.owedUsdc)}`
                   : ' '}
               </Text>
             </>
           )}
-          <Text variant="footnote" color={colors.ink45} style={{ marginTop: space.s6 }}>
-            Fees accrue as subscribers follow. Settling them is a USDC transfer the subscriber signs; nothing is sent for anyone.
-          </Text>
         </View>
+        <Text variant="meta" color={colors.ink40} style={{ marginTop: -space.s8, paddingHorizontal: space.s4 }}>
+          Fees accrue as subscribers follow. Settling them is a USDC transfer the subscriber signs; nothing is sent for anyone.
+        </Text>
 
         <Segmented<Tab>
           options={[
@@ -137,7 +142,7 @@ export default function MyStrategies() {
               onAction={() => router.push('/market/new')}
             />
           ) : (
-            <View>
+            <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
               {made.map((s, i) => (
                 <MadeRow
                   key={s.id}
@@ -148,7 +153,7 @@ export default function MyStrategies() {
                   onPress={() => router.push(`/market/${s.id}`)}
                 />
               ))}
-            </View>
+            </Panel>
           )
         ) : subs.error && !subs.data ? (
           <ErrorState error={subs.error} onRetry={subs.reload} />
@@ -163,11 +168,11 @@ export default function MyStrategies() {
             onAction={() => router.push('/market')}
           />
         ) : (
-          <View>
+          <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
             {following.map((s, i) => (
               <FollowRow key={s.id} s={s} logos={logos} last={i === following.length - 1} onChanged={subs.reload} />
             ))}
-          </View>
+          </Panel>
         )}
       </ScrollView>
     </Screen>

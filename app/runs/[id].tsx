@@ -13,15 +13,14 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebRuns } from '@/web/agent/WebRuns';
 import {
+  Panel,
   ErrorState,
   Fill,
   HeaderBar,
   Placeholder,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   space,
   type FigureKind,
 } from '@/ui';
@@ -76,7 +75,7 @@ function RunDetail() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space.s30, gap: space.s10 }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s18}>
+            <Panel padding={space.s18}>
               <Text variant="footnote" color={colors.ink55} figure={labelFigure(run.kind)}>
                 {run.label.toUpperCase()}
               </Text>
@@ -87,10 +86,10 @@ function RunDetail() {
                 {/* The kind as the library names it — "Recurring buy", not `dca`. */}
                 {run.symbol} · {kindLabel(run.kind)} · {when(new Date(run.at).getTime())}
               </Text>
-            </SheetCard>
+            </Panel>
 
             {run.error ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
+              <Panel padding={space.s14}>
                 <Text variant="footnote" color={colors.ink55}>
                   WHY IT DID NOT HAPPEN
                 </Text>
@@ -102,7 +101,7 @@ function RunDetail() {
                 <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s6 }} figure="own">
                   {run.error}
                 </Text>
-              </SheetCard>
+              </Panel>
             ) : null}
 
             {run.usd !== null ? <Field label="Size" value={money(run.usd)} figure="own" /> : null}
@@ -131,13 +130,13 @@ function RunDetail() {
 /** One figure of the run, which says what it is: the size and units are the person's, the price is the market's. */
 function Field({ label, value, figure }: { label: string; value: string; figure: FigureKind }) {
   return (
-    <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
+    <Panel padding={space.s14}>
       <Text variant="footnote" color={colors.ink55}>
         {label}
       </Text>
       <Text variant="rowPrimary" style={{ marginTop: space.s4 }} figure={figure}>
         {value}
       </Text>
-    </SheetCard>
+    </Panel>
   );
 }
