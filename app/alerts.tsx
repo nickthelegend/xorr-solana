@@ -20,10 +20,12 @@ import {
   Fill,
   LoadingRows,
   NoteStrip,
+  Panel,
   Screen,
   SwitchRow,
   Text,
   colors,
+  radius,
   space,
   ErrorState,
   SignInPrompt,
@@ -168,13 +170,13 @@ function PhoneAlerts() {
           said once, by the empty state: "0 of 0 on" above "No alerts yet." said it twice.
         */}
         {data && data.length > 0 ? (
-          <Text variant="footnote" color={colors.ink55}>
-            {onCount} of {data.length} on
-          </Text>
+          <View style={{ height: 28, paddingHorizontal: space.s10, borderRadius: radius.full, backgroundColor: colors.control, justifyContent: 'center' }}>
+            <Text variant="pill">{`${onCount} of ${data.length} on`}</Text>
+          </View>
         ) : null}
       </View>
 
-      <Text variant="secondary" style={{ marginTop: space.s10 }}>
+      <Text variant="meta" style={{ marginTop: space.s4 }}>
         The moments worth interrupting you for.
       </Text>
 
@@ -197,55 +199,66 @@ function PhoneAlerts() {
               this app cannot trade, counted in the header as though the user had set them. An
               empty list now says it is empty; the button that fixes that is below the list.
             */}
-            {(data ?? []).length === 0 ? <EmptyList list="alerts" /> : null}
-            {(data ?? []).map((a) => (
-              <SwitchRow
-                key={a.id}
-                label={a.name}
-                // The caption changes with state, as design.md §5 requires.
-                caption={(v) => (v ? firedCaption(a) : 'Off')}
-                on={alertOn(a)}
-                onChange={(next) =>
-                  void save(a.id, next, settledAt, setAlertSaves, () => repos.alerts.setEnabled(a.id, next), a.name)
-                }
-                height={ROW_H}
-                compact
-              />
-            ))}
+            {/* Sanctum's settings cards (2026-11-19): a section title over one grey card of switches, per group. */}
+            <Text variant="section" style={{ marginTop: space.s8, marginBottom: space.s8 }}>
+              Your alerts
+            </Text>
+            <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+              {(data ?? []).length === 0 ? (
+                <View style={{ paddingVertical: space.s12 }}>
+                  <EmptyList list="alerts" />
+                </View>
+              ) : null}
+              {(data ?? []).map((a) => (
+                <SwitchRow
+                  key={a.id}
+                  label={a.name}
+                  // The caption changes with state, as design.md §5 requires.
+                  caption={(v) => (v ? firedCaption(a) : 'Off')}
+                  on={alertOn(a)}
+                  onChange={(next) =>
+                    void save(a.id, next, settledAt, setAlertSaves, () => repos.alerts.setEnabled(a.id, next), a.name)
+                  }
+                  height={ROW_H}
+                  compact
+                />
+              ))}
+            </Panel>
 
             {/*
-              What the BOT interrupts you for, as opposed to what you asked it to watch.
-              The switches above are alerts you set. These are the app's own notifications,
-              and `send()` has carried a kind since it was written with nothing reading it —
-              so muting the app meant losing "your cap stopped a trade" along with the
-              routine fills. Those are not the same thing and should not share one switch.
+              What the BOT interrupts you for, as opposed to what you asked it to watch: the app's own notifications,
+              so muting the routine fills never also mutes "your cap stopped a trade".
             */}
-            <Text variant="cardTitle" style={{ marginTop: space.s26, marginBottom: space.s4 }}>
+            <Text variant="section" style={{ marginTop: space.s20, marginBottom: space.s8 }}>
               What the bot tells you
             </Text>
             {prefs.error && !prefs.data ? <ErrorState error={prefs.error} onRetry={prefs.reload} /> : null}
-            {(prefs.data ?? []).map((p) => (
-              <SwitchRow
-                key={p.kind}
-                label={p.label}
-                caption={() => p.detail}
-                on={prefOn(p)}
-                onChange={(next) =>
-                  void save(
-                    p.kind,
-                    next,
-                    prefs.settledAt,
-                    setPrefSaves,
-                    () => api.post('/notifications/prefs', { kind: p.kind, enabled: next }),
-                    p.label,
-                  )
-                }
-                height={ROW_H}
-                compact
-              />
-            ))}
+            {prefs.data?.length ? (
+              <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+                {prefs.data.map((p) => (
+                  <SwitchRow
+                    key={p.kind}
+                    label={p.label}
+                    caption={() => p.detail}
+                    on={prefOn(p)}
+                    onChange={(next) =>
+                      void save(
+                        p.kind,
+                        next,
+                        prefs.settledAt,
+                        setPrefSaves,
+                        () => api.post('/notifications/prefs', { kind: p.kind, enabled: next }),
+                        p.label,
+                      )
+                    }
+                    height={ROW_H}
+                    compact
+                  />
+                ))}
+              </Panel>
+            ) : null}
 
-            <NoteStrip kind="risk" style={{ marginTop: space.s16 }}>
+            <NoteStrip kind="risk" style={{ marginTop: space.s14, marginBottom: space.s20 }}>
               Muting never turns off the circuit breakers.
             </NoteStrip>
           </ScrollView>
@@ -260,12 +273,7 @@ function PhoneAlerts() {
       ) : null}
 
       {signedOut ? null : (
-        <Button
-          label="Add custom alert"
-          variant="ghost"
-          onPress={() => router.push('/alerts/new')}
-          style={{ marginTop: space.s14 }}
-        />
+        <Button label="Add custom alert" onPress={() => router.push('/alerts/new')} style={{ marginTop: space.s10 }} />
       )}
     </Screen>
   );

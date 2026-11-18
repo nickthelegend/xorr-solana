@@ -19,12 +19,12 @@ import {
   Fill,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelIcon,
   Screen,
-  SheetCard,
   SwitchRow,
   Text,
   colors,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -86,7 +86,7 @@ function PhoneNotifications() {
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Notifications</Text>} />
       </View>
 
-      <Fill style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
+      <Fill style={{ marginTop: space.s12, paddingHorizontal: space.gutter }}>
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : loading && !data ? (
@@ -101,43 +101,45 @@ function PhoneNotifications() {
               all, which is a fact about the platform rather than a failure, and says so.
             */}
             {device && !device.ok ? (
-              <SheetCard
-                bordered
-                borderRadius={radius.panel}
-                padding={space.s14}
-                style={{ marginBottom: space.s14 }}
-              >
-                <Text variant="rowPrimary" color={colors.warn}>
-                  {device.reason === 'denied'
+              <Panel
+                title={
+                  device.reason === 'denied'
                     ? 'Notifications are turned off for this app'
                     : device.reason === 'unsupported'
                       ? 'This device cannot receive push'
                       : device.reason === 'unconfigured'
                         ? 'Push is not configured in this build'
-                        : 'This device could not be registered'}
-                </Text>
-                <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-                  {device.detail} Nothing below will arrive until that is fixed.
-                </Text>
-              </SheetCard>
+                        : 'This device could not be registered'
+                }
+                mark={<PanelIcon name="warning" tone="muted" />}
+                style={{ marginBottom: space.s14 }}
+              >
+                <Text variant="meta">{`${device.detail} Nothing below will arrive until that is fixed.`}</Text>
+              </Panel>
             ) : null}
 
             {saveError ? (
-              <Text variant="secondarySm" color={colors.down} style={{ marginBottom: space.s10 }}>
+              <Text variant="meta" color={colors.down} style={{ marginBottom: space.s10 }}>
                 {saveError}
               </Text>
             ) : null}
 
-            {data.map((p) => (
-              <SwitchRow
-                key={p.kind}
-                label={p.label}
-                on={enabledFor(p)}
-                caption={() => p.detail}
-                onChange={(on) => void save(p, on)}
-              />
-            ))}
-            <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s16 }}>
+            {/* Sanctum's settings card (2026-11-19): a section title over one grey card of switches. */}
+            <Text variant="section" style={{ marginBottom: space.s8 }}>
+              What the bot tells you
+            </Text>
+            <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+              {data.map((p) => (
+                <SwitchRow
+                  key={p.kind}
+                  label={p.label}
+                  on={enabledFor(p)}
+                  caption={() => p.detail}
+                  onChange={(on) => void save(p, on)}
+                />
+              ))}
+            </Panel>
+            <Text variant="footnote" color={colors.ink40} style={{ marginTop: space.s14, paddingHorizontal: space.s4 }}>
               {/*
                 Said out loud because it is the one people turn off first and regret. The trade that
                 did not happen is the one you need to hear about.

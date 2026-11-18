@@ -11,13 +11,12 @@ import { useGoBack } from '@/nav/useGoBack';
 import {
   Button,
   CloseButton,
-  Eyebrow,
   Fill,
-  NoteStrip,
+  Panel,
+  PanelIcon,
   Screen,
   Segmented,
   Text,
-  border,
   colors,
   radius,
   space,
@@ -47,7 +46,7 @@ function NewAlert() {
         <CloseButton onPress={() => goBack()} />
       </View>
 
-      <Text variant="secondary" style={{ marginTop: space.s10 }}>
+      <Text variant="meta" style={{ marginTop: space.s4 }}>
         Tells you when a price crosses a level. It never trades.
       </Text>
 
@@ -64,30 +63,28 @@ function NewAlert() {
         This screen builds a price alert, which is what its first line says. Agent and risk
         alerts need fields this form does not have, so it does not offer to make them half-built.
       */}
-      <Fill style={{ marginTop: space.s20, gap: space.s14 }}>
-        <Field label="Symbol" value={symbol} onChange={setSymbol} autoCapitalize="characters" />
-        <Segmented
-          options={[
-            { value: 'above', label: 'Rises above' },
-            { value: 'below', label: 'Falls below' },
-          ]}
-          value={direction}
-          onChange={setDirection}
-        />
-        <Field label={direction === 'above' ? 'Above' : 'Below'} value={level} onChange={setLevel} keyboard="decimal-pad" />
-
-        {/*
-          What the executor's sweep actually does (server/src/alerts/evaluate.ts): it fires when the price
-          reaches the level, disarms, re-arms once the price is back under it, and fires again on the next
-          crossing. It never turns itself off. This said it did, while /alerts said it goes quiet until the
-          condition clears — the second was the true one.
-        */}
-        <NoteStrip kind="acted">
-          {`Fires each time the price crosses ${direction} it, even with the app closed.`}
-        </NoteStrip>
+      {/* Sanctum's form (2026-11-19): every field in one grey card, the one action docked below. */}
+      <Fill style={{ marginTop: space.s16, gap: space.s12 }}>
+        <Panel title="Price alert" sub="Watched by the server, not this phone" mark={<PanelIcon name="bell" />} style={{ gap: space.s14 }}>
+          <Field label="Symbol" value={symbol} onChange={setSymbol} autoCapitalize="characters" />
+          <Segmented
+            options={[
+              { value: 'above', label: 'Rises above' },
+              { value: 'below', label: 'Falls below' },
+            ]}
+            value={direction}
+            onChange={setDirection}
+          />
+          <Field label={direction === 'above' ? 'Above' : 'Below'} value={level} onChange={setLevel} keyboard="decimal-pad" />
+          {/*
+            What the executor's sweep actually does (server/src/alerts/evaluate.ts): it fires when the price reaches the
+            level, disarms, re-arms once the price is back under it, and fires again on the next crossing.
+          */}
+          <Text variant="meta">{`Fires each time the price crosses ${direction} it, even with the app closed.`}</Text>
+        </Panel>
 
         {error ? (
-          <Text variant="secondarySm" color={colors.down}>
+          <Text variant="meta" color={colors.down}>
             {`That did not save: ${error}`}
           </Text>
         ) : null}
@@ -123,8 +120,8 @@ function Field({
   autoCapitalize?: 'none' | 'characters';
 }) {
   return (
-    <View style={{ gap: space.s8 }}>
-      <Eyebrow small>{label}</Eyebrow>
+    <View style={{ gap: space.s6 }}>
+      <Text variant="meta">{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -134,11 +131,10 @@ function Field({
         accessibilityLabel={label}
         style={[
           typeScale.body,
-          border.input,
           {
             height: FIELD_H,
             borderRadius: radius.tile,
-            backgroundColor: colors.inputBg,
+            backgroundColor: colors.control,
             paddingHorizontal: space.s14,
             color: colors.ink,
           },
