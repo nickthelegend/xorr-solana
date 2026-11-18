@@ -12,7 +12,7 @@
  */
 import React from 'react';
 import { ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Icon } from '@/design/Icon';
 import { familyFor } from './fonts';
 import { Press } from './Press';
@@ -142,13 +142,17 @@ export function ChipTabs<T extends string>({
         </ScrollView>
         {/* The row runs on under the trailing control; a fade says so, where a hard edge read as a cut-off word. */}
         {trailing ? (
-          <LinearGradient
-            pointerEvents="none"
-            colors={[colors.bgClear, colors.bg]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: space.s30 }}
-          />
+          <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: space.s30 }}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id="chipFade" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+                  <Stop offset="1" stopColor={colors.bg} stopOpacity={1} />
+                </LinearGradient>
+              </Defs>
+              <Rect x="0" y="0" width="100%" height="100%" fill="url(#chipFade)" />
+            </Svg>
+          </View>
         ) : null}
       </View>
       {trailing ? <View style={{ marginLeft: space.s8, flexDirection: 'row', gap: space.s8 }}>{trailing}</View> : null}

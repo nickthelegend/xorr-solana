@@ -8,7 +8,7 @@
  * counts, a venue's funding history), the slot is left out rather than filled.
  */
 import React, { useMemo } from 'react';
-import { Image, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { repos } from '@/data';
 import { useCachedAsync } from '@/data/cache';
@@ -48,6 +48,7 @@ import {
   space,
   toast,
 } from '@/ui';
+import { MemeArt } from '@/home/HomeLists';
 import type { TimedFill } from '@/ui/charts/marks';
 import { venueName, type Kind } from './model';
 
@@ -315,11 +316,8 @@ export function MemeIdentity({
 }) {
   return (
     <View style={{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-      {image ? (
-        <Image source={{ uri: image }} style={{ width: 56, height: 56, borderRadius: radius.tileSm, backgroundColor: colors.control }} />
-      ) : (
-        <View style={{ width: 56, height: 56, borderRadius: radius.tileSm, backgroundColor: colors.control }} />
-      )}
+      {/* The art, or the name's first letter when there is none or it does not load (`MemeArt`). */}
+      <MemeArt uri={image} name={name} size={56} />
       <View style={{ flex: 1, minWidth: 0, gap: space.s4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
           <Text variant="section" numberOfLines={1} style={{ flexShrink: 1 }}>

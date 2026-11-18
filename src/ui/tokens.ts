@@ -54,8 +54,6 @@ export function alpha(hex: string, opacity: number): string {
  */
 const surfaces = {
   bg: '#000000',
-  /** `bg` at zero alpha: the far end of a fade into the page (a scrolling chip row's edge). */
-  bgClear: 'rgba(0,0,0,0)',
   surface: '#000000',
   surfaceAlt: '#0F0F12',
   control: '#1E1C25',
@@ -243,7 +241,6 @@ const brand = { brandCard: '#AB9FF2', brandCardInk: '#160F33' } as const;
 
 const light = {
   bg: '#FFFFFF',
-  bgClear: 'rgba(255,255,255,0)',
   surface: '#FFFFFF',
   surfaceAlt: '#F5F5F7',
   control: '#F1F1F3',
