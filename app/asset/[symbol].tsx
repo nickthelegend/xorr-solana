@@ -28,6 +28,8 @@ import {
   Candlestick,
   DeltaChip,
   ErrorState,
+  Panel,
+  PanelIcon,
   Pill,
   PillRow,
   Segmented,
@@ -40,7 +42,6 @@ import {
   candleMarks,
   closeLine,
   colors,
-  divider,
   lineMarks,
   markDetail,
   money,
@@ -612,11 +613,7 @@ function MobileAssetDetail() {
       */}
       {hasSeries && drawn && (listed.shown.length > 0 || fillsNote !== null) ? (
         <View style={{ marginTop: space.s14, paddingHorizontal: space.gutter }}>
-          {listed.shown.length > 0 ? (
-            <Text variant="secondarySm" color={colors.ink55} style={{ marginBottom: space.s4 }}>
-              {candlesShown ? 'Your fills on these candles' : 'Your fills on this line'}
-            </Text>
-          ) : null}
+          <Panel title={candlesShown ? 'Your fills on these candles' : 'Your fills on this line'} mark={<PanelIcon name="receipt" />}>
           {listed.shown.map((m, i) => {
             const detail = markDetail(m);
             return (
@@ -657,14 +654,15 @@ function MobileAssetDetail() {
               {`None of your ${fillsNote.count} ${fillsNote.count === 1 ? 'fill' : 'fills'} of ${symbol} ${fillsNote.count === 1 ? 'is' : 'are'} in this range.`}
             </Text>
           ) : null}
+          </Panel>
         </View>
       ) : null}
 
       <View style={{ marginTop: space.s14, paddingHorizontal: space.gutter }}>
         {held ? (
-          <>
+          <Panel title="Your position" mark={<PanelIcon name="pie" />}>
             <Row
-              title="Your position"
+              title="Holding"
               value={<Price figure="units">{`${quantity(held.units)} ${symbol}`}</Price>}
               secondary={money(held.notional)}
               height={ROW_H}
@@ -679,15 +677,17 @@ function MobileAssetDetail() {
               height={ROW_H}
               divider={false}
             />
-          </>
+          </Panel>
         ) : inWallet ? (
-          <Row
-            title="Your position"
-            value={<Price figure="units">{`${quantity(inWallet.units)} ${symbol}`}</Price>}
-            secondary={inWallet.usd === null ? undefined : money(inWallet.usd)}
-            height={ROW_H}
-            divider={false}
-          />
+          <Panel title="Your position" mark={<PanelIcon name="pie" />}>
+            <Row
+              title="Holding"
+              value={<Price figure="units">{`${quantity(inWallet.units)} ${symbol}`}</Price>}
+              secondary={inWallet.usd === null ? undefined : money(inWallet.usd)}
+              height={ROW_H}
+              divider={false}
+            />
+          </Panel>
         ) : positionUnread ? (
           // Not "you hold none": the book did not answer, so this screen cannot say either way.
           <Press
@@ -704,23 +704,16 @@ function MobileAssetDetail() {
       </View>
       {/* Details (2026-09-26): what fills the space above Sell/Buy, each tile a read that answered. */}
       {stats.length > 0 ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            gap: space.s8,
-            marginTop: space.s16,
-            paddingHorizontal: space.gutter,
-          }}
-        >
+        <View style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
+          <Panel title="Details" mark={<PanelIcon name="document" />}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 }}>
           {stats.map((st) => (
             <View
               key={st.label}
               style={{
-                flexBasis: '48%',
+                flexBasis: '46%',
                 flexGrow: 1,
-                paddingVertical: space.s10,
-                ...divider,
+                paddingVertical: space.s8,
               }}
             >
               <Text variant="footnote" color={colors.ink45}>
@@ -731,6 +724,8 @@ function MobileAssetDetail() {
               </Text>
             </View>
           ))}
+          </View>
+          </Panel>
         </View>
       ) : null}
       {/*
@@ -739,10 +734,8 @@ function MobileAssetDetail() {
       */}
       {pre ? (
         <View style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
-          <Text variant="secondarySm" color={colors.ink55} style={{ marginBottom: space.s4 }}>
-            About
-          </Text>
-          <Text variant="secondary" color={colors.ink}>
+          <Panel title="About" mark={<PanelIcon name="document" />}>
+          <Text variant="body" color={colors.ink}>
             {pre.sector ? `${pre.name} · ${pre.sector}` : pre.name}
           </Text>
           {preIpoRead.data?.note ? (
@@ -750,14 +743,13 @@ function MobileAssetDetail() {
               {preIpoRead.data.note}
             </Text>
           ) : null}
+          </Panel>
         </View>
       ) : null}
 
       {runs.data ? (
         <View style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
-          <Text variant="secondarySm" color={colors.ink55} style={{ marginBottom: space.s4 }}>
-            {`Agents on ${symbol}`}
-          </Text>
+          <Panel title={`Agents on ${symbol}`} mark={<PanelIcon name="sparkle" />}>
           {agentTrades.length === 0 ? (
             <Text variant="footnote" color={colors.ink45}>
               {`No agent has traded ${symbol} yet.`}
@@ -774,6 +766,7 @@ function MobileAssetDetail() {
               />
             ))
           )}
+          </Panel>
         </View>
       ) : null}
       <View style={{ height: space.s16 }} />
