@@ -29,14 +29,15 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 import { NotSignedIn, wasReplayed } from '@/data/apiError';
 import { classify, waitSentence } from '@/data/failures';
 import { replayNote } from '@/markets/placed';
-import { Icon, type IconName } from '@/design/Icon';
+import { type IconName } from '@/design/Icon';
 import { Button } from './Button';
 import { emptyList, type EmptyListKey } from './emptyActions';
 import { Press } from './Press';
 import { SignInPrompt, signIn } from './SignIn';
 import { Text } from './Text';
 import { duration, timing, useReducedMotion } from './motion';
-import { chart, colors, divider, radius, size, space } from './tokens';
+import { border, chart, colors, divider, radius, size, space } from './tokens';
+import { Emblem } from './Identity';
 
 /** How far the pulse dims. Shallow on purpose — a skeleton should not compete with content. */
 const PULSE_TO = 0.45;
@@ -244,54 +245,87 @@ export function ErrorState({
  */
 export function EmptyState({
   text,
+  title,
   actionLabel,
   onAction,
   icon,
   testID,
 }: {
   text: string;
+  /** A short headline above the sentence, for a whole screen that is empty. */
+  title?: string;
   actionLabel?: string;
   onAction?: () => void;
-  /** A quiet mark above the sentence, for a whole screen that is empty rather than one list on it. */
+  /**
+   * A whole screen that is empty rather than one list on it (2026-11-18): the sentence sits in a card under its
+   * emblem, aligned to the screen's left edge like every other card, with the way out as a real button. The centred
+   * grey circle and its centred sentence read as filler.
+   */
   icon?: IconName;
   testID?: string;
 }) {
-  return (
-    <View
-      testID={testID}
-      style={{ paddingVertical: icon ? space.s44 : space.s30, alignItems: 'center', gap: space.s12 }}
-    >
-      {icon ? (
-        <View
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: radius.full,
-            backgroundColor: colors.surface,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: space.s4,
-          }}
-        >
-          <Icon name={icon} size={22} color={colors.ink55} />
+  const action =
+    actionLabel && onAction ? (
+      <Press
+        onPress={onAction}
+        accessibilityRole="button"
+        accessibilityLabel={actionLabel}
+        hitHeight={size.hit}
+        style={
+          icon
+            ? {
+                alignSelf: 'flex-start',
+                height: EMPTY_ACTION_H,
+                paddingHorizontal: space.s18,
+                borderRadius: radius.full,
+                backgroundColor: colors.accent,
+                flexDirection: 'row',
+                alignItems: 'center',
+              }
+            : { alignSelf: 'flex-start' }
+        }
+      >
+        <Text variant="control" color={icon ? colors.accentInk : colors.accent}>
+          {icon ? actionLabel : `${actionLabel} ›`}
+        </Text>
+      </Press>
+    ) : null;
+  if (icon) {
+    return (
+      <View
+        testID={testID}
+        style={{
+          marginTop: space.s8,
+          padding: space.s20,
+          gap: space.s16,
+          borderRadius: radius.panel,
+          backgroundColor: colors.surface,
+          ...border.card,
+        }}
+      >
+        <Emblem icon={icon} tone={action ? 'accent' : 'quiet'} />
+        <View style={{ gap: space.s6 }}>
+          {title ? <Text variant="cardTitleLg">{title}</Text> : null}
+          <Text variant="body" color={title ? colors.ink55 : colors.ink70}>
+            {text}
+          </Text>
         </View>
-      ) : null}
-      <Text variant="body" color={colors.ink55} align="center">
+        {action}
+      </View>
+    );
+  }
+  return (
+    <View testID={testID} style={{ paddingVertical: space.s22, gap: space.s8 }}>
+      <Text variant="body" color={colors.ink55}>
         {text}
       </Text>
-      {actionLabel && onAction ? (
-        <Press
-          onPress={onAction}
-          accessibilityRole="button"
-          accessibilityLabel={actionLabel}
-          hitHeight={size.hit}
-        >
-          <Text variant="control">{actionLabel} ›</Text>
-        </Press>
-      ) : null}
+      {action}
     </View>
   );
 }
+
+/** The empty card's button: shorter than a screen's main action, because it is a way out, not the point of the screen. */
+const EMPTY_ACTION_H = 40;
 
 /**
  * One of the app's lists, empty, with the exit written for it in `emptyActions.ts`.

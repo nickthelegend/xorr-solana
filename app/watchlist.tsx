@@ -122,7 +122,8 @@ function PhoneWatchlist() {
         ) : !items.length ? (
           <EmptyState
             icon="star"
-            text="Nothing starred yet. Tap the star on any stock, perp or meme and it shows here with its price."
+            title="Nothing starred yet"
+            text="Tap the star on any stock, perp or meme and it shows here with its price."
             actionLabel="Browse markets"
             onAction={() => router.push('/trade')}
           />

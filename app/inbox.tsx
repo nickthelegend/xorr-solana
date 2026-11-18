@@ -83,13 +83,16 @@ function PhoneInbox() {
             <LoadingRows count={6} />
           ) : items.length === 0 ? (
             <EmptyState
-              icon={tab === 'calls' ? 'chat' : 'bell'}
+              icon={tab === 'calls' ? 'users' : tab === 'agent' ? 'sparkle' : 'bell'}
+              title={
+                tab === 'calls' ? 'No calls yet' : tab === 'alerts' ? 'No alert has gone off' : 'Nothing needs you'
+              }
               text={
                 tab === 'calls'
-                  ? 'No calls from your crews yet. When someone calls a trade, it lands here.'
+                  ? 'When someone in your crews calls a trade, it lands here.'
                   : tab === 'alerts'
-                    ? 'No alert has gone off yet. Set one with the bell on any stock or perp.'
-                    : 'Nothing needs you. Calls from your crews, alerts that go off and anything your agent asks will land here.'
+                    ? 'Set one with the bell on any stock or perp.'
+                    : 'Calls from your crews, alerts that go off and anything your agent asks will land here.'
               }
               actionLabel={tab === 'agent' ? 'Open your agent' : tab === 'alerts' ? 'Your alerts' : 'Find a crew'}
               onAction={() =>

@@ -72,8 +72,9 @@ function PhoneTrades() {
         <LoadingRows count={6} />
       ) : !groups.length ? (
         <EmptyState
-          icon="activity"
-          text="No trades yet. Every order you send from XORR lands here once the chain confirms it, with its price, fees and transaction."
+          icon="receipt"
+          title="No trades yet"
+          text="Every order you send from XORR lands here once the chain confirms it, with its price, fees and transaction."
           actionLabel="Make a trade"
           onAction={() => router.push('/trade')}
         />
