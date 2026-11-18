@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { TOOLS, toolHref } from '@/nav/tools';
+import { BROWSABLE_TOOLS, toolHref } from '@/nav/tools';
 import { hiddenOn } from '@/nav/solanaRoutes';
 import { Icon } from '@/design/Icon';
 import { HeaderBar, Panel, Press, Screen, Text, colors, radius, size, space, typeScale } from '@/ui';
@@ -10,7 +10,7 @@ export default function Tools() {
   const router = useRouter();
   const [search, setSearch] = useState('');
   // Screens this build redirects away from are not offered: a row that opens "not here" is a dead end.
-  const shown = TOOLS.filter((t) => !hiddenOn(t.route))
+  const shown = BROWSABLE_TOOLS.filter((t) => !hiddenOn(t.route))
     .filter((t) => `${t.label} ${t.route}`.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => a.label.localeCompare(b.label));
   return (
@@ -34,7 +34,7 @@ export default function Tools() {
         <Icon name="search" size={16} color={colors.ink55} />
         <TextInput
           accessibilityLabel="Search all tools"
-          placeholder={`Search ${TOOLS.filter((t) => !hiddenOn(t.route)).length} tools`}
+          placeholder={`Search ${BROWSABLE_TOOLS.filter((t) => !hiddenOn(t.route)).length} tools`}
           placeholderTextColor={colors.ink45}
           value={search}
           onChangeText={setSearch}

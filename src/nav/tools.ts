@@ -569,3 +569,6 @@ export function resolveToolRoute(route: string, values: Record<string, string>):
     encodeURIComponent(values[key]!.trim()),
   );
 }
+
+/** The tools a person browses (2026-11-19): every indexed screen but the developer-only ones under /_dev. */
+export const BROWSABLE_TOOLS = TOOLS.filter((t) => !t.route.startsWith('/_dev'));
