@@ -12,6 +12,7 @@ import { Icon, type IconName } from '@/design/Icon';
 import { NotSignedIn } from '@/data/apiError';
 import { appCommit, shortCommit } from '@/version';
 import { isSolana } from '@/chain';
+import { GlassIcon, type GlassIconName } from '@/ui/GlassIcon';
 import {
   Button,
   InlineError,
@@ -71,6 +72,27 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
     ],
   },
 ];
+
+/** Each link's glass icon (2026-11-19, src/ui/GlassIcon.tsx), by where it goes. */
+const GLASS: Record<string, GlassIconName> = {
+  '/portfolio': 'pie',
+  '/watchlist': 'star',
+  '/activity': 'clock',
+  '/safety': 'shield',
+  '/approvals': 'key',
+  '/recovery': 'lifebuoy',
+  '/return-funds': 'wallet',
+  '/help': 'book',
+  '/notifications': 'bell',
+  '/settings': 'gear',
+  '/pad': 'device',
+  '/tools': 'grid',
+  '/feedback?from=%2Fyou': 'chat',
+  '/service-status': 'pulse',
+  '/legal/terms': 'document',
+  '/legal/privacy': 'lock',
+  '/legal/risk': 'warning',
+};
 
 function PhoneYou() {
   const router = useRouter();
@@ -165,7 +187,15 @@ function PhoneYou() {
             <Text variant="section">{group.title}</Text>
             <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
               {group.links.map(([label, href, icon, detail]) => (
-                <PanelRow key={href} icon={icon} label={label} value={detail} tone="muted" onPress={() => router.push(href as never)} />
+                <PanelRow
+                  key={href}
+                  icon={icon}
+                  mark={GLASS[href] ? <GlassIcon name={GLASS[href]} /> : undefined}
+                  label={label}
+                  value={detail}
+                  tone="muted"
+                  onPress={() => router.push(href as never)}
+                />
               ))}
             </Panel>
           </View>

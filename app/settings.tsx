@@ -32,6 +32,7 @@ import {
 import { useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
 import { chainLabel } from '@/chain';
+import { GlassIcon } from '@/ui/GlassIcon';
 import { capLabel, delegateUnusable, delegationExpired, permissionUnreadable } from '@/state/derived';
 import { useStore } from '@/state/store';
 import { delegationOrUnknown, delegationScope } from '@/accounts/delegationScope';
@@ -188,7 +189,7 @@ function PhoneSettings() {
                 tone="muted"
               />
               <PanelRow
-                icon="eye"
+                mark={<GlassIcon name="lifebuoy" />}
                 label="Recovery"
                 value={
                   <Text variant="rowValue" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
@@ -201,12 +202,12 @@ function PhoneSettings() {
                 One door to everything the app can show about itself (the verification report, the approvals, the runs):
                 thirty-odd surfaces cannot each earn a row here, and a screen nobody can reach is worse than none.
               */}
-              <PanelRow icon="compass" label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
+              <PanelRow mark={<GlassIcon name="compass" />} label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
             </Group>
           )}
           {signedOut ? (
             <Group title="Explore">
-              <PanelRow icon="compass" label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
+              <PanelRow mark={<GlassIcon name="compass" />} label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
             </Group>
           ) : null}
 
@@ -218,7 +219,7 @@ function PhoneSettings() {
               */}
               <Group title="Permission">
                 <PanelRow
-                  icon="shield"
+                  mark={<GlassIcon name="shield" />}
                   label="Status"
                   value={
                     <Text variant="rowValue" color={status.color}>
@@ -228,7 +229,7 @@ function PhoneSettings() {
                   onPress={() => router.push('/safety')}
                 />
                 <PanelRow
-                  icon="target"
+                  mark={<GlassIcon name="gauge" />}
                   label="Daily cap"
                   value={
                     delegation ? (
@@ -242,7 +243,7 @@ function PhoneSettings() {
                   tone="muted"
                 />
                 <PanelRow
-                  icon="key"
+                  mark={<GlassIcon name="key" />}
                   label="Allowlist"
                   // The executor holds the list: a count it has not given is not zero addresses.
                   value={
@@ -273,24 +274,24 @@ function PhoneSettings() {
 
           <Group title="Notifications">
             {/* Named for where it goes. It read "Notifications" and opened Alerts. */}
-            <PanelRow icon="bell" label="Alerts" value="Manage" tone="muted" onPress={() => router.push('/alerts')} />
-            <PanelRow icon="sparkle" label="XORR Pro" value="Coming soon · no billing yet" tone="muted" />
+            <PanelRow mark={<GlassIcon name="bell" />} label="Alerts" value="Manage" tone="muted" onPress={() => router.push('/alerts')} />
+            <PanelRow mark={<GlassIcon name="gem" />} label="XORR Pro" value="Coming soon · no billing yet" tone="muted" />
           </Group>
 
           <Group title="Help">
-            <PanelRow icon="document" label="How XORR works" onPress={() => router.push('/help' as never)} />
-            <PanelRow icon="chat" label="Send feedback" onPress={() => router.push('/feedback?from=%2Fsettings' as never)} />
+            <PanelRow mark={<GlassIcon name="book" />} label="How XORR works" onPress={() => router.push('/help' as never)} />
+            <PanelRow mark={<GlassIcon name="chat" />} label="Send feedback" onPress={() => router.push('/feedback?from=%2Fsettings' as never)} />
           </Group>
 
           <Group title="Legal">
-            <PanelRow icon="document" label="Terms" onPress={() => router.push('/legal/terms')} />
-            <PanelRow icon="shield" label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
-            <PanelRow icon="warning" label="Risk disclosure" onPress={() => router.push('/legal/risk')} />
+            <PanelRow mark={<GlassIcon name="document" />} label="Terms" onPress={() => router.push('/legal/terms')} />
+            <PanelRow mark={<GlassIcon name="lock" />} label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
+            <PanelRow mark={<GlassIcon name="warning" />} label="Risk disclosure" onPress={() => router.push('/legal/risk')} />
           </Group>
 
           <Group title="Session">
             {signedOut ? (
-              <PanelRow icon="key" label="Sign in" onPress={signIn} />
+              <PanelRow mark={<GlassIcon name="key" />} label="Sign in" onPress={signIn} />
             ) : (
               <Press
                 accessibilityRole="button"
