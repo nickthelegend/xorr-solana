@@ -108,7 +108,7 @@ export function DiscoverCrews({ initialTab }: { initialTab?: 'crews' | 'callers'
           />
         </View>
       ) : null}
-      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingTop: space.s8, paddingBottom: space.s30 }}>
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingTop: space.s12, paddingBottom: space.s30 }}>
         {tab === 'callers' ? (
           leaders.error ? (
             <NoticeRow text="Top callers didn’t load" onAction={leaders.reload} />
@@ -122,6 +122,11 @@ export function DiscoverCrews({ initialTab }: { initialTab?: 'crews' | 'callers'
         ) : (
           <>
             {!query ? <JoinWithCodeRow /> : null}
+            {crews.length && !shown.error && !shown.loading ? (
+              <Text variant="section" style={{ marginTop: space.s20, marginBottom: space.s4 }}>
+                {tab === 'mine' ? 'Your crews' : query ? 'Matches' : 'Public crews'}
+              </Text>
+            ) : null}
             {shown.error ? (
               <NoticeRow text="Crews didn’t load" onAction={shown.reload} style={{ marginTop: space.s8 }} />
             ) : shown.loading ? (

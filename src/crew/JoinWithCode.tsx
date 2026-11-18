@@ -17,7 +17,6 @@ import {
   Sheet,
   Text,
   border,
-  divider,
   colors,
   radius,
   space,
@@ -36,22 +35,22 @@ export function JoinWithCodeRow() {
         accessibilityRole="button"
         accessibilityLabel="Join a crew with an invite code"
         onPress={() => setOpen(true)}
-        style={[
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.s12,
-            minHeight: 56,
-          },
-          // A row on the ground with a hairline under it (2026-11-18).
-          divider,
-        ]}
+        style={{
+          // One grey card, as Sanctum sets an aside apart from a list (2026-11-19, mono-proto).
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.s12,
+          minHeight: 72,
+          paddingHorizontal: space.s14,
+          borderRadius: radius.panelLg,
+          backgroundColor: colors.surfaceAlt,
+        }}
       >
         <Image
           source={INVITE_RINGS}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ width: 36, height: 36 }}
+          style={{ width: 44, height: 44 }}
           resizeMode="contain"
         />
         <View style={{ flex: 1 }}>

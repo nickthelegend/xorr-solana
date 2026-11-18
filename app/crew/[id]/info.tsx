@@ -1,4 +1,9 @@
-/** A crew's page: who is in it and their roles, the invite code for the owner, and leaving. */
+/**
+ * A crew's page: who is in it and their roles, the invite code for the owner, and leaving.
+ *
+ * Laid out as Sanctum's detail screens (2026-11-19, mono-proto): the crest on top, members and calls as two stat
+ * cards, then one grey panel each for the invite code, the members and the crew's details.
+ */
 import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
@@ -11,20 +16,22 @@ import { useDesktop } from '@/desktop/useDesktop';
 import { WebCrewInfo } from '@/web/crews/WebCrewInfo';
 import { crewApi, type CrewMember } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
+import { Icon } from '@/design/Icon';
 import {
   BackButton,
   Button,
-  DetailRow,
   InlineError,
   LoadingRows,
   MiniBadge,
+  Panel,
+  PanelRow,
   PickerSheet,
   Press,
   Screen,
-  SheetCard,
+  StatPair,
+  StatPanel,
   Text,
   colors,
-  divider,
   space,
   WalletMark,
 } from '@/ui';
@@ -52,7 +59,10 @@ function CrewInfo() {
           Crew
         </Text>
       </View>
-      <ScrollView contentContainerStyle={{ gap: space.s22, paddingVertical: space.s20 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ gap: space.s12, paddingVertical: space.s16 }}
+      >
         {detail.error ? (
           <InlineError error={detail.error} onRetry={detail.reload} />
         ) : !d ? (
@@ -61,35 +71,42 @@ function CrewInfo() {
           <>
             <View style={{ alignItems: 'center', gap: space.s8 }}>
               <CrewAvatar name={d.crew.name} size={88} />
-              <Text variant="titleLg">{d.crew.name}</Text>
-              <Text variant="secondary" color={colors.ink45}>
+              <Text variant="title">{d.crew.name}</Text>
+              <Text variant="meta">
                 @{d.crew.handle} · {d.crew.privacy === 'invite' ? 'Invite only' : 'Public'}
               </Text>
               {d.crew.about ? (
-                <Text variant="body" color={colors.ink65} align="center">
+                <Text variant="body" color={colors.ink55} align="center" style={{ maxWidth: 320 }}>
                   {d.crew.about}
                 </Text>
               ) : null}
             </View>
-            <View style={{ flexDirection: 'row', gap: space.s10 }}>
-              {[
-                ['Members', d.crew.memberCount],
-                ['Calls', d.crew.callCount],
-              ].map(([label, value]) => (
-                <SheetCard key={label} padding={space.s14} style={{ flex: 1, gap: space.s4 }}>
-                  <Text variant="secondary" color={colors.ink45}>
-                    {label}
-                  </Text>
-                  <Text variant="amountMd">{String(value)}</Text>
-                </SheetCard>
-              ))}
-            </View>
+            <StatPair>
+              <StatPanel label="Members" value={String(d.crew.memberCount)} />
+              <StatPanel label="Calls" value={String(d.crew.callCount)} />
+            </StatPair>
             {owner && d.inviteCode ? (
-              <SheetCard padding={space.s16} style={{ gap: space.s10 }}>
-                <Text variant="secondary" color={colors.ink55}>
-                  Invite code
-                </Text>
-                <Text variant="priceSm" selectable figure="market">
+              <Panel
+                title="Invite code"
+                sub="Members join with it"
+                action={{
+                  label: 'New code',
+                  onPress: async () => {
+                    try {
+                      await crewApi.rotateInvite(id);
+                      detail.reload();
+                    } catch (e) {
+                      setProblem(apiReason(e) ?? 'Could not make a new code');
+                    }
+                  },
+                }}
+              >
+                <Text
+                  variant="title"
+                  selectable
+                  figure="market"
+                  style={{ marginVertical: space.s8 }}
+                >
                   {d.inviteCode}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: space.s10 }}>
@@ -106,7 +123,7 @@ function CrewInfo() {
                   <Button
                     style={{ flex: 1 }}
                     label="Share"
-                    variant="accent"
+                    variant="primary"
                     onPress={() =>
                       void Share.share({
                         message: `Join ${d.crew.name} on XORR: open Crews, tap Have an invite code, and enter ${d.inviteCode}`,
@@ -114,28 +131,12 @@ function CrewInfo() {
                     }
                   />
                 </View>
-                <Press
-                  accessibilityRole="button"
-                  accessibilityLabel="Make a new code"
-                  onPress={async () => {
-                    try {
-                      await crewApi.rotateInvite(id);
-                      detail.reload();
-                    } catch (e) {
-                      setProblem(apiReason(e) ?? 'Could not make a new code');
-                    }
-                  }}
-                >
-                  <Text variant="control" color={colors.ink55}>
-                    Make a new code
-                  </Text>
-                </Press>
-              </SheetCard>
+              </Panel>
             ) : null}
-            <View>
-              <Text variant="eyebrow" color={colors.ink45} style={{ marginBottom: space.s4 }}>
-                Members
-              </Text>
+            <Panel
+              title="Members"
+              sub={d.members.length ? `${d.members.length} in this crew` : 'Visible to members'}
+            >
               {d.members.map((m) => (
                 <Press
                   key={m.userId}
@@ -147,30 +148,32 @@ function CrewInfo() {
                   onPress={() => router.push(`/u/${m.wallet}`)}
                   onLongPress={owner && m.role !== 'owner' ? () => setMember(m) : undefined}
                   delayLongPress={320}
-                  style={[
-                    { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 },
-                    divider,
-                  ]}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.s12,
+                    minHeight: 52,
+                  }}
                 >
                   <WalletMark address={m.wallet} size={34} />
-                  <Text variant="rowPrimary" figure="market" style={{ flex: 1 }}>
+                  <Text variant="rowTitle" figure="market" style={{ flex: 1 }}>
                     {m.walletShort}
                   </Text>
                   {m.role !== 'member' ? (
                     <MiniBadge label={m.role === 'owner' ? 'Owner' : 'Caller'} />
                   ) : null}
+                  <Icon name="chevron" size={14} color={colors.ink40} />
                 </Press>
               ))}
-              {d.members.length === 0 ? (
-                <Text variant="secondary" color={colors.ink45}>
-                  Members are visible to members.
-                </Text>
-              ) : null}
-            </View>
-            <DetailRow
-              label="Created"
-              value={longDate(d.crew.createdAt)}
-            />
+            </Panel>
+            <Panel title="Details">
+              <PanelRow label="Handle" value={`@${d.crew.handle}`} />
+              <PanelRow
+                label="Who can join"
+                value={d.crew.privacy === 'invite' ? 'Invite only' : 'Anyone'}
+              />
+              <PanelRow label="Created" value={longDate(d.crew.createdAt)} />
+            </Panel>
             {problem ? (
               <Text variant="secondary" color={colors.down}>
                 {problem}
