@@ -23,11 +23,11 @@ import {
   Button,
   Fill,
   HeaderBar,
+  Panel,
+  PanelIcon,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   space,
   SignInPrompt,
 } from '@/ui';
@@ -87,56 +87,49 @@ export default function Export() {
       {signedOut ? (
         <SignInPrompt />
       ) : (
-        <Fill style={{ marginTop: space.s20, gap: space.s12 }}>
-          <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-            <Text variant="rowPrimary">The audit trail</Text>
-            <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-              Everything the bot did and refused, in order.
-            </Text>
-            <View style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s14 }}>
+        <Fill style={{ marginTop: space.s14, gap: space.s12 }}>
+          {/* Sanctum's grouped cards (2026-11-19): what each file holds, and the formats as grey pills. */}
+          <Panel title="The audit trail" sub="Everything the agent did and refused, in order" mark={<PanelIcon name="document" />}>
+            <View style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s10 }}>
               <Button
                 label={busy === 'trail-csv' ? 'Preparing…' : 'CSV'}
-                variant="ghost"
+                variant="secondary"
                 disabled={busy !== null}
                 style={{ flex: 1 }}
                 onPress={() => run('trail-csv', 'xorr-audit.csv', () => repos.activity.exportTrail('csv'))}
               />
               <Button
                 label={busy === 'trail-json' ? 'Preparing…' : 'JSON'}
-                variant="ghost"
+                variant="secondary"
                 disabled={busy !== null}
                 style={{ flex: 1 }}
                 onPress={() => run('trail-json', 'xorr-audit.json', () => repos.activity.exportTrail('json'))}
               />
             </View>
-          </SheetCard>
+          </Panel>
 
-          <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-            <Text variant="rowPrimary">Disposals</Text>
-            <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-              Each sale with the cost it was matched against.
-            </Text>
+          <Panel title="Disposals" sub="Each sale with the cost it was matched against" mark={<PanelIcon name="receipt" />}>
             <Button
               label={busy === 'disposals' ? 'Preparing…' : 'CSV'}
-              variant="ghost"
+              variant="secondary"
               disabled={busy !== null}
-              style={{ marginTop: space.s14 }}
+              style={{ marginTop: space.s10 }}
               onPress={() => run('disposals', 'xorr-disposals.csv', () => repos.activity.exportDisposals())}
             />
-          </SheetCard>
+          </Panel>
 
           {problem ? (
-            <Text variant="secondarySm" color={colors.warn}>
+            <Text variant="meta" color={colors.warn} align="center">
               {problem}
             </Text>
           ) : done ? (
-            <Text variant="secondarySm" color={colors.accent}>
+            <Text variant="meta" color={colors.accent} align="center">
               {done}
             </Text>
           ) : null}
 
           {/* The same words /pnl and /disposals use: the file marks the sale and books its gain as zero. */}
-          <Text variant="footnote" color={colors.ink55}>
+          <Text variant="footnote" color={colors.ink40} align="center">
             A sale with no recorded cost is marked, and counts as no gain or loss.
           </Text>
         </Fill>

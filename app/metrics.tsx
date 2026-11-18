@@ -16,12 +16,15 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Placeholder,
   Screen,
-  SheetCard,
+  StatPair,
+  StatPanel,
   Text,
   colors,
-  radius,
   space,
 } from '@/ui';
 import { money, percent } from '@/format';
@@ -29,12 +32,12 @@ import { CHAIN_KEY } from '@/chain';
 import { useAsync } from '@/data/useAsync';
 import { system, type Metrics as MetricsReport } from '@/data/system';
 
-/** Green for what landed, amber for what was refused, red for what broke. */
-function toneFor(status: string): string {
-  if (status === 'filled') return colors.accent;
-  if (status === 'failed') return colors.down;
-  if (status === 'pending') return colors.ink40;
-  return colors.warn;
+/** A tick for what landed, an amber mark for what was refused, a cross for what broke; nothing for what is pending. */
+function statusMark(status: string): 'ok' | 'warn' | 'bad' | undefined {
+  if (status === 'filled') return 'ok';
+  if (status === 'failed') return 'bad';
+  if (status === 'pending') return undefined;
+  return 'warn';
 }
 
 /**
@@ -62,12 +65,12 @@ export default function Metrics() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Metrics</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
-          Everything this executor has done, across every wallet on it — not only yours.
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
+          Everything this executor has done, across every wallet on it, not only yours.
         </Text>
       </View>
 
-      <Fill style={{ marginTop: space.s16 }}>
+      <Fill style={{ marginTop: space.s14 }}>
         {error ? (
           <View style={{ paddingHorizontal: space.gutter }}>
             <ErrorState error={error} onRetry={reload} />
@@ -86,143 +89,69 @@ export default function Metrics() {
               gap: space.s10,
             }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="footnote" color={colors.ink55}>
-                RUNS BY OUTCOME
-              </Text>
+            {/* Sanctum's valuation cards (2026-11-19): the two figures an operator reads first. */}
+            <StatPair>
+              <StatPanel
+                label="Failure rate"
+                value={runs.length > 0 ? percent(data.runFailureRate * 100, { digits: 1, explicitSign: false }) : '\u2014'}
+                tone={runs.length > 0 && data.runFailureRate > 0 ? 'down' : 'ink'}
+                caption="Attempts that broke rather than filled"
+              />
+              <StatPanel label="Alerts fired" value={String(data.alertsFiredTotal)} caption={`${data.alertsEnabled} enabled`} />
+            </StatPair>
+
+            <Panel title="Runs by outcome" mark={<PanelIcon name="pulse" />}>
               {runs.length === 0 ? (
-                <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-                  Nothing has run yet.
-                </Text>
+                <Text variant="meta">Nothing has run yet.</Text>
               ) : (
                 runs.map(([status, n]) => (
-                  <View
-                    key={status}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      marginTop: space.s10,
-                    }}
-                  >
-                    <Text variant="secondarySm" color={toneFor(status)}>
-                      {status}
-                    </Text>
-                    <Text variant="secondarySm">{n}</Text>
-                  </View>
+                  <PanelRow key={status} label={status} value={String(n)} status={statusMark(status)} />
                 ))
               )}
-              {runs.length > 0 ? (
-                <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s12 }}>
-                  {percent(data.runFailureRate * 100, { digits: 1, explicitSign: false })} of
-                  attempts broke rather than filled.
-                </Text>
-              ) : null}
-            </SheetCard>
+            </Panel>
 
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="footnote" color={colors.ink55}>
-                STRATEGIES BY STATE
-              </Text>
+            <Panel title="Strategies by state" mark={<PanelIcon name="strategies" />}>
               {strategies.length === 0 ? (
-                <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-                  None exist.
-                </Text>
+                <Text variant="meta">None exist.</Text>
               ) : (
-                strategies.map(([state, n]) => (
-                  <View
-                    key={state}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      marginTop: space.s10,
-                    }}
-                  >
-                    <Text variant="secondarySm" color={colors.ink65}>
-                      {state}
-                    </Text>
-                    <Text variant="secondarySm">{n}</Text>
-                  </View>
-                ))
+                strategies.map(([state, n]) => <PanelRow key={state} label={state} value={String(n)} />)
               )}
-            </SheetCard>
+            </Panel>
 
             {/*
-              Why runs failed, not only how many. A failure rate says something is wrong and
-              nothing about what; these buckets are the things an operator would act on
-              differently — the market, the user, or us.
+              Why runs failed, not only how many: these buckets are the things an operator would act on differently,
+              the market, the user, or us.
             */}
             {Object.keys(data.failuresByCause).length > 0 ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-                <Text variant="footnote" color={colors.ink55}>
-                  WHY RUNS FAILED · LAST 7 DAYS
-                </Text>
+              <Panel title="Why runs failed" sub="Last 7 days" mark={<PanelIcon name="warning" />}>
                 {Object.entries(data.failuresByCause)
-                  .sort((a, b) => b[1] - a[1])
+                  .sort((x, y) => y[1] - x[1])
                   .map(([cause, n]) => (
-                    <View
-                      key={cause}
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        marginTop: space.s10,
-                      }}
-                    >
-                      <Text variant="secondarySm" color={colors.ink65}>
-                        {cause.replace(/_/g, ' ')}
-                      </Text>
-                      <Text variant="secondarySm">{n}</Text>
-                    </View>
+                    <PanelRow key={cause} label={cause.replace(/_/g, ' ')} value={String(n)} />
                   ))}
-              </SheetCard>
+              </Panel>
             ) : null}
 
             {Object.keys(data.fillsByVenue).length > 0 ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-                <Text variant="footnote" color={colors.ink55}>
-                  WHERE FILLS SETTLED
-                </Text>
-                {/* The claim the 1inch integration rests on, counted from the runs that filled. */}
+              <Panel title="Where fills settled" mark={<PanelIcon name="swap" />}>
+                {/* The claim the venue integrations rest on, counted from the runs that filled. */}
                 {Object.entries(data.fillsByVenue)
-                  .sort((a, b) => b[1] - a[1])
+                  .sort((x, y) => y[1] - x[1])
                   .map(([venue, n]) => (
-                    <View
-                      key={venue}
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        marginTop: space.s10,
-                      }}
-                    >
-                      <Text variant="secondarySm" color={colors.ink65}>
-                        {venue}
-                      </Text>
-                      <Text variant="secondarySm">{n}</Text>
-                    </View>
+                    <PanelRow key={venue} label={venue} value={String(n)} />
                   ))}
-              </SheetCard>
+              </Panel>
             ) : null}
 
             {/*
-              How WELL each venue filled, not just where.
-              The card above counts settlements, which is a label. This is how far each fill landed
-              from the market price when the run decided to trade — the same reference for every
-              venue, so they can be compared, and not any venue grading its own quote.
+              How WELL each venue filled, not just where: how far each fill landed from the market price when the run
+              decided to trade, the same reference for every venue, not any venue grading its own quote.
             */}
             {data.fillQuality ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-                <Text variant="footnote" color={colors.ink55}>
-                  HOW CLOSE TO THE MARKET PRICE
-                </Text>
-                {/*
-                  An empty section that explains itself beats an invisible one — with the reason that
-                  is true on THIS build.
-
-                  On Base Sepolia there are no fills to measure at all: no aggregator is deployed
-                  there, which `/network` already says. This said so on every build, fork and mainnet
-                  included, where "cannot settle here" was false.
-                */}
+              <Panel title="How close to the market price" mark={<PanelIcon name="target" />}>
+                {/* An empty section that explains itself, with the reason that is true on this build. */}
                 {data.fillQuality.venues.length === 0 ? (
-                  <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
+                  <Text variant="meta">
                     {data.fillQuality.unmeasurable > 0
                       ? `Nothing to compare: ${data.fillQuality.unmeasurable === 1 ? 'the one fill predates' : `all ${data.fillQuality.unmeasurable} fills predate`} this measure.`
                       : CHAIN_KEY === 'base-sepolia'
@@ -231,51 +160,36 @@ export default function Metrics() {
                   </Text>
                 ) : null}
                 {data.fillQuality.venues.map((v) => (
-                  <View key={`${v.venue}-${v.assetClass ?? ''}`} style={{ marginTop: space.s10 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text variant="secondarySm" color={colors.ink65}>
+                  <View key={`${v.venue}-${v.assetClass ?? ''}`} style={{ paddingVertical: space.s8 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s10 }}>
+                      <Text variant="meta" style={{ flexShrink: 1 }}>
                         {`${v.venue}${v.assetClass === 'equity' ? ' · equities' : ''} · ${v.fills} fill${v.fills === 1 ? '' : 's'}${v.sells ? `, ${v.sells} sale${v.sells === 1 ? '' : 's'}` : ''}`}
                       </Text>
                       {/* Positive bought more than the market price implied. The sign is the fact. */}
-                      <Text variant="secondarySm" color={v.meanBps >= 0 ? colors.up : colors.down}>
+                      <Text variant="rowValue" color={v.meanBps >= 0 ? colors.up : colors.down}>
                         {`${v.meanBps >= 0 ? '+' : ''}${v.meanBps} bps`}
                       </Text>
                     </View>
                     {v.fills > 1 ? (
-                      <Text variant="footnote" color={colors.ink55}>
+                      <Text variant="label" color={colors.ink40}>
                         {`worst ${v.worstBps} · best ${v.bestBps >= 0 ? '+' : ''}${v.bestBps}`}
                       </Text>
                     ) : null}
                   </View>
                 ))}
                 {data.fillQuality.venues.length > 0 ? (
-                  <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s12 }}>
+                  <Text variant="label" color={colors.ink40} style={{ marginTop: space.s6 }}>
                     {fillBasis(data.fillQuality)}
                   </Text>
                 ) : null}
-              </SheetCard>
+              </Panel>
             ) : null}
 
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="footnote" color={colors.ink55}>
-                ALERTS
-              </Text>
-              <Text variant="rowPrimary" style={{ marginTop: space.s6 }}>
-                {data.alertsEnabled} enabled · {data.alertsFiredTotal} fired
-              </Text>
-            </SheetCard>
-
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="footnote" color={colors.ink55}>
-                SPENT TODAY
-              </Text>
-              <Text variant="rowPrimary" style={{ marginTop: space.s6 }} figure="own">
+            <Panel title="Spent today" sub="UTC day, every wallet on this executor" mark={<PanelIcon name="deposit" />}>
+              <Text variant="title" figure="own" style={{ marginTop: space.s4 }}>
                 {money(data.spentTodayUsd)}
               </Text>
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s6 }}>
-                UTC day, every wallet on this executor.
-              </Text>
-            </SheetCard>
+            </Panel>
           </ScrollView>
         )}
       </Fill>

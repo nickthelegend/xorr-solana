@@ -14,32 +14,44 @@
  */
 import React from 'react';
 import { ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
-  EmptyList,
+  ArtHero,
+  AssetMark,
+  Button,
   ErrorState,
   Fill,
   HeaderBar,
+  ListRow,
   LoadingRows,
+  Panel,
+  PanelIcon,
   Price,
-  Row,
   Screen,
   Text,
   colors,
+  emptyList,
   pnlTone,
   size,
   space,
 } from '@/ui';
+import { logoProps, useLogos } from '@/data/useLogos';
+import { assetGradient } from '@/design/gradients';
 import { money, quantity, signedMoney } from '@/format';
 import { useAsync } from '@/data/useAsync';
 import { repos } from '@/data';
 
+const EMPTY_ART = require('../assets/art/empty-wallet.png');
+
 export default function Pnl() {
   const goBack = useGoBack();
+  const router = useRouter();
   const { data, loading, error, reload } = useAsync(() => repos.portfolio.realised(), []);
 
   const rows = data?.bySymbol ?? [];
   const incomplete = rows.filter((r) => r.basisIncomplete).length;
+  const logos = useLogos(rows.map((r) => r.symbol));
 
   return (
     <Screen gutter="none">
@@ -47,31 +59,27 @@ export default function Pnl() {
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Realised</Text>} />
       </View>
 
-      <Fill style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
+      <Fill style={{ marginTop: space.s8, paddingHorizontal: space.gutter }}>
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : loading && !data ? (
           <LoadingRows count={5} height={size.rowLg} />
         ) : rows.length === 0 ? (
-          <EmptyList list="realised" />
+          // The shared empty copy (`emptyActions.ts` realised), drawn as Sanctum's art sheet with its one action.
+          <ArtHero art={EMPTY_ART} title="Nothing sold yet" line={emptyList('realised').text}>
+            <Button label={emptyList('realised').actionLabel} variant="secondary" onPress={() => router.push(emptyList('realised').href)} />
+          </ArtHero>
         ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: space.s30 }}
-          >
-            <View style={{ paddingBottom: space.s16 }}>
-              <Text variant="footnote" color={colors.ink55}>
-                TOTAL REALISED
-              </Text>
-              <Price variant="screenTitle" tone={pnlTone(data!.total)} style={{ marginTop: space.s6 }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30, gap: space.s14 }}>
+            {/* Sanctum's one big figure (2026-11-19): what selling returned, in green or red, over what the total leaves out. */}
+            <View style={{ gap: space.s4, paddingTop: space.s8 }}>
+              <Text variant="label">Total realised</Text>
+              <Price variant="displayL" tone={pnlTone(data!.total)}>
                 {signedMoney(data!.total)}
               </Price>
               {incomplete > 0 ? (
-                <Text variant="secondarySm" color={colors.warn} style={{ marginTop: space.s8 }}>
-                  {/*
-                    Counted, not hand-waved. "Some figures may be incomplete" is the kind of
-                    disclaimer that reassures nobody and helps nobody.
-                  */}
+                <Text variant="meta" color={colors.warn}>
+                  {/* Counted, not hand-waved: "some figures may be incomplete" helps nobody. */}
                   {incomplete === 1
                     ? 'One symbol had a sale with no recorded cost, counted as no gain or loss.'
                     : `${incomplete} symbols had sales with no recorded cost, counted as no gain or loss.`}
@@ -79,20 +87,24 @@ export default function Pnl() {
               ) : null}
             </View>
 
-            {rows.map((r) => (
-              <Row
-                key={r.symbol}
-                height={size.rowLg}
-                title={r.symbol}
-                secondary={`${quantity(r.unitsSold)} sold · ${money(r.proceeds)} back${r.basisIncomplete ? ' · cost incomplete' : ''}`}
-                secondaryFigure="units"
-                value={
-                  <Price variant="rowPrimary" tone={pnlTone(r.realised)}>
-                    {signedMoney(r.realised)}
-                  </Price>
-                }
-              />
-            ))}
+            <Panel title="By symbol" sub="Proceeds and what each sale made" mark={<PanelIcon name="receipt" />} padding={space.s14}>
+              {rows.map((r, i) => (
+                <ListRow
+                  key={r.symbol}
+                  mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={size.listMark} />}
+                  title={r.symbol}
+                  meta={
+                    <Text variant="meta" figure="units" numberOfLines={1}>
+                      {`${quantity(r.unitsSold)} sold${r.basisIncomplete ? ' · cost incomplete' : ''}`}
+                    </Text>
+                  }
+                  value={money(r.proceeds)}
+                  valueFigure="own"
+                  change={{ label: signedMoney(r.realised), tone: pnlTone(r.realised) }}
+                  divider={i < rows.length - 1}
+                />
+              ))}
+            </Panel>
           </ScrollView>
         )}
       </Fill>
