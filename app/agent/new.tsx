@@ -14,7 +14,7 @@
  */
 import { isSolana } from '@/chain';
 import React from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Image, ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
@@ -40,6 +40,8 @@ import { ReplayLine } from '@/strategies/ReplayLine';
 import { NAME_MAX, ROLE_MAX, useNewAgent } from '@/agents/useNewAgent';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebNewAgent } from '@/web/agent/WebNewAgent';
+
+const NEW_AGENT_ART = require('../../assets/art/scenes/new-agent.png');
 
 const ORB = 84 as const;
 const FIELD_H = 48;
@@ -82,7 +84,11 @@ function NewAgent() {
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
       <BackButton onPress={() => goBack()} />
-      <Text variant="screenTitle">New agent</Text>
+      <Text variant="screenTitle" style={{ flex: 1 }}>
+        New agent
+      </Text>
+      {/* A new agent popping out of its capsule (2026-11-19 ChatGPT scene). */}
+      <Image source={NEW_AGENT_ART} style={{ width: 56, height: 56 }} resizeMode="contain" accessibilityIgnoresInvertColors />
     </View>
   );
 

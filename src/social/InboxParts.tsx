@@ -3,7 +3,7 @@
  * top of Notifications, as Instagram's inbox has them. Both read the server and say so when they could not.
  */
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { apiReason } from '@/data/apiError';
 import { useAsync } from '@/data/useAsync';
@@ -12,6 +12,9 @@ import { since } from '@/crew/api';
 import { NoticeRow, Panel, Press, Text, WalletMark, colors, divider, radius, space } from '@/ui';
 import { toast } from '@/ui/Toast';
 import { personName, socialApi } from './api';
+
+/** Two agents waving at each other (2026-11-19 ChatGPT scene). */
+const FOLLOW_ART = require('../../assets/art/scenes/follow.png');
 
 /** Your direct conversations, newest first: their mark, name, the last line and when, and an unread dot. */
 export function DmThreads() {
@@ -81,7 +84,12 @@ export function FollowRequests() {
   }
 
   return (
-    <Panel title="Follow requests" sub={`${rows.length} waiting`} style={{ marginBottom: space.s12 }}>
+    <Panel
+      title="Follow requests"
+      sub={`${rows.length} waiting`}
+      mark={<Image source={FOLLOW_ART} style={{ width: 44, height: 44 }} resizeMode="contain" accessibilityIgnoresInvertColors />}
+      style={{ marginBottom: space.s12 }}
+    >
       {rows.map((r) => {
         const wallet = r.wallet!;
         const name = personName(r);
