@@ -14,27 +14,30 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
-import { activeChain, chainLabel, depositQrNote, depositQrWorks, depositUri } from '@/chain';
+import { chainLabel, depositQrNote, depositQrWorks, depositUri } from '@/chain';
 import { NetworkChip } from '@/networks/NetworkChip';
 import { AddressQR } from '@/ui/AddressQR';
 import { useGoBack } from '@/nav/useGoBack';
 import {
   Button,
   ErrorState,
-  Eyebrow,
   Fill,
+  Panel,
+  PanelIcon,
   Placeholder,
+  Press,
   Progress,
   Screen,
-  SheetCard,
   SignInPrompt,
   Text,
+  alpha,
   colors,
   quantity,
   radius,
   size,
   space,
 } from '@/ui';
+import { Icon } from '@/design/Icon';
 import { useAuth } from '@/auth/useAuth';
 import { useSignedOut } from '@/auth/useSignedOut';
 import { useStore } from '@/state/store';
@@ -155,59 +158,61 @@ export default function Fund() {
           {signedOut ? (
             <SignInPrompt text="Sign in to see your address." />
           ) : (
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Eyebrow small>Send USDC to</Eyebrow>
+            <View style={{ gap: space.s10 }}>
               {/*
-                A code, because the sending wallet is on the other device.
-
-                The person doing the sending is almost always looking at a different phone or an
-                exchange in a browser. Retyping 42 hex characters between two screens is the step
-                where funding actually fails, and a mistyped address is money that is simply gone.
-
-                EIP-681 rather than the bare address: a wallet that understands the URI opens
-                pre-filled on the right chain, and one that does not still reads the address out of
-                it. Only rendered once there IS an address — a QR of the empty string is a code that
-                scans to nothing.
-
-                And only where the chain id is this chain's (PLAN.md 4.5). A fork build encoded 8453,
-                which is real Base: scanned, it pointed a phone wallet at real money. `depositQrWorks`
-                says where a code is true, and a fork build says why it has none.
+                Sanctum's add-money card, as on Deposit (2026-11-19). A code because the sending wallet is on the other
+                device, and only where the chain id is this chain's (PLAN.md 4.5): a fork build's code would point a phone
+                wallet at real money, so `depositQrWorks` says where a code is true. The address is in full and
+                selectable: it is going to be pasted somewhere.
               */}
-              {address && depositQrWorks ? (
-                <View style={{ alignItems: 'center', paddingVertical: space.s12 }}>
-                  <AddressQR value={depositUri(address)} size={QR_SIZE} />
+              <View style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s14 }}>
+                {address && depositQrWorks ? (
+                  <View style={{ alignSelf: 'center', padding: space.s10, borderRadius: radius.panel, backgroundColor: colors.scanBg }}>
+                    <AddressQR value={depositUri(address)} size={QR_SIZE} />
+                  </View>
+                ) : null}
+                <View style={{ gap: space.s4 }}>
+                  <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
+                    Send USDC to
+                  </Text>
+                  <Text variant="rowTitle" color={colors.brandCardInk} selectable>
+                    {address ?? 'Setting up your wallet…'}
+                  </Text>
                 </View>
-              ) : null}
-              {/* In full and selectable rather than shortened: it is going to be pasted somewhere. */}
-              <Text variant="body" selectable style={{ marginTop: space.s6 }}>
-                {address ?? 'Setting up your wallet…'}
-              </Text>
-              {address ? (
-                <View style={{ marginTop: space.s12, gap: space.s10 }}>
-                  {moonPay.data?.configured ? (
-                    <Button
-                      label="Buy with Card · MoonPay Sandbox"
-                      variant="secondary"
-                      loading={openingMoonPay}
-                      onPress={buyWithMoonPay}
-                    />
-                  ) : null}
-                  {moonPayError ? (
-                    <Text variant="footnote" color={colors.down} align="center">
-                      {moonPayError}
-                    </Text>
-                  ) : null}
-                  <Button
-                    label={copied ? 'Copied' : 'Copy address'}
-                    variant="ghost"
+                {address ? (
+                  <Press
+                    accessibilityRole="button"
+                    accessibilityLabel={copied ? 'Copied' : 'Copy address'}
                     onPress={copy}
-                  />
-                </View>
-              ) : null}
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s10 }}>
+                    style={{
+                      height: size.button,
+                      borderRadius: radius.full,
+                      backgroundColor: colors.brandCardInk,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: space.s8,
+                    }}
+                  >
+                    <Icon name={copied ? 'check' : 'copy'} size={18} color={colors.brandCard} />
+                    <Text variant="button" color={colors.brandCard}>
+                      {copied ? 'Copied' : 'Copy address'}
+                    </Text>
+                  </Press>
+                ) : null}
+              </View>
+              <Text variant="footnote" color={colors.ink55} align="center">
                 {depositQrWorks ? `Send only USDC on ${chainLabel}.` : depositQrNote}
               </Text>
-            </SheetCard>
+              {address && moonPay.data?.configured ? (
+                <Button label="Buy with card · MoonPay Sandbox" variant="secondary" loading={openingMoonPay} onPress={buyWithMoonPay} />
+              ) : null}
+              {moonPayError ? (
+                <Text variant="footnote" color={colors.down} align="center">
+                  {moonPayError}
+                </Text>
+              ) : null}
+            </View>
           )}
 
           {/* Test funds only where this network has them; elsewhere the section is simply not there. */}
@@ -216,13 +221,13 @@ export default function Fund() {
           ) : !status ? (
             <Placeholder height={size.button} style={{ borderRadius: radius.card }} />
           ) : status.available && status.usdc !== null ? (
-            <View>
+            <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
               <Button
                 label={`Get ${quantity(status.usdc, 0)} test USDC`}
-                variant="secondary"
                 loading={asking}
                 disabled={!status.wallet?.canAsk}
                 onPress={ask}
+                style={{ marginTop: space.s6 }}
               />
               {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
               {status.wallet === null ? (
@@ -235,12 +240,12 @@ export default function Fund() {
                 </Text>
               ) : null}
               <Outcome outcome={outcome} />
-            </View>
+            </Panel>
           ) : null}
         </ScrollView>
       </Fill>
 
-      <Button label="Continue — set the limits" onPress={() => router.push('/delegate')} />
+      <Button label="Continue · set the limits" onPress={() => router.push('/delegate')} />
     </Screen>
   );
 }

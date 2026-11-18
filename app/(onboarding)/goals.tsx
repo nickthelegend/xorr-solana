@@ -11,17 +11,17 @@
 import React from 'react';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
+import { ScrollView, View } from 'react-native';
+import { Icon, type IconName } from '@/design/Icon';
 import {
   Button,
-  ChoiceChip,
-  Fill,
-  PillWrap,
+  Panel,
+  PanelIcon,
+  Press,
   Progress,
   Screen,
-  Segmented,
   Text,
   colors,
-  size,
   space,
 } from '@/ui';
 import { onboarding } from '@/data/fixtures/onboarding';
@@ -42,50 +42,77 @@ export default function Goals() {
     <Screen>
       <Progress step={1} total={3} onBack={() => goBack()} />
 
-      <Text variant="onboardingTitle" style={{ marginTop: space.s26 }}>
-        {'What should your\nbot optimise for?'}
-      </Text>
-      <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
-        Pick any.
-      </Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s20, gap: space.s14 }}>
+        <View style={{ marginTop: space.s20, gap: space.s6 }}>
+          <Text variant="onboardingTitle">What should your agent aim for?</Text>
+          <Text variant="body" color={colors.ink55}>
+            Pick any. You can change this later.
+          </Text>
+        </View>
 
-      <PillWrap style={{ marginTop: space.s20 }}>
-        {onboarding.goals.map((g) => (
-          <ChoiceChip
-            key={g}
-            label={g}
-            selected={goals.includes(g)}
-            onPress={() => toggleGoal(g)}
-          />
-        ))}
-      </PillWrap>
+        {/* Sanctum's choice list (2026-11-19): one grey card of rows, each with its mark and a check that fills when picked. */}
+        <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+          {onboarding.goals.map((g) => (
+            <ChoiceRow key={g} icon={GOAL_ICON[g] ?? 'target'} label={g} on={goals.includes(g)} onPress={() => toggleGoal(g)} />
+          ))}
+        </Panel>
 
-      <Text variant="cardTitle" style={{ marginTop: space.s30 }}>
-        How much drawdown can you sit through?
-      </Text>
-      <Segmented
-        options={RISK_OPTIONS}
-        value={riskQ}
-        onChange={setRiskQ}
-        height={size.segThumbLg}
-        style={{ marginTop: space.s14 }}
-      />
-      {/*
-        No caption under the drawdown pick. It read "{Balanced} caps single-position size and how far a stop can sit
-        from entry", and nothing does: these answers are kept on this phone and no proposal, strategy or limit reads
-        them. The limits that do bind are set two screens on, and signed.
-      */}
+        <Text variant="section" style={{ marginTop: space.s8 }}>
+          How much drawdown can you sit through?
+        </Text>
+        {/*
+          No caption under the drawdown pick: these answers are kept on this phone and no proposal, strategy or limit
+          reads them. The limits that do bind are set two screens on, and signed.
+        */}
+        <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+          {RISK_OPTIONS.map((o) => (
+            <ChoiceRow key={o.value} icon={RISK_ICON[o.value] ?? 'pulse'} label={o.label} on={riskQ === o.value} onPress={() => setRiskQ(o.value)} radio />
+          ))}
+        </Panel>
+      </ScrollView>
 
-      <Fill />
-
-      <Text variant="footnote" color={colors.ink55} style={{ marginBottom: space.s12 }}>
+      <Text variant="footnote" color={colors.ink55} align="center" style={{ marginBottom: space.s10 }}>
         {goals.length} selected · {risk}
       </Text>
-      <Button
-        label="Continue"
-        disabled={goals.length === 0}
-        onPress={() => router.push('/wallet')}
-      />
+      <Button label="Continue" disabled={goals.length === 0} onPress={() => router.push('/wallet')} />
     </Screen>
+  );
+}
+
+const GOAL_ICON: Record<string, IconName> = {
+  'Grow long term': 'pie',
+  'Trade actively': 'candles',
+  'Earn yield': 'deposit',
+  'Hedge my job': 'shield',
+  'Learn first': 'document',
+};
+const RISK_ICON: Record<number, IconName> = { 0: 'shield', 1: 'pulse', 2: 'sparkle' };
+
+function ChoiceRow({ icon, label, on, onPress, radio }: { icon: IconName; label: string; on: boolean; onPress: () => void; radio?: boolean }) {
+  return (
+    <Press
+      accessibilityRole={radio ? 'radio' : 'checkbox'}
+      accessibilityState={radio ? { selected: on } : { checked: on }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+    >
+      <PanelIcon name={icon} size={36} tone={on ? 'accent' : 'ink'} />
+      <Text variant="rowTitle" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: radio ? 12 : 8,
+          backgroundColor: on ? colors.accent : colors.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {on ? <Icon name="check" size={14} color={colors.accentInk} strokeWidth={3} /> : null}
+      </View>
+    </Press>
   );
 }
