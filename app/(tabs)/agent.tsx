@@ -57,8 +57,11 @@ export default function ChatsRoute() {
   return useDesktop() ? <WebAgent /> : <AgentsHome />;
 }
 
-/** The messenger list; `embedded` draws only the list, for Inbox's Messages side (2026-11-19). */
-export function Chats({ embedded = false }: { embedded?: boolean } = {}) {
+/**
+ * The messenger list; `embedded` draws only the list, for Inbox's Messages side (2026-11-19), and `threads` is drawn
+ * under the pinned XORR Agent row, above the crew rooms (Inbox's direct conversations).
+ */
+export function Chats({ embedded = false, threads }: { embedded?: boolean; threads?: React.ReactNode } = {}) {
   const router = useRouter();
   const showChat = useChatDrawer((s) => s.show);
   const status = useAgentStatus();
@@ -131,6 +134,7 @@ export function Chats({ embedded = false }: { embedded?: boolean } = {}) {
           onPress={() => showChat(null)}
           accessibilityLabel={`Chat with your XORR agent. Agent ${status.label}`}
         />
+        {threads}
         {(mine.data?.crews.length ?? 0) > 4 ? (
           <View
             style={{

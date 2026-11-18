@@ -35,6 +35,7 @@ import {
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import { HeaderIcon } from '@/trade/AssetDetail';
 import { Chats } from './(tabs)/agent';
+import { DmThreads, FollowRequests } from '@/social/InboxParts';
 
 const BELL = require('../assets/art/notifications-bell.png');
 
@@ -83,7 +84,7 @@ function PhoneInbox() {
         </View>
       ) : null}
       {side === 'messages' ? (
-        <Chats embedded />
+        <Chats embedded threads={<DmThreads />} />
       ) : signedOut ? (
         <SignInPrompt />
       ) : (
@@ -93,6 +94,7 @@ function PhoneInbox() {
           contentContainerStyle={{ paddingTop: space.s10, paddingBottom: space.s30 }}
         >
           {refresh.notice}
+          <FollowRequests />
           {errors.length ? (
             <NoticeRow
               text={`${errors.map((e) => e.label).join(', ')} didn’t load`}
