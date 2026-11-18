@@ -16,7 +16,8 @@ import { system } from '@/data/system';
 import { assetGradient } from '@/design/gradients';
 import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
-import { AssetMark, Press, Text, percent, price, space } from '@/ui';
+import { Icon } from '@/design/Icon';
+import { AssetMark, Press, Text, percent, pnlTone, price, space } from '@/ui';
 import { chat, chatShadow, chatType } from './theme';
 
 type Quote = { price: number | null; change: number | null; href: Href; image?: string | null };
@@ -119,11 +120,20 @@ export function MentionCards({
                   {q.price != null ? price(q.price) : 'Open'}
                 </Text>
                 {q.change != null ? (
-                  <Text color={q.change >= 0 ? chat.up : chat.down} style={chatType.chip}>
+                  <Text
+                    color={
+                      pnlTone(q.change, 1) === 'up' ? chat.up : pnlTone(q.change, 1) === 'down' ? chat.down : chat.inkSoft
+                    }
+                    style={chatType.chip}
+                  >
                     {percent(q.change)}
                   </Text>
                 ) : null}
               </View>
+            </View>
+            {/* The card opens the market: said with the chevron every other row in the app uses. */}
+            <View style={{ marginLeft: space.s4 }}>
+              <Icon name="chevron" size={12} color={chat.inkSoft} />
             </View>
           </Press>
         );
