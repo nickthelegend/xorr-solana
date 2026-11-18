@@ -11,11 +11,11 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon, type IconName } from '@/design/Icon';
 import { register } from '@/notifications';
-import { Button, Fill, Screen, SheetCard, Text, colors, radius, space } from '@/ui';
+import { Button, Emblem, Fill, Screen, SheetCard, Text, colors, radius, space } from '@/ui';
 
 const WHAT: { icon: IconName; title: string; body: string }[] = [
   {
-    icon: 'check',
+    icon: 'receipt',
     title: 'An order filled',
     body: 'With the price it filled at, the moment Solana confirms it.',
   },
@@ -46,19 +46,7 @@ export default function Notify() {
     <Screen>
       <Fill>
         <View style={{ flex: 1, justifyContent: 'center', gap: space.s22 }}>
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: radius.full,
-              backgroundColor: colors.control,
-              alignItems: 'center',
-              justifyContent: 'center',
-              alignSelf: 'center',
-            }}
-          >
-            <Icon name="bell" size={28} color={colors.ink} />
-          </View>
+          <Emblem icon="bell" size={64} style={{ alignSelf: 'center' }} />
           <View style={{ gap: space.s8 }}>
             <Text variant="onboardingTitle" align="center">
               Four things worth a buzz
@@ -67,10 +55,24 @@ export default function Notify() {
               Nothing else. Each one has its own switch in Settings.
             </Text>
           </View>
-          <SheetCard padding={space.s16} style={{ gap: space.s14 }}>
+          <SheetCard padding={space.s16} style={{ gap: space.s16 }}>
             {WHAT.map((w) => (
-              <View key={w.title} style={{ flexDirection: 'row', gap: space.s12 }}>
-                <Icon name={w.icon} size={18} color={colors.ink70} />
+              <View key={w.title} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+                {/* Each buzz on its own tile, the same anatomy as a settings row, so the four read as a set. */}
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: radius.square,
+                    backgroundColor: colors.control,
+                    borderWidth: 1,
+                    borderColor: colors.inputBorder,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon name={w.icon} size={18} color={colors.ink} />
+                </View>
                 <View style={{ flex: 1, gap: space.s2 }}>
                   <Text variant="rowPrimary">{w.title}</Text>
                   <Text variant="secondarySm" color={colors.ink55}>

@@ -26,6 +26,7 @@ import {
 } from '@/beta/gate';
 import {
   Button,
+  Emblem,
   LoadingRows,
   Press,
   Screen,
@@ -112,18 +113,7 @@ export default function Beta() {
         contentContainerStyle={{ gap: space.s20, paddingTop: space.s30, paddingBottom: space.s30 }}
       >
         <View style={{ alignItems: 'center', gap: space.s12 }}>
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: radius.full,
-              backgroundColor: colors.control,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="shield" size={28} color={colors.ink} />
-          </View>
+          <Emblem icon={state === 'member' || state === 'open' ? 'check' : 'key'} size={64} />
           <Text variant="screenTitle" align="center">
             {state === 'member' ? 'You’re in' : state === 'open' ? 'No code needed' : 'Enter your invite code'}
           </Text>

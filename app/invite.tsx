@@ -19,7 +19,6 @@ import { Icon } from '@/design/Icon';
 import { inviteMessage, openInviteMessage } from '@/beta/gate';
 import {
   EmptyState,
-  NoticeCard,
   ErrorState,
   HeaderBar,
   LoadingRows,
@@ -58,18 +57,20 @@ function PhoneInvite() {
           <LoadingRows count={3} height={size.row} />
         ) : !d.member ? (
           d.gate ? (
-            <NoticeCard
-              tone="info"
+            <EmptyState
+              icon="key"
               title="Join the beta first"
-              body="Once you are in, you get codes of your own to share here."
-              action={{ label: 'Enter a code', onPress: () => router.push('/beta') }}
+              text="Once you are in, you get codes of your own to share here."
+              actionLabel="Enter a code"
+              onAction={() => router.push('/beta')}
             />
           ) : (
-            <NoticeCard
-              tone="info"
+            <EmptyState
+              icon="gift"
               title="Anyone can join right now"
-              body="XORR is open, so friends sign up without a code. If the beta closes again, your codes appear here."
-              action={{ label: 'Share XORR', onPress: () => void Share.share({ message: openInviteMessage() }) }}
+              text="XORR is open, so friends sign up without a code. If the beta closes again, your codes appear here."
+              actionLabel="Share XORR"
+              onAction={() => void Share.share({ message: openInviteMessage() })}
             />
           )
         ) : (
