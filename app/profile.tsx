@@ -16,7 +16,6 @@ import { WebSettings } from '@/web/settings/WebSettings';
 import { isSolana } from '@/chain';
 import { shownHere } from '@/nav/solanaRoutes';
 import { ScrollView, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
@@ -26,17 +25,15 @@ import {
   PanelIcon,
   PanelRow,
   Placeholder,
-  Press,
   Row,
   Screen,
   Text,
   colors,
-  radius,
-  size,
   space,
 } from '@/ui';
 import { Icon, type IconName } from '@/design/Icon';
 import { Rise } from '@/ui/Rise';
+import { ProfileView } from '@/profile/ProfileView';
 import { usePrivyIdentity } from '@/auth/usePrivyIdentity';
 import { useAsync } from '@/data/useAsync';
 import { repos } from '@/data';
@@ -52,8 +49,6 @@ import {
   worthSwitching,
 } from '@/accounts/switcher';
 import type { AccountWallet } from '@/data/repositories';
-
-const AVATAR = 84;
 
 /** Where the detail went. Each row is a screen that already exists. */
 const ALL_LINKS: readonly { label: string; icon: IconName; href: string; solanaOnly?: boolean }[] = [
@@ -87,7 +82,6 @@ function Profile() {
     async () => (address && !isSolana ? (await system.basenameOf(address)).name : null),
     [address],
   );
-  const [copied, setCopied] = useState(false);
 
   /*
    * Every address on this account, not just the one in use.
@@ -99,15 +93,8 @@ function Profile() {
    */
   const accounts = useAsync(() => repos.wallet.all(), []);
 
-  const short = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : undefined;
-  const display = name.data ?? email ?? short;
-  const initial = (display ?? 'x').replace(/^0x/i, '').charAt(0).toUpperCase();
-
-  async function copy() {
-    if (!address) return;
-    await Clipboard.setStringAsync(address);
-    setCopied(true);
-  }
+  // Before you pick a name: your Basename or email, else the profile's own short wallet.
+  const display = name.data ?? email ?? null;
 
   return (
     <Screen gutter="none" sheet>
@@ -116,103 +103,59 @@ function Profile() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30 }}>
-        <Rise index={0} style={{ alignItems: 'center', marginTop: space.s6, paddingHorizontal: space.gutter }}>
-          {wallet.error ? (
+        {wallet.error ? (
+          <View style={{ paddingHorizontal: space.gutter }}>
             <ErrorState error={wallet.error} onRetry={wallet.reload} />
-          ) : (
-            <>
-              <View
-                style={{
-                  width: AVATAR,
-                  height: AVATAR,
-                  borderRadius: AVATAR / 2,
-                  // Home's lavender avatar (2026-11-19), so the account reads as the same person across screens.
-                  backgroundColor: colors.brandCard,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {display ? (
-                  <Text variant="screenTitle" color={colors.brandCardInk}>
-                    {initial}
-                  </Text>
-                ) : null}
-              </View>
-
-              {display ? (
-                <Text variant="screenTitle" align="center" numberOfLines={1} style={{ marginTop: space.s16 }}>
-                  {display}
-                </Text>
-              ) : wallet.loading ? (
-                <Placeholder width={180} height={26} style={{ marginTop: space.s16 }} />
-              ) : (
-                /*
-                  Nothing to call this account by: the executor has no wallet on file and Privy gave no email. This
-                  was a placeholder that never stopped pulsing, which reads as a name still on its way.
-                */
-                <Text variant="screenTitle" align="center" color={colors.ink55} style={{ marginTop: space.s16 }}>
-                  No wallet yet
-                </Text>
-              )}
-
-              {address && short ? (
-                <Press
-                  onPress={() => void copy()}
-                  accessibilityRole="button"
-                  accessibilityLabel={copied ? 'Address copied' : `Copy address ${address}`}
-                  hitHeight={size.hit}
-                  style={{
-                    marginTop: space.s12,
-                    height: size.pillH,
-                    paddingHorizontal: size.pillPadX,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.s8,
-                    borderRadius: radius.full,
-                    backgroundColor: colors.control,
-                  }}
-                >
-                  <Text variant="secondarySm" color={colors.ink65}>
-                    {copied ? 'Copied' : short}
-                  </Text>
-                  <Icon name={copied ? 'check' : 'copy'} size={15} color={colors.ink55} />
-                </Press>
-              ) : wallet.loading ? (
-                <Placeholder width={150} height={size.pillH} style={{ marginTop: space.s12, borderRadius: radius.full }} />
-              ) : null}
-            </>
-          )}
-        </Rise>
-
-        {worthSwitching(accounts.data ?? []) ? (
-          <Rise index={1}>
-            <AccountSwitcher
-              wallets={accounts.data!}
-              onSwitched={() => {
-                accounts.reload();
-                wallet.reload();
-              }}
+          </View>
+        ) : !address ? (
+          <View style={{ alignItems: 'center', marginTop: space.s16, paddingHorizontal: space.gutter }}>
+            {wallet.loading ? (
+              <Placeholder width={180} height={26} />
+            ) : (
+              /*
+                Nothing to call this account by: the executor has no wallet on file. This was a placeholder that never
+                stopped pulsing, which reads as a name still on its way.
+              */
+              <Text variant="screenTitle" align="center" color={colors.ink55}>
+                No wallet yet
+              </Text>
+            )}
+          </View>
+        ) : (
+          /* One profile screen for you and everyone else (2026-11-19): `ProfileView`, with your account's extras under it. */
+          <Rise index={0} style={{ paddingHorizontal: space.gutter, marginTop: space.s6 }}>
+            <ProfileView
+              wallet={address}
+              isMe
+              fallbackName={display}
+              footer={
+                <View style={{ gap: space.s14 }}>
+                  {worthSwitching(accounts.data ?? []) ? (
+                    <AccountSwitcher
+                      wallets={accounts.data!}
+                      onSwitched={() => {
+                        accounts.reload();
+                        wallet.reload();
+                      }}
+                    />
+                  ) : null}
+                  {/* Sanctum's settings card: one grey card of icon rows. */}
+                  <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+                    {LINKS.map((link) => (
+                      <PanelRow key={link.href} icon={link.icon} label={link.label} onPress={() => router.push(link.href as never)} />
+                    ))}
+                  </Panel>
+                  {wallet.data ? (
+                    <Text variant="footnote" color={colors.ink55} align="center">
+                      {/* The kind of wallet in plain words: no vendor and no network on a main sheet (PLAN.md O3). */}
+                      {kindLabel(wallet.data.kind === 'connected' ? 'connected' : 'embedded')}
+                    </Text>
+                  ) : null}
+                </View>
+              }
             />
           </Rise>
-        ) : null}
-
-        {/* Sanctum's settings card (2026-11-19): one grey card of icon rows. */}
-        <Rise index={2} style={{ marginTop: space.s24, marginHorizontal: space.gutter }}>
-          <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
-            {LINKS.map((link) => (
-              <PanelRow key={link.href} icon={link.icon} label={link.label} onPress={() => router.push(link.href as never)} />
-            ))}
-          </Panel>
-        </Rise>
-
-        {wallet.data ? (
-          <Rise index={3}>
-            <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s18 }}>
-              {/* The kind of wallet in plain words: no vendor and no network on a main sheet (PLAN.md O3). */}
-              {kindLabel(wallet.data.kind === 'connected' ? 'connected' : 'embedded')}
-            </Text>
-          </Rise>
-        ) : null}
+        )}
       </ScrollView>
     </Screen>
   );
@@ -270,7 +213,7 @@ function AccountSwitcher({
   }
 
   return (
-    <View style={{ marginTop: space.s24, marginHorizontal: space.gutter }}>
+    <View>
       <Panel title="Accounts" mark={<PanelIcon name="assets" />}>
         <Text variant="meta" style={{ marginBottom: space.s4 }}>
           {SWITCH_CONSEQUENCE}

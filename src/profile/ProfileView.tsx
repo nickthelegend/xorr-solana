@@ -1,0 +1,506 @@
+/**
+ * One profile screen for you and for everyone else (2026-11-19, after Clashy v2's You and Player pages, in XORR's own
+ * look): who they are, what their record says, and what they hold, call and list.
+ *
+ *   identity    the wallet's mark, the name and @handle they chose (else the short wallet), the bio, and badges from
+ *               real activity only (a day streak, a caller role);
+ *   value       yours only: your recorded value and its chart over a range (`/portfolio/history`). Nobody else's
+ *               money is recorded by the server, so another person's page has no net worth rather than a guess;
+ *   stats       trades (yours), calls, copies, how many calls are up now at today's price, and the day streak;
+ *   tabs        Positions (open perps read by wallet from each venue, plus your xStock holdings), Calls (their crew
+ *               calls you can see), Strategies (Strategy Market listings by that wallet), Crews.
+ *
+ * Every figure is read, not made: a source that does not answer says so in its place.
+ */
+import React, { useMemo, useState } from 'react';
+import { Share, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
+import { Icon } from '@/design/Icon';
+import { assetGradient } from '@/design/gradients';
+import { api } from '@/data/api';
+import { ApiError } from '@/data/apiError';
+import { useAsync } from '@/data/useAsync';
+import { useCachedAsync } from '@/data/cache';
+import { useFreshOnReturn } from '@/data/useFreshOnReturn';
+import { useLogos, perpLogoProps } from '@/data/useLogos';
+import { me as meApi } from '@/data/me';
+import { repos } from '@/data';
+import { system } from '@/data/system';
+import { shellApi } from '@/shell/api';
+import { crewApi, since, type TraderCall } from '@/crew/api';
+import { callMove } from '@/crew/CallCard';
+import { CrewAvatar } from '@/crew/CrewAvatar';
+import { useCallPrices } from '@/crew/useCallPrices';
+import { traderRecord } from '@/crew/traderRecord';
+import { strategyMarket } from '@/strategyMarket/api';
+import { MarketRow } from '@/strategyMarket/parts';
+import { venueName } from '@/trade/model';
+import {
+  AreaChart,
+  AssetMark,
+  LoadingRows,
+  MiniBadge,
+  NoticeRow,
+  Panel,
+  Placeholder,
+  Press,
+  Price,
+  SplitFigure,
+  StatPanel,
+  Text,
+  TextTabs,
+  TimeChips,
+  WalletMark,
+  colors,
+  money,
+  percent,
+  pnlTone,
+  price,
+  radius,
+  size,
+  space,
+} from '@/ui';
+import { toast } from '@/ui/Toast';
+import { profileApi, type Profile } from './api';
+import { dayStreak } from './streak';
+
+type Range = '1D' | '1W' | '1M' | 'ALL';
+type Tab = 'positions' | 'calls' | 'strategies' | 'crews';
+const BUYS = ['long', 'buy', 'yes'];
+const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
+const notFound = (e: unknown) => e instanceof ApiError && e.status === 404;
+
+/** A read that may answer 404 for "nothing here", which is an answer rather than a failure. */
+async function orNull<T>(p: Promise<T>): Promise<T | null> {
+  try {
+    return await p;
+  } catch (e) {
+    if (notFound(e)) return null;
+    throw e;
+  }
+}
+
+export function ProfileView({
+  wallet,
+  isMe,
+  fallbackName,
+  footer,
+}: {
+  wallet: string;
+  isMe: boolean;
+  /** What to call your own account before you pick a name (your email or Basename). */
+  fallbackName?: string | null;
+  /** Your own page's extras under the tabs (account switcher, links). */
+  footer?: React.ReactNode;
+}) {
+  const router = useRouter();
+  const profile = useAsync(() => (isMe ? profileApi.me() : orNull(profileApi.of(wallet))), [wallet, isMe]);
+  const trader = useCachedAsync(`trader:${wallet}`, () => orNull(crewApi.trader(wallet)), [wallet]);
+  const fills = useAsync(() => (isMe ? meApi.fills() : Promise.resolve(null)), [wallet, isMe]);
+  useFreshOnReturn(profile, trader, fills);
+  const nowOf = useCallPrices();
+  const [tab, setTab] = useState<Tab>('positions');
+
+  const p: Profile | null = profile.data ?? null;
+  const t = trader.data ?? null;
+  const short = `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
+  const name = p?.displayName ?? (p?.handle ? `@${p.handle}` : null) ?? (isMe ? fallbackName : null) ?? short;
+  const record = t ? traderRecord(t.calls, nowOf) : null;
+  const streak = useMemo(
+    () =>
+      dayStreak([
+        ...(t?.calls.map((m) => m.createdAt) ?? []),
+        ...(fills.data?.fills.map((f) => f.landedAt) ?? []),
+      ]),
+    [t, fills.data],
+  );
+  const caller = t?.crews.some((c) => c.role === 'caller' || c.role === 'owner') ?? false;
+  const nothing = !isMe && profile.data === null && trader.data === null && !profile.loading && !trader.loading;
+
+  async function share() {
+    try {
+      await Share.share({ message: `${name}${p?.handle && name !== `@${p.handle}` ? ` (@${p.handle})` : ''} on XORR · ${wallet}` });
+    } catch (e) {
+      toast.error('Couldn’t open sharing', e instanceof Error ? e.message : undefined);
+    }
+  }
+
+  if (nothing) {
+    return (
+      <NoticeRow text="Nobody you can see trades from this wallet yet" style={{ marginTop: space.s16 }} />
+    );
+  }
+
+  return (
+    <View style={{ gap: space.s20 }}>
+      {/* Identity: the mark with the actions beside it, the name, the handle and wallet, the bio, the badges. */}
+      <View style={{ gap: space.s12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+          <WalletMark address={wallet} size={76} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+            {isMe ? (
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel="Edit profile"
+                onPress={() => router.push('/edit-profile')}
+                style={{ height: 40, paddingHorizontal: space.s16, borderRadius: radius.full, backgroundColor: colors.ink, justifyContent: 'center' }}
+              >
+                <Text variant="pill" color={colors.bg}>
+                  Edit profile
+                </Text>
+              </Press>
+            ) : null}
+            <RoundIcon icon="send" label="Share profile" onPress={() => void share()} />
+          </View>
+        </View>
+        <View style={{ gap: space.s4 }}>
+          {profile.loading && !p ? (
+            <Placeholder width={180} height={28} />
+          ) : (
+            <Text variant="title" numberOfLines={1}>
+              {name}
+            </Text>
+          )}
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`Copy wallet address ${wallet}`}
+            hitHeight={size.hit}
+            onPress={async () => {
+              await Clipboard.setStringAsync(wallet);
+              toast.success('Address copied', short);
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6, alignSelf: 'flex-start' }}
+          >
+            <Text variant="meta">
+              {name === short ? 'Copy address' : [p?.handle && name !== `@${p.handle}` ? `@${p.handle}` : null, short].filter(Boolean).join(' · ')}
+            </Text>
+            <Icon name="copy" size={13} color={colors.ink55} />
+          </Press>
+          {p?.bio ? (
+            <Text variant="body" color={colors.ink70}>
+              {p.bio}
+            </Text>
+          ) : isMe && !p?.handle && !profile.loading ? (
+            <Text variant="meta" color={colors.ink40}>
+              Pick a name and a handle so people can find you.
+            </Text>
+          ) : null}
+        </View>
+        {streak > 0 || caller || (!isMe && t?.isMe) ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s6 }}>
+            {streak > 0 ? <MiniBadge label={`${streak}-day streak`} /> : null}
+            {caller ? <MiniBadge label="Caller" /> : null}
+            {!isMe && t?.isMe ? <MiniBadge label="You" /> : null}
+          </View>
+        ) : null}
+      </View>
+
+      {isMe ? <OwnValue /> : null}
+
+      {/* The record: only figures a source gave. */}
+      <View style={{ flexDirection: 'row', gap: space.s8 }}>
+        {isMe ? (
+          <StatPanel label="Trades" value={fills.data ? String(fills.data.fills.length) : fills.error ? '—' : '·'} caption="Landed" />
+        ) : (
+          <StatPanel label="Copies" value={t ? String(t.stats.copies) : '—'} caption={t ? `${t.stats.copiers} copier${t.stats.copiers === 1 ? '' : 's'}` : undefined} />
+        )}
+        <StatPanel
+          label="Calls up"
+          value={record && record.priced ? `${record.up}/${record.priced}` : t ? String(t.stats.calls) : '—'}
+          caption={record && record.priced ? 'At today’s price' : t ? 'Calls posted' : undefined}
+          tone={record && record.priced ? (record.up * 2 >= record.priced ? 'up' : 'down') : 'ink'}
+        />
+        <StatPanel label="Streak" value={String(streak)} caption={streak === 1 ? 'Day' : 'Days'} />
+      </View>
+      {trader.error ? <NoticeRow text="Their calls didn’t load" onAction={trader.reload} /> : null}
+
+      <View>
+        <TextTabs
+          options={[
+            { value: 'positions', label: 'Positions' },
+            { value: 'calls', label: t ? `Calls ${t.stats.calls}` : 'Calls' },
+            { value: 'strategies', label: 'Strategies' },
+            { value: 'crews', label: t ? `Crews ${t.crews.length}` : 'Crews' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        <View style={{ marginTop: space.s8 }}>
+          {tab === 'positions' ? (
+            <Positions wallet={wallet} isMe={isMe} />
+          ) : tab === 'calls' ? (
+            !t ? (
+              trader.loading ? <LoadingRows count={3} /> : <Empty text={isMe ? 'You have not posted a call in a crew yet' : 'No calls you can see'} />
+            ) : t.calls.length ? (
+              t.calls.map((m) => <CallLine key={m.id} m={m} now={nowOf(m.call!)} />)
+            ) : (
+              <Empty text={isMe ? 'You have not posted a call in a crew yet' : 'No calls you can see'} />
+            )
+          ) : tab === 'strategies' ? (
+            <Strategies wallet={wallet} isMe={isMe} />
+          ) : !t || !t.crews.length ? (
+            trader.loading ? <LoadingRows count={2} /> : <Empty text={isMe ? 'You are not in a crew yet' : 'No crews you can see'} />
+          ) : (
+            t.crews.map((c) => (
+              <Press
+                key={c.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${c.name}`}
+                onPress={() => router.push(`/crew/${c.id}`)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 58 }}
+              >
+                <CrewAvatar name={c.name} size={38} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text variant="rowTitle" numberOfLines={1}>
+                    {c.name}
+                  </Text>
+                  <Text variant="meta" numberOfLines={1}>
+                    {`${c.role === 'owner' ? 'Owner' : c.role === 'caller' ? 'Caller' : 'Member'} · ${c.memberCount} member${c.memberCount === 1 ? '' : 's'}${c.privacy === 'invite' ? ' · invite-only' : ''}`}
+                  </Text>
+                </View>
+                {c.mine && !isMe ? <MiniBadge label="Joined" /> : null}
+              </Press>
+            ))
+          )}
+        </View>
+      </View>
+
+      {footer}
+    </View>
+  );
+}
+
+/** Your recorded value and its line over a range, as Portfolio draws it. Yours only: nobody else's is recorded. */
+function OwnValue() {
+  const [range, setRange] = useState<Range>('1M');
+  const history = useAsync(() => system.portfolioHistory(range), [range]);
+  const points = (history.data?.points ?? []).filter((x) => Number.isFinite(x.totalUsd));
+  const first = points[0]?.totalUsd;
+  const last = points.at(-1)?.totalUsd;
+  const change = first != null && last != null && points.length >= 2 ? last - first : null;
+  return (
+    <Panel padding={space.s16}>
+      <Text variant="meta">Net worth</Text>
+      <SplitFigure variant="displayM">{last == null ? '—' : money(last)}</SplitFigure>
+      {change != null ? (
+        <Price variant="pill" tone={pnlTone(change)} figure="own">
+          {`${signed(change)}${first ? ` (${percent((change / first) * 100)})` : ''} · ${range === 'ALL' ? 'all time' : range === '1D' ? 'today' : range === '1W' ? 'this week' : 'this month'}`}
+        </Price>
+      ) : null}
+      <View style={{ marginTop: space.s12 }}>
+        {history.error ? (
+          <NoticeRow text="Value history didn’t load" onAction={history.reload} />
+        ) : history.loading ? (
+          <Placeholder height={150} />
+        ) : points.length >= 2 && points.some((x) => x.totalUsd > 0) ? (
+          <AreaChart
+            data={points.map((x) => x.totalUsd)}
+            times={points.map((x) => x.at)}
+            height={150}
+            color={change != null && change < 0 ? colors.down : colors.up}
+            formatValue={(v) => money(v)}
+          />
+        ) : (
+          <Text variant="meta" style={{ paddingVertical: space.s20 }} align="center">
+            No value recorded yet · every 15 minutes once you hold something
+          </Text>
+        )}
+      </View>
+      <TimeChips
+        options={[
+          { value: '1D', label: '1D' },
+          { value: '1W', label: '1W' },
+          { value: '1M', label: '1M' },
+          { value: 'ALL', label: 'All' },
+        ]}
+        value={range}
+        onChange={setRange}
+      />
+    </Panel>
+  );
+}
+
+type OpenPerp = { venue: string; market: string; side: string; pnl: number | null };
+
+/** Open perps for any wallet (each venue's positions are public on Solana), and your own xStock holdings. */
+function Positions({ wallet, isMe }: { wallet: string; isMe: boolean }) {
+  const router = useRouter();
+  const perps = useAsync(async () => {
+    const venues = (await shellApi.perpVenues()).venues.map((v) => v.id);
+    const read = await Promise.all(
+      venues.map(async (venue) => {
+        try {
+          const r = await api.get<{ positions: { market: string; side: string; unrealizedPnlUsd: number | null }[] }>(
+            `/perps/${venue}/positions?owner=${encodeURIComponent(wallet)}`,
+          );
+          return { venue, rows: r.positions.map((x) => ({ venue, market: x.market, side: x.side, pnl: x.unrealizedPnlUsd })), failed: false };
+        } catch {
+          return { venue, rows: [] as OpenPerp[], failed: true };
+        }
+      }),
+    );
+    return { rows: read.flatMap((v) => v.rows), failed: read.filter((v) => v.failed).map((v) => v.venue) };
+  }, [wallet]);
+  const holdings = useAsync(() => (isMe ? repos.portfolio.balance() : Promise.resolve(null)), [wallet, isMe]);
+  const stocks = (holdings.data?.holdings ?? []).filter((h) => !['USDC', 'SOL'].includes(h.symbol) && h.units > 0);
+  const bases = useMemo(
+    () => [...(perps.data?.rows ?? []).map((r) => r.market.replace(/[-/].*$/, '')), ...stocks.map((h) => h.symbol)],
+    [perps.data, stocks],
+  );
+  const logos = useLogos(bases);
+  if (perps.loading || holdings.loading) return <LoadingRows count={3} />;
+  const rows = perps.data?.rows ?? [];
+  return (
+    <View>
+      {rows.map((r) => {
+        const base = r.market.replace(/[-/].*$/, '');
+        const buy = BUYS.includes(r.side.toLowerCase());
+        return (
+          <Press
+            key={`${r.venue}:${r.market}:${r.side}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${r.side} ${r.market} on ${venueName(r.venue)}`}
+            onPress={() => router.push({ pathname: '/venue-market', params: { kind: 'perps', venue: r.venue, market: r.market } })}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
+          >
+            <AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={size.listMark} />
+            <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                <Text variant="rowTitle" numberOfLines={1}>
+                  {base}
+                </Text>
+                <Text variant="pill" color={buy ? colors.up : colors.down}>
+                  {r.side.toUpperCase()}
+                </Text>
+              </View>
+              <Text variant="meta">{`Perp · ${venueName(r.venue)}`}</Text>
+            </View>
+            {r.pnl == null ? (
+              <Text variant="meta">—</Text>
+            ) : (
+              <Price variant="rowValue" tone={pnlTone(r.pnl, 0.005)} figure="own">
+                {signed(r.pnl)}
+              </Price>
+            )}
+          </Press>
+        );
+      })}
+      {stocks.map((h) => (
+        <Press
+          key={h.symbol}
+          accessibilityRole="button"
+          accessibilityLabel={`${h.symbol} holding`}
+          onPress={() => router.push({ pathname: '/venue-market', params: { kind: 'stocks', venue: 'jupiter', market: h.symbol } })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
+        >
+          <AssetMark gradient={assetGradient(h.symbol)} uri={logos[h.symbol] ?? null} size={size.listMark} />
+          <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+            <Text variant="rowTitle" numberOfLines={1}>
+              {h.symbol}
+            </Text>
+            <Text variant="meta">Stock token</Text>
+          </View>
+          <Price variant="rowValue" figure="own">
+            {h.usd == null ? '—' : money(h.usd)}
+          </Price>
+        </Press>
+      ))}
+      {!rows.length && !stocks.length ? (
+        <Empty text={isMe ? 'Nothing open right now' : 'No open perps on this wallet'} />
+      ) : null}
+      {perps.data?.failed.length ? (
+        <Text variant="meta" color={colors.ink40} style={{ marginTop: space.s8 }}>
+          {`${perps.data.failed.map(venueName).join(', ')} didn’t answer`}
+        </Text>
+      ) : null}
+      {perps.error ? <NoticeRow text="Positions didn’t load" onAction={perps.reload} /> : null}
+    </View>
+  );
+}
+
+/** The Strategy Market listings this wallet wrote. */
+function Strategies({ wallet, isMe }: { wallet: string; isMe: boolean }) {
+  const router = useRouter();
+  const listed = useCachedAsync('market:strategies:all', () => strategyMarket.list(), []);
+  const mine = (listed.data?.strategies ?? []).filter((s) => s.author.wallet === wallet);
+  const logos = useLogos(useMemo(() => mine.map((s) => s.instrument.label.replace(/[-/].*$/, '')), [mine]));
+  if (listed.loading && !listed.data) return <LoadingRows count={2} />;
+  if (listed.error && !listed.data) return <NoticeRow text="Strategies didn’t load" onAction={listed.reload} />;
+  if (!mine.length) return <Empty text={isMe ? 'You have not listed a strategy' : 'No strategies listed by this wallet'} />;
+  return (
+    <View>
+      {mine.map((s, i) => (
+        <MarketRow key={s.id} s={s} logos={logos} last={i === mine.length - 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+      ))}
+    </View>
+  );
+}
+
+function CallLine({ m, now }: { m: TraderCall; now: number | null }) {
+  const router = useRouter();
+  const call = m.call!;
+  const move = callMove(call, now);
+  const buy = BUYS.includes(call.side);
+  const market = call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market;
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${call.side} ${market}, open the market`}
+      onPress={() =>
+        router.push({
+          pathname: call.kind === 'predict' ? '/predict/[market]' : '/venue-market',
+          params:
+            call.kind === 'predict'
+              ? { market: call.market, venue: call.venue }
+              : { kind: call.kind, venue: call.venue, market: call.market },
+        } as never)
+      }
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
+    >
+      <View style={{ paddingHorizontal: space.s8, height: 24, borderRadius: radius.full, justifyContent: 'center', backgroundColor: colors.control }}>
+        <Text variant="pill" color={buy ? colors.up : colors.down}>
+          {call.side.toUpperCase()}
+        </Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+        <Text variant="rowTitle" numberOfLines={1}>
+          {`${market}${call.leverage ? ` ${call.leverage}×` : ''}`}
+        </Text>
+        <Text variant="meta" numberOfLines={1}>
+          {`${m.crew.name} · ${since(m.createdAt)} · entry ${call.entryPrice == null ? '—' : price(call.entryPrice)}${m.copyCount ? ` · ${m.copyCount} cop${m.copyCount === 1 ? 'y' : 'ies'}` : ''}`}
+        </Text>
+      </View>
+      {move == null ? (
+        <Text variant="meta">—</Text>
+      ) : (
+        <Price variant="rowValue" tone={pnlTone(move, 1)}>
+          {percent(move)}
+        </Price>
+      )}
+    </Press>
+  );
+}
+
+function RoundIcon({ icon, label, onPress }: { icon: 'send' | 'copy'; label: string; onPress: () => void }) {
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitHeight={size.hit}
+      hitWidth={size.hit}
+      onPress={onPress}
+      style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.control, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon name={icon} size={17} color={colors.ink} />
+    </Press>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return (
+    <Text variant="meta" style={{ paddingVertical: space.s20 }} align="center">
+      {text}
+    </Text>
+  );
+}
