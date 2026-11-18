@@ -17,13 +17,11 @@ import { assetGradient } from '@/design/gradients';
 import { Icon } from '@/design/Icon';
 import {
   AssetMark,
-  Eyebrow,
   InlineError,
   LoadingRows,
   Placeholder,
   Press,
   Price,
-  QuickAction,
   Row,
   Screen,
   SheetCard,
@@ -33,10 +31,14 @@ import {
   percent,
   pnlTone,
   price,
+  radius,
   size,
+  Money,
+  WalletMark,
   space,
 } from '@/ui';
 import { todayChange } from '@/nav/home';
+import { TopCalls } from '@/home/TopCalls';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebHome } from '@/web/home/WebHome';
 import { GettingStarted } from '@/home/GettingStarted';
@@ -105,91 +107,102 @@ function SimpleHome() {
         onScrollBeginDrag={probe.onScrollBeginDrag}
         onMomentumScrollEnd={probe.onMomentumScrollEnd}
       >
-        <View style={{ gap: space.s4 }}>
-          <View
-            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        {/* The head: who you are, search, the inbox and the one way to add money. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel="Open You"
+            onPress={() => router.navigate('/you')}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, flex: 1 }}
           >
-            <Press
-              accessibilityRole="button"
-              accessibilityLabel="Total balance. Open portfolio"
-              style={{ minHeight: space.s44, justifyContent: 'center' }}
-              onPress={() => router.push('/portfolio')}
-            >
-              <Eyebrow>Balance</Eyebrow>
-            </Press>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s18 }}>
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel="Find a market, crew or screen"
-                hitHeight={space.s44}
-                onPress={() => router.push('/find')}
-              >
-                <Icon name="search" size={21} color={colors.ink65} />
-              </Press>
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel={unread ? `Inbox, ${unread} new` : 'Inbox'}
-                hitHeight={space.s44}
-                onPress={() => router.push('/inbox')}
-              >
-                <Icon name="bell" size={21} color={colors.ink65} />
-                {unread ? (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: -2,
-                      right: -2,
-                      width: 9,
-                      height: 9,
-                      borderRadius: 5,
-                      backgroundColor: colors.accent,
-                      borderWidth: 1.5,
-                      borderColor: colors.bg,
-                    }}
-                  />
-                ) : null}
-              </Press>
+            {wallet?.address ? <WalletMark address={wallet.address} size={38} /> : null}
+            <View>
+              <Text variant="secondarySm" color={colors.ink45}>
+                gm,
+              </Text>
+              <Text variant="rowPrimary" figure="market" numberOfLines={1}>
+                {wallet?.address ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}` : 'XORR'}
+              </Text>
             </View>
-          </View>
+          </Press>
+          <HeadButton icon="search" label="Find a market, crew or screen" onPress={() => router.push('/find')} />
+          <HeadButton
+            icon="bell"
+            label={unread ? `Inbox, ${unread} new` : 'Inbox'}
+            dot={!!unread}
+            onPress={() => router.push('/inbox')}
+          />
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel="Add money"
+            onPress={() => router.push('/deposit')}
+            style={{
+              height: HEAD_H,
+              paddingHorizontal: space.s16,
+              borderRadius: radius.full,
+              backgroundColor: colors.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text variant="control" color={colors.accentInk}>
+              Add
+            </Text>
+          </Press>
+        </View>
+        <View style={{ gap: space.s4, marginTop: -space.s8 }}>
           <Press
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
-            style={{ minHeight: space.s44, justifyContent: 'center' }}
+            style={{ justifyContent: 'center' }}
             onPress={() => {
               selectionTick();
               toggle();
-              AccessibilityInfo.announceForAccessibility(
-                hidden ? 'Balance shown' : 'Balance hidden',
-              );
+              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
             }}
           >
+            <Text variant="secondary" color={colors.ink55}>
+              Net worth
+            </Text>
             {balance.loading ? (
-              <Placeholder height={space.s44} width={200} />
+              <Placeholder height={56} width={200} />
             ) : (
-              <Price variant="heroBalance" numberOfLines={1} adjustsFontSizeToFit>
-                {!balance.error && balance.data ? money(balance.data.total) : '—'}
-              </Price>
+              <Money
+                text={!balance.error && balance.data ? money(balance.data.total) : '—'}
+                variant="heroAmount"
+                own
+              />
             )}
           </Press>
-          {change !== null ? (
-            <Price variant="secondary" tone={change === 0 ? 'neutral' : change > 0 ? 'up' : 'down'}>
-              {`${change > 0 ? '+' : ''}${money(change)} today`}
-            </Price>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, flexWrap: 'wrap' }}>
+            {change !== null ? (
+              <View
+                style={{
+                  paddingHorizontal: space.s6,
+                  paddingVertical: space.s2,
+                  borderRadius: radius.glyph,
+                  backgroundColor: change > 0 ? colors.upBg : change < 0 ? colors.downBg : colors.neutralBg,
+                }}
+              >
+                <Price variant="secondary" figure="own" tone={change === 0 ? 'neutral' : change > 0 ? 'up' : 'down'}>
+                  {`${change > 0 ? '+' : ''}${money(change)}`}
+                </Price>
+              </View>
+            ) : null}
+            {change !== null ? (
+              <Text variant="secondary" color={colors.ink55}>
+                today
+              </Text>
+            ) : null}
+          </View>
+          {!balance.error && balance.data ? (
+            <Text variant="secondarySm" color={colors.ink45} figure="own">
+              {`Cash ${money(balance.data.cash)} · Holdings ${money(balance.data.holdings.reduce((t, h) => t + h.usd, 0))}${balance.data.agents ? ` · Agents ${money(balance.data.agents)}` : ''}`}
+            </Text>
           ) : null}
           {balance.error ? <InlineError error={balance.error} onRetry={balance.reload} /> : null}
         </View>
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingHorizontal: space.s8,
-          }}
-        >
-          <QuickAction icon="plus" label="Deposit" onPress={() => router.push('/deposit')} />
-          <QuickAction icon="swap" label="Trade" primary onPress={() => router.push('/trade')} />
-          <QuickAction icon="send" label="Send" onPress={() => router.push('/send')} />
-          <QuickAction icon="sparkle" label="Agent" onPress={() => router.push('/agent-home')} />
-        </View>
+        <TopCalls />
         <GettingStarted list={checklist} />
         <AgentStatus state={agent} />
         {suggestions.length ? (
@@ -243,6 +256,53 @@ function SimpleHome() {
 }
 
 /** Three cards fanned like the deck they open: a still picture, not an animation. */
+const HEAD_H = 38;
+
+/** A round button in the head: the chip surface, the icon in full ink. */
+function HeadButton({
+  icon,
+  label,
+  dot = false,
+  onPress,
+}: {
+  icon: 'search' | 'bell';
+  label: string;
+  dot?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitHeight={space.s44}
+      onPress={onPress}
+      style={{
+        width: HEAD_H,
+        height: HEAD_H,
+        borderRadius: radius.full,
+        backgroundColor: colors.chip,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={icon} size={18} color={colors.ink} />
+      {dot ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 8,
+            right: 9,
+            width: 7,
+            height: 7,
+            borderRadius: radius.full,
+            backgroundColor: colors.accent,
+          }}
+        />
+      ) : null}
+    </Press>
+  );
+}
+
 function DeckGlyph() {
   // Two cards fanned behind a front card that carries a line of a chart: the deck it opens, drawn rather than a blank tile.
   return (
