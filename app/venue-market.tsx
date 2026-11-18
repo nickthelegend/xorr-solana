@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { toast } from '@/ui/Toast';
 import { Linking, ScrollView, View } from 'react-native';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
 import { PriceChart } from '@/trade/PriceChart';
@@ -10,32 +9,52 @@ import { loadSnapshot, snapshotKey, type Snapshot } from '@/trade/assetData';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
-import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
 import {
   AssetMark,
   Button,
+  DOCK_CLEARANCE,
   DetailRow,
-  HeaderBar,
-  InfoButton,
+  Dock,
   InfoSheet,
   InlineError,
   LoadingRows,
   MiniBadge,
+  NoticeRow,
   Press,
   Price,
   Screen,
   Sheet,
   SheetCard,
   Text,
+  TextTabs,
   colors,
+  compactMoney,
   percent,
-  pnlTone,
   price,
   radius,
   size,
   space,
 } from '@/ui';
+import { tinyPrice } from '@/format';
+import {
+  AssetIdentity,
+  AuditTab,
+  CallsTab,
+  DayMove,
+  HeaderIcon,
+  MemeIdentity,
+  PerpPositionRow,
+  PositionRow,
+  StatGrid,
+  StockAbout,
+  VenuesTab,
+  holdersLine,
+  shareMarket,
+  useHolding,
+  useOwnFills,
+  usePerpPosition,
+} from '@/trade/AssetDetail';
 import { OrderSheet } from '@/trade/OrderSheet';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { tradeApi } from '@/trade/api';
@@ -94,7 +113,6 @@ function AssetPage() {
     market = params.market ?? params.mint ?? '',
     venue =
       params.venue ?? (kind === 'predict' ? 'pmamm' : kind === 'perps' ? 'phoenix' : 'jupiter');
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { accepted, setAccepted } = usePredictionEligibility();
   const [order, setOrder] = useState<{
@@ -136,6 +154,25 @@ function AssetPage() {
   const saved = useWatchlist((w) => w.items.some((x) => x.kind === kind && x.market === market));
   const watchReady = useWatchlist((w) => w.loaded);
 
+  const fills = useOwnFills(kind, market);
+  const symbolForHolding = kind === 'memes' ? (data?.meme?.symbol ?? '') : market;
+  const holding = useHolding(kind === 'memes' ? 'memes' : 'stocks', symbolForHolding, market);
+  const held = (kind === 'stocks' || kind === 'memes') && !!holding;
+  const perpPosition = usePerpPosition(venue, market);
+  const [tab, setTab] = useState<string>(kind === 'memes' ? 'audit' : 'overview');
+  const [rangeMove, setRangeMove] = useState<{ text: string | null; tone: 'up' | 'down' | 'neutral' }>({ text: null, tone: 'neutral' });
+  const onMove = React.useCallback((text: string | null, tone: 'up' | 'down' | 'neutral') => setRangeMove({ text, tone }), []);
+  const findCrew = () => router.push('/crews');
+  const name = data?.asset.name ?? market;
+  const mark =
+    kind === 'memes' || kind === 'predict' ? null : (
+      <AssetMark
+        gradient={assetGradient(kind === 'perps' ? base : name)}
+        {...(kind === 'stocks' ? logoProps(logos, name) : perpLogoProps(logos, base))}
+        size={28}
+      />
+    );
+
   return (
     <Screen>
       {/*
@@ -143,87 +180,69 @@ function AssetPage() {
         (hold, then drag), so going back by swipe starts from the left edge on this screen, as it did before iOS 26.
       */}
       <Stack.Screen options={{ gestureResponseDistance: { end: EDGE_SWIPE } }} />
-      <HeaderBar
-        onBack={back}
-        title={
-          kind === 'predict' ? null : (
-            <Text variant="cardTitleLg" numberOfLines={1}>
-              {data?.asset.name ?? ''}
-            </Text>
-          )
-        }
-        right={
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-            {kind !== 'predict' ? (
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}
-                accessibilityState={{ selected: saved }}
-                disabled={!watchReady}
-                hitHeight={size.hit}
-                onPress={async () => {
-                  try {
-                    const on = await useWatchlist.getState().toggle({
-                      kind,
-                      market,
-                      venue,
-                      name: (data?.asset.name ?? market).slice(0, 80),
-                    });
-                    toast.success(on ? 'Added to Watchlist' : 'Removed from Watchlist', data?.asset.name);
-                  } catch {
-                    setProblem('Watchlist could not be saved.');
-                  }
-                }}
-              >
-                <Icon
-                  name={saved ? 'starFilled' : 'star'}
-                  size={22}
-                  color={saved ? colors.rankFirst : colors.ink65}
-                />
-              </Press>
-            ) : null}
-            {kind === 'stocks' || kind === 'perps' ? (
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel="Set a price alert"
-                hitHeight={size.hit}
-                onPress={() =>
-                  router.push({
-                    pathname: '/alerts/new',
-                    params: { symbol: alertSymbol({ kind, market }) ?? market },
-                  })
-                }
-              >
-                <Icon name="bell" size={21} color={colors.ink65} />
-              </Press>
-            ) : null}
-            {kind === 'predict' || kind === 'perps' ? (
-              <InfoButton onPress={() => setSheet('info')} accessibilityLabel="About this market" />
-            ) : null}
-          </View>
-        }
-      />
-      <ScrollView
-        contentContainerStyle={{ gap: space.s20, paddingTop: space.s16, paddingBottom: space.s30 }}
-      >
+      {/* G2c, the asset header: back, the logo with the symbol over its name, then star, alert and share. */}
+      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+        <HeaderIcon name="back" label="Back" onPress={back} testID="asset-back" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {mark ? (
+            <AssetIdentity
+              mark={mark}
+              symbol={kind === 'perps' ? `${base}-PERP` : name}
+              name={kind === 'perps' ? 'Perpetual' : (data?.stock?.company ?? data?.stat ?? '')}
+            />
+          ) : null}
+        </View>
+        {kind !== 'predict' ? (
+          <HeaderIcon
+            testID="asset-star"
+            name={saved ? 'starFilled' : 'star'}
+            active={saved}
+            label={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}
+            disabled={!watchReady}
+            onPress={async () => {
+              try {
+                const on = await useWatchlist.getState().toggle({ kind, market, venue, name: name.slice(0, 80) });
+                toast.success(on ? 'Added to Watchlist' : 'Removed from Watchlist', name);
+              } catch {
+                setProblem('Watchlist could not be saved.');
+              }
+            }}
+          />
+        ) : null}
+        {kind === 'stocks' || kind === 'perps' ? (
+          <HeaderIcon
+            name="bell"
+            label="Set a price alert"
+            onPress={() =>
+              router.push({ pathname: '/alerts/new', params: { symbol: alertSymbol({ kind, market }) ?? market } })
+            }
+          />
+        ) : null}
+        {kind === 'stocks' || kind === 'memes' ? (
+          <HeaderIcon
+            name="external"
+            label="Share"
+            onPress={() =>
+              shareMarket(
+                `${kind === 'memes' ? (data?.meme?.name ?? name) : name}${data?.price != null ? ` ${kind === 'memes' ? tinyPrice(data.price) : price(data.price)}` : ''} on XORR`,
+              )
+            }
+          />
+        ) : null}
+        {kind === 'predict' || kind === 'perps' ? (
+          <HeaderIcon name="more" label="About this market" onPress={() => setSheet('info')} />
+        ) : null}
+      </View>
+      <ScrollView contentContainerStyle={{ gap: space.s16, paddingTop: space.s8, paddingBottom: DOCK_CLEARANCE }}>
         {state.error ? (
-          <InlineError error={state.error} onRetry={state.reload} />
+          <NoticeRow text={'This market didn\u2019t load'} onAction={state.reload} />
         ) : state.loading ? (
           <View style={{ gap: space.s6 }}>
-            <Text variant="secondary" color={colors.ink55}>
-              {params.seedSub ?? ' '}
-            </Text>
-            <Text variant="priceLg" figure="market">
+            <Text variant="displayM" figure="market">
               {params.seedPrice ? price(+params.seedPrice) : ' '}
             </Text>
-            <View
-              style={{
-                height: 230,
-                borderRadius: radius.tile,
-                backgroundColor: colors.surface,
-                marginTop: space.s14,
-              }}
-            />
+            <Text variant="meta">{params.seedSub ?? ' '}</Text>
+            <View style={{ height: 240, borderRadius: radius.tile, backgroundColor: colors.surfaceAlt, marginTop: space.s14 }} />
           </View>
         ) : data ? (
           <>
@@ -254,60 +273,163 @@ function AssetPage() {
                 </View>
                 )}
               </View>
-            ) : (
-              <View style={{ gap: space.s6 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-                  <AssetMark
-                    gradient={assetGradient(kind === 'perps' ? base : data.asset.name)}
-                    {...(kind === 'stocks'
-                      ? logoProps(logos, data.asset.name)
-                      : kind === 'perps'
-                        ? perpLogoProps(logos, base)
-                        : { uri: params.seedImage ?? null })}
-                    size={size.markSm}
-                  />
-                  <Text
-                    variant="secondary"
-                    color={colors.ink55}
-                    numberOfLines={1}
-                    style={{ flex: 1 }}
-                  >
-                    {data.stat}
-                  </Text>
-                  {data.safety ? (
-                    <MiniBadge
-                      label={data.safety.badge}
-                      tone={
-                        /danger|risk|high|warn|fail/i.test(data.safety.badge) ? 'warn' : 'neutral'
-                      }
-                    />
+            ) : kind === 'stocks' ? (
+              <>
+                {/* §3 block 2: the token's price and day on the left, the real share price on the right. */}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
+                  <View style={{ flex: 1, gap: space.s2 }}>
+                    <Price variant="displayM" figure="market" numberOfLines={1} adjustsFontSizeToFit>
+                      {data.price == null ? '\u2014' : price(data.price)}
+                    </Price>
+                    <DayMove price={data.price} pct={data.change} />
+                    {rangeMove.text ? <Text variant="meta">{rangeMove.text}</Text> : null}
+                  </View>
+                  {data.stock?.sharePrice != null ? (
+                    <View style={{ alignItems: 'flex-end', gap: space.s2, paddingTop: space.s6 }}>
+                      <Text variant="label">Share price</Text>
+                      <Price variant="rowValue" figure="market">
+                        {price(data.stock.sharePrice)}
+                      </Price>
+                      {data.price ? (
+                        <Text variant="meta">{`${percent(((data.stock.sharePrice - data.price) / data.price) * 100)} vs token`}</Text>
+                      ) : null}
+                    </View>
                   ) : null}
                 </View>
-                <Text variant="priceLg" figure="market">
-                  {data.price == null ? 'No price' : price(data.price)}
-                </Text>
-                {data.change != null ? (
-                  <Price variant="delta" tone={pnlTone(data.change, 1)}>
-                    {`${percent(data.change)} today`}
-                  </Price>
+                <PriceChart kind="stocks" symbol={market} height={260} bleed fills={fills} onMove={onMove} />
+                {holding ? <PositionRow holding={holding} symbol={market} /> : null}
+                <TextTabs
+                  options={[
+                    { value: 'overview', label: 'Overview' },
+                    { value: 'calls', label: 'Calls' },
+                    { value: 'about', label: 'About' },
+                  ]}
+                  value={tab}
+                  onChange={setTab}
+                />
+                {tab === 'calls' ? (
+                  <CallsTab kind="stocks" market={market} onFindCrew={findCrew} />
+                ) : tab === 'about' ? (
+                  <StockAbout symbol={market} company={data.stock?.company ?? data.stat} sector={data.stock?.sector ?? '\u2014'} />
+                ) : (
+                  <StatGrid
+                    cells={[
+                      ['Sector', data.stock?.sector ?? '\u2014'],
+                      ['Share price', data.stock?.sharePrice != null ? price(data.stock.sharePrice) : '\u2014'],
+                      ['Liquidity', data.stock?.liquidity != null ? compactMoney(data.stock.liquidity) : '\u2014'],
+                      ['Venue', venueName(data.asset.venue)],
+                    ]}
+                  />
+                )}
+              </>
+            ) : kind === 'perps' ? (
+              <>
+                {/* §4 block 2, Hyperliquid's top: the mark and the leverage, funding on the right. */}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
+                  <View style={{ flex: 1, gap: space.s6 }}>
+                    <Price variant="displayM" figure="market" numberOfLines={1} adjustsFontSizeToFit>
+                      {data.price == null ? '\u2014' : price(data.price)}
+                    </Price>
+                    {rangeMove.text ? <Text variant="meta">{`Spot ${rangeMove.text}`}</Text> : null}
+                    <View style={{ alignSelf: 'flex-start' }}>
+                      <MiniBadge label={`Up to ${data.asset.maxLeverage ?? '\u2014'}\u00D7`} />
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: space.s8, paddingTop: space.s4 }}>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text variant="label">Funding</Text>
+                      <Text variant="rowValue" figure="market">
+                        {data.funding
+                          ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%/${data.funding.interval}`
+                          : 'Not reported'}
+                      </Text>
+                    </View>
+                    {data.funding?.yearlyPercent != null ? (
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text variant="label">Yearly</Text>
+                        <Text variant="rowValue" figure="market">
+                          {`${data.funding.yearlyPercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+                <PriceChart kind="perps" symbol={base.toUpperCase()} height={240} bleed fills={fills} onMove={onMove} caption="Spot reference price" />
+                {perpPosition ? (
+                  <PerpPositionRow side={perpPosition.side} pnl={perpPosition.unrealizedPnlUsd} venue={venue} />
                 ) : null}
-              </View>
+                <TextTabs
+                  options={[
+                    { value: 'overview', label: 'Overview' },
+                    { value: 'venues', label: 'Venues' },
+                    { value: 'calls', label: 'Calls' },
+                  ]}
+                  value={tab}
+                  onChange={setTab}
+                />
+                {tab === 'venues' ? (
+                  <VenuesTab market={market} current={venue} />
+                ) : tab === 'calls' ? (
+                  <CallsTab kind="perps" market={market} onFindCrew={findCrew} />
+                ) : (
+                  <StatGrid
+                    cells={[
+                      ['Max leverage', `${data.asset.maxLeverage ?? '\u2014'}\u00D7`],
+                      ['Funding', data.funding ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%/${data.funding.interval}` : 'Not reported'],
+                      ['Funding, yearly', data.funding?.yearlyPercent != null ? `${data.funding.yearlyPercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%` : '\u2014'],
+                      ['Venue', venueName(data.asset.venue)],
+                    ]}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                {/* §5, pump.fun's token page: identity, market cap as the hero, holders, the chart, the audit. */}
+                <MemeIdentity
+                  image={params.seedImage ?? null}
+                  name={data.meme?.name ?? name}
+                  symbol={data.meme?.symbol ?? name}
+                  mint={market}
+                  badge={data.safety?.badge ?? null}
+                  risky={!!data.safety && /danger|risk|high|warn|fail/i.test(data.safety.badge)}
+                  priceUsd={data.price}
+                />
+                <View style={{ gap: space.s2 }}>
+                  <Text variant="label">Market cap</Text>
+                  <Price variant="displayM" figure="market">
+                    {data.meme?.marketCap != null ? compactMoney(data.meme.marketCap) : '\u2014'}
+                  </Price>
+                  <Text variant="meta">
+                    {[
+                      data.meme?.liquidity != null ? `Liquidity ${compactMoney(data.meme.liquidity)}` : null,
+                      data.meme?.fdv != null ? `FDV ${compactMoney(data.meme.fdv)}` : null,
+                      holdersLine(data.meme?.safety?.holders),
+                    ]
+                      .filter(Boolean)
+                      .join(' \u00B7 ')}
+                  </Text>
+                </View>
+                {data.pool ? (
+                  <PriceChart kind="memes" symbol={data.pool} height={240} bleed fills={fills} caption={'Pool trades \u00B7 GeckoTerminal'} />
+                ) : null}
+                {holding ? <PositionRow holding={holding} symbol={data.meme?.symbol ?? name} /> : null}
+                <TextTabs
+                  options={[
+                    { value: 'audit', label: 'Audit' },
+                    { value: 'calls', label: 'Calls' },
+                  ]}
+                  value={tab}
+                  onChange={setTab}
+                />
+                {tab === 'calls' ? (
+                  <CallsTab kind="memes" market={market} onFindCrew={findCrew} />
+                ) : (
+                  <AuditTab safety={data.meme?.safety ?? null} warning={data.safety?.warning} />
+                )}
+              </>
             )}
-            {kind !== 'predict' && (kind !== 'memes' || data.pool) ? (
-              <PriceChart
-                kind={kind}
-                symbol={
-                  kind === 'memes' ? data.pool! : kind === 'perps' ? base.toUpperCase() : market
-                }
-                caption={
-                  kind === 'perps'
-                    ? 'Spot reference price'
-                    : kind === 'memes'
-                      ? 'Pool trades · GeckoTerminal'
-                      : undefined
-                }
-              />
-            ) : null}
+            {kind === 'predict' ? (
+              <>
             <View>
               {data.safety ? (
                 <DetailRow
@@ -347,26 +469,46 @@ function AssetPage() {
                 Devnet preview · trading opens on mainnet
               </Text>
             ) : null}
+              </>
+            ) : null}
           </>
         ) : null}
-        {compliance.error ? (
-          <InlineError error={compliance.error} onRetry={compliance.reload} />
-        ) : null}
-        {prefs.error && kind === 'memes' ? <InlineError error={prefs.error} /> : null}
+        {compliance.error ? <InlineError error={compliance.error} onRetry={compliance.reload} /> : null}
+        {prefs.error && kind === 'memes' ? <NoticeRow text={'Meme presets didn\u2019t load'} /> : null}
         {problem ? (
-          <Text variant="secondary" color={colors.down}>
+          <Text variant="meta" color={colors.down}>
             {problem}
           </Text>
         ) : null}
       </ScrollView>
       {data ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: space.s10,
-            paddingTop: space.s10,
-            paddingBottom: Math.max(insets.bottom - space.s10, space.s4),
-          }}
+        <Dock
+          testID="asset-dock"
+          above={
+            kind === 'memes' && prefs.presets.length ? (
+              <View style={{ flexDirection: 'row', gap: space.s8 }}>
+                {prefs.presets.slice(0, 3).map((amount) => (
+                  <Press
+                    key={amount}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Buy ${amount} SOL`}
+                    disabled={!canOrder}
+                    onPress={() => setOrder({ action: 'buy', amount })}
+                    style={{
+                      flex: 1,
+                      height: 36,
+                      borderRadius: radius.full,
+                      backgroundColor: colors.chip,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text variant="pill">{`${amount} SOL`}</Text>
+                  </Press>
+                ))}
+              </View>
+            ) : undefined
+          }
         >
           {kind === 'predict' && venue === 'world' ? (
             // World fills come from its own service: the way to trade is its site, said as the one action here.
@@ -389,32 +531,32 @@ function AssetPage() {
                   setOrder({ action: 'yes' });
                 }}
               />
-              <Outcome
-                side="no"
-                value={data.no}
-                disabled={!canOrder}
-                onPress={() => setOrder({ action: 'no' })}
-              />
+              <Outcome side="no" value={data.no} disabled={!canOrder} onPress={() => setOrder({ action: 'no' })} />
             </>
           ) : (
             <>
               <Button
+                testID="asset-buy"
                 style={{ flex: 1 }}
                 variant="long"
                 label={kind === 'perps' ? 'Long' : 'Buy'}
                 disabled={!canOrder}
                 onPress={() => setOrder({ action: buy })}
               />
-              <Button
-                style={{ flex: 1 }}
-                variant="short"
-                label={kind === 'perps' ? 'Short' : 'Sell'}
-                disabled={!canOrder}
-                onPress={() => setOrder({ action: sell })}
-              />
+              {/* §3 block 7: Sell only beside a holding; Short always beside Long. Never a white button. */}
+              {kind === 'perps' || held ? (
+                <Button
+                  testID="asset-sell"
+                  style={{ flex: 1 }}
+                  variant="short"
+                  label={kind === 'perps' ? 'Short' : 'Sell'}
+                  disabled={!canOrder}
+                  onPress={() => setOrder({ action: sell })}
+                />
+              ) : null}
             </>
           )}
-        </View>
+        </Dock>
       ) : null}
       {sheet === 'info' ? (
         <InfoSheet

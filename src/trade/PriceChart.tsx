@@ -6,27 +6,30 @@
  * no history), GeckoTerminal pool candles for memecoins. Rows are folded into at most `MAX_CANDLES` buckets so a candle
  * is wide enough to read on a phone. Nothing is synthesised: a range with fewer than two candles says so.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/data/api';
 import { prefetch, useCachedAsync } from '@/data/cache';
 import { memes } from '@/memes/api';
+import { Icon } from '@/design/Icon';
 import {
   AreaChart,
   Candlestick,
-  InlineError,
-  Pill,
+  NoticeRow,
   Placeholder,
   Press,
   Text,
+  TimeChips,
   chart,
   colors,
   price as fmtPrice,
   radius,
+  size,
   space,
   tightProjection,
   type Candle,
 } from '@/ui';
+import { candleMarks, lineMarks, type TimedFill } from '@/ui/charts/marks';
 import type { Kind } from './model';
 
 /** Axis labels: enough digits to tell two levels apart, never a compact "0.2K" that every level shares. */
@@ -160,16 +163,32 @@ export function prefetchChart(kind: Kind, symbol: string, range: Range = '1W') {
   prefetch(chartKey(kind, symbol, range), () => loadChart(kind, symbol, range));
 }
 
+/**
+ * The asset page's chart (LAYOUT-BLUEPRINT §3 blocks 3–4): full-bleed under the price, the person's own fills marked on
+ * it, then the range as level-3 time chips with the Line/Candle switch as one icon at the right end. A tapped candle
+ * reads out above the chart; how to read one lives in the page's (i) sheet rather than a hint line here.
+ */
 export function PriceChart({
   kind,
   symbol,
   caption,
   initialRange = '1W',
+  height = CHART_H,
+  fills,
+  bleed = false,
+  onMove,
 }: {
   kind: Kind;
   symbol: string;
   caption?: string;
   initialRange?: Range;
+  height?: number;
+  /** The person's own fills in this market, marked where they happened. */
+  fills?: readonly TimedFill[];
+  /** Run to the screen's edges, past the gutter (Robinhood's chart). */
+  bleed?: boolean;
+  /** The move across the range in view, "−8.15% past week", for the price block above to print. */
+  onMove?: (text: string | null, tone: 'up' | 'down' | 'neutral') => void;
 }) {
   const [range, setRange] = useState<Range>(initialRange);
   const [mode, setMode] = useState<'candles' | 'line'>('candles');
@@ -180,50 +199,55 @@ export function PriceChart({
     [],
   );
   const { candles, times } = useMemo(() => fold(state.data ?? []), [state.data]);
+  const spans = useMemo(
+    () =>
+      times.map((start, i) => ({
+        start,
+        end: times[i + 1] ?? start + (times.length > 1 ? times[1]! - times[0]! : 60_000),
+      })),
+    [times],
+  );
+  const inCandles = useMemo(() => (fills?.length ? candleMarks(fills, spans) : []), [fills, spans]);
+  const onLine = useMemo(() => (fills?.length ? lineMarks(fills, times) : []), [fills, times]);
   const pick = selected != null && selected < candles.length ? candles[selected] : undefined;
   const first = candles[0]?.open;
   const last = candles.at(-1)?.close;
   const up = first != null && last != null ? last >= first : true;
+  const edge = bleed ? { marginHorizontal: -space.gutter } : null;
   const move = first && last ? ((last - first) / first) * 100 : null;
+  useEffect(() => {
+    if (!onMove) return;
+    if (move == null) return onMove(null, 'neutral');
+    const text = `${move >= 0 ? '+' : '\u2212'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 2 })}% ${SPAN[range]}`;
+    onMove(text, Math.abs(move) < 0.005 ? 'neutral' : move > 0 ? 'up' : 'down');
+  }, [move, range, onMove]);
   return (
     <View style={{ gap: space.s10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 18 }}>
-        {pick ? (
+      {pick ? (
+        <View style={{ minHeight: 18 }}>
           <Readout candle={pick} time={times[selected!]} range={range} />
-        ) : move != null ? (
-          <>
-            <Text variant="secondarySm" color={up ? colors.up : colors.down} figure="market">
-              {`${move >= 0 ? '+' : '−'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 2 })}%`}
-              <Text variant="secondarySm" color={colors.ink45}>{` ${SPAN[range]}`}</Text>
-            </Text>
-            <View style={{ flex: 1 }} />
-            {mode === 'candles' ? (
-              <Text variant="secondarySm" color={colors.ink38}>
-                Tap a candle to read it
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-      </View>
-      <View style={{ height: CHART_H, justifyContent: 'center' }}>
+        </View>
+      ) : null}
+      <View style={[{ height, justifyContent: 'center' }, edge]}>
         {state.error ? (
-          <InlineError error={state.error} onRetry={state.reload} />
+          <NoticeRow text={'The chart didn\u2019t load'} onAction={state.reload} style={{ marginHorizontal: space.gutter }} />
         ) : state.loading ? (
-          <Placeholder height={CHART_H} color={colors.surface} style={{ borderRadius: radius.tile }} />
+          <Placeholder height={height} color={colors.surface} style={{ borderRadius: radius.tile }} />
         ) : candles.length < 2 ? (
-          <Text variant="secondary" color={colors.ink45} align="center">
-            Not enough trades in this range yet.
+          <Text variant="meta" align="center">
+            Not enough trades in this range yet
           </Text>
         ) : mode === 'candles' ? (
           <Candlestick
             series={candles}
             projection={tightProjection(candles)}
-            height={CHART_H}
+            height={height}
             seriesKey={`${symbol}:${range}`}
             pending={state.stale}
             selected={selected}
             onSelect={setSelected}
             lastPrice={{ value: last!, label: fmtPrice(last!) }}
+            marks={inCandles}
             grid
             showAxis
             formatAxis={axisPrice}
@@ -237,8 +261,9 @@ export function PriceChart({
             figure="market"
             seriesKey={`${symbol}:${range}`}
             pending={state.stale}
-            height={CHART_H}
+            height={height}
             color={up ? colors.up : colors.down}
+            marks={onLine}
             endDot
           />
         )}
@@ -246,42 +271,36 @@ export function PriceChart({
       {!state.error && !state.loading && candles.length >= 2 ? (
         <TimeAxis times={times} range={range} gutter={mode === 'candles' ? chart.axisWidth : 0} />
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-        {(Object.keys(DAYS) as Range[]).map((r) => (
-          <Pill
-            key={r}
-            label={r}
-            selected={r === range}
-            onPress={() => {
-              setSelected(null);
-              setRange(r);
+      <TimeChips
+        testID="chart-range"
+        options={(Object.keys(DAYS) as Range[]).map((r) => ({ value: r, label: r }))}
+        value={range}
+        onChange={(r) => {
+          setSelected(null);
+          setRange(r);
+        }}
+        trailing={
+          <Press
+            testID="chart-mode"
+            accessibilityRole="button"
+            accessibilityLabel={mode === 'candles' ? 'Show line chart' : 'Show candles'}
+            onPress={() => setMode(mode === 'candles' ? 'line' : 'candles')}
+            hitHeight={size.hit}
+            hitWidth={size.hit}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: radius.full,
+              backgroundColor: colors.control,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
-          />
-        ))}
-        <View style={{ flex: 1 }} />
-        <Press
-          accessibilityRole="button"
-          accessibilityLabel={mode === 'candles' ? 'Show line chart' : 'Show candles'}
-          onPress={() => setMode(mode === 'candles' ? 'line' : 'candles')}
-          hitHeight={44}
-          style={{
-            height: 34,
-            paddingHorizontal: space.s12,
-            borderRadius: radius.full,
-            backgroundColor: colors.surfaceAlt,
-            justifyContent: 'center',
-          }}
-        >
-          <Text variant="control" color={colors.ink70}>
-            {mode === 'candles' ? 'Line' : 'Candles'}
-          </Text>
-        </Press>
-      </View>
-      {caption ? (
-        <Text variant="footnote" color={colors.ink38}>
-          {caption}
-        </Text>
-      ) : null}
+          >
+            <Icon name={mode === 'candles' ? 'pulse' : 'candles'} size={16} color={colors.ink} />
+          </Press>
+        }
+      />
+      {caption ? <Text variant="label">{caption}</Text> : null}
     </View>
   );
 }

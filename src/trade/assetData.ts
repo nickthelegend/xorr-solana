@@ -1,7 +1,7 @@
 /** The asset page's data, outside the route file so a list row can prefetch it before navigating. */
 import { api } from '@/data/api';
 import { system } from '@/data/system';
-import { memes } from '@/memes/api';
+import { memes, type TokenPage } from '@/memes/api';
 import { shellApi } from '@/shell/api';
 import { compactMoney, price } from '@/ui';
 import { eligibilityHeaders } from './api';
@@ -23,6 +23,19 @@ export type Snapshot = {
   rows?: [string, string][];
   resolved?: boolean;
   oracleNotice?: string;
+  /** Stocks: the share's own price and the token's facts, as figures for the page's price block and stat grid. */
+  stock?: { company: string; sector: string; sharePrice: number | null; liquidity: number | null };
+  /** Perps: the venue's funding, where it reports one. */
+  funding?: { ratePercent: number; interval: string; yearlyPercent: number | null } | null;
+  /** Memes: the token's market and the safety reads behind its badge. */
+  meme?: {
+    name: string;
+    symbol: string;
+    marketCap: number | null;
+    fdv: number | null;
+    liquidity: number | null;
+    safety: NonNullable<TokenPage['safety']> | null;
+  };
 };
 
 export function snapshotKey(
@@ -54,6 +67,12 @@ export async function loadSnapshot(
       change: row.change24hPct,
       stat: row.name.replace(/\s*xStock$/i, ''),
       tradable: true,
+      stock: {
+        company: row.name.replace(/\s*xStock$/i, ''),
+        sector: row.sector,
+        sharePrice: row.underlyingPrice,
+        liquidity: row.liquidityUsd,
+      },
       rows: [
         ['Sector', row.sector],
         ...(row.underlyingPrice == null
@@ -75,6 +94,14 @@ export async function loadSnapshot(
         ? { badge: token.safety.badge, warning: token.safety.warning }
         : { badge: 'Unknown', warning: 'Safety evidence unavailable.' },
       tradable: true,
+      meme: {
+        name: row?.name ?? `${market.slice(0, 4)}\u2026${market.slice(-4)}`,
+        symbol: row?.symbol ?? '',
+        marketCap: row?.marketCapUsd ?? null,
+        fdv: row?.fdvUsd ?? null,
+        liquidity: row?.liquidityUsd ?? null,
+        safety: token.safety ?? null,
+      },
       rows: [
         ['Market cap', compactMoney(row?.marketCapUsd)],
         ['Liquidity', compactMoney(row?.liquidityUsd)],
@@ -117,6 +144,14 @@ export async function loadSnapshot(
       price: row.markPrice,
       stat: `Perpetual · up to ${row.maxLeverage}×`,
       tradable: true,
+      funding:
+        funding?.ratePercent == null
+          ? null
+          : {
+              ratePercent: funding.ratePercent,
+              interval: funding.intervalSeconds >= 3600 ? `${funding.intervalSeconds / 3600}h` : `${funding.intervalSeconds}s`,
+              yearlyPercent: funding.annualizedRatePercent,
+            },
       rows: [['Max leverage', `${row.maxLeverage}×`], ...fundingRow],
     };
   }

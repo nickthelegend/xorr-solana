@@ -557,7 +557,7 @@ const MemeRow = React.memo(function MemeRow({
       meta={meta || r.symbol}
       value={r.marketCapUsd == null ? '\u2014' : compactMoney(r.marketCapUsd)}
       change={r.change24hPct != null ? { label: percent(r.change24hPct), tone: pnlTone(r.change24hPct, 1) } : null}
-      onPress={() => onOpen(asset, undefined, { price: r.priceUsd, sub: r.name, pool: r.pool })}
+      onPress={() => onOpen(asset, undefined, { price: r.priceUsd, sub: r.name, pool: r.pool, image: r.imageUrl ?? null })}
       trailing={
         <Press
           accessibilityRole="button"

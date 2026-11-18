@@ -29,12 +29,15 @@ import {
   Text,
   signIn,
   colors,
+  divider,
+  size,
   space,
   price,
   border,
   radius,
   typeScale,
 } from '@/ui';
+import { repos } from '@/data';
 import {
   amountUnit,
   orderFor,
@@ -94,10 +97,15 @@ export function OrderSheet({
   onDone?: (receipt?: Receipt, sized?: { amount: number; usd: boolean }) => void;
 }) {
   const signer = useSolanaSigner();
+  // The side segment (LAYOUT-BLUEPRINT §6 block 2) switches the ticket between its two sides; each side is its own
+  // session, so the amount and the quote start again for the side chosen.
+  const [side, setSide] = useState<Action>(action);
   return (
     <SheetSession
-      key={`${signer.address}:${asset.kind}:${asset.market}:${action}`}
-      {...{ asset, action, initialAmount, initialPercent, initialLeverage, accepted, docked, onClose, onDone, signer }}
+      key={`${signer.address}:${asset.kind}:${asset.market}:${side}`}
+      action={side}
+      onSide={setSide}
+      {...{ asset, initialAmount, initialPercent, initialLeverage, accepted, docked, onClose, onDone, signer }}
     />
   );
 }
@@ -112,9 +120,11 @@ function SheetSession({
   onClose,
   onDone,
   signer,
+  onSide,
 }: {
   asset: Asset;
   action: Action;
+  onSide: (side: Action) => void;
   initialAmount?: string;
   initialPercent?: 25 | 50 | 100;
   initialLeverage?: number;
@@ -438,6 +448,26 @@ function SheetSession({
       : 'accent';
   const shortUnit = asset.kind === 'perps' ? 'USD' : unit;
   const [picker, setPicker] = useState<'venue' | 'slippage' | 'info'>();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // What the person can spend on this side, for the balance line and Max: USDC to buy a stock, open a perp or buy an
+  // outcome, the shares held to sell a stock, SOL to buy a meme (no Max there: the network fee comes out of the SOL).
+  const funds = useAsync(() => (signer.ready ? repos.portfolio.balance() : Promise.resolve(null)), [signer.ready]);
+  const heldOf = (symbol: string) => funds.data?.holdings.find((h) => h.symbol === symbol)?.units ?? 0;
+  const availableUnit =
+    asset.kind === 'memes' ? 'SOL' : asset.kind === 'stocks' && action === 'sell' ? asset.market : 'USDC';
+  const available =
+    !funds.data || special || (asset.kind === 'memes' && action === 'sell')
+      ? null
+      : asset.kind === 'memes'
+        ? heldOf('SOL')
+        : asset.kind === 'stocks' && action === 'sell'
+          ? heldOf(asset.market)
+          : heldOf('USDC');
+  const places = amountDecimalsFor(asset.kind, action);
+  const maxAmount =
+    available && available > 0 && asset.kind !== 'memes'
+      ? String(Math.floor(available * 10 ** places) / 10 ** places)
+      : null;
   const presets =
     asset.kind === 'memes'
       ? prefs.presets
@@ -534,15 +564,16 @@ function SheetSession({
     ) : stage === 'review' && reviewed ? (
       <HoldButton
         key={key}
-        label="Hold to confirm"
+        label={`Hold to ${verb.toLowerCase()}`}
+        tone={sideVariant === 'short' ? 'stop' : 'accent'}
         ramp
         accessibilityHint="Hold to review this transaction in your wallet and sign"
         loading={busy}
         disabled={disabled}
         onCommit={confirm}
         style={{
-          backgroundColor:
-            sideVariant === 'short' ? colors.ink : colors.accent,
+          // Sell and Short hold on the dark fill, never white (LAYOUT-BLUEPRINT G6); Buy and Long on lavender.
+          backgroundColor: sideVariant === 'short' ? colors.control : colors.accent,
         }}
       />
     ) : !signer.ready && devSigned ? (
@@ -581,8 +612,7 @@ function SheetSession({
 
   // One body, two frames: a sheet on the phone, a panel docked in the desktop terminal.
   const Frame = docked ? TicketDock : Sheet;
-  const amountDecimals =
-    asset.kind === 'memes' ? 9 : asset.kind === 'stocks' && action === 'sell' ? 6 : 2;
+  const amountDecimals = amountDecimalsFor(asset.kind, action);
   return (
     <Frame
       onClose={onClose}
@@ -591,7 +621,7 @@ function SheetSession({
       title={`${verb} ${asset.name}`}
       subtitle={
         stage === 'enter' || stage === 'review'
-          ? `${venueName(reviewed ? prepared!.venue : venue)}${asset.cluster === 'devnet' ? ' · Devnet' : ''}`
+          ? `via ${venueName(reviewed ? prepared!.venue : venue)}${comparison.data?.best?.venue === venue ? ' \u00B7 best' : ''}${asset.cluster === 'devnet' ? ' \u00B7 Devnet' : ''}`
           : undefined
       }
       testID="order-sheet"
@@ -715,6 +745,14 @@ function SheetSession({
         </View>
       ) : (
         <>
+          {!docked && (isPerpOpen || ((asset.kind === 'stocks' || asset.kind === 'memes') && action === 'sell')) ? (
+            <SideSegment
+              sides={isPerpOpen ? ['long', 'short'] : ['buy', 'sell']}
+              value={action}
+              disabled={busy}
+              onChange={onSide}
+            />
+          ) : null}
           {special ? (
             action === 'tpsl' ? (
               <View style={{ gap: space.s8 }}>
@@ -839,10 +877,32 @@ function SheetSession({
                 </Text>
               </View>
               )}
-              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.s8 }}>
-                {presets.map((v, i) => (
+              {available != null ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 24 }}>
+                  <Text variant="meta" figure="units" style={{ flex: 1 }}>
+                    {`Available ${available.toLocaleString('en-US', { maximumFractionDigits: amountDecimals })} ${availableUnit}`}
+                  </Text>
+                  {maxAmount ? (
+                    <Press
+                      testID="order-max"
+                      accessibilityRole="button"
+                      accessibilityLabel="Use the whole available amount"
+                      hitHeight={size.hit}
+                      disabled={busy}
+                      onPress={() => setAmount(maxAmount)}
+                    >
+                      <Text variant="pill" color={colors.accent}>
+                        Max
+                      </Text>
+                    </Press>
+                  ) : null}
+                </View>
+              ) : null}
+              {/* Four equal presets, as pump.fun and GMGN draw them: three amounts and Max. */}
+              <View style={{ flexDirection: 'row', gap: space.s8 }}>
+                {presets.slice(0, maxAmount ? 3 : 4).map((v, i) => (
                   <Pill
-                    style={{ minWidth: 72, height: space.s38 }}
+                    style={{ flexGrow: 1, flexBasis: 0, height: 36 }}
                     key={i}
                     label={
                       asset.kind === 'memes'
@@ -856,9 +916,18 @@ function SheetSession({
                     onPress={() => setAmount(v)}
                   />
                 ))}
+                {maxAmount ? (
+                  <Pill
+                    style={{ flexGrow: 1, flexBasis: 0, height: 36 }}
+                    label="Max"
+                    selected={amount === maxAmount}
+                    disabled={busy}
+                    onPress={() => setAmount(maxAmount)}
+                  />
+                ) : null}
                 {asset.kind === 'memes' ? (
                   <Pill
-                    style={{ height: space.s38, minWidth: space.s44 }}
+                    style={{ flexGrow: 1, flexBasis: 0, height: 36 }}
                     label={editing ? 'Done' : 'Edit'}
                     disabled={busy || !prefs.ready}
                     onPress={() => {
@@ -952,7 +1021,30 @@ function SheetSession({
               ]}
             />
           ) : null}
-          <View>
+          {/* pump.fun's "Order details": venue, fees and slippage fold into one row, so the keypad does not move. */}
+          {!docked && !special ? (
+            <Press
+              testID="order-details"
+              accessibilityRole="button"
+              accessibilityLabel={detailsOpen ? 'Hide order details' : 'Show order details'}
+              accessibilityState={{ expanded: detailsOpen }}
+              onPress={() => setDetailsOpen(!detailsOpen)}
+              style={[{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.s6 }, divider]}
+            >
+              <Text variant="pill">Order details</Text>
+              <View style={{ transform: [{ rotate: detailsOpen ? '-90deg' : '90deg' }] }}>
+                <Icon name="chevron" size={12} color={colors.ink55} strokeWidth={2.2} />
+              </View>
+              <View style={{ flex: 1 }} />
+              <Text variant="meta" numberOfLines={1}>
+                {isPerpOpen && quote?.platformFee
+                  ? `XORR ${quote.platformFee.display}`
+                  : `${venueName(venue)} · ${slippageLabel} max slippage`}
+              </Text>
+            </Press>
+          ) : null}
+          {docked || special || detailsOpen ? (
+            <View>
             {isPerpOpen && !short ? (
               <DetailRow
                 label="Venue"
@@ -992,7 +1084,8 @@ function SheetSession({
             {comparison.error ? (
               <ErrorState error={comparison.error} onRetry={comparison.reload} />
             ) : null}
-          </View>
+            </View>
+          ) : null}
           {isPerpOpen && setup ? (
             <SetupCard
               venue={venue}
@@ -1015,7 +1108,7 @@ function SheetSession({
           {!docked && !special && !(asset.kind === 'memes' && action === 'sell') ? (
             <View pointerEvents={busy ? 'none' : 'auto'}>
               <Keypad
-                rowHeight={height < 740 ? (isPerpOpen ? 42 : 46) : 54}
+                rowHeight={isPerpOpen ? (height < 740 ? 38 : 42) : height < 740 ? 46 : 54}
                 onPress={(k) => {
                   if (!busy)
                     setAmount((v) =>
@@ -1134,5 +1227,62 @@ function SetupCard({
         <Button variant="secondary" label="Set it up" onPress={onSetUp} style={{ flex: 1 }} />
       </View>
     </SheetCard>
+  );
+}
+
+/** How many decimals an amount takes on this side: SOL to 9, shares to 6, dollars to 2. */
+function amountDecimalsFor(kind: Asset['kind'], action: Action): number {
+  return kind === 'memes' ? 9 : kind === 'stocks' && action === 'sell' ? 6 : 2;
+}
+
+/**
+ * Hyperliquid's side segment (LAYOUT-BLUEPRINT §6 block 2): Long | Short, or Buy | Sell. The chosen half takes its
+ * side's dock colour, lavender for Long and Buy, the dark fill for Short and Sell; the other half is a plain label.
+ */
+function SideSegment({
+  sides,
+  value,
+  onChange,
+  disabled,
+}: {
+  sides: readonly [Action, Action];
+  value: Action;
+  onChange: (side: Action) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <View
+      testID="order-side"
+      accessibilityRole="tablist"
+      style={{ flexDirection: 'row', height: 40, borderRadius: radius.full, backgroundColor: colors.inputBg, padding: 3 }}
+    >
+      {sides.map((side, i) => {
+        const on = side === value;
+        const first = i === 0;
+        const label = side.charAt(0).toUpperCase() + side.slice(1);
+        return (
+          <Press
+            key={side}
+            testID={`order-side-${side}`}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: on, disabled }}
+            disabled={disabled || on}
+            onPress={() => onChange(side)}
+            style={{
+              flex: 1,
+              borderRadius: radius.full,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: on ? (first ? colors.accent : colors.control) : 'transparent',
+            }}
+          >
+            <Text variant="pill" color={on ? (first ? colors.accentInk : colors.ink) : colors.ink55}>
+              {label}
+            </Text>
+          </Press>
+        );
+      })}
+    </View>
   );
 }
