@@ -18,20 +18,27 @@ import { useGoBack } from '@/nav/useGoBack';
 import { Icon } from '@/design/Icon';
 import { inviteMessage, openInviteMessage } from '@/beta/gate';
 import {
+  ArtHero,
+  Button,
   EmptyState,
   ErrorState,
   HeaderBar,
   LoadingRows,
+  Panel,
   Press,
   Screen,
-  SheetCard,
+  StatPair,
+  StatPanel,
   Text,
   colors,
   radius,
   size,
   space,
 } from '@/ui';
+
 import { useRefreshControl } from '@/ui/useRefreshControl';
+
+const INVITE_ART = require('../assets/art/invite-rings.png');
 
 function PhoneInvite() {
   const router = useRouter();
@@ -56,30 +63,27 @@ function PhoneInvite() {
         ) : !d ? (
           <LoadingRows count={3} height={size.row} />
         ) : !d.member ? (
+          // Sanctum's reward sheet (2026-11-19): the art, one title, one line and the one thing to do.
           d.gate ? (
-            <EmptyState
-              icon="key"
-              title="Join the beta first"
-              text="Once you are in, you get codes of your own to share here."
-              actionLabel="Enter a code"
-              onAction={() => router.push('/beta')}
-            />
+            <ArtHero art={INVITE_ART} title="Join the beta first" line="Once you are in, you get codes of your own to share here.">
+              <Button label="Enter a code" onPress={() => router.push('/beta')} />
+            </ArtHero>
           ) : (
-            <EmptyState
-              icon="gift"
+            <ArtHero
+              art={INVITE_ART}
               title="Anyone can join right now"
-              text="XORR is open, so friends sign up without a code. If the beta closes again, your codes appear here."
-              actionLabel="Share XORR"
-              onAction={() => void Share.share({ message: openInviteMessage() })}
-            />
+              line="XORR is open, so friends sign up without a code. If the beta closes again, your codes appear here."
+            >
+              <Button label="Share XORR" onPress={() => void Share.share({ message: openInviteMessage() })} />
+            </ArtHero>
           )
         ) : (
           <>
-            <SheetCard padding={space.s18} style={{ flexDirection: 'row', gap: space.s12 }}>
-              <Stat value={String(left)} label={left === 1 ? 'code left' : 'codes left'} />
-              <Stat value={String(d.joinedFromMyCodes)} label={d.joinedFromMyCodes === 1 ? 'friend joined' : 'friends joined'} />
-            </SheetCard>
-            <Text variant="secondary" color={colors.ink55}>
+            <StatPair>
+              <StatPanel label={left === 1 ? 'Code left' : 'Codes left'} value={String(left)} />
+              <StatPanel label={d.joinedFromMyCodes === 1 ? 'Friend joined' : 'Friends joined'} value={String(d.joinedFromMyCodes)} tone={d.joinedFromMyCodes > 0 ? 'up' : 'ink'} />
+            </StatPair>
+            <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
               Each code lets one person in. Send it to someone you’d trust with your feedback.
             </Text>
             {d.codes.length === 0 ? (
@@ -91,17 +95,6 @@ function PhoneInvite() {
         )}
       </ScrollView>
     </Screen>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <View style={{ flex: 1, gap: space.s2 }}>
-      <Text variant="screenTitle">{value}</Text>
-      <Text variant="secondarySm" color={colors.ink55}>
-        {label}
-      </Text>
-    </View>
   );
 }
 
@@ -117,7 +110,7 @@ function CodeRow({ code }: { code: InviteCode }) {
         ? `${code.left} of ${code.maxUses} uses left`
         : 'Not used yet';
   return (
-    <SheetCard padding={space.s16} style={{ gap: space.s12, opacity: open ? 1 : 0.6 }}>
+    <Panel style={{ gap: space.s12, opacity: open ? 1 : 0.6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
         <View style={{ flex: 1, gap: space.s2 }}>
           <Text variant="cardTitleLg" selectable style={{ letterSpacing: 1 }}>
@@ -154,7 +147,7 @@ function CodeRow({ code }: { code: InviteCode }) {
           />
         </View>
       ) : null}
-    </SheetCard>
+    </Panel>
   );
 }
 
