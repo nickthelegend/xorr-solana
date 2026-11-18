@@ -10,19 +10,20 @@
  * screen was reported, on two other screens, as a backup that never happened.
  */
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  ArtHero,
   BackButton,
   Button,
-  Eyebrow,
   Fill,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Screen,
-  SheetCard,
   SignInButton,
   Text,
   colors,
-  radius,
   space,
 } from '@/ui';
 import { useSignedOut } from '@/auth/useSignedOut';
@@ -32,6 +33,8 @@ import { useKeyExport } from '@/wallet/useKeyExport';
 import { errorText } from '@/data/apiError';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebRecovery } from '@/web/money/WebRecovery';
+
+const RECOVERY_ART = require('../assets/art/verified.png');
 
 export default function RecoveryRoute() {
   return useDesktop() ? <WebRecovery /> : <Recovery />;
@@ -70,40 +73,32 @@ function Recovery() {
         <Text variant="screenTitle">Recovery</Text>
       </View>
 
-      <Text variant="onboardingTitle" style={{ marginTop: space.s20 }}>
-        Your email is the way back
-      </Text>
-      <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
-        Sign in with it on any device to open this wallet.
-      </Text>
+      <Fill style={{ marginTop: space.s8 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s14, paddingBottom: space.s20 }}>
+          {/* Sanctum's security sheet (2026-11-19): the art, the promise in one line, then the specifics. */}
+          <ArtHero art={RECOVERY_ART} title="Your email is the way back" line="Sign in with it on any device to open this wallet." />
 
-      <Fill style={{ marginTop: space.s26 }}>
-        {/* The address itself, so "your email" is a specific inbox the person can check they still open. */}
-        {email ? (
-          <SheetCard borderRadius={radius.panel} padding={space.s16} style={{ marginBottom: space.s16 }}>
-            <Eyebrow small>Email</Eyebrow>
-            <Text variant="rowPrimary" selectable style={{ marginTop: space.s6 }}>
-              {email}
-            </Text>
-          </SheetCard>
-        ) : null}
-        {keyExport.supported ? (
-          <>
-            <Button label="Export private key" variant="secondary" loading={exporting} onPress={exportKey} />
-            <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s10 }}>
-              Shown in a secure window. xorr never sees it.
-            </Text>
-          </>
-        ) : (
-          <Text variant="footnote" color={colors.ink55}>
-            {keyExport.reason}
-          </Text>
-        )}
-        {exportError ? (
-          <Text variant="footnote" color={colors.down} style={{ marginTop: space.s10 }}>
-            {exportError}
-          </Text>
-        ) : null}
+          {/* The address itself, so "your email" is a specific inbox the person can check they still open. */}
+          {email ? (
+            <Panel>
+              <PanelRow icon="inbox" label="Email" value={<Text variant="rowValue" selectable numberOfLines={1} style={{ flexShrink: 1 }}>{email}</Text>} />
+              <PanelRow icon="check" label="Backed up" value={done ? 'Done' : 'Not yet'} tone={done ? 'ink' : 'muted'} />
+            </Panel>
+          ) : null}
+
+          <Panel title="Private key" sub={keyExport.supported ? 'Shown in a secure window. xorr never sees it.' : undefined} mark={<PanelIcon name="key" />}>
+            {keyExport.supported ? (
+              <Button label="Export private key" variant="secondary" loading={exporting} onPress={exportKey} style={{ marginTop: space.s6 }} />
+            ) : (
+              <Text variant="meta">{keyExport.reason}</Text>
+            )}
+            {exportError ? (
+              <Text variant="meta" color={colors.down} style={{ marginTop: space.s8 }}>
+                {exportError}
+              </Text>
+            ) : null}
+          </Panel>
+        </ScrollView>
       </Fill>
 
       {signedOut ? (

@@ -72,24 +72,29 @@ function LegalDoc() {
         </Text>
       </View>
 
-      <Fill style={{ marginTop: space.s18 }}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          <Text variant="footnote" color={colors.ink55}>
-            {entry.updated}
-          </Text>
-          {entry.sections.map((s) => (
-            <View key={s.heading} style={{ marginTop: space.s22, gap: space.s8 }}>
-              <Text variant="cardTitle">{s.heading}</Text>
+      <Fill style={{ marginTop: space.s12 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30 }}>
+          {/* A document, read in long passes (2026-11-19): a plain page with clear headings, not cards. */}
+          <Text variant="meta">{entry.updated}</Text>
+          {entry.sections.map((s, n) => (
+            <View key={s.heading} style={{ marginTop: space.s26, gap: space.s10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8 }}>
+                <Text variant="pill" color={colors.ink40}>
+                  {String(n + 1).padStart(2, '0')}
+                </Text>
+                <Text variant="section" style={{ flex: 1 }}>
+                  {s.heading}
+                </Text>
+              </View>
               {s.paragraphs.map((p, i) => (
-                // Legal prose is read in long passes, so it takes a looser leading than the
-                // body variant's 1.5 — the one place in the app that is the right call.
-                <Text key={i} variant="body" color={colors.ink55} style={{ lineHeight: 14 * 1.6 }}>
+                // Legal prose is read in long passes, so it takes a looser leading than the body variant's.
+                <Text key={i} variant="body" color={colors.ink70} style={{ lineHeight: 24 }}>
                   {p}
                 </Text>
               ))}
             </View>
           ))}
-          <NoteStrip kind="risk" style={{ marginTop: space.s26, marginBottom: space.s30 }}>
+          <NoteStrip kind="risk" style={{ marginTop: space.s30 }}>
             {entry.footer}
           </NoteStrip>
         </ScrollView>
