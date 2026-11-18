@@ -59,6 +59,17 @@ const VERIFIED = require('../../assets/art/verified.png');
 const LUCK = require('../../assets/art/luck-dice.png');
 
 type Curve = 'live' | 'backtest';
+
+type ProofState = NonNullable<Verification['anchorState']> | 'broken' | 'unchecked' | 'checking';
+const PROOF_LABEL: Record<ProofState, string> = {
+  verified: 'Verified on Solana',
+  none: 'Not anchored yet',
+  unfindable: 'Anchor not readable on this chain',
+  mismatch: 'Anchor mismatch',
+  broken: 'Record broken',
+  unchecked: 'Proof not checked',
+  checking: 'Checking on Solana',
+};
 const CHART_H = 200;
 
 export default function StrategyDetailScreen() {
@@ -123,6 +134,14 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
   const shownUp = shown.length > 1 ? shown[shown.length - 1]! >= shown[0]! : true;
 
   const proof = useAsync<Verification>(() => strategyMarket.verify(s.id), [s.id]);
+  // The strip says exactly what the server judged the anchors to be (`anchorState`), and a broken chain above all.
+  const proofState: ProofState = proof.data
+    ? !proof.data.chain.ok
+      ? 'broken'
+      : (proof.data.anchorState ?? (proof.data.ok ? 'verified' : 'mismatch'))
+    : proof.error
+      ? 'unchecked'
+      : 'checking';
   const [tab, setTab] = useState<'trades' | 'luck' | 'costs' | 'proof'>('trades');
   const [more, setMore] = useState(false);
   const m = s.backtest?.metrics;
@@ -178,19 +197,32 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
           onPress={() => setTab('proof')}
           style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s10 }, divider]}
         >
-          {proof.data?.ok ? (
+          {proofState === 'verified' ? (
             <Image source={VERIFIED} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />
           ) : (
-            <Icon name={proof.data ? 'warning' : 'shield'} size={18} color={proof.data ? colors.warn : colors.ink55} />
+            <Icon
+              name={proofState === 'mismatch' || proofState === 'broken' ? 'warning' : 'shield'}
+              size={18}
+              color={proofState === 'mismatch' || proofState === 'broken' ? colors.warn : colors.ink55}
+            />
           )}
-          <Text variant="rowTitle" style={{ flex: 1 }} numberOfLines={1}>
-            {proof.data ? (proof.data.ok ? 'Verified on Solana' : 'Anchor mismatch') : proof.error ? 'Proof not checked' : 'Checking on Solana'}
-          </Text>
-          {proof.data ? (
-            <Text variant="meta" numberOfLines={1}>
-              {`${proof.data.chain.length} signal${proof.data.chain.length === 1 ? '' : 's'} \u00B7 head ${shortHash(proof.data.chain.head, 4, 4)}`}
-            </Text>
-          ) : null}
+          <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+              <Text variant="rowTitle" style={{ flexShrink: 0 }} numberOfLines={1}>
+                {PROOF_LABEL[proofState]}
+              </Text>
+              {proof.data ? (
+                <Text variant="meta" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {`${proof.data.chain.length} signal${proof.data.chain.length === 1 ? '' : 's'} \u00B7 head ${shortHash(proof.data.chain.head, 4, 4)}`}
+                </Text>
+              ) : null}
+            </View>
+            {proofState === 'unfindable' && proof.data?.anchors[0]?.detail ? (
+              <Text variant="meta" numberOfLines={2}>
+                {proof.data.anchors[0].detail}
+              </Text>
+            ) : null}
+          </View>
           <Icon name="chevron" size={13} color={colors.ink55} />
         </Press>
 

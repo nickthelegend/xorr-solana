@@ -137,6 +137,8 @@ export type AnchorCheck = {
 export type Verification = {
   strategyId: string;
   ok: boolean;
+  /** What the anchors say, as the server judges them: none written yet, read back and matching, unreadable, or wrong. */
+  anchorState?: 'none' | 'verified' | 'unfindable' | 'mismatch';
   verdict: string;
   chain: { ok: boolean; length: number; head?: string; brokenAt?: number; reason?: string };
   rulesCommitment: string | null;
