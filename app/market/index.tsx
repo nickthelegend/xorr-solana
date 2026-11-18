@@ -144,7 +144,7 @@ export default function StrategyMarket() {
                 contentContainerStyle={{ paddingHorizontal: space.gutter, gap: space.s12, paddingTop: space.s12 }}
               >
                 {featured.map((s, i) => (
-                  <StrategyCard key={s.id} s={s} index={i} onPress={() => router.push(`/market/${s.id}`)} />
+                  <StrategyCard key={s.id} s={s} index={i} rank={i + 1} onPress={() => router.push(`/market/${s.id}`)} />
                 ))}
               </ScrollView>
             ) : null}

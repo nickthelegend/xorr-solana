@@ -152,7 +152,7 @@ export function AgentsHome() {
             style={{ marginHorizontal: -space.gutter }}
           >
             {cards.map((s, i) => (
-              <StrategyCard key={s.id} s={s} index={i} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+              <StrategyCard key={s.id} s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
             ))}
           </ScrollView>
         ) : (

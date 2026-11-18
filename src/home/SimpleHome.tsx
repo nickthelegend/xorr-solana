@@ -43,6 +43,9 @@ import {
   size,
   space,
 } from '@/ui';
+import { profileApi } from '@/profile/api';
+import { avatarFor } from '@/profile/avatars';
+import { GlassIcon } from '@/ui/GlassIcon';
 
 const AGENT_ART = require('../../assets/art/agent-avatar.png');
 const CARD_ART = [
@@ -106,6 +109,7 @@ export function SimpleHome() {
   const running = agent.label === 'Running';
   const dayChange = new Map((stocks.data?.rows ?? []).map((r) => [r.symbol, r.change24hPct]));
   const cards = (strategies.data?.strategies ?? []).slice(0, 4);
+  const me = useCachedAsync('profile:me', () => profileApi.me().catch(() => null), []);
   const inkOnCard = colors.brandCardInk;
 
   return (
@@ -123,9 +127,21 @@ export function SimpleHome() {
             onPress={() => router.push('/you')}
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brandCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}
           >
-            <Image source={AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
+            <Image source={avatarFor(me.data?.avatar) ?? AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
           </Press>
-          <View style={{ flex: 1 }} />
+          {/* Clashy's greeting (2026-11-19): who this is, once they have picked a handle. */}
+          <View style={{ flex: 1, marginLeft: space.s10, minWidth: 0 }}>
+            {me.data?.handle ? (
+              <>
+                <Text variant="meta" numberOfLines={1}>
+                  gm,
+                </Text>
+                <Text variant="rowTitle" numberOfLines={1}>
+                  {`@${me.data.handle}`}
+                </Text>
+              </>
+            ) : null}
+          </View>
           <RoundButton icon="gift" label="Invite friends" onPress={() => router.push('/invite')} />
           <RoundButton
             icon={unread ? 'bell' : 'gear'}
@@ -266,7 +282,7 @@ export function SimpleHome() {
               style={{ marginHorizontal: -space.gutter }}
             >
               {cards.map((s, i) => (
-                <StrategyCard key={s.id} s={s} index={i} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+                <StrategyCard key={s.id} s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
               ))}
             </ScrollView>
           ) : (
@@ -374,7 +390,10 @@ function AssetRow({
 }
 
 /** One of Sanctum's Library cards: a colour block with the art up top and the title at the foot. */
-export function StrategyCard({ s, index, onPress }: { s: ListedStrategy; index: number; onPress: () => void }) {
+/** Gold, silver and bronze for the top three of a ranked list (2026-11-19, Clashy's tier cards). */
+const MEDAL = ['medal-gold', 'medal-silver', 'medal-bronze'] as const;
+
+export function StrategyCard({ s, index, rank, onPress }: { s: ListedStrategy; index: number; rank?: number; onPress: () => void }) {
   const brand = index === 0;
   const ink = brand ? colors.brandCardInk : colors.ink;
   const r = s.forward.returnPct;
@@ -399,6 +418,11 @@ export function StrategyCard({ s, index, onPress }: { s: ListedStrategy; index: 
         contentFit="contain"
         accessibilityIgnoresInvertColors
       />
+      {rank && rank <= 3 ? (
+        <View style={{ position: 'absolute', top: 12, left: 12 }} accessibilityLabel={`Ranked ${rank}`}>
+          <GlassIcon name={MEDAL[rank - 1]!} size={34} />
+        </View>
+      ) : null}
       <Text variant="label" color={alpha(ink, 0.7)} numberOfLines={1}>
         {[KIND_LABEL[s.instrument.kind], daysLive(s.forward.daysLive), s.luck ? VERDICT_LABEL[s.luck.verdict] : null]
           .filter(Boolean)
