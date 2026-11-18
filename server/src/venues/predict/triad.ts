@@ -205,12 +205,30 @@ async function orderBook(c: Awaited<ReturnType<typeof context>>, id: number) {
     >;
   return c.client.trade.getOrderBook(id);
 }
+const marketReads = new Map<string, { at: number; promise: Promise<ReturnType<typeof describeMarket> & { book: ReturnType<typeof top> }> }>();
+/**
+ * One market with the top of its book. Reads of the same market within five seconds share one set of RPC calls: the
+ * app opens a page and prefetches it at once, and on the public RPC two bursts of three reads drew a 429.
+ */
 export async function market(id: string) {
   marketId(id);
-  const c = await context();
-  const m = await onChainMarket(c, id);
-  const book = await orderBook(c, Number(m.marketId));
-  return { ...describeMarket(m), book: top(book) };
+  const hit = marketReads.get(id);
+  if (hit && Date.now() - hit.at < 5_000) return hit.promise;
+  const entry = {
+    at: Date.now(),
+    promise: (async () => {
+      const c = await context();
+      const m = await onChainMarket(c, id);
+      const book = await orderBook(c, Number(m.marketId));
+      return { ...describeMarket(m), book: top(book) };
+    })(),
+  };
+  marketReads.set(id, entry);
+  entry.promise.catch(() => {
+    if (marketReads.get(id) === entry) marketReads.delete(id);
+  });
+  if (marketReads.size > 500) marketReads.delete(marketReads.keys().next().value!);
+  return entry.promise;
 }
 let poolScan: { at: number; promise: Promise<Awaited<ReturnType<Client['market']['getAllPools']>>> } | undefined;
 /** Pool titles change rarely; one scan serves every list for ten minutes. */
