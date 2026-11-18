@@ -17,7 +17,7 @@ import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
 import { permissionUnasked } from '@/notifications';
 import { markTourSeen } from '@/home/tour';
-import { AssetMark, Screen, Text, colors, radius, space } from '@/ui';
+import { AssetMark, Emblem, Screen, Text, colors, radius, space } from '@/ui';
 import { TourPager } from '@/ui/TourPager';
 
 export default function Tour() {
@@ -91,11 +91,16 @@ function MarketsArt() {
             transform: [{ rotate: `${i % 2 ? 4 : -4}deg` }],
           }}
         >
-          <AssetMark
-            gradient={assetGradient(m.symbol)}
-            {...(m.perp ? perpLogoProps(logos, m.symbol) : logoProps(logos, m.symbol))}
-            size={44}
-          />
+          {m.label === 'Predictions' ? (
+            // An outcome, not a coin: the Bitcoin logo here read as a crypto market.
+            <Emblem icon="target" size={44} />
+          ) : (
+            <AssetMark
+              gradient={assetGradient(m.symbol)}
+              {...(m.perp ? perpLogoProps(logos, m.symbol) : logoProps(logos, m.symbol))}
+              size={44}
+            />
+          )}
           <Text variant="control" color={colors.ink70}>
             {m.label}
           </Text>
@@ -107,11 +112,13 @@ function MarketsArt() {
 
 function DeckArt() {
   // The middle card on top, the two beside it showing their stamps on their outer halves.
+  // Each card carries a real market's mark and name, as the deck deals them; no figure, because none is live here.
   const stamps = [
-    { text: 'SKIP', color: colors.ink70, deg: -14, x: -74, side: 'flex-start' as const },
-    { text: 'BUY', color: colors.up, deg: 14, x: 74, side: 'flex-end' as const },
-    { text: 'WATCH', color: colors.accent, deg: 0, x: 0, side: 'center' as const },
+    { text: 'SKIP', color: colors.ink70, deg: -14, x: -74, side: 'flex-start' as const, symbol: 'BONK', kind: 'Meme', perp: true },
+    { text: 'BUY', color: colors.up, deg: 14, x: 74, side: 'flex-end' as const, symbol: 'SOL', kind: 'Perp', perp: true },
+    { text: 'WATCH', color: colors.accent, deg: 0, x: 0, side: 'center' as const, symbol: 'NVDAx', kind: 'Stock', perp: false },
   ];
+  const logos = useLogos(stamps.map((c) => c.symbol));
   return (
     <View style={{ width: 280, height: 240, alignItems: 'center', justifyContent: 'center' }}>
       {stamps.map((s, i) => (
@@ -141,6 +148,17 @@ function DeckArt() {
           >
             <Text variant="control" color={s.color}>
               {s.text}
+            </Text>
+          </View>
+          <View style={{ flex: 1, justifyContent: 'flex-end', alignSelf: 'stretch', gap: space.s6 }}>
+            <AssetMark
+              gradient={assetGradient(s.symbol)}
+              {...(s.perp ? perpLogoProps(logos, s.symbol) : logoProps(logos, s.symbol))}
+              size={34}
+            />
+            <Text variant="rowPrimary">{s.symbol}</Text>
+            <Text variant="secondarySm" color={colors.ink45}>
+              {s.kind}
             </Text>
           </View>
         </View>
