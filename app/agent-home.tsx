@@ -40,6 +40,7 @@ const ADVANCED = [
   ['Agents & research', '/tools-home', 'sparkle'],
   ['New agent', '/agent/new', 'plus'],
   ['Strategies', '/strategies', 'strategies'],
+  ['Strategy Market', '/market', 'compass'],
   ['Limits', '/limits', 'sort'],
   ['Risk', '/agent/risk', 'activity'],
   ['Permissions', '/delegation', 'shield'],
@@ -152,6 +153,12 @@ function AgentHome() {
         {limits.error ? (
           <InlineError error={limits.error} onRetry={() => void limits.refresh()} />
         ) : null}
+        <NavRow
+          icon="compass"
+          title="Strategy Market"
+          detail="Hire proven strategies, or sell yours"
+          onPress={() => router.push('/market')}
+        />
         {allowance?.permission ? (
           <NavRow
             icon="shield"

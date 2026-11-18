@@ -18,6 +18,9 @@ import { shellApi } from '@/shell/api';
 import { crewApi } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { venueName } from '@/trade/model';
+import { strategyMarket } from '@/strategyMarket/api';
+import { instrumentSymbol } from '@/strategyMarket/format';
+import { MarketRow } from '@/strategyMarket/parts';
 import {
   AssetMark,
   BackButton,
@@ -46,6 +49,9 @@ function PhoneDiscover() {
   const hot = useCachedAsync('memes:trending:', () => memes.feed('trending'), []);
   const perps = useCachedAsync('perps:all', () => shellApi.allPerps(), []);
   const crews = useCachedAsync('crews:discover:', () => crewApi.list('discover'), []);
+  const listings = useCachedAsync('market:strategies:discover', () => strategyMarket.list({ sort: 'forward_return' }), []);
+  const topListings = (listings.data?.strategies ?? []).slice(0, 3);
+  const listingLogos = useLogos(topListings.map((s) => instrumentSymbol(s.instrument.label, s.instrument.kind)));
   const priced = (stocks.data?.rows ?? []).filter(
     (r) => r.price !== null && r.change24hPct !== null,
   );
@@ -90,6 +96,31 @@ function PhoneDiscover() {
           paddingHorizontal: space.gutter,
         }}
       >
+        <Section title="Strategy Market" onAll={() => router.push('/market')}>
+          <Text variant="secondarySm" color={colors.ink45}>
+            Strategies with a sealed live record on Solana and an honest luck score. Follow one, or sell your own.
+          </Text>
+          {listings.error ? <InlineError error={listings.error} onRetry={listings.reload} /> : null}
+          {listings.loading && !listings.data ? (
+            <Placeholder height={88} />
+          ) : topListings.length === 0 && listings.data ? (
+            <Text variant="secondary" color={colors.ink45}>
+              Nothing listed yet.
+            </Text>
+          ) : (
+            <View>
+              {topListings.map((s, i) => (
+                <MarketRow
+                  key={s.id}
+                  s={s}
+                  logos={listingLogos}
+                  last={i === topListings.length - 1}
+                  onPress={() => router.push(`/market/${s.id}`)}
+                />
+              ))}
+            </View>
+          )}
+        </Section>
         <Section title="Top gainers" onAll={() => router.push('/trade?kind=stocks')}>
           {stocks.error ? <InlineError error={stocks.error} onRetry={stocks.reload} /> : null}
           <Rail loading={stocks.loading}>
