@@ -175,9 +175,16 @@ const BacktestInput = z
   .strict()
   .refine((b) => b.strategyId || b.rules, 'Send a strategyId, rules, or both.');
 
-strategyMarketRoutes.post('/strategies/backtest', async (c) => {
+/**
+ * Shares its path with the DCA and grid replay in `routes/extra.ts` (`{kind, symbol, lookback}`), which the app already
+ * calls. This router is mounted first and answers only a Strategy Market body (`strategyId` or `rules`); anything else
+ * goes on to that route untouched. Hono caches the parsed body, so the next handler reads it again.
+ */
+strategyMarketRoutes.post('/strategies/backtest', async (c, next) => {
+  const raw = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!raw || typeof raw !== 'object' || (!('strategyId' in raw) && !('rules' in raw))) return next();
   const { userId } = requireUser(c);
-  const body = BacktestInput.parse(await c.req.json());
+  const body = BacktestInput.parse(raw);
   const rules: Rules | undefined = body.rules === undefined ? undefined : RulesSchema.parse(body.rules);
   let row: StrategyRow;
   if (body.strategyId) {

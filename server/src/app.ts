@@ -190,6 +190,12 @@ guardRequests(app, authMiddleware);
 app.use('*', betaGate);
 
 app.route('/', rpcRelay);
+/*
+ * XORR Strategy Market (2026-11-18): make, prove, sell and hire strategies; public reads under /market/strategies.
+ * Ahead of `extra` on purpose: `POST /strategies/backtest` is shared with the DCA/grid replay there, and this router
+ * answers only its own bodies and passes the rest on (strategy-market/routes.ts).
+ */
+app.route('/', strategyMarketRoutes);
 app.route('/', routes);
 app.route('/', strategyRoutes);
 app.route('/', agentSurface);
@@ -232,5 +238,3 @@ app.route('/', crewRoutes);
 app.route('/', meRoutes);
 // Closed beta: invite codes, each member's codes to share, feedback, and the operator's view of them.
 app.route('/', betaRoutes);
-// XORR Strategy Market (2026-11-18): make, prove, sell and hire strategies. Public reads under /market/strategies.
-app.route('/', strategyMarketRoutes);

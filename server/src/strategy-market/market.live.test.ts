@@ -25,6 +25,7 @@ import { anchorStrategy, checkAnchor } from './anchor.js';
 import { evaluateStrategy } from './forward.js';
 import { hireSweep } from './hire.js';
 import { strategyById } from './store.js';
+import { extra } from '../routes/extra.js';
 
 const run = randomUUID().slice(0, 8);
 const users = {
@@ -144,6 +145,25 @@ describe('who may call what', () => {
       const res = await guarded.request(path);
       expect([200, 404], path).toContain(res.status);
     }
+  });
+});
+
+describe('the shared backtest path', () => {
+  it("leaves the DCA and grid replay's bodies to it, as the server mounts both", async () => {
+    const both = new Hono();
+    both.use('*', async (c, next) => {
+      c.set('user', { userId: users.author });
+      await next();
+    });
+    both.onError(errorResponse);
+    both.route('/', strategyMarketRoutes);
+    both.route('/', extra);
+    const dca = await both.request('/strategies/backtest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'dca', symbol: 'NOPE', lookback: '90d', params: { usd: 50 } }) });
+    expect(dca.status).toBe(404);
+    expect(await dca.json()).toMatchObject({ error: 'no_history' });
+    const ours = await both.request('/strategies/backtest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ strategyId: 'ms_nope' }) });
+    expect(ours.status).toBe(404);
+    expect(await ours.json()).toMatchObject({ error: 'not_found', detail: 'No such strategy.' });
   });
 });
 
