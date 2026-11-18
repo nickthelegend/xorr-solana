@@ -37,6 +37,7 @@ import { useNow } from "@/lib/useNow";
 import { useFavourites, useMarketWindows, useMemeFeed, useMemeSparks, usePerps, useXStocks } from "@/lib/useMarkets";
 import { xorr } from "@/lib/xorr";
 import { THEME } from "@/lib/theme";
+import { VenueStack } from "@/components/VenueLogo";
 
 type Scope = "all" | Kind | "starred";
 const AGES = [
@@ -131,14 +132,19 @@ function InfoGrid({ r, stats }: { r: MarketRow; stats: WindowStats }) {
       {items.map((i) => (
         <span key={i.label} className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
           <span className="text-faint">{i.label}</span>
-          <span
-            className={cx(
-              "num truncate capitalize",
-              i.tone === "up" ? "text-up" : i.tone === "down" ? "text-down" : i.tone === "warn" ? "text-warn" : "text-ink-2",
-            )}
-          >
-            {i.value}
-          </span>
+          {i.label === "Venues" && r.venues?.length ? (
+            // The venues listing it, as their real logos (2026-11-19).
+            <VenueStack venues={r.venues} size={14} max={4} />
+          ) : (
+            <span
+              className={cx(
+                "num truncate capitalize",
+                i.tone === "up" ? "text-up" : i.tone === "down" ? "text-down" : i.tone === "warn" ? "text-warn" : "text-ink-2",
+              )}
+            >
+              {i.value}
+            </span>
+          )}
         </span>
       ))}
     </div>
@@ -515,7 +521,7 @@ export default function Discover() {
               }}
             />
           ) : scope === "starred" && sort !== "new" ? (
-            <Empty icon="star" title="Nothing starred yet" detail="Star a market with the ☆ beside its age; your watchlist follows you on every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
+            <Empty icon="star" art="search" title="Nothing starred yet" detail="Star a market with the ☆ beside its age; your watchlist follows you on every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
           ) : (
             <Empty
               icon="search"

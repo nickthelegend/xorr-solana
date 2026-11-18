@@ -23,6 +23,7 @@ import { useNow } from "@/lib/useNow";
 import { useFavourites, useMemeFeed, usePerps, useXStocks } from "@/lib/useMarkets";
 import type { MemePool, TokenInfo, TokenPage } from "@/lib/types";
 import { xorr } from "@/lib/xorr";
+import { VenueStack } from "@/components/VenueLogo";
 
 type Range = "1D" | "1W" | "1M";
 const DAYS: Record<Range, number> = { "1D": 1, "1W": 7, "1M": 30 };
@@ -253,7 +254,7 @@ function Below({ kind, market, symbol, meta }: { kind: Kind; market: string; sym
               <Skeleton className="h-6" />
             </div>
           ) : mine.length === 0 ? (
-            <Empty icon="history" title="No trades on this market yet" detail="Your fills here land in this list with their Solscan links." />
+            <Empty icon="history" art="empty-positions" title="No trades on this market yet" detail="Your fills here land in this list with their Solscan links." />
           ) : (
             <table className="w-full min-w-[560px] text-[12px]">
               <thead className="text-left text-mute">
@@ -294,7 +295,7 @@ function Below({ kind, market, symbol, meta }: { kind: Kind; market: string; sym
               <Skeleton className="h-6" />
             </div>
           ) : held.length === 0 ? (
-            <Empty icon="layers" title="No open position here" />
+            <Empty icon="layers" art="empty-positions" title="No open position here" />
           ) : (
             <table className="w-full min-w-[520px] text-[12px]">
               <thead className="text-left text-mute">
@@ -387,7 +388,14 @@ function Terminal() {
           {meta.stats.map((s) => (
             <div key={s.label} className="min-w-0">
               <div className="text-[11px] text-mute">{s.label}</div>
-              <div className={cx("num truncate text-[13px]", s.tone != null && (s.tone > 0 ? "text-up" : s.tone < 0 ? "text-down" : ""))}>{s.value}</div>
+              {s.label === "Venues" && meta.venues?.length ? (
+                // The venues listing it, as their real logos (2026-11-19).
+                <div className="flex items-center gap-1.5 text-[13px]">
+                  <VenueStack venues={meta.venues} size={16} max={8} />
+                </div>
+              ) : (
+                <div className={cx("num truncate text-[13px]", s.tone != null && (s.tone > 0 ? "text-up" : s.tone < 0 ? "text-down" : ""))}>{s.value}</div>
+              )}
             </div>
           ))}
           {kind === "memes" && (

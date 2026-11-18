@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { OddsBar } from "@/components/OddsBar";
-import { Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Empty, Failure, Skeleton, cx, Mark } from "@/components/ui";
 import { compactUsd, duration } from "@/lib/format";
 import { VENUE_LABEL, venueRows, xorrRows, type PredictRow, type PredictSource } from "@/lib/predict";
 import { usePref } from "@/lib/prefs";
@@ -17,6 +17,7 @@ import { cents } from "@/lib/prices";
 import { useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { xorr } from "@/lib/xorr";
+import { VenueLogo } from "@/components/VenueLogo";
 
 type Chip = "all" | PredictSource;
 const CHIPS: Chip[] = ["all", "jupiter", "pmamm", "triad", "world", "xorr"];
@@ -29,8 +30,18 @@ const VENUE_TONE: Record<PredictSource, string> = {
 };
 const WORLD_URL = "https://world.xyz";
 
+/** A venue's own logo (XORR Markets wears the XORR mark), 2026-11-19. */
+function VenueGlyph({ source, size }: { source: PredictSource; size: number }) {
+  return source === "xorr" ? <Mark size={size} /> : <VenueLogo venue={source} size={size} round />;
+}
+
 function VenueBadge({ source }: { source: PredictSource }) {
-  return <span className={cx("inline-flex h-[18px] items-center rounded px-1.5 text-[10px] font-semibold", VENUE_TONE[source])}>{VENUE_LABEL[source]}</span>;
+  return (
+    <span className={cx("inline-flex h-[18px] items-center gap-1 rounded-full pl-0.5 pr-1.5 text-[10px] font-semibold", VENUE_TONE[source])}>
+      <VenueGlyph source={source} size={14} />
+      {VENUE_LABEL[source]}
+    </span>
+  );
 }
 
 function Card({ r, now }: { r: PredictRow; now: number }) {
@@ -120,6 +131,7 @@ export default function PredictPage() {
                   chip === c ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink",
                 )}
               >
+                {c === "all" ? null : <VenueGlyph source={c} size={16} />}
                 {c === "all" ? "All venues" : VENUE_LABEL[c]}
                 {v?.status === "blocked" ? (
                   <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-label="needs setup" />
@@ -174,6 +186,7 @@ export default function PredictPage() {
         <div className="rounded-[8px] border border-line bg-panel">
           <Empty
             icon="target"
+            art="search"
             title={q ? "No market matches" : chip === "all" ? "No venue lists a market right now" : `${VENUE_LABEL[chip]} lists no markets right now`}
             action={chip !== "all" ? { label: "Show all venues", onClick: () => setChip("all") } : undefined}
           />

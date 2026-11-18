@@ -12,6 +12,7 @@ import { xorr } from "@/lib/xorr";
 import type { BookLevel } from "@/lib/types";
 import { compactUsd, price as fmtPrice, units } from "@/lib/format";
 import { Failure, Skeleton, cx } from "./ui";
+import { VenueLogo } from "./VenueLogo";
 
 const VENUE = "phoenix";
 
@@ -27,6 +28,7 @@ export function OrderBook({ market }: { market: string }) {
         <span className="text-[13px] font-semibold">Order book</span>
         <span className="flex items-center gap-1.5 text-[11px] text-mute">
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" aria-hidden />
+          <VenueLogo venue="phoenix" size={14} round />
           Phoenix · live
         </span>
       </div>

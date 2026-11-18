@@ -16,6 +16,7 @@ import { age, compactUsd, pct, price, shortAddress, signedUsd, units, usd } from
 import { distribution, unrealizedTotal, winLoss } from "@/lib/portfolio";
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
+import { VenueName } from "@/components/VenueLogo";
 
 type Range = "1D" | "1W" | "1M" | "ALL";
 
@@ -176,7 +177,7 @@ export default function PortfolioPage() {
             ) : !history.data ? (
               <Skeleton className="absolute inset-4" />
             ) : history.data.points.length < 2 ? (
-              <Empty icon="chart" title="No value history yet" detail="XORR records your balance on a schedule and at every fill; the line starts with your first snapshots." />
+              <Empty icon="chart" art="deposit" title="No value history yet" detail="XORR records your balance on a schedule and at every fill; the line starts with your first snapshots." />
             ) : (
               <ValueChart points={history.data.points} className="absolute inset-0" />
             )}
@@ -243,7 +244,7 @@ export default function PortfolioPage() {
                   <Skeleton className="h-7" />
                 </div>
               ) : positions.data.length === 0 ? (
-                <Empty icon="chart" title="No positions yet" action={{ label: "Find a market", href: "/" }} />
+                <Empty icon="chart" art="empty-positions" title="No positions yet" action={{ label: "Find a market", href: "/" }} />
               ) : (
                 <table className="w-full min-w-[560px] text-[12px]">
                   <thead className="text-left text-mute">
@@ -281,7 +282,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-7" />
               </div>
             ) : fills.data.fills.length === 0 ? (
-              <Empty icon="history" title="No trades yet" detail="Every fill lands here with its Solscan receipt." />
+              <Empty icon="history" art="empty-positions" title="No trades yet" detail="Every fill lands here with its Solscan receipt." />
             ) : (
               <table className="w-full min-w-[560px] text-[12px]">
                 <thead className="text-left text-mute">
@@ -302,7 +303,9 @@ export default function PortfolioPage() {
                       <td className="num px-3">
                         {f.amount} {f.amountUnit}
                       </td>
-                      <td className="px-3 text-ink-2">{f.venue}</td>
+                      <td className="px-3 text-ink-2">
+                        <VenueName venue={f.venue} name={f.venue} />
+                      </td>
                       <td className="num px-3 text-mute">{age(f.landedAt)}</td>
                       <td className="px-3 text-right">
                         <a href={f.solscan} target="_blank" rel="noreferrer" className="num text-mute hover:text-ink">
@@ -327,7 +330,7 @@ export default function PortfolioPage() {
               <Skeleton className="h-7" />
             </div>
           ) : activity.data.length === 0 ? (
-            <Empty icon="chart" title="No activity yet" />
+            <Empty icon="chart" art="empty-inbox" title="No activity yet" />
           ) : (
             <ul className="scroll max-h-[420px] overflow-y-auto">
               {activity.data.map((a) => (

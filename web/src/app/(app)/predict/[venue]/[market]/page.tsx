@@ -18,6 +18,7 @@ import { useApi } from "@/lib/useApi";
 import { VENUE_LABEL } from "@/lib/predict";
 import { xorr } from "@/lib/xorr";
 import { OddsBar } from "@/components/OddsBar";
+import { VenueLogo } from "@/components/VenueLogo";
 
 function Detail() {
   const params = useParams<{ venue: string; market: string }>();
@@ -84,7 +85,10 @@ function Detail() {
           </div>
         ) : (
           <>
-            <p className="text-[11px] uppercase tracking-wide text-mute">{devnetPreview ? "XORR Markets" : VENUE_LABEL[venue]}</p>
+            <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-mute">
+              {devnetPreview ? null : <VenueLogo venue={venue} size={14} round />}
+              {devnetPreview ? "XORR Markets" : VENUE_LABEL[venue]}
+            </p>
             <h1 className="mt-1 text-[22px] font-semibold leading-tight">{m.data.name}</h1>
             <div className="mt-5 flex items-end gap-4">
               <div>
@@ -168,7 +172,7 @@ function Detail() {
         )}
       </aside>
       )}
-      {!m.data && !m.loading && !m.error && <Empty title="Market not found" />}
+      {!m.data && !m.loading && !m.error && <Empty art="search" title="Market not found" />}
     </div>
   );
 }

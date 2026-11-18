@@ -33,6 +33,8 @@ export type MarketRow = {
   liquidity: number | null;
   volume24h: number | null;
   info: Info[];
+  /** A perp's venues by id, for their logos (2026-11-19). */
+  venues?: string[];
 };
 
 export function marketHref(kind: Kind | "predict", market: string) {
@@ -117,6 +119,7 @@ export function perpRow(r: PerpRow, venues: string[]): MarketRow {
       ...(f8 != null ? [{ label: "Funding 8h", value: `${f8 >= 0 ? "+" : ""}${f8.toFixed(4)}%`, tone: (f8 >= 0 ? "up" : "down") as Info["tone"] }] : []),
       { label: "Venues", value: String(venues.length) },
     ],
+    venues,
   };
 }
 

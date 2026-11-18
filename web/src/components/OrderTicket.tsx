@@ -16,6 +16,7 @@ import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
 import { Button, Tabs, cx } from "./ui";
+import { VenueLogo, VenueName } from "./VenueLogo";
 
 const SLIPPAGE: Record<TicketKind, number> = { memes: 300, stocks: 50, perps: 50 };
 
@@ -162,11 +163,12 @@ export function OrderTicket({
                       type="button"
                       onClick={() => setVenue(v.id)}
                       className={cx(
-                        "h-7 rounded px-2 text-[12px]",
+                        "inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-[12px]",
                         chosenVenue === v.id ? "bg-peri-tint text-peri" : "bg-white/[0.05] text-ink-2 hover:bg-white/10",
                       )}
                       title={v.gated ? "This venue needs onboarding first" : v.label}
                     >
+                      <VenueLogo venue={v.id} size={14} round />
                       {v.label}
                       {v.gated && <Icon name="lock" size={10} className="ml-1 inline" />}
                     </button>
@@ -264,7 +266,9 @@ export function OrderTicket({
               <dl className="space-y-1 rounded-md border border-line bg-white/[0.02] p-2.5 text-[12px]">
                 <div className="flex justify-between">
                   <dt className="text-mute">Venue</dt>
-                  <dd>{reviewed.venue}</dd>
+                  <dd>
+                    <VenueName venue={reviewed.venue} name={reviewed.venue} />
+                  </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-mute">XORR fee</dt>

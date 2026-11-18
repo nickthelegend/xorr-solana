@@ -16,6 +16,7 @@ import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
 import { Button, Skeleton, cx } from "./ui";
+import { VenueName } from "./VenueLogo";
 
 function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
   const auth = useAuth();
@@ -200,7 +201,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-medium">
-                    {label(v.venue)}
+                    <VenueName venue={v.venue} name={label(v.venue)} size={16} />
                     {v.best && <span className="rounded bg-blue/20 px-1 text-[10px] text-peri">Best</span>}
                   </span>
                   <span className={cx("block truncate text-[11px]", !v.ok ? "text-down" : v.ready ? "text-up" : v.needsSetup ? "text-warn" : "text-mute")}>
