@@ -6,7 +6,7 @@
  * keeps the button off until there is something worth sending.
  */
 import React, { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Image, ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { toast } from '@/ui/Toast';
@@ -26,13 +26,11 @@ import {
 } from '@/beta/gate';
 import {
   Button,
-  Emblem,
   LoadingRows,
+  Panel,
   Press,
   Screen,
-  SheetCard,
   Text,
-  border,
   colors,
   radius,
   signIn,
@@ -41,12 +39,13 @@ import {
   typeScale,
 } from '@/ui';
 
+const INVITE_ART = require('../assets/art/invite-rings.png');
+
 const field = [
   typeScale.bodyLg,
-  border.input,
   {
     color: colors.ink,
-    backgroundColor: colors.inputBg,
+    backgroundColor: colors.control,
     borderRadius: radius.tile,
     paddingHorizontal: space.s14,
     minHeight: size.hit + 10,
@@ -113,7 +112,8 @@ export default function Beta() {
         contentContainerStyle={{ gap: space.s20, paddingTop: space.s30, paddingBottom: space.s30 }}
       >
         <View style={{ alignItems: 'center', gap: space.s12 }}>
-          <Emblem icon={state === 'member' || state === 'open' ? 'check' : 'key'} size={64} />
+          {/* The invite art (2026-11-19), as Invite friends wears it. */}
+          <Image source={INVITE_ART} style={{ width: 140, height: 140 }} resizeMode="contain" accessibilityIgnoresInvertColors />
           <Text variant="screenTitle" align="center">
             {state === 'member' ? 'You’re in' : state === 'open' ? 'No code needed' : 'Enter your invite code'}
           </Text>
@@ -133,7 +133,7 @@ export default function Beta() {
         ) : state === 'member' || state === 'open' ? (
           <Button label="Continue" variant="accent" onPress={enter} />
         ) : (
-          <SheetCard padding={space.s18} style={{ gap: space.s14 }}>
+          <Panel padding={space.s18} style={{ gap: space.s14 }}>
             <TextInput
               accessibilityLabel="Invite code"
               testID="beta-code-input"
@@ -185,7 +185,7 @@ export default function Beta() {
               loading={busy}
               onPress={submit}
             />
-          </SheetCard>
+          </Panel>
         )}
 
         {state === 'gated' && me.error ? (

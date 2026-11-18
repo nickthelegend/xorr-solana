@@ -12,7 +12,9 @@ import { useCachedAsync } from '@/data/cache';
 import { crewApi } from '@/crew/api';
 import { LeaderList } from '@/crew/LeaderList';
 import { WebCrewBoard } from '@/web/crews/WebCrewBoard';
-import { EmptyState, HeaderBar, InlineError, LoadingRows, NavRow, Screen, Text, space } from '@/ui';
+import { ArtHero, HeaderBar, InlineError, LoadingRows, Panel, PanelRow, Screen, Text, space } from '@/ui';
+
+const ART = require('../../assets/art/top-caller.png');
 
 export default function CrewLeaderboard() {
   return useDesktop() ? <WebCrewBoard /> : <PhoneLeaderboard />;
@@ -36,9 +38,11 @@ function PhoneLeaderboard() {
         ) : leaders.data?.leaders.length ? (
           <LeaderList leaders={leaders.data.leaders} />
         ) : (
-          <EmptyState text="No calls copied yet. The first caller whose call is copied tops the board." />
+          <ArtHero art={ART} title="No callers ranked yet" line="The first caller whose call is copied tops the board." />
         )}
-        <NavRow icon="users" title="Public crews" detail="Find one to join" onPress={() => router.push('/crew')} />
+        <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+          <PanelRow icon="users" label="Public crews" value="Find one to join" tone="muted" onPress={() => router.push('/crew')} />
+        </Panel>
       </ScrollView>
     </Screen>
   );
