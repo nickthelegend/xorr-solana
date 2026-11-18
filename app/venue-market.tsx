@@ -23,9 +23,13 @@ import {
   LoadingRows,
   MiniBadge,
   NoticeRow,
+  Panel,
+  PanelRow,
   Press,
   Price,
   Screen,
+  StatPair,
+  StatPanel,
   Sheet,
   Text,
   TextTabs,
@@ -50,7 +54,6 @@ import {
   MemeIdentity,
   PerpPositionRow,
   PositionRow,
-  StatGrid,
   StockAbout,
   VenuesTab,
   holdersLine,
@@ -342,14 +345,43 @@ function AssetPage() {
                 ) : tab === 'about' ? (
                   <StockAbout symbol={market} company={data.stock?.company ?? data.stat} sector={data.stock?.sector ?? '\u2014'} />
                 ) : (
-                  <StatGrid
-                    cells={[
-                      ['Sector', data.stock?.sector ?? '\u2014'],
-                      ['Share price', data.stock?.sharePrice != null ? price(data.stock.sharePrice) : '\u2014'],
-                      ['Liquidity', data.stock?.liquidity != null ? compactMoney(data.stock.liquidity) : '\u2014'],
-                      ['Venue', venueName(data.asset.venue)],
-                    ]}
-                  />
+                  // Sanctum's detail layout (2026-11-19): two figures as stat cards, then the profile as one grey card.
+                  <View style={{ gap: space.s10 }}>
+                    <StatPair>
+                      <StatPanel
+                        label="24h move"
+                        value={data.change != null ? percent(data.change) : '\u2014'}
+                        tone={data.change == null ? 'muted' : data.change >= 0 ? 'up' : 'down'}
+                        caption={`${market} on Solana`}
+                      />
+                      <StatPanel
+                        label="Liquidity"
+                        value={data.stock?.liquidity != null ? compactMoney(data.stock.liquidity) : '\u2014'}
+                        caption={`Pool depth \u00B7 ${venueName(data.asset.venue)}`}
+                      />
+                    </StatPair>
+                    <Panel
+                      title={data.stock?.company ?? data.stat ?? market}
+                      sub="Profile"
+                      mark={
+                        <AssetMark gradient={assetGradient(name)} {...logoProps(logos, name)} size={32} />
+                      }
+                    >
+                      <PanelRow label="Sector" value={data.stock?.sector ?? '\u2014'} />
+                      <PanelRow
+                        label="Share price"
+                        value={data.stock?.sharePrice != null ? price(data.stock.sharePrice) : '\u2014'}
+                      />
+                      {data.stock?.sharePrice != null && data.price ? (
+                        <PanelRow
+                          label="Share vs token"
+                          value={percent(((data.stock.sharePrice - data.price) / data.price) * 100)}
+                        />
+                      ) : null}
+                      <PanelRow label="Venue" value={venueName(data.asset.venue)} />
+                      <PanelRow label="Company" value="About" onPress={() => setTab('about')} />
+                    </Panel>
+                  </View>
                 )}
               </>
             ) : kind === 'perps' ? (
@@ -402,14 +434,42 @@ function AssetPage() {
                 ) : tab === 'calls' ? (
                   <CallsTab kind="perps" market={market} onFindCrew={findCrew} />
                 ) : (
-                  <StatGrid
-                    cells={[
-                      ['Max leverage', `${data.asset.maxLeverage ?? '\u2014'}\u00D7`],
-                      ['Funding', data.funding ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%/${data.funding.interval}` : 'Not reported'],
-                      ['Funding, yearly', data.funding?.yearlyPercent != null ? `${data.funding.yearlyPercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%` : '\u2014'],
-                      ['Venue', venueName(data.asset.venue)],
-                    ]}
-                  />
+                  // Sanctum's detail layout (2026-11-19): funding and leverage as stat cards, the market as one grey card.
+                  <View style={{ gap: space.s10 }}>
+                    <StatPair>
+                      <StatPanel
+                        label="Funding"
+                        value={
+                          data.funding
+                            ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%`
+                            : 'Not reported'
+                        }
+                        caption={
+                          data.funding
+                            ? `Per ${data.funding.interval} \u00B7 ${data.funding.ratePercent >= 0 ? 'longs pay shorts' : 'shorts pay longs'}`
+                            : undefined
+                        }
+                      />
+                      <StatPanel
+                        label="Max leverage"
+                        value={`${data.asset.maxLeverage ?? '\u2014'}\u00D7`}
+                        caption={`On ${venueName(data.asset.venue)}`}
+                      />
+                    </StatPair>
+                    <Panel title={`${base}-PERP`} sub="Perpetual" mark={mark ? <AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={32} /> : undefined}>
+                      <PanelRow
+                        label="Funding, yearly"
+                        value={
+                          data.funding?.yearlyPercent != null
+                            ? `${data.funding.yearlyPercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`
+                            : '\u2014'
+                        }
+                      />
+                      <PanelRow label="Funding interval" value={data.funding?.interval ?? '\u2014'} />
+                      <PanelRow label="Venue" value={venueName(data.asset.venue)} />
+                      <PanelRow label="Other venues" value="Compare" onPress={() => setTab('venues')} />
+                    </Panel>
+                  </View>
                 )}
               </>
             ) : (

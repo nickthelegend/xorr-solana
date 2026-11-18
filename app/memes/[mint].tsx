@@ -9,9 +9,11 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useAsync } from '@/data/useAsync';
 import { CHAIN_KEY } from '@/chain';
 import { useSolanaSigner } from '@/wallet/solanaSigner';
-import { memes, units, type MemeReceipt, type PreparedMeme } from '@/memes/api';
+import { memes, units, type MemeReceipt, type PreparedMeme, type TokenPage } from '@/memes/api';
 import { apiReason } from '@/data/apiError';
-import { price } from '@/format';
+import { plainText, shortAddress, tinyPrice } from '@/format';
+import { MemeArt } from '@/home/HomeLists';
+import { PriceChart } from '@/trade/PriceChart';
 import {
   Screen,
   HeaderBar,
@@ -23,22 +25,37 @@ import {
   SheetCard,
   ErrorState,
   LoadingRows,
+  Panel,
+  PanelIcon,
+  PanelRow,
+  Price,
+  StatPair,
+  StatPanel,
   colors,
+  compactMoney,
+  radius,
+  size,
   space,
 } from '@/ui';
 import { type as typeScale } from '@/ui/type';
-import { Sparkline } from '@/ui/charts/Sparkline';
-const money = (v: number | null | undefined) => (v == null ? 'Unknown' : price(v));
 export default function MemeTokenRoute() {
-  const { mint } = useLocalSearchParams<{ mint: string }>();
+  // `image`: a caller that already has the token's art may pass it; the token read itself carries none.
+  const { mint, image } = useLocalSearchParams<{ mint: string; image?: string }>();
   const signer = useSolanaSigner();
-  return <MemeToken key={`${mint}:${signer.address}`} mint={mint} signer={signer} />;
+  return <MemeToken key={`${mint}:${signer.address}`} mint={mint} image={image} signer={signer} />;
 }
-function MemeToken({ mint, signer }: { mint: string; signer: ReturnType<typeof useSolanaSigner> }) {
+function MemeToken({
+  mint,
+  image,
+  signer,
+}: {
+  mint: string;
+  image?: string;
+  signer: ReturnType<typeof useSolanaSigner>;
+}) {
   const back = useGoBack();
   const { data, error, loading, reload } = useAsync(() => memes.token(mint), [mint]);
   const pool = data?.market?.pool;
-  const history = useAsync(() => (pool ? memes.chart(pool) : Promise.resolve(null)), [pool]);
   const [sol, setSol] = useState('0.1'),
     [presets, setPresets] = useState(['0.1', '0.5', '1']);
   const [slippage, setSlippage] = useState('100'),
@@ -158,169 +175,174 @@ function MemeToken({ mint, signer }: { mint: string; signer: ReturnType<typeof u
       setBusy(false);
     }
   }
+  /*
+   * Sanctum's detail layout (2026-11-19): identity in the header, the price and the pool chart, market cap and
+   * liquidity as two stat cards, the safety reads as one grey card of rows with a status mark each, then the trade
+   * card. Every figure and every trade step is the same as before; only the layout changed.
+   */
+  const capLabel = m?.marketCapUsd != null ? 'Market cap' : m?.fdvUsd != null ? 'FDV' : 'Market cap';
+  const capValue = m?.marketCapUsd ?? m?.fdvUsd ?? null;
   return (
     <Screen>
-      <HeaderBar onBack={back} title={<Text variant="screenTitle">{m?.symbol ?? 'Token'}</Text>} />
-      <ScrollView contentContainerStyle={{ gap: space.s16, paddingBottom: space.s30 }}>
+      <HeaderBar
+        onBack={back}
+        title={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, flex: 1, minWidth: 0 }}>
+            <MemeArt uri={image ?? null} name={m?.name ?? m?.symbol} size={36} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="rowTitle" numberOfLines={1}>
+                {m ? plainText(m.name) : 'Token'}
+              </Text>
+              <Text variant="meta" numberOfLines={1}>
+                {m?.symbol ?? shortAddress(mint)}
+              </Text>
+            </View>
+          </View>
+        }
+      />
+      <ScrollView contentContainerStyle={{ gap: space.s16, paddingTop: space.s8, paddingBottom: space.s30 }}>
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : loading && !data ? (
           <LoadingRows count={4} />
         ) : (
           <>
-            <Text variant="secondary" color={colors.ink65}>
-              {m?.name ?? mint}
-            </Text>
-            <Text variant="priceLg">{money(m?.priceUsd)}</Text>
-            {history.data && history.data.candles.length > 1 ? (
-              <View accessible accessibilityLabel="Recent pool price chart">
-                <Sparkline data={history.data.candles.map((c) => c[4]!)} width={300} height={100} />
-                <Text variant="secondarySm" color={colors.ink65}>
-                  5-minute closes · GeckoTerminal
-                </Text>
-              </View>
+            <View style={{ gap: space.s2 }}>
+              <Price variant="displayM" figure="market" numberOfLines={1} adjustsFontSizeToFit>
+                {m?.priceUsd != null ? tinyPrice(m.priceUsd) : '—'}
+              </Price>
+              <Text variant="meta">{s?.holders != null ? `${s.holders.toLocaleString('en-US')} holders` : 'Pool price'}</Text>
+            </View>
+            {pool ? (
+              <PriceChart kind="memes" symbol={pool} height={220} bleed caption={'Pool trades · GeckoTerminal'} />
             ) : (
-              <Text variant="secondarySm" color={colors.ink65}>
-                {history.error
-                  ? 'Chart unavailable. Refresh to retry.'
-                  : 'No chart reported for this pool.'}
-              </Text>
+              <Text variant="meta">No pool reported for this token.</Text>
             )}
-            <Text variant="secondary">
-              Mcap {money(m?.marketCapUsd)} · Liquidity {money(m?.liquidityUsd)} · Holders{' '}
-              {s?.holders?.toLocaleString() ?? 'Unknown'}
-            </Text>
-            <SheetCard>
-              <Text variant="rowPrimary">
-                Safety: {s ? `${s.badge} · ${s.score}/100` : 'Unknown'}
-              </Text>
-              <Text variant="secondarySm" color={colors.ink65}>
-                Mint authority: {s ? (s.mintAuthority ? 'Active' : 'Revoked') : 'Unknown'} · Freeze
-                authority: {s ? (s.freezeAuthority ? 'Active' : 'Revoked') : 'Unknown'}
-              </Text>
-              <Text variant="secondarySm" color={colors.ink65}>
-                Top 10 token accounts:{' '}
-                {s?.top10AccountPct == null
-                  ? 'Unknown'
-                  : `${s.top10AccountPct.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`}{' '}
-                (includes pool vaults)
-              </Text>
-              <Text variant="secondarySm" color={colors.ink65}>
-                LP: {s?.lpStatus ?? 'Unknown'} · RugCheck risk:{' '}
-                {s?.rugcheck?.normalizedRisk ?? 'Unknown'}
-              </Text>
-              <Text variant="secondarySm" color={colors.ink65}>
-                {s?.warning ?? 'Safety evidence is unavailable. No score guarantees safety.'}
-              </Text>
-            </SheetCard>
+            <StatPair>
+              <StatPanel
+                label={capLabel}
+                value={capValue != null ? compactMoney(capValue) : 'Unknown'}
+                caption={m?.marketCapUsd == null && m?.fdvUsd != null ? 'No market cap reported' : 'Price × supply'}
+              />
+              <StatPanel
+                label="Liquidity"
+                value={m?.liquidityUsd != null ? compactMoney(m.liquidityUsd) : 'Unknown'}
+                caption="In the pool"
+              />
+            </StatPair>
+            <SafetyPanel safety={s ?? null} />
             {data?.unavailable.length ? (
-              <Text variant="secondarySm" color={colors.warn}>
+              <Text variant="meta" color={colors.warn}>
                 Unavailable: {data.unavailable.join(', ')}
               </Text>
             ) : null}
-            <PillRow>
-              {presets.map((v, i) => (
-                <Pill key={i} label={`${v} SOL`} selected={v === sol} onPress={() => setSol(v)} />
-              ))}
-            </PillRow>
-            <TextInput
-              accessibilityLabel="Buy amount in SOL"
-              value={sol}
-              onChangeText={setSol}
-              keyboardType="decimal-pad"
-              style={{
-                ...typeScale.rowPrimary,
-                color: colors.ink,
-                backgroundColor: colors.inputBg,
-                padding: space.s12,
-              }}
-            />
-            <Button
-              label="Review buy"
-              disabled={!signer.ready || !trackingReady || busy || !!pending || !!error}
-              loading={busy && !prepared}
-              onPress={() => prepare('buy')}
-            />
-            <PillRow>
-              {([25, 50, 100] as const).map((p) => (
-                <Pill
-                  key={p}
-                  label={`Sell ${p}%`}
+            <Panel title="Trade" sub="Each trade needs your wallet signature">
+              <View style={{ gap: space.s12, paddingTop: space.s4 }}>
+                <PillRow>
+                  {presets.map((v, i) => (
+                    <Pill key={i} label={`${v} SOL`} selected={v === sol} onPress={() => setSol(v)} />
+                  ))}
+                </PillRow>
+                <View style={inputBox}>
+                  <TextInput
+                    accessibilityLabel="Buy amount in SOL"
+                    value={sol}
+                    onChangeText={setSol}
+                    keyboardType="decimal-pad"
+                    style={inputText}
+                  />
+                  <Text variant="meta">SOL</Text>
+                </View>
+                <Button
+                  label="Review buy"
+                  disabled={!signer.ready || !trackingReady || busy || !!pending || !!error}
+                  loading={busy && !prepared}
+                  onPress={() => prepare('buy')}
+                />
+                <PillRow>
+                  {([25, 50, 100] as const).map((p) => (
+                    <Pill
+                      key={p}
+                      label={`Sell ${p}%`}
+                      onPress={() => {
+                        void prepare('sell', p);
+                      }}
+                    />
+                  ))}
+                </PillRow>
+                <Text variant="meta">Sells use your spendable associated token account.</Text>
+              </View>
+            </Panel>
+            <Panel title="Settings">
+              <View style={{ gap: space.s10, paddingTop: space.s4 }}>
+                <PanelRow
+                  label="Save amount as first preset"
+                  value={`${sol} SOL`}
+                  onPress={
+                    !/^\d+(\.\d{1,9})?$/.test(sol) || Number(sol) <= 0
+                      ? undefined
+                      : () => setPresets((p) => [sol, ...p.slice(1)])
+                  }
+                />
+                <View style={{ gap: space.s6 }}>
+                  <Text variant="meta">Slippage in basis points (100 = 1%, maximum 1000)</Text>
+                  <View style={inputBox}>
+                    <TextInput
+                      accessibilityLabel="Slippage in basis points"
+                      value={slippage}
+                      onChangeText={setSlippage}
+                      keyboardType="number-pad"
+                      style={inputText}
+                    />
+                    <Text variant="meta">bps</Text>
+                  </View>
+                </View>
+                <PanelRow
+                  label="Refresh token"
+                  value=""
                   onPress={() => {
-                    void prepare('sell', p);
+                    reload();
                   }}
                 />
-              ))}
-            </PillRow>
-            <Text variant="secondarySm" color={colors.ink65}>
-              Sells use your spendable associated token account. Each trade needs your wallet
-              signature.
-            </Text>
-            <Button
-              variant="ghost"
-              label="Save amount as first preset"
-              disabled={!/^\d+(\.\d{1,9})?$/.test(sol) || Number(sol) <= 0}
-              onPress={() => setPresets((p) => [sol, ...p.slice(1)])}
-            />
-            <Text variant="secondarySm" color={colors.ink65}>
-              Slippage in basis points (100 = 1%, maximum 1000)
-            </Text>
-            <TextInput
-              accessibilityLabel="Slippage in basis points"
-              value={slippage}
-              onChangeText={setSlippage}
-              keyboardType="number-pad"
-              style={{
-                ...typeScale.rowPrimary,
-                color: colors.ink,
-                backgroundColor: colors.inputBg,
-                padding: space.s12,
-              }}
-            />
-            <Text variant="secondarySm" color={colors.ink65} selectable>
+              </View>
+            </Panel>
+            <Text variant="label" color={colors.ink40} selectable>
               {mint}
             </Text>
-            <Button
-              variant="ghost"
-              label="Refresh token and chart"
-              onPress={() => {
-                reload();
-                history.reload();
-              }}
-            />
           </>
         )}
         {problem ? (
-          <Text accessibilityRole="alert" variant="secondary" color={colors.warn}>
+          <Text accessibilityRole="alert" variant="body" color={colors.warn}>
             {problem}
           </Text>
         ) : null}
         {receipt ? (
-          <SheetCard>
-            <Text variant="rowPrimary">Confirmed · {receipt.timeToLandedMs} ms to land</Text>
-            <Text variant="secondarySm">
-              XORR: {receipt.fee.display} · Network priority: {receipt.priorityFeeLamports} lamports
-              · Tip: {receipt.tipLamports} lamports · {receipt.transport}
-            </Text>
-            <Button
-              variant="ghost"
-              label="View transaction"
+          <Panel title="Confirmed" sub={`${receipt.timeToLandedMs} ms to land`} mark={<PanelIcon name="check" tone="up" />}>
+            <PanelRow label="XORR" value={receipt.fee.display} />
+            <PanelRow label="Network priority" value={`${receipt.priorityFeeLamports} lamports`} />
+            <PanelRow label="Tip" value={`${receipt.tipLamports} lamports`} />
+            <PanelRow label="Sent through" value={receipt.transport} />
+            <PanelRow
+              label="Transaction"
+              value="Solscan"
               onPress={() => Linking.openURL(`https://solscan.io/tx/${receipt.signature}`)}
             />
-          </SheetCard>
+          </Panel>
         ) : null}
         {pending ? (
-          <>
-            <Text variant="secondarySm" selectable>
-              {pending}
-            </Text>
-            <Button label="Check confirmation" loading={busy} onPress={check} />
-            <Button
-              variant="ghost"
-              label="View pending transaction"
-              onPress={() => Linking.openURL(`https://solscan.io/tx/${pending}`)}
-            />
-          </>
+          <Panel title="Waiting for confirmation" sub="Check before trading again" mark={<PanelIcon name="history" />}>
+            <View style={{ gap: space.s10, paddingTop: space.s4 }}>
+              <Text variant="meta" selectable>
+                {pending}
+              </Text>
+              <Button label="Check confirmation" loading={busy} onPress={check} />
+              <PanelRow
+                label="Pending transaction"
+                value="Solscan"
+                onPress={() => Linking.openURL(`https://solscan.io/tx/${pending}`)}
+              />
+            </View>
+          </Panel>
         ) : null}
       </ScrollView>
       <Modal
@@ -334,32 +356,33 @@ function MemeToken({ mint, signer }: { mint: string; signer: ReturnType<typeof u
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: colors.bg }}>
           <SheetCard>
             <ScrollView contentContainerStyle={{ gap: space.s16 }}>
-              <Text variant="screenTitle">Review {prepared?.action}</Text>
+              <Text variant="title">{prepared?.action === 'sell' ? 'Review sell' : 'Review buy'}</Text>
               {prepared ? (
                 <>
-                  <Text variant="secondary">
-                    Spend up to {units(prepared.quote.inAmount, prepared.inputDecimals)}{' '}
-                    {prepared.action === 'buy' ? 'SOL' : (m?.symbol ?? 'tokens')}
+                  <Panel>
+                    <PanelRow
+                      label="Spend up to"
+                      value={`${units(prepared.quote.inAmount, prepared.inputDecimals)} ${prepared.action === 'buy' ? 'SOL' : (m?.symbol ?? 'tokens')}`}
+                    />
+                    <PanelRow
+                      label="Receive at least"
+                      value={`${units(prepared.quote.minimumOutRaw, prepared.outputDecimals)} ${prepared.action === 'buy' ? (m?.symbol ?? 'tokens') : 'SOL'}`}
+                    />
+                    <PanelRow label="XORR" value={prepared.fee.display} />
+                    <PanelRow label="Route" value={prepared.venue} />
+                    <PanelRow label="Slippage" value={`${prepared.slippageBps / 100}%`} />
+                  </Panel>
+                  <Text variant="meta">
+                    {prepared.quote.venueFees}. Priority {prepared.priorityFeeLamports} lamports + tip{' '}
+                    {prepared.tipLamports} lamports. Base network fee and account rent are additional.
                   </Text>
-                  <Text variant="secondary">
-                    Receive at least {units(prepared.quote.minimumOutRaw, prepared.outputDecimals)}{' '}
-                    {prepared.action === 'buy' ? (m?.symbol ?? 'tokens') : 'SOL'}
-                  </Text>
-                  <Text variant="secondary">
-                    XORR: {prepared.fee.display} · {prepared.venue}
-                  </Text>
-                  <Text variant="secondarySm" color={colors.ink65}>
-                    {prepared.quote.venueFees}. Slippage {prepared.slippageBps / 100}%. Priority{' '}
-                    {prepared.priorityFeeLamports} lamports + tip {prepared.tipLamports} lamports.
-                    Base network fee and account rent are additional.
-                  </Text>
-                  <Text variant="secondarySm" color={colors.warn}>
+                  <Text variant="meta" color={colors.warn}>
                     Safety: {s?.badge ?? 'Unknown'}. You can lose the full amount.
                   </Text>
                 </>
               ) : null}
               {problem ? (
-                <Text variant="secondary" color={colors.warn}>
+                <Text variant="body" color={colors.warn}>
                   {problem}
                 </Text>
               ) : null}
@@ -381,5 +404,57 @@ function MemeToken({ mint, signer }: { mint: string; signer: ReturnType<typeof u
         </View>
       </Modal>
     </Screen>
+  );
+}
+
+const inputBox = {
+  height: size.rowSm,
+  borderRadius: radius.tile,
+  backgroundColor: colors.control,
+  paddingHorizontal: space.s14,
+  flexDirection: 'row' as const,
+  alignItems: 'center' as const,
+  gap: space.s8,
+};
+const inputText = { ...typeScale.rowTitle, color: colors.ink, flex: 1, padding: 0 };
+
+/**
+ * The safety reads as rows. Each status mark follows the server's own scoring (server/src/venues/memes/safety.ts):
+ * an active mint or freeze authority costs points, top-10 concentration over 50% costs most and over 25% some, and an
+ * LP below 95% locked costs points. RugCheck's risk is shown as reported, without a mark of ours.
+ */
+function SafetyPanel({ safety: s }: { safety: NonNullable<TokenPage['safety']> | null }) {
+  const authority = (v: string | null | undefined) =>
+    s ? { value: v ? 'Active' : 'Revoked', status: (v ? 'bad' : 'ok') as 'bad' | 'ok' } : { value: 'Unknown' };
+  const top = s?.top10AccountPct;
+  return (
+    <View style={{ gap: space.s8 }}>
+      <Panel
+        title="Safety"
+        sub={s ? `${s.badge} · ${s.score}/100` : 'Unknown'}
+        mark={<PanelIcon name="shield" />}
+      >
+        <PanelRow label="Mint authority" {...authority(s?.mintAuthority)} />
+        <PanelRow label="Freeze authority" {...authority(s?.freezeAuthority)} />
+        {/* Token accounts, pool vaults included: not distinct holders (the server's concentrationBasis). */}
+        <PanelRow
+          label="Top 10 accounts"
+          value={top == null ? 'Unknown' : `${top.toLocaleString('en-US', { maximumFractionDigits: 1 })}% incl. pools`}
+          status={top == null ? undefined : top > 50 ? 'bad' : top > 25 ? 'warn' : 'ok'}
+        />
+        <PanelRow
+          label="Liquidity lock"
+          value={s?.lpStatus ?? 'Unknown'}
+          status={s?.lpStatus === 'Reported locked' ? 'ok' : s?.lpStatus === 'Unlocked or partly locked' ? 'warn' : undefined}
+        />
+        <PanelRow
+          label="RugCheck risk"
+          value={s?.rugcheck?.normalizedRisk != null ? `${s.rugcheck.normalizedRisk}` : 'Unknown'}
+        />
+      </Panel>
+      <Text variant="label" color={colors.ink40}>
+        {s?.warning ?? 'Safety evidence is unavailable. No score guarantees safety.'}
+      </Text>
+    </View>
   );
 }
