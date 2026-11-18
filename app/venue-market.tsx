@@ -16,6 +16,8 @@ import {
   DOCK_CLEARANCE,
   DetailRow,
   Dock,
+  EmptyLine,
+  ListRow,
   InfoSheet,
   InlineError,
   LoadingRows,
@@ -25,7 +27,6 @@ import {
   Price,
   Screen,
   Sheet,
-  SheetCard,
   Text,
   TextTabs,
   colors,
@@ -37,6 +38,8 @@ import {
   space,
 } from '@/ui';
 import { tinyPrice } from '@/format';
+import { me } from '@/data/me';
+import { useStore } from '@/state/store';
 import {
   AssetIdentity,
   AuditTab,
@@ -159,7 +162,7 @@ function AssetPage() {
   const holding = useHolding(kind === 'memes' ? 'memes' : 'stocks', symbolForHolding, market);
   const held = (kind === 'stocks' || kind === 'memes') && !!holding;
   const perpPosition = usePerpPosition(venue, market);
-  const [tab, setTab] = useState<string>(kind === 'memes' ? 'audit' : 'overview');
+  const [tab, setTab] = useState<string>(kind === 'memes' ? 'audit' : kind === 'predict' ? 'rules' : 'overview');
   const [rangeMove, setRangeMove] = useState<{ text: string | null; tone: 'up' | 'down' | 'neutral' }>({ text: null, tone: 'neutral' });
   const onMove = React.useCallback((text: string | null, tone: 'up' | 'down' | 'neutral') => setRangeMove({ text, tone }), []);
   const findCrew = () => router.push('/crews');
@@ -218,13 +221,15 @@ function AssetPage() {
             }
           />
         ) : null}
-        {kind === 'stocks' || kind === 'memes' ? (
+        {kind !== 'perps' ? (
           <HeaderIcon
             name="external"
             label="Share"
             onPress={() =>
               shareMarket(
-                `${kind === 'memes' ? (data?.meme?.name ?? name) : name}${data?.price != null ? ` ${kind === 'memes' ? tinyPrice(data.price) : price(data.price)}` : ''} on XORR`,
+                kind === 'predict'
+                  ? `${name}${data?.yes != null ? ` \u00B7 ${Math.round(data.yes)}% chance` : ''} on XORR`
+                  : `${kind === 'memes' ? (data?.meme?.name ?? name) : name}${data?.price != null ? ` ${kind === 'memes' ? tinyPrice(data.price) : price(data.price)}` : ''} on XORR`,
               )
             }
           />
@@ -247,32 +252,59 @@ function AssetPage() {
         ) : data ? (
           <>
             {kind === 'predict' ? (
-              <View style={{ gap: space.s12 }}>
-                <Text variant="titleLg">{data.asset.name}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-                  <Text variant="secondary" color={colors.ink55}>
-                    {venueName(data.asset.venue)} · {data.stat}
-                  </Text>
-                  {data.asset.cluster === 'devnet' ? (
-                    <MiniBadge label="Devnet" tone="warn" />
-                  ) : null}
-                  {venue === 'world' ? (
-                    <MiniBadge label="View only" />
-                  ) : !data.tradable ? (
-                    <MiniBadge label="Closed" />
-                  ) : null}
+              <>
+                {/* §7, Polymarket's market page: the question, its venue line, then the chance as the hero figure. */}
+                <View style={{ gap: space.s6 }}>
+                  <Text variant="title">{data.asset.name}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s6 }}>
+                    <Text variant="meta">{`${venueName(data.asset.venue)} · ${data.stat}`}</Text>
+                    {data.asset.cluster === 'devnet' ? <MiniBadge label="Devnet" tone="warn" /> : null}
+                    {venue === 'world' ? <MiniBadge label="View only" /> : !data.tradable ? <MiniBadge label="Closed" /> : null}
+                  </View>
                 </View>
                 {venue === 'world' ? null : (
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8 }}>
-                  <Text variant="priceLg" figure="market">
-                    {data.yes == null ? '—' : `${Math.round(data.yes)}%`}
-                  </Text>
-                  <Text variant="body" color={colors.ink55}>
-                    chance of Yes
-                  </Text>
-                </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8, minHeight: 48 }}>
+                    <Price variant="displayM" figure="market">
+                      {data.yes == null ? '—' : `${Math.round(data.yes)}%`}
+                    </Price>
+                    <Text variant="meta">chance</Text>
+                  </View>
                 )}
-              </View>
+                {compliance.data && !compliance.data.allowed ? (
+                  <NoticeRow
+                    text={venue === 'jupiter' ? 'Confirm you can trade Jupiter events' : 'Not available in your region'}
+                    action="Review"
+                    onAction={() => setSheet('info')}
+                  />
+                ) : null}
+                {data.asset.cluster === 'devnet' ? <NoticeRow text="Devnet preview · trading opens on mainnet" /> : null}
+                <TextTabs
+                  options={[
+                    { value: 'rules', label: 'Rules' },
+                    { value: 'activity', label: 'Activity' },
+                  ]}
+                  value={tab}
+                  onChange={setTab}
+                />
+                {tab === 'activity' ? (
+                  <PredictActivity market={market} />
+                ) : (
+                  <View>
+                    {(data.rows ?? []).map(([label, value]) => (
+                      <DetailRow key={label} label={label} value={value} />
+                    ))}
+                    <DetailRow label="Venue" value={venueName(data.asset.venue)} />
+                    {data.asset.cluster && data.resolved ? (
+                      <DetailRow label="Resolution evidence" value="View" onPress={() => setSheet('evidence')} />
+                    ) : null}
+                    {data.oracleNotice ? (
+                      <Text variant="meta" style={{ paddingTop: space.s12 }}>
+                        {data.oracleNotice}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
+              </>
             ) : kind === 'stocks' ? (
               <>
                 {/* §3 block 2: the token's price and day on the left, the real share price on the right. */}
@@ -428,49 +460,6 @@ function AssetPage() {
                 )}
               </>
             )}
-            {kind === 'predict' ? (
-              <>
-            <View>
-              {data.safety ? (
-                <DetailRow
-                  label="Safety"
-                  value={data.safety.badge}
-                  info={data.safety.warning ? () => setSheet('safety') : undefined}
-                />
-              ) : null}
-              {(data.rows ?? []).map(([label, value]) => (
-                <DetailRow key={label} label={label} value={value} />
-              ))}
-              <DetailRow label="Venue" value={venueName(data.asset.venue)} />
-              {data.asset.cluster && data.resolved ? (
-                <DetailRow
-                  label="Resolution evidence"
-                  value="View"
-                  onPress={() => setSheet('evidence')}
-                />
-              ) : null}
-            </View>
-            {kind === 'predict' && compliance.data && !compliance.data.allowed ? (
-              <SheetCard padding={space.s14} style={{ gap: space.s10 }}>
-                <Text variant="rowPrimary">
-                  {venue === 'jupiter'
-                    ? 'Confirm you can trade Jupiter events'
-                    : 'Not available in your region'}
-                </Text>
-                <Button
-                  label="Review requirements"
-                  variant="secondary"
-                  onPress={() => setSheet('info')}
-                />
-              </SheetCard>
-            ) : null}
-            {kind === 'predict' && data.asset.cluster === 'devnet' ? (
-              <Text variant="footnote" color={colors.ink45} align="center">
-                Devnet preview · trading opens on mainnet
-              </Text>
-            ) : null}
-              </>
-            ) : null}
           </>
         ) : null}
         {compliance.error ? <InlineError error={compliance.error} onRetry={compliance.reload} /> : null}
@@ -643,25 +632,38 @@ function Outcome({
 }) {
   const yes = side === 'yes';
   return (
-    <Press
-      accessibilityRole="button"
-      accessibilityLabel={`Buy ${yes ? 'Yes' : 'No'} at ${cents(value)}`}
+    <Button
+      testID={`asset-buy-${side}`}
+      style={{ flex: 1 }}
+      variant={yes ? 'long' : 'short'}
+      label={`Buy ${yes ? 'Yes' : 'No'} ${cents(value)}`}
+      figure="market"
       disabled={disabled}
       onPress={onPress}
-      style={{
-        flex: 1,
-        height: 54,
-        borderRadius: radius.full,
-        backgroundColor: yes ? colors.accentBg : colors.neutralBg,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: disabled ? 0.45 : 1,
-      }}
-    >
-      <Text variant="button" color={yes ? colors.accent : colors.ink} figure="market">
-        {yes ? 'Yes' : 'No'} {cents(value)}
-      </Text>
-    </Press>
+    />
+  );
+}
+
+/** §7 Activity: the person's own fills in this market, newest first. */
+function PredictActivity({ market }: { market: string }) {
+  const signedIn = !!useStore((st) => st.wallet?.address);
+  const fills = useCachedAsync('me:fills', () => (signedIn ? me.fills() : Promise.resolve({ fills: [] })), [signedIn]);
+  const mine = (fills.data?.fills ?? []).filter((f) => f.kind === 'predict' && f.market === market);
+  if (fills.loading) return <LoadingRows count={2} />;
+  if (fills.error) return <NoticeRow text="Your fills didn’t load" onAction={fills.reload} style={{ marginTop: space.s8 }} />;
+  if (!mine.length) return <EmptyLine title="No trades here yet" line="Your fills in this market land here" />;
+  return (
+    <View>
+      {mine.map((f) => (
+        <ListRow
+          key={f.signature}
+          title={`${f.side.charAt(0).toUpperCase()}${f.side.slice(1)} ${f.amount} ${f.amountUnit}`}
+          meta={new Date(f.landedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+          value={f.notional != null ? price(f.notional) : '—'}
+          valueFigure="own"
+        />
+      ))}
+    </View>
   );
 }
 
