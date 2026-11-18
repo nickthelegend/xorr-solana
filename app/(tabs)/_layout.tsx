@@ -36,6 +36,7 @@ export default function TabsLayout() {
               onAgent={() => router.navigate('/agent')}
               agentBadge={unread ? String(Math.min(unread, 99)) : undefined}
               onYou={() => router.navigate('/you')}
+              onDeck={() => router.push('/deck')}
               hidden={hidden}
             />
           )
