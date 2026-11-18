@@ -12,19 +12,13 @@
  */
 import React, { useRef, useState } from 'react';
 import { FlatList, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { brand } from '@/design/brand';
-import { Press, Screen, signIn, Text, colors, radius, size, space } from '@/ui';
+import { Press, Screen, signIn, Text, XorrWordmark, colors, radius, size, space } from '@/ui';
 import { Lottie, type LottieName } from '@/ui/Lottie';
 import { selectionTick } from '@/ui/haptics';
 import { devAuthAvailable, useDevSession } from '@/auth/devSession';
 
-const WORDMARK = require('../../assets/brand/xorr-wordmark.png');
-/** The wordmark art is 833×166. */
-const WORDMARK_H = 18;
-const WORDMARK_W = Math.round((WORDMARK_H * 833) / 166);
 
 type Slide = { art: LottieName; title: string; body: string };
 /** What XORR does first: an agent trading for you, inside limits you sign; then copying with proof; the markets last. */
@@ -70,7 +64,7 @@ export default function Welcome() {
   return (
     <Screen gutter="none">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.gutter, height: size.hit }}>
-        <Image source={WORDMARK} accessibilityLabel={brand.WORDMARK} style={{ width: WORDMARK_W, height: WORDMARK_H }} contentFit="contain" />
+        <XorrWordmark height={18} />
         {last ? null : (
           <Press accessibilityRole="button" accessibilityLabel="Skip the introduction" hitHeight={size.hit} onPress={start}>
             <Text variant="control" color={colors.ink}>

@@ -1,42 +1,71 @@
 /**
- * The XORR logo mark — the X of the wordmark — in the purple theme (2026-11-18, the founder's "Phantom Redesign"
- * direction). The "XORR." text wordmark is final and is not drawn here; only the mark is.
+ * The XORR mark (2026-11-19, redrawn at Nick's ask: "change the logo: X, and something better").
  *
- * Three options, all in code so each is crisp from a 22pt list avatar to a 1024pt app icon:
+ * An X of two rounded strokes in two inks: the falling stroke lavender, the rising stroke white and passing over it with
+ * a gap, so the two interlock; a small lavender point orbits at the top right. It is the flat sister of the app icon (the
+ * same X made of a lavender and a white candlestick, assets/icon.png), drawn as vector so it is sharp at every size.
  *
- * - `XorrLogoLavender` (the default): a lavender disc with the X in deep purple ink and its point in white. The
- *   reference's primary-button language — lavender fill, deep ink on it — turned into a mark.
- * - `XorrLogoNight`: a near-black disc inside a thin lavender ring, the X in white and its point in lavender.
- * - `XorrLogoSplit`: the exclusive-or read literally — the two strokes of the X in two inks, white and lavender, crossing
- *   on a near-black disc, the point in white.
- *
- * The point of the X was the mint green of the old brand. Green now belongs to the dot beside the wordmark alone, so
- * every option draws the point in white or lavender.
- *
- * `XorrLogo` is the one the app uses; switch the default by pointing it at another option.
+ *   XorrX           the bare mark, for wordmarks and headers;
+ *   XorrWordmark    the mark followed by ORR;
+ *   XorrLogo*       the mark on a disc, for avatars (the agent, the chat room) — three inks, Night by default.
  */
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, G, Polygon } from 'react-native-svg';
+import Svg, { Circle, Line } from 'react-native-svg';
+import { Text } from './Text';
 import { colors } from './tokens';
 
-/** The four bars of the X, traced from `assets/brand/xorr-app-icon.png` into a 100-unit box. */
-export const XORR_BARS = [
-  '19.5,25.5 30.1,25.5 47.8,43.3 47.8,48 41.9,48',
-  '69.8,25.5 80.4,25.5 57.8,48 51.9,48 51.9,43.3',
-  '41.9,51.9 47.8,51.9 47.8,56.5 30.6,73.1 20.3,73.1',
-  '51.9,51.9 57.8,51.9 78.5,73.1 68.4,73.1 51.9,56.5',
-] as const;
-/** The point off the lower-right arm. */
-const POINT = { cx: 81.4, cy: 68.3 } as const;
-/** Centres the traced X (19.5–85 by 25.5–73) on the disc at 70%. */
-const PLACE = 'translate(13.4 15.5) scale(0.7)';
+/** The two strokes in a 100-unit box: the falling one (top left to bottom right), then the rising one over it. */
+const FALL = { x1: 25, y1: 27, x2: 73, y2: 75 } as const;
+const RISE = { x1: 25, y1: 75, x2: 73, y2: 27 } as const;
+const STROKE = 17;
+/** The gap the rising stroke cuts as it passes over, in the ground's colour. */
+const GAP = 27;
+const POINT = { cx: 84, cy: 16, r: 6.5 } as const;
+
+function Strokes({ fall, rise, point, ground }: { fall: string; rise: string; point: string; ground: string }) {
+  return (
+    <>
+      <Line {...FALL} stroke={fall} strokeWidth={STROKE} strokeLinecap="round" />
+      <Line {...RISE} stroke={ground} strokeWidth={GAP} strokeLinecap="round" />
+      <Line {...RISE} stroke={rise} strokeWidth={STROKE} strokeLinecap="round" />
+      <Circle {...POINT} fill={point} />
+    </>
+  );
+}
 
 export interface XorrLogoProps {
   size?: number;
   style?: StyleProp<ViewStyle>;
   /** What a screen reader says. */
   label?: string;
+}
+
+/** The bare mark on whatever is behind it; `ground` is that colour, for the interlock's gap. */
+export function XorrX({ size = 28, ground = colors.bg, style, label }: XorrLogoProps & { ground?: string }) {
+  return (
+    <View accessibilityRole="image" accessibilityLabel={label ?? 'XORR'} style={[{ width: size, height: size }, style]}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Strokes fall={colors.accent} rise={colors.ink} point={colors.accent} ground={ground} />
+      </Svg>
+    </View>
+  );
+}
+
+/** XORR as a word: the mark, then ORR in the display weight, sized by its cap height. */
+export function XorrWordmark({ height = 22, ground = colors.bg, style }: { height?: number; ground?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View accessibilityRole="image" accessibilityLabel="XORR" style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>
+      <XorrX size={Math.round(height * 1.25)} ground={ground} label="" />
+      <Text
+        variant="title"
+        color={colors.ink}
+        style={{ fontSize: Math.round(height * 1.05), lineHeight: Math.round(height * 1.3), letterSpacing: height * 0.04, marginLeft: -Math.round(height * 0.12) }}
+      >
+        ORR
+      </Text>
+    </View>
+  );
 }
 
 function Frame({ size, style, label, children }: Required<Pick<XorrLogoProps, 'size'>> & XorrLogoProps & { children: React.ReactNode }) {
@@ -53,50 +82,38 @@ function Frame({ size, style, label, children }: Required<Pick<XorrLogoProps, 's
   );
 }
 
-/** Option A, the default: lavender disc, deep-ink X, white point. */
+/** Night, the default: near-black disc, the lavender and white X. */
+export function XorrLogoNight({ size = 44, style, label }: XorrLogoProps) {
+  return (
+    <Frame size={size} style={style} label={label}>
+      <Circle cx={50} cy={50} r={50} fill={colors.brandNight} />
+      <Svg x={14} y={14} width={72} height={72} viewBox="0 0 100 100">
+        <Strokes fall={colors.accent} rise={colors.ink} point={colors.accent} ground={colors.brandNight} />
+      </Svg>
+    </Frame>
+  );
+}
+
+/** Lavender: the lavender disc, the X in deep ink and white. */
 export function XorrLogoLavender({ size = 44, style, label }: XorrLogoProps) {
   return (
     <Frame size={size} style={style} label={label}>
       <Circle cx={50} cy={50} r={50} fill={colors.accent} />
-      <G transform={PLACE}>
-        {XORR_BARS.map((points) => (
-          <Polygon key={points} points={points} fill={colors.accentInk} />
-        ))}
-        <Circle {...POINT} r={4.6} fill={colors.ink} />
-      </G>
+      <Svg x={14} y={14} width={72} height={72} viewBox="0 0 100 100">
+        <Strokes fall={colors.accentInk} rise={colors.ink} point={colors.accentInk} ground={colors.accent} />
+      </Svg>
     </Frame>
   );
 }
 
-/** Option B: near-black disc in a thin lavender ring, white X, lavender point. */
-export function XorrLogoNight({ size = 44, style, label }: XorrLogoProps) {
-  return (
-    <Frame size={size} style={style} label={label}>
-      <Circle cx={50} cy={50} r={50} fill={colors.accent} />
-      <Circle cx={50} cy={50} r={46} fill={colors.brandNight} />
-      <G transform={PLACE}>
-        {XORR_BARS.map((points) => (
-          <Polygon key={points} points={points} fill={colors.ink} />
-        ))}
-        <Circle {...POINT} r={4.6} fill={colors.accent} />
-      </G>
-    </Frame>
-  );
-}
-
-/** Option C: the two strokes of the X in two inks — white falling, lavender rising — on near-black, white point. */
+/** Split: the control-grey disc, the lavender and white X. */
 export function XorrLogoSplit({ size = 44, style, label }: XorrLogoProps) {
-  // Bars 0 and 3 make the falling stroke (top-left to bottom-right); 1 and 2 the rising one.
-  const ink = [colors.ink, colors.accent, colors.accent, colors.ink];
   return (
     <Frame size={size} style={style} label={label}>
       <Circle cx={50} cy={50} r={50} fill={colors.chip} />
-      <G transform={PLACE}>
-        {XORR_BARS.map((points, i) => (
-          <Polygon key={points} points={points} fill={ink[i]} />
-        ))}
-        <Circle {...POINT} r={4.6} fill={colors.ink} />
-      </G>
+      <Svg x={14} y={14} width={72} height={72} viewBox="0 0 100 100">
+        <Strokes fall={colors.accent} rise={colors.ink} point={colors.accent} ground={colors.chip} />
+      </Svg>
     </Frame>
   );
 }
@@ -109,5 +126,5 @@ export const XORR_LOGO_OPTIONS = Object.freeze({
 } as const);
 export type XorrLogoOption = keyof typeof XORR_LOGO_OPTIONS;
 
-/** The mark the app draws. Option A, Lavender. */
-export const XorrLogo = XorrLogoLavender;
+/** The mark the app draws: Night. */
+export const XorrLogo = XorrLogoNight;

@@ -128,7 +128,7 @@ export {
 export { QuickAction, NavRow, NavGroup } from './QuickAction';
 export { Panel, PanelIcon, PanelRow, StatPanel, StatPair, AmountHero, ArtHero, type PanelTone } from './Panel';
 export { AgentMark } from './AgentMark';
-export { XorrLogo, XorrLogoLavender, XorrLogoNight, XorrLogoSplit, XORR_LOGO_OPTIONS, type XorrLogoOption } from './XorrLogo';
+export { XorrLogo, XorrLogoLavender, XorrLogoNight, XorrLogoSplit, XorrX, XorrWordmark, XORR_LOGO_OPTIONS, type XorrLogoOption } from './XorrLogo';
 export { toast, ToastHost } from './Toast';
 export { NoticeCard, SetupNotice, setupRequired, type NoticeCardProps, type NoticeTone } from './Notice';
 export { CrewCrest, Emblem, WalletMark, crestLetters, identityGradient, identityHash, walletField } from './Identity';
