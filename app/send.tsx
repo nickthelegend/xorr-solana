@@ -15,38 +15,37 @@
  * `useWithdraw` asks the executor again immediately before a signature is requested.
  */
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
   BackButton,
   Button,
-  Eyebrow,
   Fill,
   NoteStrip,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Pill,
   Press,
   Price,
-  RadioCard,
   Screen,
   Text,
-  border,
   colors,
   money,
   quantity,
-  radius,
+  size,
   space,
   typeScale,
   SignInPrompt,
 } from '@/ui';
+import { Icon } from '@/design/Icon';
 import { usableFromText, usableIn } from '@/wallet/allowlist';
 import { useSendForm } from '@/wallet/useSendForm';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebSend } from '@/web/money/WebSend';
 import { shortAddress } from '@/format';
 import { NetworkChip } from '@/networks/NetworkChip';
-
-const FIELD_H = 52;
 
 export default function SendRoute() {
   return useDesktop() ? <WebSend /> : <Send />;
@@ -109,79 +108,56 @@ function Send() {
     <Screen>
       {header}
 
-      <Fill style={{ marginTop: space.s22 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Eyebrow small>To</Eyebrow>
-          <Press onPress={() => router.push('/allowlist')} accessibilityRole="button" accessibilityLabel="Manage your allowlist">
-            <Text variant="footnote" color={colors.ink55}>
-              Manage
+      <Fill style={{ marginTop: space.s8 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: space.s24, gap: space.s14 }}
+        >
+          {/* Sanctum's withdraw screen (2026-11-19): the amount, big and centred, over what it is in and what is held. */}
+          <View style={{ alignItems: 'center', paddingTop: space.s20, paddingBottom: space.s8, gap: space.s6 }}>
+            <TextInput
+              value={amount}
+              onChangeText={setAmount}
+              placeholder="0.00"
+              placeholderTextColor={colors.ink30}
+              keyboardType="decimal-pad"
+              inputMode="decimal"
+              accessibilityLabel={`Amount in ${symbol}`}
+              style={[typeScale.amount, { color: colors.ink, padding: 0, textAlign: 'center', minWidth: 160 }]}
+            />
+            {/*
+              A dash, never a confident 0.00, when the balance could not be read, and never a dash for one that simply
+              has not arrived yet (measured at twenty-five seconds on the simulator once).
+            */}
+            <Price variant="meta" figure="units" color={colors.ink55}>
+              {held !== undefined
+                ? `${symbol} · ${quantity(held)} available`
+                : heldLoading
+                  ? `${symbol} · · · ·`
+                  : `${symbol} · balance unknown`}
+            </Price>
+          </View>
+
+          {/*
+            No pills is not a list of nothing: a token list that failed, is loading or is empty each says so.
+          */}
+          {listed.error ? (
+            <Text variant="meta" color={colors.down} align="center">
+              Couldn’t load tokens.
             </Text>
-          </Press>
-        </View>
-        <View style={{ gap: space.s10, marginTop: space.s12 }}>
-          {listLoading ? (
-            <Text variant="secondary" color={colors.ink55}>
-              Loading…
+          ) : listed.loading && !listed.data ? (
+            <Text variant="meta" align="center">
+              Loading tokens…
             </Text>
-          ) : listError && addresses.length === 0 ? (
-            // A list that could not be read is not an empty list, and must not look like one.
-            <Text variant="secondary" color={colors.down}>
-              Couldn’t load your allowlist.
-            </Text>
-          ) : addresses.length === 0 ? (
-            <Text variant="secondary" color={colors.ink55}>
-              No addresses yet.
+          ) : sendable.length === 0 ? (
+            <Text variant="meta" align="center">
+              Nothing to send here.
             </Text>
           ) : (
-            <>
-              {usable.map((a) => (
-                <RadioCard
-                  key={a.address}
-                  title={a.label}
-                  detail={a.address}
-                  selected={a.address === entry?.address}
-                  onPress={() => setChosen(a.address)}
-                  showRadio={false}
-                />
-              ))}
-              {/* A linked destination that cannot be sent to yet is named, never swapped for another (2026-09-26). */}
-              {linkedNotUsable && linkedTo ? (
-                <Text variant="secondarySm" color={colors.down}>
-                  {shortAddress(linkedTo)} is not a usable address on your allowlist yet. Add it, or choose one above.
-                </Text>
-              ) : null}
-              {/* Pending addresses are shown, and cannot be chosen: when each becomes usable is the executor's answer. */}
-              {pending.map((a) => (
-                <Text key={a.address} variant="secondarySm" color={colors.ink55}>
-                  {a.label} · {shortAddress(a.address)} — usable from {usableFromText(a)}
-                  {serverTime !== undefined ? `, ${usableIn(a, serverTime)}` : ''}
-                </Text>
-              ))}
-            </>
-          )}
-        </View>
-
-        <View style={{ marginTop: space.s22 }}>
-          <Eyebrow small>Token</Eyebrow>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, marginTop: space.s10 }}>
-            {/*
-              No pills is not a list of nothing. A token list that failed left this row empty and Send dimmed with no
-              word as to why, so the three states the row can be in are each said.
-            */}
-            {listed.error ? (
-              <Text variant="secondary" color={colors.down}>
-                Couldn’t load tokens.
-              </Text>
-            ) : listed.loading && !listed.data ? (
-              <Text variant="secondary" color={colors.ink55}>
-                Loading…
-              </Text>
-            ) : sendable.length === 0 ? (
-              <Text variant="secondary" color={colors.ink55}>
-                Nothing to send here.
-              </Text>
-            ) : (
-              sendable.map((t) => (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s8 }}>
+              {sendable.map((t) => (
                 <Pill
                   key={t.symbol}
                   label={t.symbol}
@@ -192,104 +168,121 @@ function Send() {
                     setAmount('');
                   }}
                 />
-              ))
+              ))}
+            </ScrollView>
+          )}
+
+          <Panel
+            title="To"
+            sub="Only addresses on your allowlist"
+            mark={<PanelIcon name="send" />}
+            action={{ label: 'Manage', onPress: () => router.push('/allowlist') }}
+          >
+            {listLoading ? (
+              <Text variant="meta">Loading…</Text>
+            ) : listError && addresses.length === 0 ? (
+              // A list that could not be read is not an empty list, and must not look like one.
+              <Text variant="meta" color={colors.down}>
+                Couldn’t load your allowlist.
+              </Text>
+            ) : addresses.length === 0 ? (
+              <PanelRow label="No addresses yet" value="Add one" tone="accent" onPress={() => router.push('/allowlist')} />
+            ) : (
+              <View>
+                {usable.map((a) => {
+                  const on = a.address === entry?.address;
+                  return (
+                    <Press
+                      key={a.address}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${a.label}, ${a.address}`}
+                      onPress={() => setChosen(a.address)}
+                      style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
+                    >
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text variant="rowTitle" numberOfLines={1}>
+                          {a.label}
+                        </Text>
+                        <Text variant="meta" numberOfLines={1}>
+                          {shortAddress(a.address)}
+                        </Text>
+                      </View>
+                      <View
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: 11,
+                          backgroundColor: on ? colors.accent : colors.control,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {on ? <Icon name="check" size={13} color={colors.accentInk} strokeWidth={3} /> : null}
+                      </View>
+                    </Press>
+                  );
+                })}
+                {/* A linked destination that cannot be sent to yet is named, never swapped for another (2026-09-26). */}
+                {linkedNotUsable && linkedTo ? (
+                  <Text variant="meta" color={colors.down} style={{ marginTop: space.s6 }}>
+                    {shortAddress(linkedTo)} is not usable on your allowlist yet. Add it, or choose one above.
+                  </Text>
+                ) : null}
+                {/* Pending addresses are shown and cannot be chosen: when each becomes usable is the executor's answer. */}
+                {pending.map((a) => (
+                  <PanelRow
+                    key={a.address}
+                    label={`${a.label} · ${shortAddress(a.address)}`}
+                    value={serverTime !== undefined ? usableIn(a, serverTime) : usableFromText(a)}
+                    tone="muted"
+                  />
+                ))}
+              </View>
             )}
-          </View>
-        </View>
+          </Panel>
 
-        <View style={{ marginTop: space.s22 }}>
-          <Eyebrow small>Amount</Eyebrow>
-          <View
-            style={{
-              height: FIELD_H,
-              borderRadius: radius.card,
-              ...border.input,
-              backgroundColor: colors.surfaceAlt,
-              justifyContent: 'center',
-              paddingHorizontal: space.s14,
-              marginTop: space.s10,
-            }}
-          >
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              placeholder="0.00"
-              placeholderTextColor={colors.ink30}
-              keyboardType="decimal-pad"
-              inputMode="decimal"
-              accessibilityLabel={`Amount in ${symbol}`}
-              style={[typeScale.amountMd, { color: colors.ink, padding: 0 }]}
-            />
-          </View>
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              marginTop: space.s8,
-            }}
-          >
-            <Text variant="footnote" color={colors.ink55}>
-              Balance
-            </Text>
-            {/*
-              A dash, never a confident $0.00, when the balance could not be read — and never a
-              dash for one that simply has not arrived yet. `?? null` collapsed those two into the
-              same glyph, and against this executor "not yet" lasts long enough to read as "we
-              could not": measured at twenty-five seconds on the simulator before $24,207.43
-              appeared where a dash had been.
-            */}
-            <Price variant="footnote" figure="units">
-              {held !== undefined ? `${quantity(held)} ${symbol}` : heldLoading ? '· · ·' : '—'}
-            </Price>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.s6 }}>
-            <Text variant="footnote" color={colors.ink55}>
-              Network fee
-            </Text>
-            {/* A dash for a fee nobody could estimate. U+2212 is a minus, and a fee is never negative. */}
+          <Panel>
             {/* The network's price for sending, not the person's money: it stays while balances are hidden. */}
-            <Price variant="footnote" figure="market">
-              {feeUsd !== undefined ? `≈ ${money(feeUsd)}` : fee.loading ? '· · ·' : '—'}
-            </Price>
-          </View>
-        </View>
+            <PanelRow
+              label="Network fee"
+              value={
+                <Price variant="rowValue" figure="market">
+                  {feeUsd !== undefined ? `≈ ${money(feeUsd)}` : fee.loading ? '· · ·' : '—'}
+                </Price>
+              }
+            />
+            <PanelRow label="New addresses" value="Cooling-off first" tone="muted" />
+          </Panel>
 
-        <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s16 }}>
-          New addresses unlock after a cooling-off period.
-        </Text>
-
-        {/* A problem is said once there is an amount to say it about. A list that failed says so in the list. */}
-        {problem && amount ? (
-          <Text variant="secondary" color={colors.down} style={{ marginTop: space.s12 }}>
-            {problem}
-          </Text>
-        ) : null}
-        {error ? (
-          <Text variant="secondary" color={colors.down} style={{ marginTop: space.s12 }}>
-            {error}
-          </Text>
-        ) : null}
-        {txHash ? (
-          <NoteStrip kind="acted" style={{ marginTop: space.s12 }}>
-            Sent. {txHash.slice(0, 10)}…{txHash.slice(-8)}
-          </NoteStrip>
-        ) : null}
+          {/* A problem is said once there is an amount to say it about. A list that failed says so in the list. */}
+          {problem && amount ? (
+            <Text variant="meta" color={colors.down} align="center">
+              {problem}
+            </Text>
+          ) : null}
+          {error ? (
+            <Text variant="meta" color={colors.down} align="center">
+              {error}
+            </Text>
+          ) : null}
+          {txHash ? (
+            <NoteStrip kind="acted">
+              Sent. {txHash.slice(0, 10)}…{txHash.slice(-8)}
+            </NoteStrip>
+          ) : null}
+        </ScrollView>
       </Fill>
 
-      <Button
-        label={busy ? 'Signing…' : 'Send'}
-        disabled={!ready || busy}
-        onPress={send}
-      />
+      <Button label={busy ? 'Signing…' : 'Send'} disabled={!ready || busy} onPress={send} />
       <Press
         onPress={() => router.push('/withdraw-everything')}
         accessibilityRole="button"
         accessibilityLabel="Withdraw everything"
-        style={{ marginTop: space.s14, alignItems: 'center' }}
+        hitHeight={size.hit}
+        style={{ marginTop: space.s10, alignItems: 'center' }}
       >
-        <Text variant="footnote" color={colors.ink55}>
-          Withdraw everything ›
-        </Text>
+        <Text variant="meta">Withdraw everything ›</Text>
       </Press>
     </Screen>
   );
