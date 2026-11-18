@@ -10,17 +10,18 @@ import { isSolana } from '@/chain';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
-import { Eyebrow, Fill, HeaderBar, Press, Screen, Text, colors, divider, size, space } from '@/ui';
-import { Icon } from '@/design/Icon';
+import { Fill, HeaderBar, Panel, Press, Screen, Text, colors, space } from '@/ui';
+import { Icon, type IconName } from '@/design/Icon';
 import { shownHere } from '@/nav/solanaRoutes';
 
 type Item = { route: string; title: string; detail: string };
-type Group = { title: string; items: Item[] };
+type Group = { title: string; icon: IconName; items: Item[] };
 
 /** Each `detail` says what the screen shows, in a few words, rather than restating its title. */
 const GROUPS: Group[] = [
   {
     title: 'Money',
+    icon: 'deposit',
     items: [
       { route: '/deposit', title: 'Deposit', detail: 'Add funds' },
       { route: '/swap', title: 'Swap', detail: 'One token for another' },
@@ -39,6 +40,7 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Markets',
+    icon: 'markets',
     items: [
       /*
         The four that worked and had no way in (docs/qa/SCREENS.md, "Orphaned routes"), titled as each screen titles
@@ -62,6 +64,7 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Activity',
+    icon: 'activity',
     items: [
       // The one place a strategy can be paused, and it had no row: only agent pages and strategy alerts led there.
       { route: '/strategies', title: 'Strategies', detail: 'What runs, and pausing it' },
@@ -80,6 +83,7 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Proof',
+    icon: 'shield',
     items: [
       { route: '/verify', title: 'Verification', detail: 'Live checks, with evidence' },
       { route: '/judge', title: 'Check it yourself', detail: 'Every claim, run again' },
@@ -94,6 +98,7 @@ const GROUPS: Group[] = [
   },
   {
     title: 'System',
+    icon: 'pulse',
     items: [
       { route: '/system', title: 'System', detail: 'Services and their health' },
       { route: '/network', title: 'Network', detail: 'Where this app runs' },
@@ -106,6 +111,7 @@ const GROUPS: Group[] = [
   },
   {
     title: 'Account',
+    icon: 'assets',
     items: [
       { route: '/profile', title: 'This wallet', detail: 'Address and activity' },
       { route: '/business', title: 'Business', detail: 'A treasury the bot trades' },
@@ -135,35 +141,34 @@ export default function Explore() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30 }}
         >
+          {/* Sanctum's grouped lists (2026-11-19): a section title over one grey card of rows, as in Settings. */}
           {SHOWN.map((g) => (
-            <View key={g.title} style={{ marginTop: space.s22 }}>
-              <Eyebrow>{g.title}</Eyebrow>
-              {g.items.map((item) => (
-                <Press
-                  key={item.route}
-                  onPress={() => router.push(item.route as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title}. ${item.detail}`}
-                  style={[
-                    {
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: space.s12,
-                      minHeight: size.rowLg,
-                      paddingVertical: space.s10,
-                    },
-                    divider,
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text variant="rowPrimary">{item.title}</Text>
-                    <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s2 }}>
-                      {item.detail}
-                    </Text>
-                  </View>
-                  <Icon name="chevron" size={14} color={colors.ink30} />
-                </Press>
-              ))}
+            <View key={g.title} style={{ marginTop: space.s20, gap: space.s8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                <Icon name={g.icon} size={16} color={colors.ink55} />
+                <Text variant="section">{g.title}</Text>
+              </View>
+              <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+                {g.items.map((item) => (
+                  <Press
+                    key={item.route}
+                    onPress={() => router.push(item.route as never)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.title}. ${item.detail}`}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56, paddingVertical: space.s8 }}
+                  >
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="rowTitle" numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      <Text variant="meta" numberOfLines={1} style={{ marginTop: space.s2 }}>
+                        {item.detail}
+                      </Text>
+                    </View>
+                    <Icon name="chevron" size={16} color={colors.ink40} />
+                  </Press>
+                ))}
+              </Panel>
             </View>
           ))}
         </ScrollView>
