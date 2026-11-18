@@ -14,13 +14,17 @@ import { normaliseSeed, pick, seededRandom } from './seed';
 export type GradientPair = { c1: string; c2: string };
 
 /** The five agent gradients. design.md §1. */
+/**
+ * 2026-11-18, the founder's purple theme: Momentum Scout's cobalt and Yield Keeper's green became a deep and a pale
+ * lavender, matching `colors.agent` in `src/ui/tokens.ts`; green is P&L and the wordmark dot only.
+ */
 export const agentGradients = {
-  'Momentum Scout': { c1: '#5B93FF', c2: '#1B44CE' },
-  Signals: { c1: '#5B93FF', c2: '#1B44CE' },
+  'Momentum Scout': { c1: '#8E80F2', c2: '#4A3BB5' },
+  Signals: { c1: '#8E80F2', c2: '#4A3BB5' },
   'Earnings Desk': { c1: '#F0BE55', c2: '#C98518' },
   Stocks: { c1: '#F0BE55', c2: '#C98518' },
-  'Yield Keeper': { c1: '#49E39B', c2: '#12A45F' },
-  Crypto: { c1: '#49E39B', c2: '#12A45F' },
+  'Yield Keeper': { c1: '#DCD6FF', c2: '#8F86D6' },
+  Crypto: { c1: '#DCD6FF', c2: '#8F86D6' },
   'Drawdown Guard': { c1: '#B58CFF', c2: '#7A45E0' },
   Strategist: { c1: '#C79BFF', c2: '#7B3FE4' },
 } as const satisfies Record<string, GradientPair>;
@@ -41,7 +45,7 @@ export const AGENT_PALETTE = [
   { c1: '#FFB35C', c2: '#DD6B12' }, // orange
   { c1: '#8F8CFF', c2: '#4A45D8' }, // indigo
   { c1: '#B7C0CC', c2: '#667183' }, // slate
-  { c1: '#5BE6D0', c2: '#139C8B' }, // mint
+  { c1: '#E6E3F5', c2: '#9C98B5' }, // pearl (was mint until 2026-11-18: green is P&L and the wordmark dot only)
 ] as const satisfies readonly GradientPair[];
 
 /** The exact geometry of the recipe. Consumed by AgentOrb / AssetMark; never hand-tune per call. */

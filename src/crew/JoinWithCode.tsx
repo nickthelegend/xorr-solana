@@ -17,6 +17,7 @@ import {
   Sheet,
   Text,
   border,
+  divider,
   colors,
   radius,
   size,
@@ -40,11 +41,9 @@ export function JoinWithCodeRow() {
             alignItems: 'center',
             gap: space.s12,
             minHeight: size.hit + 8,
-            paddingHorizontal: space.s14,
-            borderRadius: radius.tile,
-            backgroundColor: colors.surface,
           },
-          border.card,
+          // A row on the ground with a hairline under it (2026-11-18).
+          divider,
         ]}
       >
         <View

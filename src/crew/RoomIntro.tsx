@@ -8,7 +8,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Icon } from '@/design/Icon';
-import { Text, border, colors, radius, space } from '@/ui';
+import { Text, colors, divider, space } from '@/ui';
 import type { CrewRole } from './api';
 
 export function RoomIntro({ about, role }: { about: string; role: CrewRole | null }) {
@@ -18,12 +18,11 @@ export function RoomIntro({ about, role }: { about: string; role: CrewRole | nul
       style={[
         {
           marginTop: space.s14,
-          padding: space.s16,
+          paddingVertical: space.s16,
           gap: space.s10,
-          borderRadius: radius.card,
-          backgroundColor: colors.surface,
         },
-        border.card,
+        // On the ground with a hairline under it, not a boxed card (2026-11-18).
+        divider,
       ]}
     >
       {about ? (
