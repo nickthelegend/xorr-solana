@@ -35,6 +35,8 @@ import {
   radius,
   size,
   space,
+  Money,
+  StatStrip,
 } from '@/ui';
 import { OrderSheet } from '@/trade/OrderSheet';
 import { usePredictionEligibility } from '@/trade/eligibility';
@@ -283,17 +285,46 @@ function AssetPage() {
                     />
                   ) : null}
                 </View>
-                <Text variant="priceLg" figure="market">
-                  {data.price == null ? 'No price' : price(data.price)}
-                </Text>
-                {data.change != null ? (
-                  <Price variant="delta" tone={pnlTone(data.change, 1)}>
-                    {`${percent(data.change)} today`}
-                  </Price>
-                ) : null}
+                {data.price == null ? (
+                  <Text variant="priceLg" figure="market">
+                    No price
+                  </Text>
+                ) : (
+                  <Money text={price(data.price)} variant="heroAmount" />
+                )}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                  {data.change != null ? (
+                    <View
+                      style={{
+                        paddingHorizontal: space.s6,
+                        paddingVertical: space.s2,
+                        borderRadius: radius.glyph,
+                        backgroundColor:
+                          pnlTone(data.change, 1) === 'up'
+                            ? colors.upBg
+                            : pnlTone(data.change, 1) === 'down'
+                              ? colors.downBg
+                              : colors.neutralBg,
+                      }}
+                    >
+                      <Price variant="delta" tone={pnlTone(data.change, 1)}>
+                        {`${percent(data.change)} 24h`}
+                      </Price>
+                    </View>
+                  ) : null}
+                  {kind === 'perps' ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6, flexShrink: 1 }}>
+                      <View style={{ width: 6, height: 6, borderRadius: radius.full, backgroundColor: colors.up }} />
+                      <Text variant="secondarySm" color={colors.ink55} numberOfLines={1}>
+                        {`Mark price · live from ${venueName(data.asset.venue)}`}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
             )}
             {kind !== 'predict' && (kind !== 'memes' || data.pool) ? (
+              <View style={{ padding: space.s12, borderRadius: radius.tile, backgroundColor: colors.card }}>
               <PriceChart
                 kind={kind}
                 symbol={
@@ -307,7 +338,15 @@ function AssetPage() {
                       : undefined
                 }
               />
+              </View>
             ) : null}
+            {/* The market's facts in one card under the price; safety and evidence keep their rows, they open sheets. */}
+            <StatStrip
+              items={[
+                ...(data.rows ?? []).map(([label, value]) => ({ label: label.replace(/^Funding, yearly$/, 'Funding /yr'), value })),
+                { label: 'Venue', value: venueName(data.asset.venue) },
+              ]}
+            />
             <View>
               {data.safety ? (
                 <DetailRow
@@ -316,10 +355,6 @@ function AssetPage() {
                   info={data.safety.warning ? () => setSheet('safety') : undefined}
                 />
               ) : null}
-              {(data.rows ?? []).map(([label, value]) => (
-                <DetailRow key={label} label={label} value={value} />
-              ))}
-              <DetailRow label="Venue" value={venueName(data.asset.venue)} />
               {data.asset.cluster && data.resolved ? (
                 <DetailRow
                   label="Resolution evidence"
