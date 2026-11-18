@@ -198,9 +198,6 @@ function Profile() {
           style={{
             marginTop: space.s26,
             marginHorizontal: space.gutter,
-            paddingHorizontal: space.s16,
-            borderRadius: radius.panel,
-            backgroundColor: colors.surfaceAlt,
           }}
         >
           {LINKS.map((link, i) => (
@@ -300,9 +297,6 @@ function AccountSwitcher({
       <View
         style={{
           marginTop: space.s12,
-          paddingHorizontal: space.s16,
-          borderRadius: radius.panel,
-          backgroundColor: colors.surfaceAlt,
         }}
       >
         {wallets.map((w, i) => (
