@@ -121,3 +121,4 @@ export { AgentMark } from './AgentMark';
 export { toast, ToastHost } from './Toast';
 export { NoticeCard, SetupNotice, setupRequired, type NoticeCardProps, type NoticeTone } from './Notice';
 export { CrewCrest, Emblem, WalletMark, crestLetters, identityGradient, identityHash, walletField } from './Identity';
+export { Money, splitCents } from './Money';
