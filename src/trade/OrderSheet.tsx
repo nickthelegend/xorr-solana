@@ -48,6 +48,7 @@ import {
 import { tradeApi, type Comparison, type Prepared, type Receipt, type MessageResult } from './api';
 import { useMemePreferences } from './storage';
 import { LeverageSlider } from './LeverageSlider';
+import { LeverageDial } from '@/ui/LeverageDial';
 import { useRouter } from 'expo-router';
 import { onboardingApi, onboardingFrom, nextStep, stepsLeft, type VenueOnboarding } from './onboarding';
 import { TicketChips } from './TicketChips';
@@ -916,68 +917,30 @@ function SheetSession({
               />
             </View>
           ) : isPerpOpen ? (
-            // The phone picks leverage from a row of chips, with what it means (size and liquidation) in a card under it.
-            <View style={{ gap: space.s10 }} pointerEvents={busy ? 'none' : 'auto'}>
-              <View style={{ flexDirection: 'row', gap: space.s6 }}>
-                {leverageChips(Math.min(100, asset.maxLeverage ?? 10)).map((x) => {
-                  const on = x === leverage;
-                  return (
-                    <Press
-                      key={x}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${x} times leverage`}
-                      onPress={() => setLeverage(x)}
-                      style={{
-                        flex: 1,
-                        height: LEVER_H,
-                        borderRadius: radius.square,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: on ? colors.ink : colors.chip,
-                      }}
-                    >
-                      <Text variant="control" color={on ? colors.bg : colors.ink}>{`${x}×`}</Text>
-                    </Press>
-                  );
-                })}
-              </View>
+            // The phone turns a dial, with the live liquidation price beside it.
+            <LeverageDial
+              value={leverage}
+              max={Math.min(100, asset.maxLeverage ?? 10)}
+              onChange={setLeverage}
+              disabled={busy}
+            >
               <Press
                 accessibilityRole="button"
-                accessibilityLabel={`Position size and estimated liquidation ${liquidationText}. How this is estimated`}
+                accessibilityLabel={`Estimated liquidation ${liquidationText}. How this is estimated`}
                 onPress={() => setPicker('info')}
-                style={{
-                  flexDirection: 'row',
-                  paddingVertical: space.s12,
-                  paddingHorizontal: space.s14,
-                  borderRadius: radius.tile,
-                  backgroundColor: colors.card,
-                }}
+                style={{ gap: space.s2 }}
               >
-                <View style={{ flex: 1, gap: space.s2 }}>
-                  <Text variant="secondarySm" color={colors.ink45}>
-                    Position size
-                  </Text>
-                  <Text variant="rowPrimaryLg" figure="market" numberOfLines={1} adjustsFontSizeToFit>
-                    {Number(amount) > 0 ? price(Number(amount) * leverage) : '—'}
-                  </Text>
-                </View>
-                <View style={{ flex: 1, gap: space.s2, alignItems: 'flex-end' }}>
-                  <Text variant="secondarySm" color={colors.ink45}>
-                    {liquidationAway ? `Liquidation · ${liquidationAway}` : 'Est. liquidation'}
-                  </Text>
-                  <Text
-                    variant="rowPrimaryLg"
-                    figure="market"
-                    color={liquidationPrice != null ? colors.down : colors.ink55}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {liquidationText}
-                  </Text>
-                </View>
+                <Text variant="secondarySm" color={colors.ink45}>
+                  Est. liquidation
+                </Text>
+                <Text variant="rowPrimaryLg" figure="market" numberOfLines={1} adjustsFontSizeToFit>
+                  {liquidationText}
+                </Text>
+                <Text variant="secondarySm" color={colors.ink55} numberOfLines={1}>
+                  {liquidationAway ?? `${venueName(venue)} quote`}
+                </Text>
               </Press>
-            </View>
+            </LeverageDial>
           ) : null}
           {short && isPerpOpen && !special ? (
             <TicketChips
@@ -1176,13 +1139,4 @@ function SetupCard({
       </View>
     </SheetCard>
   );
-}
-
-/** A leverage chip's height: a row of six fits a phone at the tile's own height. */
-const LEVER_H = 40;
-
-/** The leverage steps offered as chips: the usual ladder up to the venue's cap, the six highest that fit, the cap last. */
-export function leverageChips(max: number): number[] {
-  const ladder = [2, 3, 5, 10, 20, 25, 50, 100].filter((x) => x < max);
-  return [...ladder, max].slice(-6);
 }
