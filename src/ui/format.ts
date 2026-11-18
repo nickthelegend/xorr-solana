@@ -69,3 +69,11 @@ export function compactMoney(v: number | null | undefined): string {
   const digits = n >= 100 || unit === '' ? 0 : 1;
   return `${sign}$${n.toFixed(digits).replace(/\.0$/, '')}${unit}`;
 }
+
+/**
+ * A chart readout for a curve that starts somewhere arbitrary (an equity line from 1, 100 or 10,000): each point as its
+ * move since the first, "+12.4%". Without a usable start, the plain figure. For `AreaChart`'s `formatValue`.
+ */
+export function vsStart(start: number | undefined | null): (v: number) => string {
+  return (v) => (start ? percent((v / start - 1) * 100) : quantity(v));
+}

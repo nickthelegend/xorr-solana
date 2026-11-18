@@ -28,6 +28,7 @@ import {
   radius,
   size,
   space,
+  vsStart,
 } from '@/ui';
 import {
   strategyMarket,
@@ -288,6 +289,7 @@ export default function NewStrategy() {
                 <AreaChart
                   data={tested.backtest.equity.map(([, v]) => v)}
                   height={150}
+                  formatValue={vsStart(tested.backtest.equity[0]?.[1])}
                   color={tested.backtest.metrics.totalReturnPct >= 0 ? colors.up : colors.down}
                   figure="market"
                   endDot

@@ -46,6 +46,7 @@ import {
   size,
   space,
   signIn,
+  vsStart,
 } from '@/ui';
 import { HeaderIcon, shareMarket } from '@/trade/AssetDetail';
 import { strategyMarket, type StrategyDetail, type Verification } from '@/strategyMarket/api';
@@ -235,6 +236,8 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
                 endDot
                 drawIn
                 seriesKey={curve}
+                // A finger on the curve reads its move since the start (2026-11-19: every chart is interactive).
+                formatValue={vsStart(shown[0])}
                 accessibilityLabel={curve === 'live' ? 'Forward equity' : 'Backtest equity'}
               />
             ) : (

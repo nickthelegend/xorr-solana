@@ -8,6 +8,7 @@
  * Props only. Every number arrives formatted from a screen that read it from the executor, and a level
  * that does not exist — no stop set, say — is simply not drawn. Nothing here is a placeholder value.
  */
+import { price as formatPrice } from './format';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Press } from './Press';
@@ -151,6 +152,7 @@ export function PositionCard({
               height={CHART_H}
               bounds={bounds}
               color={tone === 'down' ? colors.down : colors.up}
+              formatValue={(v) => formatPrice(v)}
               inset={inset}
               drawIn
             />

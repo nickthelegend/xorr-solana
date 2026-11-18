@@ -39,6 +39,7 @@ import {
   space,
   tightProjection,
   toCandles,
+  price,
 } from '@/ui';
 import { RollingNumber } from '@/ui/RollingNumber';
 import { compactMoney, countdown } from '@/format';
@@ -185,6 +186,7 @@ export default function PerpContract() {
                   data={closes}
                   height={CHART_H}
                   color={(windowPct ?? 0) < 0 ? colors.down : colors.up}
+                  formatValue={(v) => price(v)}
                   endDot
                   drawIn
                 />

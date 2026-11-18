@@ -214,7 +214,7 @@ function Side({
           </Text>
         ) : (
           <>
-            <AreaChart data={series} height={CHART_H} color={line} endDot />
+            <AreaChart data={series} height={CHART_H} color={line} endDot formatValue={(v) => percent(v, { explicitSign: true })} />
             <Price
               variant="rowPrimary"
               tone={change === undefined ? 'neutral' : pnlTone(change)}

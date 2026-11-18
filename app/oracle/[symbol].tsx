@@ -30,6 +30,7 @@ import {
   colors,
   radius,
   space,
+  price,
 } from '@/ui';
 import { price as fmtPrice, when } from '@/format';
 import { ApiError } from '@/data/apiError';
@@ -83,7 +84,7 @@ export default function Oracle() {
             contentContainerStyle={{ paddingBottom: space.s30, gap: space.s12 }}
           >
             {series.length > 1 ? (
-              <AreaChart data={series} height={CHART_H} color={colors.ink65} endDot />
+              <AreaChart data={series} height={CHART_H} color={colors.ink65} endDot formatValue={(v) => price(v)} />
             ) : null}
 
             <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>

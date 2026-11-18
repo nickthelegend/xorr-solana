@@ -37,6 +37,7 @@ import {
   pnlTone,
   radius,
   space,
+  vsStart,
 } from '@/ui';
 import { money, percent } from '@/format';
 import { useAsync } from '@/data/useAsync';
@@ -134,6 +135,7 @@ export default function Backtest() {
                     data={data.equity}
                     height={CHART_H}
                     color={tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.ink55}
+                    formatValue={vsStart(data.equity[0])}
                     endDot
                   />
                 ) : null}

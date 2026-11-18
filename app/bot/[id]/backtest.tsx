@@ -38,6 +38,7 @@ import {
   Stepper,
   Text,
   type PriceTone,
+  vsStart,
 } from '@/ui';
 import { BT_CAPITAL_MAX, BT_CAPITAL_MIN, backtestSummary } from '@/state/derived';
 import { repos } from '@/data';
@@ -148,6 +149,7 @@ export default function Backtest() {
                 data={data.equity}
                 height={CHART_H}
                 color={toneColor(tone) ?? colors.ink55}
+                formatValue={vsStart(data.equity[0])}
                 grid
                 endDot
               />
