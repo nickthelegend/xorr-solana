@@ -28,4 +28,10 @@ describe('ProfileInput', () => {
   it('refuses fields it does not know', () => {
     expect(() => ProfileInput.parse({ handle: 'nova', wallet: 'x' })).toThrow();
   });
+
+  it('takes one of the mascot avatars, and only those', () => {
+    expect(ProfileInput.parse({ avatar: 'shades' }).avatar).toBe('shades');
+    expect(ProfileInput.parse({ avatar: '' }).avatar).toBeNull();
+    expect(() => ProfileInput.parse({ avatar: 'https://example.com/me.png' })).toThrow();
+  });
 });
