@@ -14,9 +14,14 @@ export * from './tokens';
 export { FONTS, DISPLAY_FONT, familyFor, type FontWeightKey } from './fonts';
 export {
   type as typeScale,
+  roles,
+  roleOf,
+  numericRoles,
   numericVariants,
   variantColor,
   MIN_FONT_SIZE,
+  MIN_GREY_FONT_SIZE,
+  type Role,
   type TypeVariant,
 } from './type';
 export {
@@ -39,6 +44,7 @@ export {
   useBalancesHidden,
   useSpokenFigure,
   FigureSpan,
+  SplitFigure,
   type TextProps,
   type ValueProps,
   type PriceProps,
@@ -102,6 +108,9 @@ export { Tag, DeltaChip, type TagProps, type TagTone } from './Tag';
 export { NoteStrip, noteDotColor, type NoteStripProps, type NoteKind } from './NoteStrip';
 export { StatTile, StatGrid, StatRow, type StatTileProps, type StatGridProps } from './StatTile';
 export { TabBar, TAB_ORDER, type TabBarProps, type TabKey } from './TabBar';
+export { TextTabs, ChipTabs, TimeChips, SortChip, type TabOption } from './Tabs';
+export { ListRow, ChangePill, ColumnHeader, SectionHeader, type ListRowProps } from './ListRow';
+export { Dock, DOCK_CLEARANCE, NoticeRow, EmptyLine, SearchField } from './Dock';
 
 export * from './charts';
 export { Ring, type RingProps } from './charts/Ring';

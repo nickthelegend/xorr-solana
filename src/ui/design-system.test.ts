@@ -11,7 +11,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { FONTS } from './fonts';
 import { allocationPalette, allocationUnknown, colors, duration, radius, size, space } from './tokens';
-import { type as typeScale, numericVariants, type TypeVariant } from './type';
+import {
+  MIN_FONT_SIZE,
+  MIN_GREY_FONT_SIZE,
+  numericRoles,
+  numericVariants,
+  roleOf,
+  roles,
+  textInk,
+  type as typeScale,
+  variantColor,
+  type Role,
+  type TypeVariant,
+} from './type';
 import { MINUS, money, percent, price, quantity, wholeMoney } from './format';
 import {
   axisLabels,
@@ -72,34 +84,80 @@ describe('type scale — design.md §2', () => {
       expect(typeof v.lineHeight, `${name} lineHeight`).toBe('number');
       expect(typeof v.letterSpacing, `${name} letterSpacing`).toBe('number');
       expect(v.includeFontPadding, `${name} includeFontPadding`).toBe(false);
-      expect(v.fontVariant, `${name} fontVariant`).toEqual(['tabular-nums']);
     }
   });
 
-  it('nothing is below 9.5px', () => {
+  /*
+   * 2026-11-18, LAYOUT-STUDY.md's recommended scale: 38 roles on 24 sizes (seven of them half-points, floor 9.5)
+   * became 14 roles on whole sizes. The old names survive as aliases, so the count that matters is distinct metrics.
+   */
+  it('is fourteen roles on whole sizes, and every old name is one of them', () => {
+    expect(Object.keys(roles)).toHaveLength(14);
+    const metrics = new Set(VARIANTS.map((name) => typeScale[name]));
+    expect(metrics.size, 'an alias carries metrics of its own').toBe(14);
     for (const name of VARIANTS) {
-      expect(typeScale[name].fontSize, `${name}`).toBeGreaterThanOrEqual(9.5);
+      expect(Number.isInteger(typeScale[name].fontSize), `${name} is on a half point`).toBe(true);
+      expect(typeScale[name]).toBe(roles[roleOf(name)]);
     }
   });
 
-  it('the em tracking converts to the points design.md implies', () => {
-    // eyebrow .12em, tag .09em, tab label .03em — the three §2 states in em.
-    expect(typeScale.eyebrow.letterSpacing).toBeCloseTo(11 * 0.12, 5);
-    expect(typeScale.eyebrowSm.letterSpacing).toBeCloseTo(10 * 0.12, 5);
-    expect(typeScale.tag.letterSpacing).toBeCloseTo(10 * 0.09, 5);
-    expect(typeScale.tagSm.letterSpacing).toBeCloseTo(9.5 * 0.09, 5);
-    expect(typeScale.tabLabel.letterSpacing).toBeCloseTo(9.5 * 0.03, 5);
+  it('nothing is below 11pt', () => {
+    expect(MIN_FONT_SIZE).toBe(11);
+    for (const name of VARIANTS) {
+      expect(typeScale[name].fontSize, `${name}`).toBeGreaterThanOrEqual(11);
+    }
   });
 
-  it('the display roles keep the exact negative tracking §2 gives in points', () => {
-    expect(typeScale.heroAmount).toMatchObject({ fontSize: 52, letterSpacing: -2 });
-    expect(typeScale.heroBalance).toMatchObject({ fontSize: 46, letterSpacing: -1.4 });
-    expect(typeScale.pnlHero).toMatchObject({ fontSize: 46, letterSpacing: -1.4 });
-    for (const name of ['priceLg', 'priceMd', 'priceSm'] as const) {
-      expect(typeScale[name].letterSpacing, name).toBe(-1.2);
+  it('the roles are the study\u2019s table', () => {
+    const table: Record<Role, [number, number, string, number]> = {
+      displayL: [40, 48, '600', -0.8],
+      displayM: [34, 40, '600', -0.7],
+      amount: [48, 56, '600', -1],
+      title: [22, 28, '700', -0.3],
+      tab: [18, 24, '700', -0.2],
+      section: [18, 24, '600', -0.2],
+      rowTitle: [16, 20, '600', 0],
+      rowValue: [16, 20, '600', 0],
+      body: [15, 22, '400', 0],
+      meta: [13, 18, '400', 0],
+      pill: [13, 16, '600', 0],
+      button: [16, 20, '600', 0],
+      label: [12, 16, '500', 0],
+      micro: [11, 14, '600', 0.4],
+    };
+    for (const [role, [fontSize, lineHeight, fontWeight, letterSpacing]] of Object.entries(table)) {
+      expect(roles[role as Role], role).toMatchObject({ fontSize, lineHeight, fontWeight, letterSpacing });
     }
-    // §2 states this one line-height outright: 26px at 1.2.
-    expect(typeScale.onboardingTitle.lineHeight).toBeCloseTo(26 * 1.2, 5);
+    // Hero figures at 600, not 700, and none over 40 except the keypad entry.
+    for (const role of ['displayL', 'displayM', 'amount'] as const) expect(roles[role].fontWeight).toBe('600');
+  });
+
+  it('tabular figures on the figure roles only', () => {
+    for (const role of Object.keys(roles) as Role[]) {
+      const tabular = (roles[role].fontVariant ?? []).includes('tabular-nums');
+      expect(tabular, role).toBe((numericRoles as readonly Role[]).includes(role));
+    }
+  });
+
+  it('no caps eyebrow is left: only a badge is uppercase', () => {
+    for (const role of Object.keys(roles) as Role[]) {
+      expect(roles[role].textTransform === 'uppercase', role).toBe(role === 'micro');
+    }
+  });
+
+  it('two text inks: every grey folds onto ink55, and no grey is drawn under 12pt', () => {
+    for (const grey of [colors.ink70, colors.ink65, colors.ink50, colors.ink45, colors.ink40, colors.ink30, colors.ink28]) {
+      expect(textInk('meta', grey)).toBe(colors.ink55);
+    }
+    // The disabled control's ink is the one grey left alone.
+    expect(textInk('button', colors.ink35)).toBe(colors.ink35);
+    expect(textInk('rowTitle', colors.accent)).toBe(colors.accent);
+    for (const name of VARIANTS) {
+      if (typeScale[name].fontSize < MIN_GREY_FONT_SIZE) {
+        expect(textInk(name, variantColor[name]), name).not.toBe(colors.ink55);
+        expect(textInk(name, colors.ink45), name).not.toBe(colors.ink55);
+      }
+    }
   });
 
   it('the numeric roles are all real variants', () => {
@@ -317,9 +375,10 @@ describe('platform rules', () => {
 
 describe('tokens', () => {
   it('the spacing scale is design.md §3 exactly', () => {
-    const scale = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 26, 30, 34, 38, 44];
+    // 24 joined on 2026-11-18 as the section gap, and the gutter went from 20 to the leaders' 16 (LAYOUT-BLUEPRINT G1).
+    const scale = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 30, 34, 38, 44];
     for (const n of scale) expect(space[`s${n}` as keyof typeof space]).toBe(n);
-    expect(space.gutter).toBe(20);
+    expect(space.gutter).toBe(16);
     expect(space.sheetGutter).toBe(16);
   });
 

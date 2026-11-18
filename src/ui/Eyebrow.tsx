@@ -1,12 +1,9 @@
 /**
- * Eyebrow.tsx — the small caps label above a value.
+ * Eyebrow.tsx — the title over a group, in sentence case.
  *
- * design.md §2: `10–11px · 600 · letter-spacing .12em · uppercase`, in `ink32`.
- * §7: `ink28`/`ink30`/`ink32` are for decorative labels only — never put a value or an
- * action in one. An eyebrow names the value below it; it is never the value.
- *
- * The tracking is the point of this role: at 10–11px, .12em is what keeps uppercase
- * legible. `type.ts` has already converted it to absolute points (11 × .12 = 1.32).
+ * It was a caps eyebrow (11/600, +1.32 tracking, uppercase, `ink32`). Since 2026-11-18 (LAYOUT-STUDY.md, font review
+ * point 4) the default is a sentence-case section title at the `section` role, as every leader sets one, and `small`
+ * is a field or tile label at the `label` role. A screen rebuilt to the blueprint uses `SectionHeader` instead.
  */
 import React from 'react';
 import { type StyleProp, type TextStyle } from 'react-native';
@@ -15,7 +12,7 @@ import { colors } from './tokens';
 
 export interface EyebrowProps {
   children: React.ReactNode;
-  /** 11 (default) or 10 for a tighter tile. */
+  /** A field or tile label (`label`, 12/500) rather than a section title (`section`, 18/600). */
   small?: boolean;
   color?: string;
   /** On the light sheet the ramp flips to `sheetMuted`. */
@@ -39,7 +36,7 @@ export function Eyebrow({
   return (
     <Text
       testID={testID}
-      variant={small ? 'eyebrowSm' : 'eyebrow'}
+      variant={small ? 'label' : 'section'}
       color={color ?? (light ? colors.sheet.muted : undefined)}
       align={align}
       numberOfLines={numberOfLines}

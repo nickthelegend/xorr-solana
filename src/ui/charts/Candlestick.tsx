@@ -499,7 +499,7 @@ export function Candlestick({
               {/* Keyed by index, not by the label: a flat series projects every tick to
                   the same price, so the five labels are the same string. */}
               {axisLabels(projection, formatAxis).map((label, i) => (
-                <Value key={i} variant="chipSm" color={light ? colors.sheet.dim : colors.ink30}>
+                <Value key={i} variant="label" color={light ? colors.sheet.dim : colors.ink55}>
                   {label}
                 </Value>
               ))}

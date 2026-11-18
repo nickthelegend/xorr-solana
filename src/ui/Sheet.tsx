@@ -358,7 +358,7 @@ export function InfoButton({
         style,
       ]}
     >
-      <Text variant="chip" color={colors.ink55}>
+      <Text variant="pill" color={colors.ink55}>
         i
       </Text>
     </Press>

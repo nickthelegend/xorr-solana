@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  tinyPrice,
   MINUS,
   axisLabel,
   businessDaysFromNow,
@@ -118,5 +119,24 @@ describe('3.5 formatting rules — state.md', () => {
     // and it moves with the calendar, which the hardcoded string could not.
     const monday = new Date('2026-09-07T12:00:00Z');
     expect(businessDaysFromNow(2, monday)).toBe('Wed, Sep 9');
+  });
+});
+
+describe('tinyPrice — subscript zeros under $0.001 (LAYOUT-BLUEPRINT G11)', () => {
+  it('writes the run of zeros as a subscript count, then four significant digits', () => {
+    expect(tinyPrice(0.0000166)).toBe('$0.0\u2084166');
+    expect(tinyPrice(0.00004882712)).toBe('$0.0\u20844883');
+    expect(tinyPrice(0.0005)).toBe('$0.0\u20835');
+    expect(tinyPrice(0.0001)).toBe('$0.0\u20831');
+  });
+
+  it('a price that rounds up a place loses a zero rather than a digit', () => {
+    expect(tinyPrice(0.000099999)).toBe('$0.0\u20831');
+  });
+
+  it('is the ordinary price at $0.001 and above, and a dash for nothing', () => {
+    expect(tinyPrice(0.0012)).toBe(price(0.0012));
+    expect(tinyPrice(159.61)).toBe('$159.61');
+    expect(tinyPrice(Number.NaN)).toBe('\u2014');
   });
 });

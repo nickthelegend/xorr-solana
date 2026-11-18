@@ -22,7 +22,7 @@ import {
   type TextProps as RNTextProps,
   type TextStyle,
 } from 'react-native';
-import { type as typeScale, variantColor, type TypeVariant } from './type';
+import { roleOf, textInk, type as typeScale, variantColor, type Role, type TypeVariant } from './type';
 import { colors } from './tokens';
 import { maskFigure, maskLine, maskMode, spokenFigure, type FigureKind } from './mask';
 /*
@@ -39,53 +39,36 @@ const lockTabular: TextStyle = { fontVariant: ['tabular-nums'] };
  * How far each role may grow with the phone's text size.
  *
  * Unbounded, a hero balance at the largest accessibility size runs off its line, and a pill's label clips inside a
- * fixed 34pt control. So reading text grows the most, because rows wrap; titles and figures grow less, because they
- * hold one line; and the words inside a fixed-height control grow least. A `Record` over every variant, so a new role
- * cannot ship without a ceiling. The web ignores this and follows the browser's zoom.
+ * fixed control. So reading text grows the most, because rows wrap; titles and figures grow less, because they hold
+ * one line; and the words inside a fixed-height control grow least. A `Record` over every role, so a new role cannot
+ * ship without a ceiling; an alias takes its role's. The web ignores this and follows the browser's zoom.
  */
-const FONT_SCALE_CAP: Readonly<Record<TypeVariant, number>> = {
-  heroAmount: 1.15,
-  heroBalance: 1.15,
-  pnlHero: 1.15,
-  priceLg: 1.15,
-  priceMd: 1.2,
-  priceSm: 1.3,
-  amountLg: 1.15,
-  amountMd: 1.2,
-  onboardingTitle: 1.3,
-  titleLg: 1.3,
-  screenTitle: 1.3,
-  sheetTitle: 1.3,
-  cardTitleLg: 1.4,
-  cardTitle: 1.4,
-  rowPrimaryLg: 1.5,
-  rowPrimary: 1.5,
-  value: 1.4,
-  bodyLg: 1.6,
+const FONT_SCALE_CAP: Readonly<Record<Role, number>> = {
+  displayL: 1.15,
+  displayM: 1.15,
+  amount: 1.15,
+  title: 1.3,
+  tab: 1.2,
+  section: 1.3,
+  rowTitle: 1.4,
+  rowValue: 1.4,
   body: 1.6,
-  bodySm: 1.6,
-  secondary: 1.6,
-  secondarySm: 1.6,
-  delta: 1.3,
-  control: 1.2,
+  meta: 1.5,
+  pill: 1.2,
   button: 1.2,
-  orbName: 1.3,
-  orbStatus: 1.3,
-  chipSm: 1.2,
-  chip: 1.2,
-  chipLg: 1.2,
-  chipDelta: 1.2,
-  eyebrow: 1.3,
-  eyebrowSm: 1.3,
-  tag: 1.2,
-  tagSm: 1.2,
-  tabLabel: 1.2,
-  footnote: 1.6,
-  footnoteSm: 1.6,
+  label: 1.3,
+  micro: 1.2,
 };
 
 /** The roles that title a screen or a sheet. Announced as headings, so a screen reader can move between screens' parts. */
-const HEADINGS: ReadonlySet<TypeVariant> = new Set<TypeVariant>(['onboardingTitle', 'titleLg', 'screenTitle', 'sheetTitle']);
+const HEADINGS: ReadonlySet<TypeVariant> = new Set<TypeVariant>([
+  'title',
+  'section',
+  'onboardingTitle',
+  'titleLg',
+  'screenTitle',
+  'sheetTitle',
+]);
 
 export type PriceTone = 'neutral' | 'up' | 'down';
 
@@ -96,7 +79,7 @@ const toneColor: Readonly<Record<PriceTone, string | undefined>> = {
 };
 
 export interface TextProps extends Omit<RNTextProps, 'style'> {
-  /** Which role in design.md §2 this string plays. */
+  /** Which role this string plays: one of the 14 in `type.ts`, or an old name that aliases one. */
   variant?: TypeVariant;
   /** Overrides the variant's default ink. */
   color?: string;
@@ -124,11 +107,11 @@ const PlainText = React.forwardRef<RNText, Omit<TextProps, 'figure'>>(function P
     <RNText
       ref={ref}
       accessibilityRole={accessibilityRole ?? (HEADINGS.has(variant) ? 'header' : undefined)}
-      maxFontSizeMultiplier={maxFontSizeMultiplier ?? FONT_SCALE_CAP[variant]}
+      maxFontSizeMultiplier={maxFontSizeMultiplier ?? FONT_SCALE_CAP[roleOf(variant)]}
       {...rest}
       style={[
         typeScale[variant],
-        { color: color ?? variantColor[variant] },
+        { color: textInk(variant, color ?? variantColor[variant]) },
         align ? { textAlign: align } : null,
         style,
       ]}
@@ -247,3 +230,39 @@ export const Price = React.forwardRef<RNText, PriceProps>(function Price(
     />
   );
 });
+
+/**
+ * A balance with its decimals dimmed (LAYOUT-BLUEPRINT G11, as fomo and GMGN draw one): the whole part in white and
+ * ".86" in `ink55`, so the eye reads the dollars. While balances are hidden it is one masked figure, as `Price` is.
+ */
+export function SplitFigure({
+  children,
+  variant = 'displayL',
+  figure = 'own',
+  numberOfLines = 1,
+  testID,
+}: {
+  children: string;
+  variant?: TypeVariant;
+  figure?: FigureKind;
+  numberOfLines?: number;
+  testID?: string;
+}) {
+  const hidden = useBalancesHidden();
+  const dot = children.lastIndexOf('.');
+  if (hidden || dot < 0) {
+    return (
+      <Price testID={testID} variant={variant} figure={figure} numberOfLines={numberOfLines}>
+        {children}
+      </Price>
+    );
+  }
+  return (
+    <Text testID={testID} variant={variant} numberOfLines={numberOfLines} accessibilityLabel={children} style={lockTabular}>
+      {children.slice(0, dot)}
+      <Text variant={variant} color={colors.ink55} style={lockTabular}>
+        {children.slice(dot)}
+      </Text>
+    </Text>
+  );
+}

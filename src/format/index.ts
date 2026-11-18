@@ -197,3 +197,32 @@ export function businessDaysFromNow(days: number, now: Date = new Date()): strin
   }
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
+
+const SUBSCRIPT = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
+
+/**
+ * A price that may be tiny, with the leaders' subscript zeros (LAYOUT-BLUEPRINT G11): under $0.001 the run of zeros
+ * after the point is written as a subscript count and four significant digits follow, `$0.0₄1660` for $0.00001660, so
+ * a meme priced at $0.0000x no longer rounds to "$0.0001" and loses the figure (GMGN's `$0.0₅48827`, Jupiter's
+ * `$0.0₃349`). At $0.001 and above it is `price()`.
+ */
+export function tinyPrice(n: number): string {
+  if (!Number.isFinite(n)) return '—';
+  const a = Math.abs(n);
+  if (a === 0 || a >= 0.001) return price(n);
+  // Zeros between the point and the first significant digit.
+  let zeros = Math.floor(-Math.log10(a)) - (Number.isInteger(Math.log10(a)) ? 1 : 0);
+  let scaled = Math.round(a * 10 ** (zeros + 4));
+  // 0.000099999 rounds up to 10000: one zero fewer, and the digits start again at 1000.
+  if (scaled >= 10_000) {
+    zeros -= 1;
+    scaled = Math.round(scaled / 10);
+  }
+  if (zeros < 3) return price(n);
+  const digits = String(scaled).slice(0, 4).replace(/0+$/, '') || '0';
+  const sub = String(zeros)
+    .split('')
+    .map((d) => SUBSCRIPT[Number(d)])
+    .join('');
+  return `${n < 0 ? MINUS : ''}$0.0${sub}${digits}`;
+}

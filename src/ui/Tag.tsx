@@ -13,7 +13,7 @@
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, type PriceTone } from './Text';
-import { colors, radius, space } from './tokens';
+import { colors, radius, size, space } from './tokens';
 
 export type TagTone = 'neutral' | 'up' | 'down' | 'warn' | 'solidUp' | 'solidDown';
 
@@ -92,14 +92,14 @@ export function DeltaChip({
 }: {
   label: string;
   /**
-   * `neutral` is not a third colour so much as the ABSENCE of a claim: a portfolio that has
-   * moved by nothing has neither gained nor lost, and a "+$0.00" chip in profit-green reads
-   * as a win that did not happen. Derive it with `pnlTone` rather than by hand.
+   * `pnlTone` of the figure, judged at its printed precision: a flat figure is neutral, never green.
    */
   tone: PriceTone;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  // G5 (2026-11-18): 22 tall, padding 6, radius 6, the `pill` role. Gains on `upBg`, losses on `downBg`, flat on
+  // `neutralBg` in `ink55`. Signed, no arrows. pump.fun and Phantom put the change in a filled pill; XORR now does.
   const bg = tone === 'up' ? colors.upBg : tone === 'down' ? colors.downBg : colors.neutralBg;
   const fg = tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.ink55;
   return (
@@ -108,15 +108,16 @@ export function DeltaChip({
       style={[
         {
           alignSelf: 'flex-start',
-          paddingVertical: space.s2,
-          paddingHorizontal: space.s8,
-          borderRadius: radius.card,
+          height: size.changePillH,
+          justifyContent: 'center',
+          paddingHorizontal: space.s6,
+          borderRadius: radius.glyph,
           backgroundColor: bg,
         },
         style,
       ]}
     >
-      <Text variant="chipDelta" color={fg} numberOfLines={1}>
+      <Text variant="pill" color={fg} numberOfLines={1}>
         {label}
       </Text>
     </View>

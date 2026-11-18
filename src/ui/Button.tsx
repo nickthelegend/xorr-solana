@@ -52,22 +52,26 @@ interface Skin {
 
 const SKINS: Readonly<Record<ButtonVariant, Skin>> = Object.freeze({
   /** The action colour since 2026-11-12 (owner's direction): every primary action reads as a button, not a label. */
-  primary: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.button },
-  secondary: { bg: colors.control, fg: colors.ink, bordered: false, height: size.button },
+  primary: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.dockButton },
+  secondary: { bg: colors.control, fg: colors.ink, bordered: false, height: size.dockButton },
   /** No outline since 2026-11-18: a ghost is the reference's text link, the accent on the ground. */
   ghost: { bg: 'transparent', fg: colors.accent, bordered: false, height: size.ghost },
   destructive: { bg: colors.candleDown, fg: colors.ink, bordered: false, height: size.buttonLg },
   /** A done state, not a gain: the accent (green is P&L only, 2026-11-18). */
-  success: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.button },
+  success: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.dockButton },
   /** A primary CTA sitting on the light sheet: the ink inverts. */
   sheetPrimary: { bg: colors.sheet.ink, fg: colors.sheet.bg, bordered: false, height: size.button },
   /**
    * The two sides of a trade are actions, not outcomes (2026-11-18, founder's rule: green and red are gains and losses
    * only). Buying is the accent; selling is the white button, so the pair still reads as two opposite choices.
    */
-  long: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.button },
-  short: { bg: colors.ink, fg: colors.bg, bordered: false, height: size.button },
-  accent: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.button },
+  long: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.dockButton },
+  /**
+   * Sell and Short: the dark `control` fill with white words (LAYOUT-BLUEPRINT G6). It was a white button, the
+   * loudest thing on the page, so the eye landed on Sell beside a lavender Buy. White is for text.
+   */
+  short: { bg: colors.control, fg: colors.ink, bordered: false, height: size.dockButton },
+  accent: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.dockButton },
 });
 
 const DISABLED: Pick<Skin, 'bg' | 'fg'> = { bg: colors.control, fg: colors.ink35 };
@@ -202,7 +206,8 @@ export function Button({
       style={[
         {
           height: h,
-          borderRadius: radius.tile,
+          // G6: a pill (radius half the 52 height), as the leaders' docked buttons are.
+          borderRadius: radius.full,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',

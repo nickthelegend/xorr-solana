@@ -291,8 +291,8 @@ export const divider = Object.freeze({
 
 /* ------------------------------------------------- §3 Space, radius, shadow */
 
-/** The spacing scale. Nothing outside it. Screen gutter is 20; sheet-edge screens use 16
- *  so the card's own padding makes up the difference. */
+/** The spacing scale. Nothing outside it. The screen gutter is 16 (2026-11-18, `LAYOUT-BLUEPRINT.md` G1: the leaders'
+ *  16pt edge, which leaves the rows room for a 40pt mark and two columns of figures); the section gap is 24. */
 export const space = Object.freeze({
   s2: 2,
   s4: 4,
@@ -305,13 +305,15 @@ export const space = Object.freeze({
   s18: 18,
   s20: 20,
   s22: 22,
+  /** The gap between sections (G1). */
+  s24: 24,
   s26: 26,
   s30: 30,
   s34: 34,
   s38: 38,
   s44: 44,
-  /** Screen gutter. */
-  gutter: 20,
+  /** Screen gutter (G1). */
+  gutter: 16,
   /** Screens whose card runs to the sheet edge. */
   sheetGutter: 16,
 } as const);
@@ -470,6 +472,38 @@ export const size = Object.freeze({
   /** NoteStrip leading dot / orb. §5: 16–22px. */
   noteDot: 16,
   noteOrb: 22,
+
+  /* The layout blueprint's shared parts (2026-11-18, `docs/v2/LAYOUT-BLUEPRINT.md` G1–G9). */
+
+  /** G2: a tab root's header, and a stack or asset header. */
+  headerRoot: 56,
+  headerStack: 52,
+  /** G2: the round icon buttons in a header, and the back button. */
+  headerButton: 36,
+  /** G3 level 1: text tabs. Height, gap between labels, underline weight and its drop below the baseline. */
+  textTabH: 44,
+  textTabGap: 20,
+  textTabRule: 2,
+  textTabRuleDrop: 6,
+  /** G3 level 2: filter chips. */
+  chipH: 32,
+  /** G3 level 3: time chips. */
+  timeChipH: 28,
+  /** G4: a list row, its round mark (stocks, perps, tokens) and its square mark (meme art). */
+  listRow: 64,
+  listMark: 40,
+  memeMark: 44,
+  /** G5: the change pill. */
+  changePillH: 22,
+  /** G6: a docked button, and the fade above the dock. */
+  dockButton: 52,
+  dockFade: 24,
+  /** The search field (Home, Trade, Crews, Discover). */
+  search: 40,
+  /** G8: a one-line notice. */
+  noticeRow: 36,
+  /** G4/G11: the quick-buy square on a meme row. */
+  quickBuy: 36,
 } as const);
 
 /* --------------------------------------------------------------- §6 Charts */
