@@ -17,6 +17,9 @@ export const TAB_ORDER: readonly TabKey[] = ['home', 'trade', 'agent', 'you'];
 
 const BAR_H = 54;
 const ITEM_H = 50;
+/** The mark under the open place starts from nothing and grows to its size. */
+const MARK_FROM = 0;
+const MARK = 4;
 /** Where the mark under the open place starts and ends: nothing, to itself. */
 const GLYPH = 26;
 const STROKE = 2.1;
@@ -147,10 +150,10 @@ export function TabBar({
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', height: BAR_H }}>
-        <Item label="Home" place selected={active === 'home'} onPress={onHome}>
+        <Item label="Home" place selected={active === 'home'} onPress={onHome} reduced={reduced}>
           <HomeGlyph color={tint('home')} />
         </Item>
-        <Item label="Chats" place selected={active === 'agent'} onPress={onAgent} badge={agentBadge}>
+        <Item label="Chats" place selected={active === 'agent'} onPress={onAgent} badge={agentBadge} reduced={reduced}>
           <ChatGlyph color={tint('agent')} />
         </Item>
         <Press
@@ -172,10 +175,10 @@ export function TabBar({
         >
           <XGlyph />
         </Press>
-        <Item label="Discover deck" onPress={onDeck ?? onTrade}>
+        <Item label="Discover deck" onPress={onDeck ?? onTrade} reduced={reduced}>
           <Icon name="cards" size={GLYPH} color={colors.ink38} />
         </Item>
-        <Item label="You" place selected={active === 'you'} onPress={onYou}>
+        <Item label="You" place selected={active === 'you'} onPress={onYou} reduced={reduced}>
           <Icon name="assets" size={GLYPH} color={tint('you')} />
         </Item>
       </View>
@@ -188,6 +191,7 @@ function Item({
   place = false,
   selected = false,
   badge,
+  reduced = false,
   onPress,
   children,
 }: {
@@ -197,9 +201,17 @@ function Item({
   place?: boolean;
   selected?: boolean;
   badge?: string;
+  /** The OS setting, from the bar: the mark is simply there or not, with no growth. */
+  reduced?: boolean;
   onPress: () => void;
   children: React.ReactNode;
 }) {
+  /* The mark under the selected place: a dot that grows in under the icon and shrinks away when another is chosen. */
+  const mark = useSharedValue(selected ? 1 : MARK_FROM);
+  useEffect(() => {
+    mark.value = withTiming(selected ? 1 : MARK_FROM, timing(duration.fast, reduced));
+  }, [selected, reduced, mark]);
+  const grows = useAnimatedStyle(() => ({ transform: [{ scale: mark.value }] }));
   return (
     <Press
       onPress={onPress}
@@ -239,6 +251,22 @@ function Item({
           </View>
         ) : null}
       </View>
+      {place ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              bottom: space.s2,
+              width: MARK,
+              height: MARK,
+              borderRadius: MARK / 2,
+              backgroundColor: colors.ink,
+            },
+            grows,
+          ]}
+        />
+      ) : null}
     </Press>
   );
 }
