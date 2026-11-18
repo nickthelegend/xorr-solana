@@ -25,15 +25,17 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  MiniBadge,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Placeholder,
   Screen,
-  SheetCard,
-  Tag,
   Text,
   colors,
-  radius,
   space,
 } from '@/ui';
+import { shownHere } from '@/nav/solanaRoutes';
 import { shortAddress } from '@/format';
 import { CHAIN_KEY, isSolana } from '@/chain';
 import { API_BASE } from '@/data/apiBase';
@@ -119,133 +121,73 @@ export default function Network() {
             contentContainerStyle={{
               paddingHorizontal: space.gutter,
               paddingBottom: space.s30,
-              gap: space.s10,
+              gap: space.s14,
             }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s18}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-                <Text variant="footnote" color={colors.ink55}>
-                  CHAIN
-                </Text>
-                {isThisApp && target ? <Tag label="This app" sentence radius={radius.full} /> : null}
-              </View>
-              <Text variant="screenTitle" style={{ marginTop: space.s6 }}>
+            {/* Sanctum's status sheet (2026-11-19): the chain as the one big thing, what it means under it. */}
+            <View style={{ alignItems: 'center', paddingVertical: space.s12, gap: space.s6 }}>
+              <PanelIcon name="grid" size={64} tone="accent" />
+              <Text variant="title" style={{ marginTop: space.s6 }}>
                 {target?.name ?? health.chain}
               </Text>
-              {target ? (
-                <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
-                  {`Chain ${target.chainId} · ${health.chain}`}
-                </Text>
-              ) : null}
-              <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s10 }}>
-                {/*
-                  The consequence, not just the name. "base-fork" tells a reader nothing about why
-                  their explorer link is missing.
-                */}
+              {isThisApp && target ? <MiniBadge label="This app" /> : null}
+              {target ? <Text variant="meta">{`Chain ${target.chainId} · ${health.chain}`}</Text> : null}
+              <Text variant="body" color={colors.ink70} align="center" style={{ marginTop: space.s4 }}>
+                {/* The consequence, not just the name: "base-fork" tells a reader nothing about a missing explorer link. */}
                 {CHAIN_NOTE[health.chain] ?? 'An unrecognised chain key. Treat everything here with suspicion.'}
               </Text>
-            </SheetCard>
+            </View>
 
             {disagree ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="secondary" color={colors.warn}>
+              <Panel>
+                <Text variant="body" color={colors.warn}>
                   {isThisApp
                     ? `This build expects ${expected}, and its executor serves ${health.chain}.`
                     : `Its executor serves ${health.chain}, not ${expected}.`}
                 </Text>
-              </SheetCard>
+              </Panel>
             ) : null}
 
             {status ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="footnote" color={colors.ink55}>
-                  WHAT WORKS HERE
-                </Text>
-                <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s6 }}>
-                  {status.trades === 'fill'
-                    ? 'Trades settle here.'
-                    : status.trades === 'watch'
-                      ? 'Watch only: trades do not settle here.'
-                      : 'Trades: —'}
-                </Text>
-                <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s4 }}>
-                  {status.earn === true
-                    ? 'Idle cash can earn.'
-                    : status.earn === false
-                      ? 'Idle cash cannot earn here.'
-                      : 'Earning: —'}
-                </Text>
-                {target?.test ? (
-                  <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s6 }}>
-                    Test network. Not real money.
-                  </Text>
-                ) : null}
-              </SheetCard>
+              <Panel title="What works here" mark={<PanelIcon name="check" />}>
+                <PanelRow
+                  label="Trades"
+                  value={status.trades === 'fill' ? 'Settle here' : status.trades === 'watch' ? 'Watch only' : '—'}
+                  status={status.trades === 'fill' ? 'ok' : status.trades === 'watch' ? 'warn' : undefined}
+                />
+                <PanelRow
+                  label="Idle cash"
+                  value={status.earn === true ? 'Can earn' : status.earn === false ? 'Cannot earn here' : '—'}
+                  status={status.earn === true ? 'ok' : status.earn === false ? 'warn' : undefined}
+                />
+                {target?.test ? <PanelRow label="Money" value="Test, not real" tone="muted" /> : null}
+              </Panel>
             ) : null}
 
-            {block ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="footnote" color={colors.ink55}>
-                  BLOCK
-                </Text>
-                <Text variant="rowPrimary" style={{ marginTop: space.s4 }}>
-                  {Number(block).toLocaleString('en-US')}
-                </Text>
-                {rpc?.ms === undefined ? null : (
-                  <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
-                    RPC answered in {rpc.ms}ms
-                  </Text>
-                )}
-              </SheetCard>
-            ) : null}
-
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
+            <Panel title="Details" mark={<PanelIcon name="document" />}>
+              {block ? <PanelRow label="Block" value={Number(block).toLocaleString('en-US')} /> : null}
+              {rpc?.ms === undefined ? null : <PanelRow label="RPC answered in" value={`${rpc.ms}ms`} tone="muted" />}
               {/*
-                On Solana the permission is an SPL approval to a key, not a contract (2026-09-23): "DELEGATION CONTRACT"
+                On Solana the permission is an SPL approval to a key, not a contract (2026-09-23): "Delegation contract"
                 named a thing that does not exist on this network, over the address of the bot's delegate.
               */}
-              <Text variant="footnote" color={colors.ink55}>
-                {isSolana ? 'DELEGATE KEY' : 'DELEGATION CONTRACT'}
-              </Text>
-              <Text variant="rowPrimary" style={{ marginTop: space.s4 }}>
-                {shortAddress(health.delegation)}
-              </Text>
-              <Text variant="footnoteSm" color={colors.ink55} style={{ marginTop: space.s4 }}>
-                {health.delegation}
-              </Text>
-            </SheetCard>
-
-            {gas ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="footnote" color={colors.ink55}>
-                  GAS WALLET
-                </Text>
-                <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s6 }}>
-                  {/*
-                    Worth its own card: the bot pays its own gas and never touches the user's ETH,
-                    which is a claim `/verify` checks and this is where the balance behind it lives.
-                  */}
-                  {gas.detail ?? '—'}
-                </Text>
-              </SheetCard>
-            ) : null}
-
-            {target?.explorer ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="footnote" color={colors.ink55}>
-                  EXPLORER
-                </Text>
-                <Text variant="rowPrimary" style={{ marginTop: space.s4 }}>
-                  {target.explorer.replace(/^https:\/\//, '')}
-                </Text>
-              </SheetCard>
-            ) : null}
+              <PanelRow label={isSolana ? 'Delegate key' : 'Delegation contract'} value={shortAddress(health.delegation)} />
+              {/*
+                The bot pays its own gas and never touches the user's funds, a claim `/verify` checks; this is where the
+                balance behind it lives.
+              */}
+              {gas ? <PanelRow label="Gas wallet" value={gas.detail ?? '—'} tone="muted" /> : null}
+              {target?.explorer ? <PanelRow label="Explorer" value={target.explorer.replace(/^https:\/\//, '')} tone="muted" /> : null}
+            </Panel>
 
             {/* System reads this app's own executor, so it is offered only here. */}
             {isThisApp ? (
               <Button label="Everything the system needs" variant="ghost" onPress={() => router.push('/system')} />
             ) : null}
-            <Button label="Every network" variant="ghost" onPress={() => router.push('/networks')} />
+            {/* The network list is a Base screen; on Solana the link would lead to "Not on this network". */}
+            {shownHere('/networks') ? (
+              <Button label="Every network" variant="ghost" onPress={() => router.push('/networks')} />
+            ) : null}
           </ScrollView>
         )}
       </Fill>

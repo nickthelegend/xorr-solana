@@ -15,19 +15,23 @@ import React, { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  AssetMark,
   EmptyState,
   ErrorState,
-  Eyebrow,
   Fill,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelRow,
   Screen,
+  StatPair,
+  StatPanel,
   Text,
-  colors,
-  divider,
   size,
   space,
 } from '@/ui';
+import { assetGradient } from '@/design/gradients';
+import { logoProps, useLogos } from '@/data/useLogos';
 import { useAsync } from '@/data/useAsync';
 import { system } from '@/data/system';
 import { SETTLES_AS, settlementSymbol } from '@/data/tradable';
@@ -101,25 +105,24 @@ export default function Coverage() {
     tradable.reload();
   };
 
+  // Real logos for every symbol listed (2026-11-19), as the market rows show them.
+  const logos = useLogos(
+    useMemo(() => [...groups.both.map((r) => r.symbol), ...groups.pricedOnly, ...groups.settlesOnly], [groups]),
+  );
   const section = (title: string, blurb: string, rows: { symbol: string; via?: string }[]) =>
     rows.length === 0 ? null : (
-      <View style={{ marginTop: space.s20 }}>
-        <Eyebrow>{title}</Eyebrow>
-        <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
-          {blurb}
-        </Text>
+      <Panel title={title} sub={blurb} style={{ marginTop: space.s14 }}>
         {rows.map((r) => (
-          <View key={r.symbol} style={[{ paddingVertical: space.s12 }, divider]}>
-            <Text variant="rowPrimary">{r.symbol}</Text>
-            {/* Named, because "BTC settles" is only true through a token with another ticker. */}
-            {r.via ? (
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s2 }}>
-                trades as {r.via}
-              </Text>
-            ) : null}
-          </View>
+          <PanelRow
+            key={r.symbol}
+            mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={24} />}
+            label={r.symbol}
+            // Named, because "BTC settles" is only true through a token with another ticker.
+            value={r.via ? `trades as ${r.via}` : undefined}
+            tone="muted"
+          />
         ))}
-      </View>
+      </Panel>
     );
 
   return (
@@ -139,8 +142,16 @@ export default function Coverage() {
         ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: space.s30 }}
+            contentContainerStyle={{ paddingBottom: space.s30, paddingTop: space.s10 }}
           >
+            <StatPair>
+              <StatPanel label="Priced and tradable" value={String(groups.both.length)} caption="A chart and an order" />
+              <StatPanel
+                label="Priced only"
+                value={String(groups.pricedOnly.length)}
+                caption={groups.settlesOnly.length ? `${groups.settlesOnly.length} tradable with no price` : 'A chart, not an order'}
+              />
+            </StatPair>
             {section('Priced and tradable', 'A chart and an order.', groups.both)}
             {section(
               'Priced only',

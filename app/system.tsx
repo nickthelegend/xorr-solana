@@ -23,11 +23,12 @@ import {
   Fill,
   HeaderBar,
   LoadingRows,
+  MiniBadge,
+  Panel,
+  PanelIcon,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -111,31 +112,25 @@ export default function Status() {
             contentContainerStyle={{
               paddingHorizontal: space.gutter,
               paddingBottom: space.s30,
-              gap: space.s10,
+              gap: space.s14,
             }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s18}>
-              <Text variant="footnote" color={colors.ink55}>
-                EXECUTOR
+            {/* Sanctum's status sheet (2026-11-19): one big mark and the state in a word, then the facts. */}
+            <View style={{ alignItems: 'center', paddingVertical: space.s16, gap: space.s6 }}>
+              <PanelIcon name={criticalDown > 0 ? 'warning' : 'pulse'} size={64} tone={criticalDown > 0 ? 'down' : 'accent'} />
+              <Text variant="title" color={criticalDown > 0 ? colors.down : colors.ink} style={{ marginTop: space.s6 }}>
+                {criticalDown > 0 ? 'Executor degraded' : 'Executor up'}
               </Text>
-              <Text
-                variant="screenTitle"
-                color={criticalDown > 0 ? colors.down : colors.accent}
-                style={{ marginTop: space.s6 }}
-              >
-                {criticalDown > 0 ? 'Degraded' : 'Up'}
+              <Text variant="meta" align="center">
+                {data.chain} · up {uptime(data.uptimeSec)} · {shortAddress(data.delegation)}
               </Text>
-              <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-                {data.chain} · up {uptime(data.uptimeSec)}
-              </Text>
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
-                {shortAddress(data.delegation)}
-              </Text>
-            </SheetCard>
+            </View>
 
-            {deps.map((d) => (
-              <DependencyRow key={d.name} dep={d} now={now} />
-            ))}
+            <Panel title="Services" sub={`${deps.length} checked by the executor`} mark={<PanelIcon name="grid" />}>
+              {deps.map((d) => (
+                <DependencyRow key={d.name} dep={d} now={now} />
+              ))}
+            </Panel>
 
             {/*
               Which upstreams the executor is refusing to call right now.
@@ -146,10 +141,7 @@ export default function Status() {
               showing the truth about that host rather than a fault of its own.
             */}
             {open.length > 0 ? (
-              <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="footnote" color={colors.ink55}>
-                  ROUTING AROUND
-                </Text>
+              <Panel title="Routing around" sub="Upstreams the executor is not calling right now" mark={<PanelIcon name="swap" />}>
                 {open.map((b) => (
                   <View
                     key={b.host}
@@ -168,7 +160,7 @@ export default function Status() {
                     </Text>
                   </View>
                 ))}
-              </SheetCard>
+              </Panel>
             ) : null}
           </ScrollView>
         )}
@@ -179,40 +171,32 @@ export default function Status() {
 
 function DependencyRow({ dep, now }: { dep: HealthDependency; now: number }) {
   return (
-    <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-        <View
-          style={{
-            width: DOT,
-            height: DOT,
-            borderRadius: DOT / 2,
-            backgroundColor: toneFor(dep.status),
-          }}
-        />
-        <Text variant="rowPrimary" style={{ flex: 1 }}>
-          {dep.name}
-        </Text>
-        {/*
-          Critical is worth saying out loud. "gas: low" and "postgres: down" are both amber-ish
-          words and only one of them stops the product working.
-        */}
-        {dep.critical ? null : (
-          <Text variant="footnote" color={colors.ink55}>
-            not critical
+    <View style={{ flexDirection: 'row', gap: space.s10, paddingVertical: space.s10 }}>
+      <View style={{ width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: toneFor(dep.status), marginTop: 6 }} />
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+          <Text variant="rowTitle" style={{ flexShrink: 1 }} numberOfLines={1}>
+            {dep.name}
           </Text>
-        )}
-        {dep.ms === undefined ? null : (
-          <Text variant="footnote" color={dep.ms > 500 ? colors.warn : colors.ink40}>
-            {dep.ms}ms
+          {/*
+            Critical is worth saying out loud. "gas: low" and "postgres: down" are both amber-ish words and only one of
+            them stops the product working.
+          */}
+          {dep.critical ? null : <MiniBadge label="Not critical" />}
+          <View style={{ flex: 1 }} />
+          {dep.ms === undefined ? null : (
+            <Text variant="meta" color={dep.ms > 500 ? colors.warn : colors.ink40}>
+              {dep.ms}ms
+            </Text>
+          )}
+        </View>
+        {dep.detail ? (
+          <Text variant="meta" numberOfLines={3}>
+            {readableDetail(dep.detail, now)}
           </Text>
-        )}
+        ) : null}
       </View>
-      {dep.detail ? (
-        <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-          {readableDetail(dep.detail, now)}
-        </Text>
-      ) : null}
-    </SheetCard>
+    </View>
   );
 }
 
