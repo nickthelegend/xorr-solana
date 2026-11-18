@@ -7,6 +7,7 @@
  */
 import React, { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { PullToFind } from '@/ui/PullToFind';
 import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
 import { repos } from '@/data';
@@ -109,7 +110,8 @@ export function SimpleHome() {
 
   return (
     <Screen tabBar>
-      <ScrollView onLayout={markHomePaint} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
+      {/* Pull down past the top to search (2026-11-19, as the old Home did and Clashy v2 does); the look is unchanged. */}
+      <PullToFind onOpen={() => router.push('/find')} onLayout={markHomePaint} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* Sanctum's top row: the mascot avatar (the wallet), and two round light buttons. */}
         <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
           <Press
@@ -271,7 +273,7 @@ export function SimpleHome() {
             <Text variant="meta">{strategies.error ? 'Strategies didn’t load' : 'No strategies listed yet'}</Text>
           )}
         </View>
-      </ScrollView>
+      </PullToFind>
     </Screen>
   );
 }

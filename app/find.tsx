@@ -17,7 +17,11 @@ import { assetGradient } from '@/design/gradients';
 import { Icon, type IconName } from '@/design/Icon';
 import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
-import { crewApi } from '@/crew/api';
+import { crewApi, since, type FeedCall } from '@/crew/api';
+import { callMove } from '@/crew/CallCard';
+import { useCallPrices } from '@/crew/useCallPrices';
+import { profileApi } from '@/profile/api';
+import { clearSearched, clearViewed, noteSearched, noteViewed, useRecentFinds, type Viewed } from '@/nav/recentFinds';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { findScore } from '@/nav/findScore';
 import {
@@ -29,6 +33,8 @@ import {
   Price,
   Screen,
   Text,
+  TextTabs,
+  WalletMark,
   colors,
   percent,
   pnlTone,
@@ -72,8 +78,14 @@ export default function Find() {
   const router = useRouter();
   const goBack = useGoBack();
   const [q, setQ] = useState('');
+  // Clashy v2's search (2026-11-19): markets, the people and crews you can find, and the calls people posted.
+  const [tab, setTab] = useState<'markets' | 'people' | 'trades'>('markets');
   const query = q.trim().toLowerCase();
   const crewQuery = useDebounced(q.trim());
+  const people = useCachedAsync(`people:${crewQuery}`, () => (crewQuery ? profileApi.people(crewQuery) : Promise.resolve({ people: [] })), [crewQuery]);
+  const feedCalls = useCachedAsync('crews:feed', () => crewApi.feed(), []);
+  const nowOf = useCallPrices();
+  const recent = useRecentFinds();
   const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
   const perps = useCachedAsync('perps:palette', () => shellApi.allPerps(), []);
   const feed = useCachedAsync('memes:palette', () => memes.feed('trending'), []);
@@ -119,8 +131,23 @@ export default function Find() {
     !stocks.loading &&
     !perps.loading;
 
-  const market = (kind: 'stocks' | 'perps' | 'memes', m: string, venue: string) =>
-    router.push({ pathname: '/venue-market', params: { kind, venue, market: m } });
+  /** Open a result, keeping what was searched and what was opened for next time (on this phone only). */
+  const open = (v: Viewed) => {
+    noteSearched(q);
+    noteViewed(v);
+    router.push((v.params ? { pathname: v.href, params: v.params } : v.href) as never);
+  };
+  const market = (kind: 'stocks' | 'perps' | 'memes', m: string, venue: string, title = m, sub?: string) =>
+    open({ key: `${kind}:${m}`, title, sub, href: '/venue-market', params: { kind, venue, market: m } });
+  const calls = (feedCalls.data?.calls ?? [])
+    .filter((m) => m.call && (!query || findScore(`${m.call.market} ${m.author.walletShort} ${m.crew.name} ${m.call.side}`, query) > 0))
+    .slice(0, query ? 12 : 8);
+  const openCall = (m: FeedCall) => {
+    const c = m.call!;
+    if (c.kind === 'predict')
+      return open({ key: `predict:${c.market}`, title: c.market, sub: 'Prediction', href: '/predict/[market]', params: { market: c.market, venue: c.venue } });
+    market(c.kind as 'stocks' | 'perps' | 'memes', c.market, c.venue, c.market, `${c.side} · ${m.crew.name}`);
+  };
 
   return (
     <Screen>
@@ -142,7 +169,7 @@ export default function Find() {
             autoFocus
             value={q}
             onChangeText={setQ}
-            placeholder="Stocks, perps, memes, crews"
+            placeholder="Markets, people, crews, calls"
             placeholderTextColor={colors.ink38}
             autoCapitalize="none"
             autoCorrect={false}
@@ -162,108 +189,247 @@ export default function Find() {
         </View>
         <CloseButton onPress={() => goBack()} />
       </View>
+      <TextTabs
+        options={[
+          { value: 'markets', label: 'Markets' },
+          { value: 'people', label: 'People' },
+          { value: 'trades', label: 'Trades' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={{ marginTop: space.s10 }}
+      />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s20, paddingTop: space.s18, paddingBottom: space.s30 }}
       >
-        {nothing ? (
-          <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
-            {`Nothing matches “${q.trim()}”. Try a ticker like NVDAx, a perp like SOL, or a crew’s name.`}
-          </Text>
+        {!query && (recent.searched.length || recent.viewed.length) ? (
+          <View style={{ gap: space.s14 }}>
+            {recent.searched.length ? (
+              <View style={{ gap: space.s8 }}>
+                <Heading title="Recently searched" onClear={clearSearched} />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 }}>
+                  {recent.searched.map((w) => (
+                    <Press
+                      key={w}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Search ${w} again`}
+                      onPress={() => setQ(w)}
+                      style={{ height: 34, paddingHorizontal: space.s14, borderRadius: radius.full, backgroundColor: colors.control, justifyContent: 'center' }}
+                    >
+                      <Text variant="pill">{w}</Text>
+                    </Press>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            {recent.viewed.length ? (
+              <View style={{ gap: space.s8 }}>
+                <Heading title="Recently viewed" onClear={clearViewed} />
+                <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+                  {recent.viewed.map((v) => (
+                    <Line key={v.key} left={<Glyph icon="history" />} title={v.title} sub={v.sub} onPress={() => open(v)} />
+                  ))}
+                </Panel>
+              </View>
+            ) : null}
+          </View>
         ) : null}
-        <Group title="Screens" show={results.pages.length > 0}>
-          {results.pages.map((p) => (
-            <Line
-              key={p.href}
-              left={<Glyph icon={p.icon} />}
-              title={p.title}
-              sub={p.sub}
-              onPress={() => router.push(p.href as never)}
-            />
-          ))}
-        </Group>
-        <Group
-          title="Stocks"
-          show={results.stockRows.length > 0}
-          error={stocks.error}
-          retry={stocks.reload}
-        >
-          {results.stockRows.map((r) => (
-            <Line
-              key={r.symbol}
-              left={
-                <AssetMark
-                  gradient={assetGradient(r.symbol)}
-                  {...logoProps(logos, r.symbol)}
-                  size={36}
+        {tab === 'markets' ? (
+          <>
+            {nothing ? (
+              <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
+                {`Nothing matches “${q.trim()}”. Try a ticker like NVDAx, a perp like SOL, or a crew’s name.`}
+              </Text>
+            ) : null}
+            <Group title="Screens" show={results.pages.length > 0}>
+              {results.pages.map((p) => (
+                <Line
+                  key={p.href}
+                  left={<Glyph icon={p.icon} />}
+                  title={p.title}
+                  sub={p.sub}
+                  onPress={() => router.push(p.href as never)}
                 />
-              }
-              title={r.symbol}
-              sub={r.name.replace(/\s*xStock$/i, '')}
-              value={r.price == null ? undefined : price(r.price)}
-              change={r.change24hPct}
-              onPress={() => market('stocks', r.symbol, 'jupiter')}
-            />
-          ))}
-        </Group>
-        <Group
-          title="Perps"
-          show={results.perpRows.length > 0}
-          error={perps.error}
-          retry={perps.reload}
-        >
-          {results.perpRows.map(({ row, venues }) => (
-            <Line
-              key={row.market}
-              left={
-                <AssetMark
-                  gradient={assetGradient(base(row.market))}
-                  {...perpLogoProps(logos, base(row.market))}
-                  size={36}
+              ))}
+            </Group>
+            <Group
+              title="Stocks"
+              show={results.stockRows.length > 0}
+              error={stocks.error}
+              retry={stocks.reload}
+            >
+              {results.stockRows.map((r) => (
+                <Line
+                  key={r.symbol}
+                  left={
+                    <AssetMark
+                      gradient={assetGradient(r.symbol)}
+                      {...logoProps(logos, r.symbol)}
+                      size={36}
+                    />
+                  }
+                  title={r.symbol}
+                  sub={r.name.replace(/\s*xStock$/i, '')}
+                  value={r.price == null ? undefined : price(r.price)}
+                  change={r.change24hPct}
+                  onPress={() => market('stocks', r.symbol, 'jupiter')}
                 />
-              }
-              title={row.market}
-              sub={`Up to ${row.maxLeverage}× · ${venues.length} venue${venues.length === 1 ? '' : 's'}`}
-              value={row.markPrice == null ? undefined : price(row.markPrice)}
-              onPress={() => market('perps', row.market, venues[0] ?? 'phoenix')}
-            />
-          ))}
-        </Group>
-        <Group
-          title="Memes"
-          show={results.memeRows.length > 0}
-          error={feed.error}
-          retry={feed.reload}
-        >
-          {results.memeRows.map((p) => (
-            <Line
-              key={p.mint}
-              left={
-                <AssetMark gradient={assetGradient(p.symbol)} uri={p.imageUrl ?? null} size={36} />
-              }
-              title={p.symbol}
-              sub={p.name}
-              value={p.priceUsd == null ? undefined : price(p.priceUsd)}
-              change={p.change24hPct ?? null}
-              onPress={() => market('memes', p.mint, 'jupiter')}
-            />
-          ))}
-        </Group>
-        <Group title="Crews" show={crewRows.length > 0} error={crews.error} retry={crews.reload}>
-          {crewRows.map((c) => (
-            <Line
-              key={c.id}
-              left={<CrewAvatar name={c.name} size={36} />}
-              title={c.name}
-              sub={`@${c.handle} · ${c.memberCount} member${c.memberCount === 1 ? '' : 's'}`}
-              onPress={() => router.push(`/crew/${c.id}`)}
-            />
-          ))}
-        </Group>
+              ))}
+            </Group>
+            <Group
+              title="Perps"
+              show={results.perpRows.length > 0}
+              error={perps.error}
+              retry={perps.reload}
+            >
+              {results.perpRows.map(({ row, venues }) => (
+                <Line
+                  key={row.market}
+                  left={
+                    <AssetMark
+                      gradient={assetGradient(base(row.market))}
+                      {...perpLogoProps(logos, base(row.market))}
+                      size={36}
+                    />
+                  }
+                  title={row.market}
+                  sub={`Up to ${row.maxLeverage}× · ${venues.length} venue${venues.length === 1 ? '' : 's'}`}
+                  value={row.markPrice == null ? undefined : price(row.markPrice)}
+                  onPress={() => market('perps', row.market, venues[0] ?? 'phoenix')}
+                />
+              ))}
+            </Group>
+            <Group
+              title="Memes"
+              show={results.memeRows.length > 0}
+              error={feed.error}
+              retry={feed.reload}
+            >
+              {results.memeRows.map((p) => (
+                <Line
+                  key={p.mint}
+                  left={
+                    <AssetMark gradient={assetGradient(p.symbol)} uri={p.imageUrl ?? null} size={36} />
+                  }
+                  title={p.symbol}
+                  sub={p.name}
+                  value={p.priceUsd == null ? undefined : price(p.priceUsd)}
+                  change={p.change24hPct ?? null}
+                  onPress={() => market('memes', p.mint, 'jupiter')}
+                />
+              ))}
+            </Group>
+          </>
+        ) : tab === 'people' ? (
+          <>
+            {!query ? (
+              <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
+                Search a name or @handle to find people; crews you can join are below.
+              </Text>
+            ) : null}
+            <Group title="People" show={(people.data?.people.length ?? 0) > 0} error={people.error} retry={people.reload}>
+              {(people.data?.people ?? []).map((p) =>
+                p.wallet ? (
+                  <Line
+                    key={p.wallet}
+                    left={<WalletMark address={p.wallet} size={36} />}
+                    title={p.displayName ?? (p.handle ? `@${p.handle}` : `${p.wallet.slice(0, 4)}…${p.wallet.slice(-4)}`)}
+                    sub={[p.handle ? `@${p.handle}` : null, `${p.wallet.slice(0, 4)}…${p.wallet.slice(-4)}`].filter(Boolean).join(' · ')}
+                    onPress={() =>
+                      open({
+                        key: `person:${p.wallet}`,
+                        title: p.displayName ?? (p.handle ? `@${p.handle}` : 'Profile'),
+                        sub: p.handle ? `@${p.handle}` : undefined,
+                        href: '/u/[wallet]',
+                        params: { wallet: p.wallet! },
+                      })
+                    }
+                  />
+                ) : null,
+              )}
+            </Group>
+            {query && !people.loading && !people.error && !(people.data?.people.length ?? 0) && !crewRows.length ? (
+              <Text variant="meta" align="center">{`Nobody goes by “${q.trim()}” yet.`}</Text>
+            ) : null}
+            <Group title="Crews" show={crewRows.length > 0} error={crews.error} retry={crews.reload}>
+              {crewRows.map((c) => (
+                <Line
+                  key={c.id}
+                  left={<CrewAvatar name={c.name} size={36} />}
+                  title={c.name}
+                  sub={`@${c.handle} · ${c.memberCount} member${c.memberCount === 1 ? '' : 's'}`}
+                  onPress={() => open({ key: `crew:${c.id}`, title: c.name, sub: `@${c.handle}`, href: `/crew/${c.id}` })}
+                />
+              ))}
+            </Group>
+          </>
+        ) : (
+          <>
+            <Group title={query ? 'Calls' : 'Latest calls'} show={calls.length > 0} error={feedCalls.error} retry={feedCalls.reload}>
+              {calls.map((m) => (
+                <CallLine key={m.id} m={m} now={nowOf(m.call!)} onPress={() => openCall(m)} />
+              ))}
+            </Group>
+            {!feedCalls.loading && !feedCalls.error && !calls.length ? (
+              <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
+                {query ? `No calls on “${q.trim()}” in crews you can see.` : 'No calls in crews you can see yet. Join a crew to see its trades here.'}
+              </Text>
+            ) : null}
+          </>
+        )}
       </ScrollView>
     </Screen>
+  );
+}
+
+function Heading({ title, onClear }: { title: string; onClear: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Text variant="section">{title}</Text>
+      <Press accessibilityRole="button" accessibilityLabel={`Clear ${title.toLowerCase()}`} hitHeight={44} onPress={onClear}>
+        <Text variant="meta">Clear</Text>
+      </Press>
+    </View>
+  );
+}
+
+const BUYS = ['long', 'buy', 'yes'];
+
+/** A call someone posted in a crew: the side, the market, who and where, and its move since at today's price. */
+function CallLine({ m, now, onPress }: { m: FeedCall; now: number | null; onPress: () => void }) {
+  const c = m.call!;
+  const move = callMove(c, now);
+  const market = c.kind === 'memes' ? `${c.market.slice(0, 4)}…` : c.market;
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${c.side} ${market} by ${m.author.walletShort} in ${m.crew.name}`}
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 }}
+    >
+      <WalletMark address={m.author.wallet} size={36} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+          <Text variant="pill" color={BUYS.includes(c.side) ? colors.up : colors.down}>
+            {c.side.toUpperCase()}
+          </Text>
+          <Text variant="rowTitle" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {`${market}${c.leverage ? ` ${c.leverage}×` : ''}`}
+          </Text>
+        </View>
+        <Text variant="meta" numberOfLines={1}>
+          {`${m.author.walletShort} · ${m.crew.name} · ${since(m.createdAt)}`}
+        </Text>
+      </View>
+      {move == null ? null : (
+        <Price variant="delta" tone={pnlTone(move, 1)}>
+          {percent(move)}
+        </Price>
+      )}
+    </Press>
   );
 }
 
