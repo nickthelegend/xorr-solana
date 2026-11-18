@@ -45,7 +45,7 @@ export default function DcaRoute() {
 /** The form and the create live in `useRecurringBuy`, shared with the desktop dialog. */
 function DcaSetup() {
   const goBack = useGoBack();
-  const { amount, setAmount, cadence, setCadence, options, symbol, setSymbol, busy, error, signedOut, usd, bad, runs, sentence, create } =
+  const { amount, setAmount, cadence, setCadence, options, symbol, symbolNote, setSymbol, busy, error, signedOut, usd, bad, runs, sentence, create } =
     useRecurringBuy(goBack);
 
   return (
@@ -76,7 +76,7 @@ function DcaSetup() {
           ${amount}
         </Price>
         <Text variant="body" color={colors.sheet.muted}>
-          of {symbol}, {phrase(cadence)}
+          {symbol ? `of ${symbol}, ${phrase(cadence)}` : (symbolNote ?? phrase(cadence))}
         </Text>
       </View>
 
@@ -172,11 +172,12 @@ function DcaSetup() {
         <SignInButton label="Sign in to start" backgroundColor={colors.accent} color={colors.accentInk} />
       ) : (
         <Button
-          label={`Buy ${sentence}`}
+          // With nothing to buy here the button says so, never "Buy $50 of , weekly" (2026-11-19).
+          label={symbol ? `Buy ${sentence}` : 'Nothing to buy here yet'}
           figure="own"
           backgroundColor={colors.accent}
           color={colors.ink}
-          disabled={bad.state !== 'ok'}
+          disabled={bad.state !== 'ok' || !symbol}
           loading={busy}
           onPress={create}
         />

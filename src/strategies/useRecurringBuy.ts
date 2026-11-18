@@ -7,20 +7,16 @@ import { useMemo, useState } from 'react';
 import { system } from '@/data/system';
 import { useAsync } from '@/data/useAsync';
 import { isSolana } from '@/chain';
-import { money } from '@/ui';
 import { useSignedOut } from '@/auth/useSignedOut';
 import { repos } from '@/data';
 import { nextRuns } from '@/strategies/schedule';
 import { RECURRING_BUY_SYMBOLS, type RecurringBuySymbol } from '@/strategies/ladder';
 import type { Cadence } from '@/data/types';
 import { checkAmount } from '@/markets/amount';
+import { CADENCES, phrase, recurringSentence, recurringSymbol } from './recurringBuyText';
 
-export const CADENCES = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'biweekly', label: 'Every 2 wks' },
-  { value: 'monthly', label: 'Monthly' },
-] as const satisfies readonly { value: Cadence; label: string }[];
+export { CADENCES, phrase, recurringSentence, recurringSymbol };
+
 
 /**
  * What a recurring buy can actually buy. These are the Base tokens the executor can route
@@ -34,11 +30,6 @@ const SYMBOLS = RECURRING_BUY_SYMBOLS.map((s) => ({ value: s, label: s }));
 
 type Symbol = RecurringBuySymbol | string;
 
-/** The cadence in the sentence the CTA and the label both speak. */
-export function phrase(c: Cadence): string {
-  return CADENCES.find((x) => x.value === c)!.label.toLowerCase();
-}
-
 export function useRecurringBuy(onDone: () => void) {
   const [amount, setAmount] = useState('50');
   const [cadence, setCadence] = useState<Cadence>('weekly');
@@ -50,7 +41,16 @@ export function useRecurringBuy(onDone: () => void) {
   const solanaSymbols = (tradable.data ?? []).map((t) => t.symbol).filter((sym) => sym !== 'USDC');
   const options = isSolana ? solanaSymbols.map((sym) => ({ value: sym, label: sym })) : SYMBOLS;
   const [picked, setSymbol] = useState<Symbol>();
-  const symbol: Symbol = picked ?? (isSolana ? (solanaSymbols[0] ?? '') : 'WETH');
+  const symbol = recurringSymbol(picked, options.map((o) => o.value));
+  /** Why there is no symbol to buy, where there is none: the list is on its way, failed, or offers nothing here. */
+  const symbolNote =
+    symbol !== null
+      ? null
+      : isSolana && tradable.loading
+        ? 'Reading what can be bought here…'
+        : isSolana && tradable.error
+          ? 'What can be bought here didn’t load.'
+          : 'Nothing on this network can be bought on a schedule yet.';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const signedOut = useSignedOut();
@@ -68,10 +68,10 @@ export function useRecurringBuy(onDone: () => void) {
    */
   const bad = checkAmount({ text: amount });
   const runs = useMemo(() => nextRuns(cadence, 3), [cadence]);
-  const sentence = `${money(usd, { decimals: 0 })} of ${symbol}, ${phrase(cadence)}`;
+  const sentence = recurringSentence(usd, symbol, cadence);
 
   async function create() {
-    if (bad.state !== 'ok') return;
+    if (bad.state !== 'ok' || !symbol) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -101,6 +101,7 @@ export function useRecurringBuy(onDone: () => void) {
     setCadence,
     options,
     symbol,
+    symbolNote,
     setSymbol,
     tradable,
     busy,
