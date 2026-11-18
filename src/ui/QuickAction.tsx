@@ -121,7 +121,7 @@ export function NavGroup({ title, children }: { title?: string; children: React.
   return (
     <View style={{ gap: space.s8 }}>
       {title ? (
-        <Text variant="eyebrow" color={colors.ink45}>
+        <Text variant="section">
           {title}
         </Text>
       ) : null}

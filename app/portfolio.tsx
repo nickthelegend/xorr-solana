@@ -29,23 +29,28 @@ import { fillNotional, fillTitle, solAmount } from '@/trade/fillText';
 import { WebPortfolio } from '@/web/portfolio/WebPortfolio';
 import {
   AreaChart,
-  ErrorState,
-  Eyebrow,
-  HeaderBar,
-  NavRow,
+  EmptyLine,
+  ListRow,
+  NoticeRow,
   Placeholder,
   Price,
   Screen,
-  Segmented,
-  SheetCard,
+  SectionHeader,
   SignInPrompt,
+  SplitFigure,
   Text,
+  TextTabs,
+  TimeChips,
   colors,
   money,
   percent,
   pnlTone,
+  size,
   space,
 } from '@/ui';
+import { HeaderIcon } from '@/trade/AssetDetail';
+
+const EMPTY_WALLET = require('../assets/art/empty-wallet.png');
 
 type Range = '1D' | '1W' | '1M' | 'ALL';
 const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
@@ -78,57 +83,61 @@ function PhonePortfolio() {
   const last = points.at(-1)?.totalUsd;
   const change = first != null && last != null && points.length >= 2 ? last - first : null;
 
+  const [pnlTab, setPnlTab] = useState<'realized' | 'unrealized'>('unrealized');
+  const unrealisedStocks = unrealisedParts.length ? unrealisedParts.reduce((x, y) => x + y, 0) : null;
+  const header = (
+    <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+      <HeaderIcon name="back" label="Back" onPress={goBack} />
+      <Text variant="title" style={{ flex: 1 }}>
+        Portfolio
+      </Text>
+    </View>
+  );
+
   if (signedOut)
     return (
       <Screen>
-        <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Portfolio</Text>} />
+        {header}
         <SignInPrompt />
       </Screen>
     );
 
   return (
     <Screen>
-      <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Portfolio</Text>} />
+      {header}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s22, paddingTop: space.s14, paddingBottom: space.s30 }}
+        contentContainerStyle={{ gap: space.s24, paddingTop: space.s8, paddingBottom: space.s30 }}
       >
-        <View style={{ gap: space.s10 }}>
+        {/* §16, fomo's value block and Robinhood's chart: the value, its move, the line full-bleed, the range. */}
+        <View style={{ gap: space.s12 }}>
           <View style={{ gap: space.s2 }}>
-            <Text variant="secondarySm" color={colors.ink55}>
-              Account value
-            </Text>
-            <Text variant="priceLg" figure="own">
-              {last == null ? '—' : money(last)}
-            </Text>
+            <Text variant="label">Account value</Text>
+            <SplitFigure variant="displayL">{last == null ? '\u2014' : money(last)}</SplitFigure>
             {change != null ? (
-              <Price variant="delta" tone={pnlTone(change)} figure="own">
+              <Price variant="pill" tone={pnlTone(change)} figure="own">
                 {`${signed(change)}${first ? ` (${percent((change / first) * 100)})` : ''} this ${range === 'ALL' ? 'history' : range === '1D' ? 'day' : range === '1W' ? 'week' : 'month'}`}
               </Price>
             ) : null}
           </View>
           {history.error ? (
-            <ErrorState error={history.error} onRetry={history.reload} />
+            <NoticeRow text="Value history didn\u2019t load" onAction={history.reload} />
           ) : history.loading ? (
-            <Placeholder height={160} />
+            <Placeholder height={200} />
           ) : points.length >= 2 && points.some((p) => p.totalUsd > 0) ? (
-            <AreaChart
-              data={points.map((p) => p.totalUsd)}
-              times={points.map((p) => p.at)}
-              height={160}
-              color={change != null && change < 0 ? colors.down : colors.up}
-              formatValue={(v) => money(v)}
-            />
+            <View style={{ marginHorizontal: -space.gutter }}>
+              <AreaChart
+                data={points.map((p) => p.totalUsd)}
+                times={points.map((p) => p.at)}
+                height={200}
+                color={change != null && change < 0 ? colors.down : colors.up}
+                formatValue={(v) => money(v)}
+              />
+            </View>
           ) : (
-            <SheetCard padding={space.s16}>
-              <Text variant="secondary" color={colors.ink55}>
-                {points.length >= 2
-                  ? 'Nothing was held in this range, so there is no line to draw yet. Fund the wallet and the value is recorded every 15 minutes and after every trade.'
-                  : 'Not enough snapshots in this range yet. The value is recorded every 15 minutes while you hold something, and after every trade.'}
-              </Text>
-            </SheetCard>
+            <EmptyLine title="No history yet" line="Value is recorded every 15 minutes" art={EMPTY_WALLET} />
           )}
-          <Segmented
+          <TimeChips
             options={[
               { value: '1D', label: '1D' },
               { value: '1W', label: '1W' },
@@ -140,118 +149,108 @@ function PhonePortfolio() {
           />
         </View>
 
-        <View style={{ gap: space.s10 }}>
-          <Eyebrow small>Where it sits</Eyebrow>
+        <View style={{ gap: space.s8 }}>
+          <SectionHeader title="Where it sits" />
           {alloc.loading && !alloc.total ? (
             <Placeholder height={120} />
           ) : (
             <>
               <AllocationBar classes={alloc.classes} total={alloc.total} />
-              {alloc.classes.map((c) => (
-                <View key={c.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 48 }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: classColor(c.key) }} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="rowPrimary">{c.label}</Text>
-                    <Text variant="secondarySm" color={c.error ? colors.warn : colors.ink45} numberOfLines={1}>
-                      {c.error ? 'Could not be read' : c.note}
-                    </Text>
-                  </View>
-                  {c.key === 'perps' ? (
-                    <Price variant="rowPrimary" tone={c.pnl == null ? 'neutral' : pnlTone(c.pnl)} figure="own">
-                      {c.pnl == null ? (c.count ? '—' : 'None open') : `${signed(c.pnl)} P&L`}
-                    </Price>
-                  ) : (
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Text variant="rowPrimary" figure="own">
-                        {c.value == null ? '—' : money(c.value)}
-                      </Text>
-                      {c.value != null && alloc.total > 0 && c.value > 0 ? (
-                        <Text variant="secondarySm" color={colors.ink45}>
-                          {`${Math.round((c.value / alloc.total) * 100)}%`}
-                        </Text>
-                      ) : null}
-                    </View>
-                  )}
-                </View>
-              ))}
+              <View>
+                {alloc.classes.map((c) => (
+                  <ListRow
+                    key={c.key}
+                    style={{ minHeight: 56 }}
+                    mark={<View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: classColor(c.key) }} />}
+                    title={c.label}
+                    meta={c.error ? 'Could not be read' : c.note}
+                    value={
+                      c.key === 'perps'
+                        ? undefined
+                        : c.value == null
+                          ? '\u2014'
+                          : money(c.value)
+                    }
+                    valueFigure="own"
+                    change={
+                      c.key === 'perps' && c.pnl != null ? { label: signed(c.pnl), tone: pnlTone(c.pnl) } : null
+                    }
+                    valueMeta={
+                      c.key === 'perps' ? (
+                        c.pnl == null ? <Text variant="meta">{c.count ? '\u2014' : 'None open'}</Text> : undefined
+                      ) : c.value != null && alloc.total > 0 && c.value > 0 ? (
+                        <Text variant="meta">{`${Math.round((c.value / alloc.total) * 100)}%`}</Text>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </View>
             </>
           )}
         </View>
 
-        <View style={{ gap: space.s10 }}>
-          <Eyebrow small>Profit and loss</Eyebrow>
-          <SheetCard padding={space.s16} style={{ gap: space.s12 }}>
-            <PnlLine
-              label="Realised on stocks"
-              value={totals.anyUsd ? signed(totals.usd) : '—'}
-              tone={totals.anyUsd ? totals.usd : null}
-              note={totals.anyUsd ? 'Your sales, at average cost' : 'Nothing sold through XORR yet'}
-            />
-            <PnlLine
-              label="Realised on memes"
-              value={totals.anySol ? `${totals.sol >= 0 ? '+' : '−'}${solAmount(Math.abs(totals.sol))}` : '—'}
-              tone={totals.anySol ? totals.sol : null}
-              note="In SOL, the unit memes are paid in"
-            />
-            <PnlLine
-              label="Unrealised on stocks"
-              value={unrealisedParts.length ? signed(unrealisedParts.reduce((a, b) => a + b, 0)) : '—'}
-              tone={unrealisedParts.length ? unrealisedParts.reduce((a, b) => a + b, 0) : null}
-              note={unrealisedParts.length ? 'Held stocks at today’s price against what you paid' : 'No held stock with a known cost'}
-            />
-            <PnlLine
-              label="Unrealised on perps"
-              value={perps?.pnl == null ? '—' : signed(perps.pnl)}
-              tone={perps?.pnl ?? null}
-              note={perps?.count ? `${perps.count} open, as the venues report it` : 'No open perps'}
-            />
-          </SheetCard>
-          {totals.incomplete ? (
-            <Text variant="secondarySm" color={colors.warn}>
-              Some figures are partial: a sale was larger than the fills XORR booked, or a fill’s transaction could not be
-              read.
-            </Text>
-          ) : null}
+        <View style={{ gap: space.s4 }}>
+          <SectionHeader title="Profit and loss" />
+          <TextTabs
+            options={[
+              { value: 'unrealized', label: 'Unrealized' },
+              { value: 'realized', label: 'Realized' },
+            ]}
+            value={pnlTab}
+            onChange={setPnlTab}
+          />
+          {pnlTab === 'realized' ? (
+            <View>
+              <PnlLine label="Stocks" value={totals.anyUsd ? signed(totals.usd) : null} tone={totals.anyUsd ? totals.usd : null} note={totals.anyUsd ? 'Sales at average cost' : 'Nothing sold yet'} />
+              <PnlLine
+                label="Memes"
+                value={totals.anySol ? `${totals.sol >= 0 ? '+' : '\u2212'}${solAmount(Math.abs(totals.sol))}` : null}
+                tone={totals.anySol ? totals.sol : null}
+                note="In SOL"
+              />
+            </View>
+          ) : (
+            <View>
+              <PnlLine label="Stocks" value={unrealisedStocks == null ? null : signed(unrealisedStocks)} tone={unrealisedStocks} note={unrealisedStocks == null ? 'No held stock with a known cost' : 'Held, against what you paid'} />
+              <PnlLine label="Perps" value={perps?.pnl == null ? null : signed(perps.pnl)} tone={perps?.pnl ?? null} note={perps?.count ? `${perps.count} open, as the venues report` : 'None open'} />
+            </View>
+          )}
+          {totals.incomplete ? <NoticeRow text="Some figures are partial" onInfo={() => router.push('/trades')} /> : null}
         </View>
 
         <View style={{ gap: space.s4 }}>
-          <Eyebrow small>Latest trades</Eyebrow>
+          <SectionHeader title="Latest trades" action="All" onAction={() => router.push('/trades')} />
           {alloc.fills.error ? (
-            <ErrorState error={alloc.fills.error} onRetry={alloc.fills.reload} />
+            <NoticeRow text="Trades didn\u2019t load" onAction={alloc.fills.reload} />
           ) : fills.length ? (
             fills.slice(0, 4).map((f) => (
-              <NavRow
+              <ListRow
                 key={f.signature}
                 title={fillTitle(f)}
-                detail={new Date(f.landedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                meta={new Date(f.landedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 value={fillNotional(f) ?? undefined}
+                valueFigure="own"
                 onPress={() => router.push({ pathname: '/trades/[signature]', params: { signature: f.signature } })}
               />
             ))
           ) : (
-            <Text variant="secondary" color={colors.ink45}>
-              No trades yet.
-            </Text>
+            <EmptyLine title="No trades yet" />
           )}
-          <NavRow icon="activity" title="All trades" detail="Every fill with its receipt" onPress={() => router.push('/trades')} />
         </View>
       </ScrollView>
     </Screen>
   );
 }
 
-function PnlLine({ label, value, tone, note }: { label: string; value: string; tone: number | null; note: string }) {
+/** A P&L line (G4 without a mark): the class, a short note, and the figure as a filled pill. */
+function PnlLine({ label, value, tone, note }: { label: string; value: string | null; tone: number | null; note: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="rowPrimary">{label}</Text>
-        <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-          {note}
-        </Text>
-      </View>
-      <Price variant="rowPrimary" tone={tone == null ? 'neutral' : pnlTone(tone)} figure="own">
-        {value}
-      </Price>
-    </View>
+    <ListRow
+      style={{ minHeight: 56 }}
+      title={label}
+      meta={note}
+      change={value == null ? null : { label: value, tone: tone == null ? 'neutral' : pnlTone(tone) }}
+      valueMeta={value == null ? <Text variant="meta">{'\u2014'}</Text> : undefined}
+    />
   );
 }

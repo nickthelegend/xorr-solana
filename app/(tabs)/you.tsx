@@ -10,6 +10,7 @@ import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { Icon, type IconName } from '@/design/Icon';
 import { NotSignedIn } from '@/data/apiError';
+import { appCommit, shortCommit } from '@/version';
 import {
   Button,
   InlineError,
@@ -18,7 +19,7 @@ import {
   NavRow,
   Press,
   Screen,
-  SheetCard,
+  QuickAction,
   Text,
   colors,
   radius,
@@ -28,31 +29,32 @@ import {
   WalletMark,
 } from '@/ui';
 
+/** §17a block 3: sentence-case sections of 56pt rows. Every link the tab had stays; Safety gathers the safety screens. */
 const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] = [
   {
     title: 'Money',
     links: [
-      ['Deposit', '/deposit', 'deposit'],
-      ['Withdraw', '/send', 'withdraw'],
-      ['Trade history', '/trades', 'receipt', 'Every fill, with its receipt'],
-      ['Portfolio', '/portfolio', 'pie', 'Value over time, allocation and P&L'],
+      ['Portfolio', '/portfolio', 'pie'],
       ['Watchlist', '/watchlist', 'star'],
       ['Agent activity', '/activity', 'history'],
     ],
   },
   {
-    title: 'App',
+    title: 'Safety',
     links: [
-      ['Invite friends', '/invite', 'gift', 'Codes to share for the beta'],
-      ['Notifications', '/notifications', 'bell'],
-      ['Settings', '/settings', 'gear'],
-      ['Device', '/pad', 'device', 'xorrpad · desk mode'],
-      ['All tools', '/tools', 'more'],
+      ['Kill switch', '/safety', 'shield'],
+      ['Token approvals', '/approvals', 'key'],
+      ['Recovery', '/recovery', 'eye'],
+      ['Return funds', '/return-funds', 'withdraw'],
     ],
   },
   {
-    title: 'Help',
+    title: 'App',
     links: [
+      ['Notifications', '/notifications', 'bell'],
+      ['Settings', '/settings', 'gear'],
+      ['xorrpad', '/pad', 'device'],
+      ['All tools', '/tools', 'more'],
       ['Send feedback', '/feedback?from=%2Fyou', 'chat'],
       ['System status', '/service-status', 'pulse'],
     ],
@@ -79,92 +81,93 @@ function PhoneYou() {
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s26, paddingBottom: space.s26 }}
+        contentContainerStyle={{ gap: space.s24, paddingBottom: 60 + space.s12 + space.s26 }}
       >
-        <SheetCard padding={space.s18} style={{ gap: space.s14 }}>
-          <Press
-            accessibilityRole="button"
-            accessibilityLabel="Open wallet"
-            onPress={() => router.push('/profile')}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
-          >
-            {/* The wallet's own pattern once it is known (the same face it wears in a crew); the wallet glyph until then. */}
+        {/* §17a block 1, Phantom's identity head: the wallet's mark, its address with a copy chip, and its chain. */}
+        <View style={{ alignItems: 'center', gap: space.s8, paddingTop: space.s16 }}>
+          <Press accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => router.push('/profile')}>
             {address ? (
-              <WalletMark address={address} size={48} />
+              <WalletMark address={address} size={64} />
             ) : (
               <View
                 style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: radius.square + 2,
+                  width: 64,
+                  height: 64,
+                  borderRadius: radius.full,
                   backgroundColor: colors.control,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Icon name="assets" size={22} color={colors.ink70} />
+                <Icon name="assets" size={26} color={colors.ink55} />
               </View>
             )}
-            <View style={{ flex: 1, gap: space.s2 }}>
-              <Text variant="cardTitleLg">Wallet</Text>
-              <Text variant="secondary" color={colors.ink55} figure="market" numberOfLines={1}>
-                {wallet.loading
-                  ? 'Reading wallet…'
-                  : signedOut
-                    ? 'Not signed in'
-                    : wallet.error
-                      ? 'Wallet unavailable'
-                      : address
-                        ? `${address.slice(0, 6)}…${address.slice(-6)}`
-                        : 'Not connected'}
-              </Text>
-            </View>
-            <MiniBadge label="Solana" />
           </Press>
-          {address ? (
-            <Press
-              accessibilityRole="button"
-              accessibilityLabel="Copy wallet address"
-              hitHeight={size.hit}
-              onPress={async () => {
-                await Clipboard.setStringAsync(address);
-                toast.success('Address copied', `${address.slice(0, 6)}…${address.slice(-6)}`);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1600);
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: space.s8,
-                height: size.hit,
-                borderRadius: radius.full,
-                backgroundColor: colors.control,
-              }}
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={16} color={colors.ink} />
-              <Text variant="control">{copied ? 'Copied' : 'Copy address'}</Text>
-            </Press>
-          ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+            <Text variant="rowTitle" figure="market" numberOfLines={1}>
+              {wallet.loading
+                ? 'Reading wallet\u2026'
+                : signedOut
+                  ? 'Not signed in'
+                  : wallet.error
+                    ? 'Wallet unavailable'
+                    : address
+                      ? `${address.slice(0, 4)}\u2026${address.slice(-4)}`
+                      : 'Not connected'}
+            </Text>
+            {address ? (
+              <Press
+                testID="you-copy"
+                accessibilityRole="button"
+                accessibilityLabel="Copy wallet address"
+                hitHeight={size.hit}
+                onPress={async () => {
+                  await Clipboard.setStringAsync(address);
+                  toast.success('Address copied', `${address.slice(0, 6)}\u2026${address.slice(-6)}`);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1600);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.s4,
+                  height: 28,
+                  paddingHorizontal: space.s10,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.chip,
+                }}
+              >
+                <Icon name={copied ? 'check' : 'copy'} size={13} color={colors.ink} />
+                <Text variant="pill">{copied ? 'Copied' : 'Copy'}</Text>
+              </Press>
+            ) : null}
+          </View>
+          <MiniBadge label="Solana" />
           {signedOut ? (
-            <Button label="Sign in" variant="accent" onPress={signIn} />
+            <Button label="Sign in" variant="accent" onPress={signIn} style={{ alignSelf: 'stretch' }} />
           ) : wallet.error ? (
             <InlineError error={wallet.error} onRetry={wallet.reload} />
           ) : null}
-        </SheetCard>
+        </View>
+        {/* §17a block 2: the four money actions as round buttons, one row. */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.s8 }}>
+          <QuickAction icon="deposit" label="Deposit" onPress={() => router.push('/deposit')} />
+          <QuickAction icon="withdraw" label="Withdraw" onPress={() => router.push('/send')} />
+          <QuickAction icon="receipt" label="History" onPress={() => router.push('/trades')} />
+          <QuickAction icon="gift" label="Invite" onPress={() => router.push('/invite')} />
+        </View>
         {GROUPS.map((group) => (
           <NavGroup key={group.title} title={group.title}>
             {group.links.map(([label, href, icon, detail]) => (
-              <NavRow
-                key={href}
-                icon={icon}
-                title={label}
-                detail={detail}
-                onPress={() => router.push(href as never)}
-              />
+              <NavRow key={href} icon={icon} title={label} detail={detail} onPress={() => router.push(href as never)} />
             ))}
           </NavGroup>
         ))}
+        {appCommit ? (
+          <Text variant="label" align="center">
+            {`Version ${shortCommit(appCommit)}`}
+          </Text>
+        ) : null}
       </ScrollView>
     </Screen>
   );

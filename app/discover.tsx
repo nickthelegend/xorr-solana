@@ -23,22 +23,29 @@ import { instrumentSymbol } from '@/strategyMarket/format';
 import { MarketRow } from '@/strategyMarket/parts';
 import {
   AssetMark,
-  BackButton,
-  IconButton,
-  InlineError,
-  Placeholder,
+  EmptyLine,
+  ListRow,
+  LoadingRows,
+  MiniBadge,
+  NoticeRow,
   Press,
   Price,
   Screen,
-  SheetCard,
+  SearchField,
+  SectionHeader,
   Text,
   colors,
   compactMoney,
   percent,
   pnlTone,
   price,
+  radius,
+  size,
   space,
 } from '@/ui';
+import { HeaderIcon } from '@/trade/AssetDetail';
+import { MemeArt } from '@/home/HomeLists';
+import { plainText } from '@/format';
 
 const MAJORS = ['SOL', 'BTC', 'ETH', 'HYPE'];
 
@@ -71,290 +78,183 @@ function PhoneDiscover() {
       pathname: '/venue-market',
       params: { kind: 'stocks', venue: 'jupiter', market: symbol },
     });
+  const sol = perps.data?.rows.find(({ row }) => row.market.replace(/[-/].*$/, '') === 'SOL')?.row;
+  const allPools = (hot.data as { pools?: import('@/memes/api').MemePool[] })?.pools ?? [];
+  const top = gainers[0];
+  // §18 block 3: six tiles, each with one live stat where one is read here. Predict has no cheap count, so none.
+  const tiles: { key: string; name: string; stat: string | null; tone?: 'up' | 'down' | 'neutral'; href: string }[] = [
+    {
+      key: 'stocks',
+      name: 'Stocks',
+      stat: top ? `${top.symbol} ${percent(top.change24hPct!)}` : null,
+      tone: top ? pnlTone(top.change24hPct!, 1) : undefined,
+      href: '/trade?kind=stocks',
+    },
+    { key: 'perps', name: 'Perps', stat: sol?.markPrice != null ? `SOL ${price(sol.markPrice)}` : null, href: '/trade?kind=perps' },
+    { key: 'memes', name: 'Memes', stat: allPools.length ? `${allPools.length} hot` : null, href: '/trade?kind=memes' },
+    { key: 'predict', name: 'Predict', stat: null, href: '/trade?kind=predict' },
+    {
+      key: 'market',
+      name: 'Strategies',
+      stat: listings.data ? `${listings.data.total ?? listings.data.strategies.length} listed` : null,
+      href: '/market',
+    },
+    { key: 'crews', name: 'Crews', stat: crews.data ? `${crews.data.crews.length} public` : null, href: '/crew' },
+  ];
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-        <BackButton onPress={back} />
-        <Text variant="screenTitle" style={{ flex: 1 }}>
+      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+        <HeaderIcon name="back" label="Back" onPress={back} />
+        <Text variant="title" style={{ flex: 1 }}>
           Discover
         </Text>
-        <IconButton
-          name="search"
-          accessibilityLabel="Search markets"
-          onPress={() => router.push('/trade')}
-        />
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        // Edge to edge, with the gutter put back inside, so the rails below can run out past it.
-        style={{ marginHorizontal: -space.gutter }}
-        contentContainerStyle={{
-          gap: space.s26,
-          paddingTop: space.s18,
-          paddingBottom: space.s30,
-          paddingHorizontal: space.gutter,
-        }}
+        contentContainerStyle={{ gap: space.s24, paddingTop: space.s8, paddingBottom: space.s30 }}
       >
-        <Section title="Strategy Market" onAll={() => router.push('/market')}>
-          <Text variant="secondarySm" color={colors.ink45}>
-            Strategies with a sealed live record on Solana and an honest luck score. Follow one, or sell your own.
-          </Text>
-          {listings.error ? <InlineError error={listings.error} onRetry={listings.reload} /> : null}
-          {listings.loading && !listings.data ? (
-            <Placeholder height={88} />
-          ) : topListings.length === 0 && listings.data ? (
-            <Text variant="secondary" color={colors.ink45}>
-              Nothing listed yet.
-            </Text>
-          ) : (
-            <View>
-              {topListings.map((s, i) => (
-                <MarketRow
-                  key={s.id}
-                  s={s}
-                  logos={listingLogos}
-                  last={i === topListings.length - 1}
-                  onPress={() => router.push(`/market/${s.id}`)}
-                />
-              ))}
-            </View>
-          )}
-        </Section>
-        <Section title="Top gainers" onAll={() => router.push('/trade?kind=stocks')}>
-          {stocks.error ? <InlineError error={stocks.error} onRetry={stocks.reload} /> : null}
-          <Rail loading={stocks.loading}>
-            {gainers.map((r) => (
-              <MoverCard
-                key={r.address}
-                mark={
-                  <AssetMark
-                    gradient={assetGradient(r.symbol)}
-                    {...logoProps(logos, r.symbol)}
-                    size={36}
-                  />
-                }
-                title={r.symbol}
-                value={price(r.price!)}
-                change={r.change24hPct!}
-                onPress={() => openStock(r.symbol)}
-              />
-            ))}
-          </Rail>
-        </Section>
-        <Section title="Top losers" onAll={() => router.push('/trade?kind=stocks')}>
-          <Rail loading={stocks.loading}>
-            {losers.map((r) => (
-              <MoverCard
-                key={r.address}
-                mark={
-                  <AssetMark
-                    gradient={assetGradient(r.symbol)}
-                    {...logoProps(logos, r.symbol)}
-                    size={36}
-                  />
-                }
-                title={r.symbol}
-                value={price(r.price!)}
-                change={r.change24hPct!}
-                onPress={() => openStock(r.symbol)}
-              />
-            ))}
-          </Rail>
-        </Section>
-        <Section title="Perps majors" onAll={() => router.push('/trade?kind=perps')}>
-          {perps.error ? <InlineError error={perps.error} onRetry={perps.reload} /> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s10 }}>
-            {perps.loading
-              ? [0, 1, 2, 3].map((i) => <Placeholder key={i} width="47%" height={92} />)
-              : majors.map(({ row, venues }) => {
-                  const base = row.market.replace(/[-/].*$/, '');
-                  return (
-                    <Press
-                      key={row.market}
-                      style={{ width: '48%' }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${row.market} perpetual`}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/venue-market',
-                          params: { kind: 'perps', venue: venues[0]!, market: row.market },
-                        })
-                      }
-                    >
-                      <SheetCard padding={space.s14} style={{ gap: space.s8 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-                          <AssetMark
-                            gradient={assetGradient(base)}
-                            {...perpLogoProps(logos, base)}
-                            size={28}
-                          />
-                          <Text variant="rowPrimary">{base}</Text>
-                        </View>
-                        <Text variant="cardTitleLg" figure="market">
-                          {row.markPrice == null ? '—' : price(row.markPrice)}
-                        </Text>
-                        <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-                          {venues.length > 1 ? `${venues.length} venues` : venueName(venues[0]!)} ·{' '}
-                          {row.maxLeverage}×
-                        </Text>
-                      </SheetCard>
-                    </Press>
-                  );
-                })}
-          </View>
-        </Section>
-        <Section title="Hot memes" onAll={() => router.push('/trade?kind=memes')}>
-          {hot.error ? <InlineError error={hot.error} onRetry={hot.reload} /> : null}
-          <Rail loading={hot.loading}>
-            {pools.map((p) => (
-              <MoverCard
-                key={p.pool}
-                mark={
-                  <AssetMark
-                    gradient={assetGradient(p.symbol)}
-                    uri={p.imageUrl ?? null}
-                    size={36}
-                  />
-                }
-                title={p.symbol}
-                value={p.priceUsd == null ? '—' : price(p.priceUsd)}
-                change={p.change24hPct ?? null}
-                sub={`Vol ${compactMoney(p.volume24hUsd)}`}
-                onPress={() =>
-                  router.push({
-                    pathname: '/venue-market',
-                    params: {
-                      kind: 'memes',
-                      venue: 'jupiter',
-                      market: p.mint,
-                      ...(p.imageUrl ? { seedImage: p.imageUrl } : {}),
-                    },
-                  })
-                }
-              />
-            ))}
-          </Rail>
-        </Section>
-        <Section title="Crews to join" onAll={() => router.push('/crew/leaderboard')}>
-          {crews.error ? <InlineError error={crews.error} onRetry={crews.reload} /> : null}
-          {(crews.data?.crews ?? []).slice(0, 4).map((c) => (
+        <SearchField placeholder="Stocks, perps, memes, markets" onPress={() => router.push('/find')} testID="discover-search" />
+        {/* OKX Explore's hot categories: a 3×2 grid of tiles, each a door to its list. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 }}>
+          {tiles.map((t) => (
             <Press
-              key={c.id}
+              key={t.key}
+              testID={`discover-tile-${t.key}`}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${c.name}`}
-              onPress={() => router.push(`/crew/${c.id}`)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
+              accessibilityLabel={`${t.name}${t.stat ? `, ${t.stat}` : ''}`}
+              onPress={() => router.push(t.href as never)}
+              style={{
+                flexGrow: 1,
+                flexBasis: '30%',
+                height: 88,
+                borderRadius: radius.tileSm,
+                backgroundColor: colors.surfaceAlt,
+                padding: space.s12,
+                justifyContent: 'space-between',
+              }}
             >
-              <CrewAvatar name={c.name} size={42} />
-              <View style={{ flex: 1 }}>
-                <Text variant="rowPrimary">{c.name}</Text>
-                <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-                  {c.memberCount} member{c.memberCount === 1 ? '' : 's'} · {c.callCount} call
-                  {c.callCount === 1 ? '' : 's'}
-                </Text>
-              </View>
-              <Text variant="control" color={c.myRole ? colors.ink45 : colors.accent}>
-                {c.myRole ? 'Joined' : 'View'}
-              </Text>
+              <Text variant="pill">{t.name}</Text>
+              {t.stat ? (
+                <Price variant="pill" figure="market" tone={t.tone ?? 'neutral'} color={t.tone ? undefined : colors.ink55} numberOfLines={1}>
+                  {t.stat}
+                </Price>
+              ) : null}
             </Press>
           ))}
-          {crews.data && !crews.data.crews.length ? (
-            <Text variant="secondary" color={colors.ink45}>
-              No public crews yet.
-            </Text>
-          ) : null}
+        </View>
+
+        <Section title="Top gainers" onAll={() => router.push('/trade?kind=stocks')}>
+          {stocks.error ? <NoticeRow text="Stocks didn\u2019t load" onAction={stocks.reload} /> : null}
+          {stocks.loading ? <LoadingRows count={3} /> : null}
+          {gainers.slice(0, 4).map((r) => (
+            <ListRow
+              key={r.address}
+              mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={size.listMark} />}
+              title={r.symbol}
+              meta={r.name.replace(/\s*xStock$/i, '')}
+              value={price(r.price!)}
+              change={{ label: percent(r.change24hPct!), tone: pnlTone(r.change24hPct!, 1) }}
+              onPress={() => openStock(r.symbol)}
+            />
+          ))}
+        </Section>
+        <Section title="Top losers" onAll={() => router.push('/trade?kind=stocks')}>
+          {losers.slice(0, 4).map((r) => (
+            <ListRow
+              key={r.address}
+              mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={size.listMark} />}
+              title={r.symbol}
+              meta={r.name.replace(/\s*xStock$/i, '')}
+              value={price(r.price!)}
+              change={{ label: percent(r.change24hPct!), tone: pnlTone(r.change24hPct!, 1) }}
+              onPress={() => openStock(r.symbol)}
+            />
+          ))}
+        </Section>
+        <Section title="Perps majors" onAll={() => router.push('/trade?kind=perps')}>
+          {perps.error ? <NoticeRow text="Perps didn\u2019t load" onAction={perps.reload} /> : null}
+          {perps.loading ? <LoadingRows count={3} /> : null}
+          {majors.map(({ row, venues }) => {
+            const base = row.market.replace(/[-/].*$/, '');
+            return (
+              <ListRow
+                key={row.market}
+                mark={<AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={size.listMark} />}
+                title={base}
+                badge={<MiniBadge label={`${row.maxLeverage}\u00D7`} />}
+                meta={venues.length > 1 ? `${venues.length} venues` : venueName(venues[0]!)}
+                value={row.markPrice == null ? '\u2014' : price(row.markPrice)}
+                onPress={() =>
+                  router.push({ pathname: '/venue-market', params: { kind: 'perps', venue: venues[0]!, market: row.market } })
+                }
+              />
+            );
+          })}
+        </Section>
+        <Section title="Hot memes" onAll={() => router.push('/trade?kind=memes')}>
+          {hot.error ? <NoticeRow text="Memes didn\u2019t load" onAction={hot.reload} /> : null}
+          {hot.loading ? <LoadingRows count={3} /> : null}
+          {pools.slice(0, 4).map((p) => (
+            <ListRow
+              key={p.pool}
+              mark={<MemeArt uri={p.imageUrl ?? null} />}
+              title={plainText(p.name)}
+              meta={p.volume24hUsd != null ? `Vol ${compactMoney(p.volume24hUsd)}` : p.symbol}
+              value={p.marketCapUsd == null ? '\u2014' : compactMoney(p.marketCapUsd)}
+              change={p.change24hPct != null ? { label: percent(p.change24hPct), tone: pnlTone(p.change24hPct, 1) } : null}
+              onPress={() =>
+                router.push({
+                  pathname: '/venue-market',
+                  params: { kind: 'memes', venue: 'jupiter', market: p.mint, ...(p.imageUrl ? { seedImage: p.imageUrl } : {}) },
+                })
+              }
+            />
+          ))}
+        </Section>
+        <Section title="Strategy Market" onAll={() => router.push('/market')}>
+          {listings.error ? <NoticeRow text="Strategies didn\u2019t load" onAction={listings.reload} /> : null}
+          {listings.loading && !listings.data ? <LoadingRows count={2} /> : null}
+          {topListings.map((s, i) => (
+            <MarketRow
+              key={s.id}
+              s={s}
+              logos={listingLogos}
+              last={i === topListings.length - 1}
+              onPress={() => router.push(`/market/${s.id}`)}
+            />
+          ))}
+          {listings.data && !topListings.length ? <EmptyLine title="Nothing listed yet" /> : null}
+        </Section>
+        <Section title="Crews to join" onAll={() => router.push('/crew')}>
+          {crews.error ? <NoticeRow text="Crews didn\u2019t load" onAction={crews.reload} /> : null}
+          {(crews.data?.crews ?? []).slice(0, 4).map((c) => (
+            <ListRow
+              key={c.id}
+              mark={<CrewAvatar name={c.name} size={size.listMark} />}
+              title={c.name}
+              meta={`${c.memberCount} member${c.memberCount === 1 ? '' : 's'} \u00B7 ${c.callCount} call${c.callCount === 1 ? '' : 's'}`}
+              valueMeta={<Text variant="pill" color={c.myRole ? colors.ink55 : colors.accent}>{c.myRole ? 'Joined' : 'View'}</Text>}
+              onPress={() => router.push(`/crew/${c.id}`)}
+            />
+          ))}
+          {crews.data && !crews.data.crews.length ? <EmptyLine title="No public crews yet" /> : null}
         </Section>
       </ScrollView>
     </Screen>
   );
 }
 
-function Section({
-  title,
-  onAll,
-  children,
-}: {
-  title: string;
-  onAll: () => void;
-  children: React.ReactNode;
-}) {
+/** A section: its sentence-case title with "See all" (§18 block 4), then its rows. */
+function Section({ title, onAll, children }: { title: string; onAll: () => void; children: React.ReactNode }) {
   return (
-    <View style={{ gap: space.s12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text variant="cardTitleLg" style={{ flex: 1 }}>
-          {title}
-        </Text>
-        <Press
-          accessibilityRole="button"
-          accessibilityLabel={`See all ${title}`}
-          hitHeight={44}
-          onPress={onAll}
-        >
-          <Text variant="control" color={colors.ink55}>
-            See all
-          </Text>
-        </Press>
-      </View>
+    <View>
+      <SectionHeader title={title} action="See all" onAction={onAll} />
       {children}
     </View>
   );
 }
 
-function Rail({ loading, children }: { loading: boolean; children: React.ReactNode }) {
-  return (
-    // Out to the screen's edges, so the next card peeks from under the edge rather than stopping at the gutter as if cut.
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -space.gutter }}
-      contentContainerStyle={{ gap: space.s10, paddingHorizontal: space.gutter }}
-    >
-      {loading ? [0, 1, 2].map((i) => <Placeholder key={i} width={132} height={124} />) : children}
-    </ScrollView>
-  );
-}
-
-function MoverCard({
-  mark,
-  title,
-  value,
-  change,
-  sub,
-  onPress,
-}: {
-  mark: React.ReactNode;
-  title: string;
-  value: string;
-  change: number | null;
-  sub?: string;
-  onPress: () => void;
-}) {
-  return (
-    <Press accessibilityRole="button" accessibilityLabel={`${title} ${value}`} onPress={onPress}>
-      <SheetCard padding={space.s14} style={{ width: 132, gap: space.s6 }}>
-        {mark}
-        <Text variant="rowPrimary" numberOfLines={1}>
-          {title}
-        </Text>
-        <Text variant="value" figure="market" numberOfLines={1}>
-          {value}
-        </Text>
-        {change != null ? (
-          <Price variant="delta" tone={pnlTone(change, 1)}>
-            {percent(change)}
-          </Price>
-        ) : (
-          <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-            {sub ?? ' '}
-          </Text>
-        )}
-      </SheetCard>
-    </Press>
-  );
-}
-
-/** On a desktop window, the markets overview (`src/web/discover`). */
 export default function Discover() {
   const desktop = useDesktop();
   return desktop ? <WebDiscover /> : <PhoneDiscover />;

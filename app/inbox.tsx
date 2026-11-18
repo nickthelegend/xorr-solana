@@ -16,16 +16,15 @@ import { callTitle, since } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import {
   AgentMark,
-  BackButton,
-  EmptyState,
-  IconButton,
-  InlineError,
+  EmptyLine,
+  NoticeRow,
   LoadingRows,
   MiniBadge,
   Press,
   Screen,
-  Segmented,
   SignInPrompt,
+  TextTabs,
+  size,
   Text,
   colors,
   divider,
@@ -33,6 +32,9 @@ import {
   space,
 } from '@/ui';
 import { useRefreshControl } from '@/ui/useRefreshControl';
+import { HeaderIcon } from '@/trade/AssetDetail';
+
+const BELL = require('../assets/art/notifications-bell.png');
 
 function PhoneInbox() {
   const router = useRouter();
@@ -44,19 +46,16 @@ function PhoneInbox() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-        <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle" style={{ flex: 1 }}>
+      {/* §19, GMGN and pump.fun's notification rows under OKX's text tabs. */}
+      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+        <HeaderIcon name="back" label="Back" onPress={() => goBack()} />
+        <Text variant="title" style={{ flex: 1 }}>
           Inbox
         </Text>
-        <IconButton
-          name="gear"
-          accessibilityLabel="Notification settings"
-          onPress={() => router.push('/notifications')}
-        />
+        <HeaderIcon name="gear" label="Notification settings" onPress={() => router.push('/notifications')} />
       </View>
-      <View style={{ marginTop: space.s14 }}>
-        <Segmented
+      <View>
+        <TextTabs
           options={[
             { value: 'all', label: 'All' },
             { value: 'calls', label: 'Calls' },
@@ -76,28 +75,28 @@ function PhoneInbox() {
           contentContainerStyle={{ paddingTop: space.s10, paddingBottom: space.s30 }}
         >
           {refresh.notice}
-          {errors.map((e) => (
-            <InlineError key={e.label} label={e.label} error={e.error} onRetry={e.retry} />
-          ))}
+          {errors.length ? (
+            <NoticeRow
+              text={`${errors.map((e) => e.label).join(', ')} didn’t load`}
+              onAction={() => errors.forEach((e) => e.retry?.())}
+              style={{ marginBottom: space.s8 }}
+            />
+          ) : null}
           {loading ? (
             <LoadingRows count={6} />
           ) : items.length === 0 ? (
-            <EmptyState
-              icon={tab === 'calls' ? 'users' : tab === 'agent' ? 'sparkle' : 'bell'}
-              title={
-                tab === 'calls' ? 'No calls yet' : tab === 'alerts' ? 'No alert has gone off' : 'Nothing needs you'
-              }
-              text={
+            <EmptyLine
+              title={tab === 'calls' ? 'No calls yet' : tab === 'alerts' ? 'No alert has gone off' : 'Nothing needs you'}
+              line={
                 tab === 'calls'
-                  ? 'When someone in your crews calls a trade, it lands here.'
+                  ? 'Calls from your crews land here'
                   : tab === 'alerts'
-                    ? 'Set one with the bell on any stock or perp.'
-                    : 'Calls from your crews, alerts that go off and anything your agent asks will land here.'
+                    ? 'Set one with the bell on any stock or perp'
+                    : 'Crew calls, alerts and your agent’s asks land here'
               }
-              actionLabel={tab === 'agent' ? 'Open your agent' : tab === 'alerts' ? 'Your alerts' : 'Find a crew'}
-              onAction={() =>
-                router.push(tab === 'agent' ? '/agent-home' : tab === 'alerts' ? '/alerts' : '/crew')
-              }
+              action={tab === 'agent' ? 'Open your agent' : tab === 'alerts' ? 'Your alerts' : 'Find a crew'}
+              onAction={() => router.push(tab === 'agent' ? '/agent-home' : tab === 'alerts' ? '/alerts' : '/crew')}
+              art={BELL}
             />
           ) : (
             items.map((it) =>
