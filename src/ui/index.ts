@@ -126,6 +126,7 @@ export {
   type PickerOption,
 } from './Sheet';
 export { QuickAction, NavRow, NavGroup } from './QuickAction';
+export { Panel, PanelIcon, PanelRow, StatPanel, StatPair, AmountHero, ArtHero, type PanelTone } from './Panel';
 export { AgentMark } from './AgentMark';
 export { XorrLogo, XorrLogoLavender, XorrLogoNight, XorrLogoSplit, XORR_LOGO_OPTIONS, type XorrLogoOption } from './XorrLogo';
 export { toast, ToastHost } from './Toast';
