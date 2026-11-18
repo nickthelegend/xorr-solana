@@ -21,17 +21,17 @@ import { useGoBack } from '@/nav/useGoBack';
 import {
   BackButton,
   Button,
-  Eyebrow,
   Fill,
   NoteStrip,
-  RadioCard,
+  Panel,
+  PanelIcon,
+  PanelRow,
+  Press,
   Screen,
-  SheetCard,
   Tag,
   Text,
   colors,
   money,
-  radius,
   size,
   space,
   SignInPrompt,
@@ -39,6 +39,7 @@ import {
   type TagTone,
 } from '@/ui';
 import { shortAddress } from '@/format';
+import { Icon } from '@/design/Icon';
 import { errorText } from '@/data/apiError';
 import { usableFromText, usableIn } from '@/wallet/allowlist';
 import { isSolana } from '@/chain';
@@ -108,89 +109,115 @@ function WithdrawEverything() {
     <Screen>
       {header}
 
-      <Text variant="secondary" style={{ marginTop: space.s10 }}>
+      <Text variant="meta" style={{ marginTop: space.s6 }}>
         Sell everything, then send it all to one saved address.
       </Text>
 
-      <Fill style={{ marginTop: space.s16 }}>
+      <Fill style={{ marginTop: space.s14 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s20 }}>
           {started ? (
             <Progress steps={steps} />
           ) : (
-            <>
-              <Eyebrow small>To</Eyebrow>
-              <View style={{ gap: space.s10, marginTop: space.s12 }}>
+            <View style={{ gap: space.s14 }}>
+              {/* Send's layout (2026-11-19): where it goes as one grey card of choices, Manage on it. */}
+              <Panel
+                title="To"
+                sub="One saved address gets everything"
+                mark={<PanelIcon name="send" />}
+                action={{ label: 'Manage', onPress: () => router.push('/allowlist') }}
+              >
                 {allowlist.loading ? (
-                  <Text variant="secondary" color={colors.ink55}>
-                    Reading your allowlist…
-                  </Text>
+                  <Text variant="meta">Reading your allowlist…</Text>
                 ) : allowlist.error && allowlist.addresses.length === 0 ? (
-                  <Text variant="secondary" color={colors.down}>
+                  <Text variant="meta" color={colors.down}>
                     Your allowlist could not be read: {errorText(allowlist.error)}
                   </Text>
                 ) : allowlist.addresses.length === 0 ? (
-                  <Text variant="secondary" color={colors.ink55}>
-                    No saved addresses yet.
-                  </Text>
+                  <PanelRow label="No saved addresses yet" value="Add one" tone="accent" onPress={() => router.push('/allowlist')} />
                 ) : (
-                  <>
-                    {allowlist.usable.map((a) => (
-                      <RadioCard
+                  <View>
+                    {allowlist.usable.map((a) => {
+                      const on = a.address === destination?.address;
+                      return (
+                        <Press
+                          key={a.address}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={`${a.label}, ${a.address}`}
+                          onPress={() => {
+                            setChosen(a.address);
+                            setConfirming(false);
+                          }}
+                          style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
+                        >
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text variant="rowTitle" numberOfLines={1}>
+                              {a.label}
+                            </Text>
+                            <Text variant="meta" numberOfLines={1}>
+                              {shortAddress(a.address)}
+                            </Text>
+                          </View>
+                          <View
+                            style={{
+                              width: 22,
+                              height: 22,
+                              borderRadius: 11,
+                              backgroundColor: on ? colors.accent : colors.control,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            {on ? <Icon name="check" size={13} color={colors.accentInk} strokeWidth={3} /> : null}
+                          </View>
+                        </Press>
+                      );
+                    })}
+                    {allowlist.pending.map((a) => (
+                      <PanelRow
                         key={a.address}
-                        title={a.label}
-                        detail={a.address}
-                        selected={a.address === destination?.address}
-                        onPress={() => {
-                          setChosen(a.address);
-                          setConfirming(false);
-                        }}
+                        label={`${a.label} · ${shortAddress(a.address)}`}
+                        value={allowlist.serverTime !== undefined ? usableIn(a, allowlist.serverTime) : usableFromText(a)}
+                        tone="muted"
                       />
                     ))}
-                    {allowlist.pending.map((a) => (
-                      <Text key={a.address} variant="secondarySm" color={colors.ink55}>
-                        {a.label} · {shortAddress(a.address)} — usable from {usableFromText(a)}
-                        {allowlist.serverTime !== undefined ? `, ${usableIn(a, allowlist.serverTime)}` : ''}
-                      </Text>
-                    ))}
                     {allowlist.usable.length === 0 ? (
-                      <Text variant="secondarySm" color={colors.warn}>
+                      <Text variant="meta" color={colors.warn}>
                         None is unlocked yet.
                       </Text>
                     ) : null}
-                  </>
+                  </View>
                 )}
-              </View>
+              </Panel>
 
-              <Eyebrow small style={{ marginTop: space.s22 }}>
-                In this order
-              </Eyebrow>
-              <SheetCard borderRadius={radius.note} padding={space.s16} style={{ marginTop: space.s10, gap: space.s12 }}>
-                <PlanLine n={1} title="Sell every position" detail={sells} figure={sellsFigure} />
-                {isSolana ? (
+              <Panel title="In this order" mark={<PanelIcon name="history" />}>
+                <View style={{ gap: space.s14, marginTop: space.s6 }}>
+                  <PlanLine n={1} title="Sell every position" detail={sells} figure={sellsFigure} />
+                  {isSolana ? (
+                    <PlanLine
+                      n={2}
+                      title="Bring your agents’ USDC home"
+                      detail={
+                        agentFunds.error
+                          ? 'Could not read your agents’ wallets.'
+                          : agentFunds.data === undefined
+                            ? 'Reading your agents’ wallets…'
+                            : agentHeld.length === 0
+                              ? 'No agent holds any USDC.'
+                              : `${agentHeld.map((w) => `${money(w.usdc)} from ${w.name}`).join(', ')}. You sign each.`
+                      }
+                    />
+                  ) : (
+                    <PlanLine n={2} title="Take your USDC out of savings" detail={exits} figure={exitsFigure} />
+                  )}
                   <PlanLine
-                    n={2}
-                    title="Bring your agents’ USDC home"
-                    detail={
-                      agentFunds.error
-                        ? 'Could not read your agents’ wallets.'
-                        : agentFunds.data === undefined
-                          ? 'Reading your agents’ wallets…'
-                          : agentHeld.length === 0
-                            ? 'No agent holds any USDC.'
-                            : `${agentHeld.map((w) => `${money(w.usdc)} from ${w.name}`).join(', ')}. You sign each.`
-                    }
+                    n={3}
+                    title="Send your USDC"
+                    detail={`All of it, to ${destination ? destination.label : 'the address you choose'}. You sign it.`}
                   />
-                ) : (
-                  <PlanLine n={2} title="Take your USDC out of savings" detail={exits} figure={exitsFigure} />
-                )}
-                <PlanLine
-                  n={3}
-                  title="Send your USDC"
-                  detail={`All of it, to ${destination ? destination.label : 'the address you choose'}. You sign it.`}
-                />
-              </SheetCard>
-
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s10 }}>
+                </View>
+              </Panel>
+              <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
                 {preview.data?.skipped && preview.data.skipped.length > 0 && preview.data.dustBelowUsd !== undefined
                   ? `${preview.data.skipped.join(', ')} ${preview.data.skipped.length === 1 ? 'stays' : 'stay'}: under ${money(preview.data.dustBelowUsd)}. `
                   : ''}
@@ -198,11 +225,9 @@ function WithdrawEverything() {
               </Text>
 
               {confirming && destination ? (
-                <NoteStrip kind="risk" style={{ marginTop: space.s12 }}>
-                  {`Everything goes to ${destination.label}. A finished step can’t be undone.`}
-                </NoteStrip>
+                <NoteStrip kind="risk">{`Everything goes to ${destination.label}. A finished step can’t be undone.`}</NoteStrip>
               ) : null}
-            </>
+            </View>
           )}
 
           {error ? (
@@ -217,14 +242,6 @@ function WithdrawEverything() {
         <Button label="Done" height={size.buttonLg} onPress={() => goBack()} />
       ) : (
         <>
-          {!started ? (
-            <Button
-              label="Manage allowlist"
-              variant="ghost"
-              onPress={() => router.push('/allowlist')}
-              style={{ marginBottom: space.s10 }}
-            />
-          ) : null}
           {/* The one line that explains why the button below is off, said before anyone presses it. */}
           {!started && cannotSell ? (
             <Text variant="secondarySm" color={colors.warn} style={{ marginBottom: space.s10 }}>
@@ -258,13 +275,25 @@ function WithdrawEverything() {
 
 function PlanLine({ n, title, detail, figure }: { n: number; title: string; detail: string; figure?: FigureKind }) {
   return (
-    <View>
-      <Text variant="rowPrimary">
-        {n}. {title}
-      </Text>
-      <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s4 }} figure={figure}>
-        {detail}
-      </Text>
+    <View style={{ flexDirection: 'row', gap: space.s12 }}>
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 12,
+          backgroundColor: colors.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text variant="pill">{n}</Text>
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="rowTitle">{title}</Text>
+        <Text variant="meta" style={{ marginTop: space.s2 }} figure={figure}>
+          {detail}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -274,14 +303,9 @@ function Progress({ steps }: { steps: Step[] }) {
   return (
     <>
       {steps.map((step, i) => (
-        <SheetCard
-          key={step.key}
-          borderRadius={radius.note}
-          padding={space.s14}
-          style={{ marginTop: i === 0 ? 0 : space.s10 }}
-        >
+        <Panel key={step.key} style={{ marginTop: i === 0 ? 0 : space.s10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s10 }}>
-            <Text variant="rowPrimary">
+            <Text variant="rowTitle" style={{ flexShrink: 1 }}>
               {i + 1}. {step.title}
             </Text>
             <Tag label={STATUS[step.status].label} small tone={STATUS[step.status].tone} />
@@ -315,7 +339,7 @@ function Progress({ steps }: { steps: Step[] }) {
               {step.detail}
             </Text>
           ) : null}
-        </SheetCard>
+        </Panel>
       ))}
     </>
   );
