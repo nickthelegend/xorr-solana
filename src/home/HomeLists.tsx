@@ -43,7 +43,7 @@ import {
   radius,
   size,
 } from '@/ui';
-import { tinyPrice } from '@/format';
+import { plainText, tinyPrice } from '@/format';
 
 type Tab = 'holdings' | 'watchlist' | 'movers';
 
@@ -261,7 +261,7 @@ function Watchlist() {
           <ListRow
             key={`${it.kind}:${it.market}`}
             mark={<MemeArt uri={m?.imageUrl ?? null} />}
-            title={m?.name ?? it.name}
+            title={plainText(m?.name ?? it.name)}
             meta={m?.priceUsd != null ? tinyPrice(m.priceUsd) : 'Meme'}
             value={m?.marketCapUsd != null ? compactMoney(m.marketCapUsd) : '—'}
             change={m?.change24hPct != null ? { label: percent(m.change24hPct), tone: pnlTone(m.change24hPct, 1) } : null}

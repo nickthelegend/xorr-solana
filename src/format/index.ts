@@ -226,3 +226,13 @@ export function tinyPrice(n: number): string {
     .join('');
   return `${n < 0 ? MINUS : ''}$0.0${sub}${digits}`;
 }
+
+/** A name as a feed sent it HTML-escaped ("Jason &amp; Lucia"), as a person reads it. */
+export function plainText(s: string): string {
+  return s
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'");
+}

@@ -193,7 +193,7 @@ function SimpleHome() {
           </View>
           {spark.length >= 2 && Math.max(...spark) > Math.min(...spark) ? <Sparkline data={spark} width={96} height={40} style={{ marginBottom: space.s4 }} /> : null}
         </View>
-        {balance.error ? <NoticeRow text="Balance didn\u2019t load" onAction={balance.reload} /> : null}
+        {balance.error ? <NoticeRow text={'Balance didn\u2019t load'} onAction={balance.reload} /> : null}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.s8 }}>
           <QuickAction icon="plus" label="Deposit" onPress={() => router.push('/deposit')} />
           <QuickAction icon="swap" label="Trade" primary onPress={() => router.push('/trade')} />

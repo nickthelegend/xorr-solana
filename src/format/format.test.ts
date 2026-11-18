@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  plainText,
   tinyPrice,
   MINUS,
   axisLabel,
@@ -138,5 +139,13 @@ describe('tinyPrice — subscript zeros under $0.001 (LAYOUT-BLUEPRINT G11)', ()
     expect(tinyPrice(0.0012)).toBe(price(0.0012));
     expect(tinyPrice(159.61)).toBe('$159.61');
     expect(tinyPrice(Number.NaN)).toBe('\u2014');
+  });
+});
+
+describe('plainText', () => {
+  it('reads an HTML-escaped feed name as a person does', () => {
+    expect(plainText('Jason &amp; Lucia')).toBe('Jason & Lucia');
+    expect(plainText('Don&#39;t &quot;stop&quot;')).toBe('Don\'t "stop"');
+    expect(plainText('Max coin')).toBe('Max coin');
   });
 });
