@@ -313,6 +313,7 @@ export const TOOLS: readonly { route: string; label: string }[] = [
   },
   { route: '/market', label: 'Strategy Market' },
   { route: '/market/[id]', label: 'Strategy Market · Strategy' },
+  { route: '/market/new', label: 'Strategy Market · New strategy' },
   {
     route: '/markets/[classId]',
     label: 'Markets \u00b7 Classid',

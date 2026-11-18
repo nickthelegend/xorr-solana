@@ -246,7 +246,7 @@ export function MetricFacts({ m }: { m: Metrics }) {
       <Fact label="Total return" {...ret(m.totalReturnPct)} />
       <Fact label="Sharpe" value={ratio(m.sharpe)} />
       <Fact label="Max drawdown" value={plainPct(m.maxDrawdownPct)} />
-      <Fact label="Win rate" value={`${plainPct(m.winRatePct, 0)} of ${m.trades} trades`} />
+      <Fact label="Win rate" value={`${plainPct(m.winRatePct, 0)} of ${m.trades} trade${m.trades === 1 ? '' : 's'}`} />
       <Fact label="Time in the market" value={plainPct(m.exposurePct, 0)} last />
     </View>
   );
