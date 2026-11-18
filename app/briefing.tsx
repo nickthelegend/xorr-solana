@@ -15,6 +15,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  Panel,
   BackButton,
   Button,
   EmptyState,
@@ -22,7 +23,6 @@ import {
   Fill,
   LoadingRows,
   Screen,
-  SheetCard,
   Tag,
   Text,
   colors,
@@ -82,7 +82,7 @@ export default function Briefing() {
             contentContainerStyle={{ gap: space.s12 }}
           >
             {(data ?? []).map((n) => (
-              <SheetCard key={n.id} borderRadius={radius.panel} padding={space.s16}>
+              <Panel key={n.id} padding={space.s16}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
                   <Tag label={n.tag} small colors={{ bg: n.tagBg, fg: n.tagFg }} />
                   <Text variant="footnote" color={colors.ink55}>
@@ -127,7 +127,7 @@ export default function Briefing() {
                     </Text>
                   </View>
                 ) : null}
-              </SheetCard>
+              </Panel>
             ))}
             {(data ?? []).every((n) => !n.take) ? (
               <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s4 }}>

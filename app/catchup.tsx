@@ -15,6 +15,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   Button,
   EmptyState,
   ErrorState,
@@ -22,10 +23,8 @@ import {
   HeaderBar,
   LoadingRows,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -112,17 +111,19 @@ export default function Catchup() {
             ) : null}
 
             {entries.map((e, i) => (
-              <SheetCard key={`${e.at}-${i}`} bordered borderRadius={radius.panel} padding={space.s14}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <Text variant="rowPrimary">{plainAction(e.action)}</Text>
-                  <Text variant="footnote" color={colors.ink55}>
+              <Panel key={`${e.at}-${i}`} padding={space.s14}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space.s10 }}>
+                  <Text variant="rowPrimary" style={{ flex: 1 }}>
+                    {plainAction(e.action)}
+                  </Text>
+                  <Text variant="footnote" color={colors.ink55} style={{ flexShrink: 0 }}>
                     {stamp(new Date(e.at).getTime())}
                   </Text>
                 </View>
                 <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s6 }}>
                   {plainDetail(e.detail)}
                 </Text>
-              </SheetCard>
+              </Panel>
             ))}
 
             {/*

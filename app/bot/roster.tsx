@@ -17,6 +17,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { Icon } from '@/design/Icon';
 import { agentGradient } from '@/design/gradients';
 import {
+  Panel,
   AgentOrb,
   BackButton,
   ErrorState,
@@ -24,7 +25,6 @@ import {
   LoadingRows,
   Press,
   Screen,
-  SheetCard,
   SignInPrompt,
   Text,
   colors,
@@ -139,7 +139,7 @@ function MobileRoster() {
               const isHired = !!a.hired;
               const inFlight = busy === a.id;
               return (
-                <SheetCard key={a.id} borderRadius={radius.panelLg} padding={space.s16}>
+                <Panel key={a.id} padding={space.s16}>
                   <Press
                     onPress={() => router.push(`/bot/${a.id}/intro`)}
                     accessibilityRole="button"
@@ -169,17 +169,18 @@ function MobileRoster() {
                     style={{
                       marginTop: space.s14,
                       height: HIRE_H,
-                      borderRadius: radius.card,
+                      borderRadius: radius.full,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: isHired ? colors.hiredBg : colors.ink,
+                      // The one primary on the card is the lavender Hire; a hired agent's pill is the quiet grey.
+                      backgroundColor: isHired ? colors.control : colors.accent,
                     }}
                   >
-                    <Text variant="control" color={isHired ? colors.accent : colors.bg}>
+                    <Text variant="control" color={isHired ? colors.ink : colors.accentInk}>
                       {inFlight ? '…' : isHired ? 'Hired' : 'Hire'}
                     </Text>
                   </Press>
-                </SheetCard>
+                </Panel>
               );
             })}
           </ScrollView>

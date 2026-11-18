@@ -29,13 +29,13 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { LinearGradient } from 'expo-linear-gradient';
 import { agentGradients } from '@/design/gradients';
 import {
+  Panel,
   AssetMark,
   Button,
   Fill,
   Pill,
   Row,
   Screen,
-  SheetCard,
   SignInButton,
   Stepper,
   Text,
@@ -114,7 +114,7 @@ export default function TradeSettings() {
       */}
       <Fill style={{ marginTop: space.s20 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
-        <SheetCard borderRadius={radius.panel} padding={space.s16}>
+        <Panel padding={space.s16}>
           {/* No chevron. This header is not pressable, and a chevron promises somewhere to go. */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
             <AssetMark gradient={agentGradients.Strategist} size={size.mark} />
@@ -182,7 +182,7 @@ export default function TradeSettings() {
               </Text>
             </View>
           </View>
-        </SheetCard>
+        </Panel>
 
         {error ? (
           <Text variant="secondarySm" color={colors.down} style={{ marginTop: space.s14 }}>

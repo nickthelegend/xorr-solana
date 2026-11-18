@@ -17,14 +17,13 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   Fill,
   HeaderBar,
   Press,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   space,
 } from '@/ui';
 import { TONES, useTone } from '@/bot/tone';
@@ -60,12 +59,8 @@ export default function Voice() {
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${t.label}. ${t.description}`}
               >
-                <SheetCard
-                  bordered
-                  borderRadius={radius.panel}
-                  padding={space.s16}
-                  style={on ? { borderColor: colors.ink30 } : undefined}
-                >
+                {/* The tone in use is the lit card, with In use in the accent (2026-11-19). */}
+                <Panel padding={space.s16} style={on ? { backgroundColor: colors.control } : undefined}>
                   <View
                     style={{
                       flexDirection: 'row',
@@ -77,7 +72,7 @@ export default function Voice() {
                       {t.label}
                     </Text>
                     {on ? (
-                      <Text variant="control" color={colors.ink55}>
+                      <Text variant="control" color={colors.accent}>
                         In use
                       </Text>
                     ) : null}
@@ -86,20 +81,18 @@ export default function Voice() {
                   <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s8 }}>
                     {t.description}
                   </Text>
-                </SheetCard>
+                </Panel>
               </Press>
             );
           })}
 
-          <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
+          <View style={{ paddingHorizontal: space.s4 }}>
             {/*
               The rule that matters, in one line. Whatever the tone, every figure on screen is rendered
               by the app from its own records: the tone reaches the words, never a number.
             */}
-            <Text variant="secondarySm" color={colors.ink55}>
-              Tone never changes a number.
-            </Text>
-          </SheetCard>
+            <Text variant="meta">Tone never changes a number.</Text>
+          </View>
         </ScrollView>
       </Fill>
     </Screen>
