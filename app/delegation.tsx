@@ -21,6 +21,8 @@ import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  ArtHero,
+  Panel,
   Button,
   ErrorState,
   Fill,
@@ -28,7 +30,6 @@ import {
   Placeholder,
   Row,
   Screen,
-  SheetCard,
   Text,
   colors,
   radius,
@@ -43,6 +44,8 @@ import { WebDelegation } from '@/web/safety/WebDelegation';
 import { useAsync } from '@/data/useAsync';
 import { repos } from '@/data';
 import { useNow } from '@/state/useNow';
+
+const PERMISSION_ART = require('../assets/art/verified.png');
 
 /** The state chip's dot — Safety's, so the chip reads the same on both screens. */
 const DOT = 7;
@@ -87,9 +90,9 @@ function DelegationDetail() {
           </View>
         ) : !data ? (
           <View style={{ paddingHorizontal: space.gutter }}>
-            <Text variant="body" color={colors.ink55}>
-              Nothing has been granted. The bot cannot place an order.
-            </Text>
+            <ArtHero art={PERMISSION_ART} title="Nothing granted yet" line="The bot cannot place an order until you sign a permission with your limits.">
+              <Button label="Set your limits" onPress={() => router.push('/delegate')} />
+            </ArtHero>
           </View>
         ) : (
           <ScrollView
@@ -106,7 +109,7 @@ function DelegationDetail() {
               {summary}
             </Text>
 
-            <SheetCard borderRadius={radius.panel} padding={space.s16} style={{ marginTop: space.s20 }}>
+            <Panel padding={space.s16} style={{ marginTop: space.s20 }}>
               <Row title="Daily cap" value={<Fact figure="own">{dollars(data.dailyCapUsd)}</Fact>} height={size.row} />
               {leftToday !== undefined ? (
                 <Row title="Left today" value={<Fact figure="own">{dollars(leftToday)}</Fact>} height={size.row} />
@@ -146,7 +149,7 @@ function DelegationDetail() {
                 height={size.row}
                 divider={false}
               />
-            </SheetCard>
+            </Panel>
           </ScrollView>
         )}
       </Fill>

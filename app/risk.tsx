@@ -17,6 +17,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebRisk } from '@/web/agent/WebRisk';
 import {
+  Panel,
   AgentOrb,
   EmptyState,
   ErrorState,
@@ -24,10 +25,8 @@ import {
   HeaderBar,
   LoadingRows,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -75,7 +74,7 @@ function Risk() {
             contentContainerStyle={{ paddingBottom: space.s30, gap: space.s10 }}
           >
             {withLimits.map((a) => (
-              <SheetCard key={a.id} bordered borderRadius={radius.panel} padding={space.s16}>
+              <Panel key={a.id} padding={space.s16}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
                   <AgentOrb gradient={agentGradient(a.name)} identity={a.name} size={52} face />
                   <Text variant="rowPrimary" style={{ flex: 1 }}>
@@ -106,7 +105,7 @@ function Risk() {
                     </Text>
                   </View>
                 ))}
-              </SheetCard>
+              </Panel>
             ))}
 
             <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s6 }}>

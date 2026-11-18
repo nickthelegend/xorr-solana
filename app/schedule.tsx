@@ -14,6 +14,7 @@ import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   EmptyList,
   ErrorState,
   Fill,
@@ -131,10 +132,11 @@ function AgentNext({
       : null;
 
   return (
-    <View style={{ gap: space.s10 }}>
-      <Text variant="cardTitle">The agent</Text>
-
-      <Row title="Next sweep" value={dueText} height={size.rowLg} />
+    <View style={{ gap: space.s12 }}>
+      {/* Sanctum's detail cards (2026-11-19): when it looks next and the two things that shape it, in one card. */}
+      <Panel title="The agent" sub="When it looks next, and what shapes it">
+      {/* The when is a sentence, so it sits under the name rather than squeezing it to an ellipsis. */}
+      <Row title="Next sweep" secondary={dueText} height={size.rowLg} />
 
       {/*
         The profile, where the behaviour it governs is being described.
@@ -157,7 +159,9 @@ function AgentNext({
         secondary={`Entries up to $${preview.risk.settings.maxTradeUsd}, ${preview.risk.settings.cooldownMinutes} minutes apart`}
         onPress={onEditRisk}
         height={size.rowLg}
+        divider={false}
       />
+      </Panel>
 
       {/*
         Not shown as a failure. A held wallet is the cooldown and the kill switch working, and the
@@ -167,22 +171,20 @@ function AgentNext({
         <NoteStrip kind={wallet.agentsStopped ? 'blocked' : 'risk'}>{holdText}</NoteStrip>
       ) : null}
 
-      <Text variant="secondarySm" color={colors.ink55}>
-        {wallet.eligible
-          ? 'It looks at each of these, then takes at most one of them:'
-          : 'When it resumes, it looks at each of these:'}
-      </Text>
-
-      <PillWrap>
-        {preview.universe.map((u) => (
-          <Pill key={u.symbol} label={u.symbol} />
-        ))}
-      </PillWrap>
-
-      <Text variant="footnote" color={colors.ink55}>
-        Which of them it can actually act on is read at the moment it looks — a live price, the band
-        it has recorded, the Nasdaq session, and whether the mint has a split or dividend queued.
-      </Text>
+      <Panel
+        title="What it looks at"
+        sub={wallet.eligible ? 'It looks at each, then takes at most one' : 'When it resumes, it looks at each'}
+      >
+        <PillWrap style={{ marginTop: space.s4 }}>
+          {preview.universe.map((u) => (
+            <Pill key={u.symbol} label={u.symbol} />
+          ))}
+        </PillWrap>
+        <Text variant="meta" color={colors.ink40} style={{ marginTop: space.s10 }}>
+          Which it can act on is read as it looks: a live price, the band it has recorded, the Nasdaq session, and any
+          split or dividend queued on the mint.
+        </Text>
+      </Panel>
 
       {/*
         What it saw last time, symbol by symbol (2026-09-21).
@@ -192,8 +194,7 @@ function AgentNext({
         which is exactly the doubt an autonomous product has to answer.
       */}
       {lastLook?.looked ? (
-        <View style={{ gap: space.s8, marginTop: space.s6 }}>
-          <Text variant="cardTitle">{`Last look · ${clock(lastLook.at)}`}</Text>
+        <Panel title={`Last look · ${clock(lastLook.at)}`} style={{ gap: space.s8 }}>
           <Text variant="secondarySm" color={colors.ink55}>
             {lastLook.headline}
           </Text>
@@ -210,7 +211,7 @@ function AgentNext({
               height={size.rowLg}
             />
           ))}
-        </View>
+        </Panel>
       ) : null}
     </View>
   );

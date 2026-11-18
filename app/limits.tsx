@@ -23,12 +23,14 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Placeholder,
+  Price,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   space,
 } from '@/ui';
 import { money } from '@/format';
@@ -70,24 +72,19 @@ function Limits() {
           </View>
         ) : !data || !view ? null : (
           <>
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s18}>
-              <Text variant="footnote" color={colors.ink55}>
-                REMAINING TODAY
-              </Text>
+            {/* Sanctum's detail card (2026-11-19): the remainder big, its bar, then what it is made of as rows. */}
+            <Panel title="Remaining today" sub="Resets at midnight UTC" mark={<PanelIcon name="target" />}>
               {/*
-                A zero has to say which zero it is.
-
-                "Nothing — permission is off" covers a revoked grant. An EXPIRED one is not
-                revoked, so it fell through to `money(0)` and rendered a flat **$0** under a
-                $1,600 daily cap with nothing spent — a contradiction the screen gave no way to
-                resolve. Expiry is read through `expiryState`, the same helper the safety screen's
-                banner uses, so the two cannot drift apart.
+                A zero has to say which zero it is: a revoked grant, an EXPIRED one (read through `expiryState`, as the
+                safety screen's banner is), or none yet, never a flat $0 under a cap with nothing spent.
               */}
               <Text
-                variant="screenTitle"
+                variant="displayM"
                 color={data.revoked || expired ? colors.ink40 : colors.ink}
-                style={{ marginTop: space.s6 }}
+                style={{ marginTop: space.s8 }}
                 figure="own"
+                numberOfLines={1}
+                adjustsFontSizeToFit
               >
                 {data.granted === false
                   ? 'Nothing granted yet'
@@ -97,25 +94,8 @@ function Limits() {
                       ? 'Permission has ended'
                       : money(view.left)}
               </Text>
-
-              {/*
-                Drawn here rather than reaching for `Progress`, which is the onboarding step
-                indicator — it takes `step`/`total` and renders a back button beside the bar.
-                Bending it into a proportion meter would put a back arrow in the middle of a
-                spending limit.
-
-                Static, because the value does not change while it is being read. `Placeholder`
-                pulses; a number does not.
-              */}
-              <View
-                style={{
-                  height: BAR_H,
-                  borderRadius: BAR_H / 2,
-                  backgroundColor: colors.control,
-                  marginTop: space.s16,
-                  overflow: 'hidden',
-                }}
-              >
+              {/* Drawn here, static: `Progress` is the onboarding step indicator, and a number does not pulse. */}
+              <View style={{ height: BAR_H, borderRadius: BAR_H / 2, backgroundColor: colors.control, marginTop: space.s14, marginBottom: space.s6, overflow: 'hidden' }}>
                 <View
                   style={{
                     width: `${view.fraction * 100}%`,
@@ -125,39 +105,22 @@ function Limits() {
                   }}
                 />
               </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  marginTop: space.s10,
-                }}
-              >
-                {/* Where the two tallies differ there is no spend figure that adds up, so none is printed. */}
-                <Text variant="secondarySm" color={colors.ink55} figure="own">
-                  {view.agree ? `${money(view.spent)} spent` : ''}
-                </Text>
-                <Text variant="secondarySm" color={colors.ink55} figure="own">
-                  {money(data.dailyCapUsd)} cap
-                </Text>
-              </View>
+              {/* Where the two tallies differ there is no spend figure that adds up, so none is printed. */}
+              {view.agree ? <PanelRow label="Spent today" value={<Price variant="rowValue" figure="own">{money(view.spent)}</Price>} /> : null}
+              <PanelRow label="Daily cap" value={<Price variant="rowValue" figure="own">{money(data.dailyCapUsd)}</Price>} />
               {view.agree ? null : (
-                <Text variant="secondarySm" color={colors.warn} style={{ marginTop: space.s8 }}>
+                <Text variant="meta" color={colors.warn} style={{ marginTop: space.s6 }}>
                   Our count and the contract’s differ. The stricter one applies.
                 </Text>
               )}
-            </SheetCard>
-
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
-              <Text variant="secondary" color={colors.ink65}>
-                {/*
-                  Which limit binds, said plainly. The cap is enforced in two places — the contract
-                  and the executor's own tally — and the stricter one wins, so "the cap" is not one
-                  number in one place and saying so is more honest than a single figure implies.
-                */}
-                Resets at midnight UTC.
-              </Text>
-            </SheetCard>
+            </Panel>
+            {/*
+              Which limit binds, said plainly: the cap is enforced by the contract and by the executor's own tally, and
+              the stricter one wins.
+            */}
+            <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
+              The contract and XORR both count against this cap; the stricter one applies.
+            </Text>
           </>
         )}
       </Fill>
