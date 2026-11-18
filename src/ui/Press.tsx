@@ -13,6 +13,7 @@
 import React from 'react';
 import {
   Pressable,
+  StyleSheet,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -21,6 +22,11 @@ import { size } from './tokens';
 
 /** The pressed opacity. One value, everywhere. */
 export const PRESSED_OPACITY = 0.85;
+/**
+ * The pressed scale (2026-11-19): the small give Clashy's controls have under a finger. Added to whatever transform the
+ * control already has (a rotated arrow stays rotated), and only while the finger is down.
+ */
+export const PRESSED_SCALE = 0.97;
 
 export interface PressProps extends Omit<PressableProps, 'style' | 'android_ripple'> {
   style?: StyleProp<ViewStyle>;
@@ -51,10 +57,12 @@ export const Press = React.forwardRef<React.ComponentRef<typeof Pressable>, Pres
         disabled={disabled}
         android_ripple={null}
         hitSlop={hitSlop ?? hitSlopFor(hitWidth, hitHeight)}
-        style={({ pressed }) => [
-          style,
-          pressed && !disabled ? { opacity: PRESSED_OPACITY } : null,
-        ]}
+        style={({ pressed }) => {
+          if (!pressed || disabled) return style;
+          const own = StyleSheet.flatten(style)?.transform;
+          const transform = [...(Array.isArray(own) ? own : []), { scale: PRESSED_SCALE }];
+          return [style, { opacity: PRESSED_OPACITY, transform }];
+        }}
         {...rest}
       />
     );
