@@ -17,7 +17,7 @@ import { TradePositions } from '@/trade/Positions';
 import { useMemePreferences } from '@/trade/storage';
 import { usePredictionEligibility } from '@/trade/eligibility';
 import { venueName, type Action, type Asset, type Kind } from '@/trade/model';
-import { PREDICT_CHIPS, usePredictList, type PredictChip } from '@/trade/predictList';
+import { PREDICT_CHIPS, PREDICT_VENUE_LABEL, usePredictList, type PredictChip } from '@/trade/predictList';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebTrade } from '@/web/trade/WebTrade';
 import { scrollProbe, useRenderCount } from '@/perf/probe';
@@ -617,14 +617,14 @@ function Perps({ search }: { search: string }) {
         <LoadingRows count={7} />
       ) : (
         <View>
-          {state.data?.errors.map((e) => (
+          {/* Venues that would not list their markets, said once rather than a warning row each. */}
+          {state.data?.errors.length ? (
             <InlineError
-              key={e.venue}
-              label={venueName(e.venue)}
-              error={e.error}
+              label={state.data.errors.map((e) => venueName(e.venue)).join(', ')}
+              error={state.data.errors[0]!.error}
               onRetry={state.reload}
             />
-          ))}
+          ) : null}
           {rows.length ? (
             rows
               .slice(0, limit)
@@ -728,18 +728,19 @@ const cents = (v: number | null) =>
 function Predict({ search }: { search: string }) {
   const router = useRouter(),
     open = useOpenAsset();
-  const [chip, setChip] = useState<Chip>('xorr');
+  // Every venue at once by default: a server without the XORR keeper or Jupiter's region check still lists Triad and World.
+  const [chip, setChip] = useState<Chip>('all');
   const [cluster, setCluster] = useState<'devnet' | 'mainnet-beta'>('devnet');
   const [info, setInfo] = useState(false);
   const [picking, setPicking] = useState(false);
   const { accepted, setAccepted } = usePredictionEligibility();
-  const { source, venue, rows, failure, loading, compliance, ours, state } = usePredictList({
+  const { source, venue, rows, blocked, failure, loading, compliance, ours, state, venueList } = usePredictList({
     chip,
     cluster,
     search,
     accepted,
   });
-  useFreshOnReturn(state, ours);
+  useFreshOnReturn(state, ours, venueList);
   return (
     <ScrollView
       keyboardDismissMode="on-drag"
@@ -783,7 +784,16 @@ function Predict({ search }: { search: string }) {
         </SheetCard>
       ) : null}
       <TradePositions kind="predict" source={venue} title="Your positions" accepted={accepted} />
-      {failure && setupRequired(failure) ? (
+      {blocked.length && !failure ? (
+        <InlineError
+          error={
+            new Error(
+              `${blocked.map((v) => PREDICT_VENUE_LABEL[v.venue] ?? v.venue).join(' and ')} ${blocked.length > 1 ? 'are' : 'is'} not available on this server; the rest are listed.`,
+            )
+          }
+        />
+      ) : null}
+      {failure && setupRequired(failure) && !['all', 'triad', 'world'].includes(source) ? (
         <SetupNotice
           error={failure}
           what={
@@ -802,7 +812,10 @@ function Predict({ search }: { search: string }) {
           }
         />
       ) : failure ? (
-        <InlineError error={failure} onRetry={source === 'xorr' ? ours.reload : state.reload} />
+        <InlineError
+          error={failure}
+          onRetry={source === 'xorr' ? ours.reload : ['all', 'triad', 'world'].includes(source) ? venueList.reload : state.reload}
+        />
       ) : loading ? (
         <LoadingRows count={4} height={120} />
       ) : rows.length ? (
@@ -811,7 +824,7 @@ function Predict({ search }: { search: string }) {
             kind: 'predict',
             market: r.market,
             name: r.name,
-            venue,
+            venue: r.venue ?? venue,
             ...(source === 'xorr' ? { cluster } : {}),
           };
           return (
@@ -823,9 +836,20 @@ function Predict({ search }: { search: string }) {
                 onPress={() => open(asset)}
                 style={{ gap: space.s6 }}
               >
-                <Text variant="cardTitle" numberOfLines={3}>
-                  {r.name}
-                </Text>
+                {/* The market's odds beside its question, the way a prediction venue leads: the number first. */}
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
+                  <Text variant="cardTitle" numberOfLines={3} style={{ flex: 1 }}>
+                    {r.name}
+                  </Text>
+                  {r.yes != null ? (
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text variant="cardTitleLg" figure="market">{`${Math.round(r.yes)}%`}</Text>
+                      <Text variant="secondarySm" color={colors.ink45}>
+                        chance
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
                   <Text
                     variant="secondarySm"
@@ -835,9 +859,10 @@ function Predict({ search }: { search: string }) {
                   >
                     {r.meta}
                   </Text>
-                  {!r.tradable ? <MiniBadge label="Closed" /> : null}
+                  {r.readOnly ? <MiniBadge label="View only" /> : !r.tradable ? <MiniBadge label="Closed" /> : null}
                 </View>
               </Press>
+              {r.readOnly ? null : (
               <View style={{ flexDirection: 'row', gap: space.s10 }}>
                 <OutcomeButton
                   side="yes"
@@ -852,6 +877,7 @@ function Predict({ search }: { search: string }) {
                   disabled={!r.tradable}
                 />
               </View>
+              )}
             </SheetCard>
           );
         })
@@ -873,7 +899,13 @@ function Predict({ search }: { search: string }) {
               ? 'XORR Markets'
               : source === 'pmamm'
                 ? 'pm-AMM markets'
-                : 'Jupiter events'
+                : source === 'jupiter'
+                  ? 'Jupiter events'
+                  : source === 'triad'
+                    ? 'Triad Markets'
+                    : source === 'world'
+                      ? 'World'
+                      : 'Prediction markets'
           }
           lines={[
             source === 'xorr'
@@ -885,6 +917,12 @@ function Predict({ search }: { search: string }) {
             source === 'xorr' ? ours.data?.oracleNotice : null,
             source === 'pmamm'
               ? 'Every live pm-AMM market on Solana. Categories are not recorded on chain.'
+              : null,
+            source === 'all'
+              ? 'Every venue this server can read, in one list: Triad and the pm-AMM trade here, Jupiter where its region check passes, and World is read from its Solana accounts and trades on world.xyz.'
+              : null,
+            source === 'world'
+              ? 'Read from World’s public Solana accounts. Its prices come from its own fill service, so XORR shows the market and the collateral locked in it, and trading happens on world.xyz.'
               : null,
             compliance.data?.text,
           ]}

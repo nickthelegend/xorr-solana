@@ -52,7 +52,7 @@ export function WebPredict() {
       pathname: '/predict/[market]',
       params: {
         market: r.market,
-        venue: list.venue,
+        venue: r.venue ?? list.venue,
         ...(list.source === 'xorr' ? { cluster } : {}),
         ...(side ? { side } : {}),
       },

@@ -127,6 +127,67 @@ export async function loadSnapshot(
     );
     return jupiterMarketSnapshot(r, kind, market, venue);
   }
+  if (venue === 'triad') {
+    const r = await api.get<{
+      question: string;
+      yesCents: number | null;
+      noCents: number | null;
+      yesLabel: string | null;
+      noLabel: string | null;
+      volumeUsdc: string | null;
+      yesLiquidityUsdc: string | null;
+      noLiquidityUsdc: string | null;
+      endTs: number | null;
+      resolved: boolean;
+      tradable: boolean;
+    }>(`/predict/triad/markets/${encodeURIComponent(market)}`);
+    const usdc = (v: string | null) => (v == null ? 'Not reported' : `${compactMoney(Number(v))} USDC`);
+    const liquidity =
+      r.yesLiquidityUsdc == null || r.noLiquidityUsdc == null
+        ? null
+        : Number(r.yesLiquidityUsdc) + Number(r.noLiquidityUsdc);
+    return {
+      asset: { kind, market, name: r.question, venue },
+      price: r.yesCents == null ? null : r.yesCents / 100,
+      ...(r.yesCents == null ? {} : { yes: r.yesCents }),
+      ...(r.noCents == null ? {} : { no: r.noCents }),
+      stat: r.resolved
+        ? 'Resolved'
+        : r.endTs
+          ? `Ends ${new Date(r.endTs * 1000).toUTCString().slice(5, 16)}`
+          : 'Open',
+      tradable: r.tradable,
+      resolved: r.resolved,
+      rows: [
+        ...(r.yesLabel && r.noLabel ? ([['Outcomes', `${r.yesLabel} / ${r.noLabel}`]] as [string, string][]) : []),
+        ['Volume', usdc(r.volumeUsdc)],
+        ['Liquidity', liquidity == null ? 'Not reported' : `${compactMoney(liquidity)} USDC`],
+      ],
+    };
+  }
+  if (venue === 'world') {
+    const r = await api.get<{
+      title: string;
+      symbol: string | null;
+      collateral: string | null;
+      lockedCash: string | null;
+    }>(`/predict/world/markets/${encodeURIComponent(market)}`);
+    return {
+      asset: { kind, market, name: r.title, venue },
+      price: null,
+      stat: 'trades on world.xyz',
+      // World quotes come from its own fill service, which has no public price; XORR reads the market and stops there.
+      tradable: false,
+      rows: [
+        ...(r.symbol ? ([['Symbol', r.symbol]] as [string, string][]) : []),
+        [
+          'Collateral locked',
+          r.lockedCash == null ? 'Not reported' : `${compactMoney(Number(r.lockedCash))} ${r.collateral ?? ''}`.trim(),
+        ],
+        ['Trade on', 'world.xyz'],
+      ],
+    };
+  }
   if (clusterParam) {
     if (!['devnet', 'mainnet-beta'].includes(clusterParam))
       throw new Error('Unknown market cluster.');

@@ -78,6 +78,8 @@ export const venueName = (v: string) =>
     jupiter: 'Jupiter',
     pump: 'Pump',
     gmtrade: 'GMTrade',
+    triad: 'Triad',
+    world: 'World',
   })[v] ?? v;
 export function amountUnit(asset: Asset, action: Action) {
   return asset.kind === 'memes'

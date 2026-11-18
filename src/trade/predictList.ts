@@ -16,6 +16,9 @@ import { jupiterEventRows, type JupiterEvent } from './jupiterPrices';
 import { xorrApi } from './xorr';
 
 export const PREDICT_CHIPS = [
+  { value: 'all', label: 'All' },
+  { value: 'triad', label: 'Triad' },
+  { value: 'world', label: 'World' },
   { value: 'xorr', label: 'XORR' },
   { value: 'crypto', label: 'Crypto' },
   { value: 'sports', label: 'Sports' },
@@ -24,7 +27,31 @@ export const PREDICT_CHIPS = [
   { value: 'pmamm', label: 'pm-AMM' },
 ] as const;
 export type PredictChip = (typeof PREDICT_CHIPS)[number]['value'];
-export type PredictSource = 'xorr' | 'pmamm' | 'jupiter';
+export type PredictSource = 'xorr' | 'pmamm' | 'jupiter' | VenueSource;
+/**
+ * Sources read through `GET /predict/markets` (2026-11-18): every venue at once, or Triad or World alone. Triad trades
+ * through the shared ticket; World is read from its Solana accounts and trades on world.xyz only.
+ */
+type VenueSource = 'all' | 'triad' | 'world';
+const VENUE_SOURCES: readonly PredictSource[] = ['all', 'triad', 'world'];
+export const PREDICT_VENUE_LABEL: Record<string, string> = {
+  pmamm: 'pm-AMM',
+  triad: 'Triad',
+  world: 'World',
+  jupiter: 'Jupiter',
+};
+type VenueMarkets = {
+  data: {
+    venue: string;
+    market: string;
+    title: string | null;
+    yesCents: number | null;
+    noCents: number | null;
+    tradable: boolean;
+    endTs: number | null;
+  }[];
+  venues: { venue: string; status: 'ok' | 'blocked'; error?: string; count: number }[];
+};
 export type Cluster = 'devnet' | 'mainnet-beta';
 
 export type PredictRow = {
@@ -34,6 +61,10 @@ export type PredictRow = {
   no: number | null;
   tradable: boolean;
   meta: string;
+  /** The venue this row trades on, where a source lists more than one. */
+  venue?: string;
+  /** World: read from chain, traded on world.xyz only, so there is no Yes or No to press here. */
+  readOnly?: boolean;
   /** XORR Markets only: when it settles, and how much liquidity backs it. */
   endTs?: number;
   liquidity?: number;
@@ -53,7 +84,7 @@ export const endsAt = (ts: number) => {
 };
 
 export const sourceOf = (chip: PredictChip): PredictSource =>
-  chip === 'xorr' ? 'xorr' : chip === 'pmamm' ? 'pmamm' : 'jupiter';
+  chip === 'xorr' || chip === 'pmamm' || chip === 'all' || chip === 'triad' || chip === 'world' ? chip : 'jupiter';
 
 export function usePredictList({
   chip,
@@ -68,8 +99,9 @@ export function usePredictList({
 }) {
   const source = sourceOf(chip);
   const category = source === 'jupiter' ? chip : 'crypto';
+  const viaVenues = VENUE_SOURCES.includes(source);
   const compliance = useAsync(
-    () => tradeApi.compliance(source === 'xorr' ? 'pmamm' : source, accepted),
+    () => tradeApi.compliance(source === 'xorr' || source === 'all' ? 'pmamm' : source, accepted),
     [source, accepted],
   );
   const ours = useCachedAsync(
@@ -77,9 +109,27 @@ export function usePredictList({
     () => (source === 'xorr' ? xorrApi.markets(cluster) : Promise.resolve(null)),
     [],
   );
+  const venueList = useCachedAsync(
+    `predict:markets:${source}:${accepted}`,
+    () =>
+      viaVenues
+        ? api.get<VenueMarkets>('/predict/markets?limit=30', eligibilityHeaders(accepted))
+        : Promise.resolve(null),
+    [],
+  );
+  const venueStatus = venueList.data?.venues.find((v) => v.venue === source);
+  /** Venues that answered with a refusal, for the All list to name once above its rows. */
+  const blocked = source === 'all' ? (venueList.data?.venues.filter((v) => v.status === 'blocked') ?? []) : [];
+  const venueFailure =
+    venueList.error ??
+    (venueStatus?.status === 'blocked'
+      ? new Error(venueStatus.error ?? `${PREDICT_VENUE_LABEL[source] ?? source} is not answering.`)
+      : source === 'all' && venueList.data && venueList.data.venues.every((v) => v.status === 'blocked')
+        ? new Error('No prediction venue is answering right now.')
+        : null);
   const discoveryQuery = useDebounced(source === 'jupiter' ? search : '');
   const state = useAsync(async (): Promise<PredictRow[]> => {
-    if (source === 'xorr') return [];
+    if (source === 'xorr' || viaVenues) return [];
     if (source === 'pmamm')
       return (await shellApi.predictions()).markets.map((r) => ({
         market: r.market,
@@ -96,8 +146,26 @@ export function usePredictList({
     );
     return jupiterEventRows(events.data);
   }, [source, category, accepted, discoveryQuery]);
+  const venueRows: PredictRow[] | undefined = venueList.data?.data
+    .filter((r) => source === 'all' || r.venue === source)
+    .map((r) => ({
+      market: r.market,
+      name: r.title ?? r.market,
+      yes: r.yesCents,
+      no: r.noCents,
+      tradable: r.tradable,
+      venue: r.venue,
+      readOnly: r.venue === 'world',
+      meta:
+        r.venue === 'world'
+          ? 'World · trades on world.xyz'
+          : `${PREDICT_VENUE_LABEL[r.venue] ?? r.venue}${r.endTs ? ` · Ends ${endsAt(r.endTs)}` : ''}`,
+      ...(r.endTs ? { endTs: r.endTs } : {}),
+    }));
   const rows: PredictRow[] =
-    (source === 'xorr'
+    (viaVenues
+      ? venueRows
+      : source === 'xorr'
       ? ours.data?.markets.map((r) => ({
           market: r.market,
           name: r.name,
@@ -114,11 +182,13 @@ export function usePredictList({
   return {
     source,
     /** The venue a row's order goes to: XORR Markets trade on the pm-AMM. */
-    venue: source === 'xorr' ? 'pmamm' : source,
+    venue: source === 'xorr' || source === 'all' ? 'pmamm' : source,
     rows,
-    failure: source === 'xorr' ? ours.error : state.error,
-    loading: source === 'xorr' ? ours.loading : state.loading,
-    reload: source === 'xorr' ? ours.reload : state.reload,
+    blocked,
+    failure: viaVenues ? venueFailure : source === 'xorr' ? ours.error : state.error,
+    loading: viaVenues ? venueList.loading : source === 'xorr' ? ours.loading : state.loading,
+    reload: viaVenues ? venueList.reload : source === 'xorr' ? ours.reload : state.reload,
+    venueList,
     compliance,
     ours,
     state,

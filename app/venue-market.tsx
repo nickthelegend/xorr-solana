@@ -237,8 +237,13 @@ function AssetPage() {
                   {data.asset.cluster === 'devnet' ? (
                     <MiniBadge label="Devnet" tone="warn" />
                   ) : null}
-                  {!data.tradable ? <MiniBadge label="Closed" /> : null}
+                  {venue === 'world' ? (
+                    <MiniBadge label="View only" />
+                  ) : !data.tradable ? (
+                    <MiniBadge label="Closed" />
+                  ) : null}
                 </View>
+                {venue === 'world' ? null : (
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8 }}>
                   <Text variant="priceLg" figure="market">
                     {data.yes == null ? '—' : `${Math.round(data.yes)}%`}
@@ -247,6 +252,7 @@ function AssetPage() {
                     chance of Yes
                   </Text>
                 </View>
+                )}
               </View>
             ) : (
               <View style={{ gap: space.s6 }}>
@@ -362,7 +368,17 @@ function AssetPage() {
             paddingBottom: Math.max(insets.bottom - space.s10, space.s4),
           }}
         >
-          {kind === 'predict' ? (
+          {kind === 'predict' && venue === 'world' ? (
+            // World fills come from its own service: the way to trade is its site, said as the one action here.
+            <Button
+              style={{ flex: 1 }}
+              variant="secondary"
+              label="Trade on world.xyz"
+              onPress={() => {
+                void Linking.openURL('https://world.xyz');
+              }}
+            />
+          ) : kind === 'predict' ? (
             <>
               <Outcome
                 side="yes"
