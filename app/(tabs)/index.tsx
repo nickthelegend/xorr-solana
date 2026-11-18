@@ -17,8 +17,8 @@ import { assetGradient } from '@/design/gradients';
 import { Icon } from '@/design/Icon';
 import {
   AssetMark,
-  Eyebrow,
   InlineError,
+  WalletMark,
   LoadingRows,
   Placeholder,
   Press,
@@ -33,9 +33,11 @@ import {
   percent,
   pnlTone,
   price,
+  radius,
   size,
   space,
 } from '@/ui';
+import { shortAddress } from '@/format';
 import { todayChange } from '@/nav/home';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebHome } from '@/web/home/WebHome';
@@ -109,14 +111,30 @@ function SimpleHome() {
           <View
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
           >
-            <Press
-              accessibilityRole="button"
-              accessibilityLabel="Total balance. Open portfolio"
-              style={{ minHeight: space.s44, justifyContent: 'center' }}
-              onPress={() => router.push('/portfolio')}
-            >
-              <Eyebrow>Balance</Eyebrow>
-            </Press>
+            {/* The wallet as the reference's selected chip: its identicon and short address, filled, white words. */}
+            {wallet ? (
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel={`Wallet ${shortAddress(wallet.address, 4, 4)}. Open profile`}
+                hitHeight={space.s44}
+                onPress={() => router.push('/profile')}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.s8,
+                  height: size.pillH,
+                  paddingLeft: space.s6,
+                  paddingRight: space.s14,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.chip,
+                }}
+              >
+                <WalletMark address={wallet.address} size={22} />
+                <Text variant="control">{shortAddress(wallet.address, 4, 4)}</Text>
+              </Press>
+            ) : (
+              <View />
+            )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s18 }}>
               <Press
                 accessibilityRole="button"
@@ -151,6 +169,16 @@ function SimpleHome() {
               </Press>
             </View>
           </View>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel="Total balance. Open portfolio"
+            style={{ marginTop: space.s18, alignSelf: 'flex-start' }}
+            onPress={() => router.push('/portfolio')}
+          >
+            <Text variant="secondary" color={colors.ink55}>
+              Balance
+            </Text>
+          </Press>
           <Press
             accessibilityRole="button"
             accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
@@ -258,7 +286,7 @@ function DeckGlyph() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Circle cx={29.5} cy={21} r={1.8} fill={colors.brandMint} />
+      <Circle cx={29.5} cy={21} r={1.8} fill={colors.ink} />
     </Svg>
   );
 }

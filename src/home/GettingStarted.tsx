@@ -6,7 +6,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/design/Icon';
-import { Press, SheetCard, Text, colors, radius, size, space } from '@/ui';
+import { Press, Text, colors, divider, radius, size, space } from '@/ui';
 import type { useChecklist } from './useChecklist';
 
 export function GettingStarted({ list }: { list: ReturnType<typeof useChecklist> }) {
@@ -14,11 +14,11 @@ export function GettingStarted({ list }: { list: ReturnType<typeof useChecklist>
   if (!list.open) return null;
   const next = list.steps.find((s) => !s.done);
   return (
-    <SheetCard padding={space.s16} style={{ gap: space.s12 }} testID="getting-started">
+    <View style={{ gap: space.s14 }} testID="getting-started">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-        <View style={{ flex: 1, gap: space.s2 }}>
-          <Text variant="cardTitleLg">Get started</Text>
-          <Text variant="secondarySm" color={colors.ink55}>
+        <View style={{ flex: 1, gap: space.s4 }}>
+          <Text variant="sheetTitle">Get started</Text>
+          <Text variant="secondary" color={colors.ink55}>
             {`${list.done} of ${list.steps.length} done`}
           </Text>
         </View>
@@ -36,32 +36,37 @@ export function GettingStarted({ list }: { list: ReturnType<typeof useChecklist>
         {list.steps.map((s) => (
           <View
             key={s.key}
-            style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: s.done ? colors.accent : colors.control }}
+            style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: s.done ? colors.accent : colors.switchOff }}
           />
         ))}
       </View>
-      {list.steps.map((s) => (
+      <View>
+      {list.steps.map((s, i) => (
         <Press
           key={s.key}
           accessibilityRole="button"
           accessibilityLabel={`${s.title}${s.done ? ', done' : ''}`}
           accessibilityState={{ checked: s.done }}
           onPress={() => router.push(s.action.href as never)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: size.hit }}
+          style={[
+            { flexDirection: 'row', alignItems: 'center', gap: space.s14, minHeight: size.row, paddingVertical: space.s12 },
+            i === list.steps.length - 1 ? null : divider,
+          ]}
         >
+          {/* The reference's checkbox: a rounded square, filled lavender with a deep-ink tick once done. */}
           <View
             style={{
               width: 22,
               height: 22,
-              borderRadius: radius.full,
+              borderRadius: radius.glyph,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: s.done ? colors.accent : 'transparent',
-              borderWidth: s.done ? 0 : 1.5,
-              borderColor: colors.ink28,
+              backgroundColor: s.done ? colors.accent : colors.control,
+              borderWidth: s.done ? 0 : 1,
+              borderColor: colors.ghostBorder,
             }}
           >
-            {s.done ? <Icon name="check" size={13} color={colors.accentInk} strokeWidth={2.4} /> : null}
+            {s.done ? <Icon name="check" size={13} color={colors.accentInk} strokeWidth={2.6} /> : null}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
@@ -78,12 +83,13 @@ export function GettingStarted({ list }: { list: ReturnType<typeof useChecklist>
             ) : null}
           </View>
           {s.done ? null : (
-            <Text variant="control" color={s === next ? colors.accent : colors.ink45}>
+            <Text variant="control" color={s === next ? colors.accent : colors.ink55}>
               {s.action.label}
             </Text>
           )}
         </Press>
       ))}
-    </SheetCard>
+      </View>
+    </View>
   );
 }
