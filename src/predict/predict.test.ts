@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PredictRow } from '@/trade/predictList';
 import { chanceText, elapsed, endsText, groupEvents, initials, payoutMultiple } from './events';
-import { chartDomain, placeLabels, seriesToNow, stepPath } from './chanceGeometry';
+import { chanceAt, chartDomain, placeLabels, seriesToNow, stepPath } from './chanceGeometry';
 
 const row = (p: Partial<PredictRow> & { market: string }): PredictRow => ({
   name: p.market,
@@ -99,5 +99,20 @@ describe('chance chart', () => {
     const edge = placeLabels([195, 198], 40, 200);
     expect(Math.max(...edge) + 40).toBeLessThanOrEqual(200);
     expect(Math.min(...edge)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('chance chart scrub', () => {
+  it('reads the step the finger is on: the last mark at or before it', () => {
+    const s: [number, number][] = [
+      [100, 40],
+      [200, 55],
+      [300, 52],
+    ];
+    expect(chanceAt(s, 50)).toBe(40);
+    expect(chanceAt(s, 100)).toBe(40);
+    expect(chanceAt(s, 250)).toBe(55);
+    expect(chanceAt(s, 999)).toBe(52);
+    expect(chanceAt([], 10)).toBeNull();
   });
 });

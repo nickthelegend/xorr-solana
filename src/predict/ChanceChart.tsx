@@ -8,11 +8,13 @@
  */
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { scrubTime } from '@/ui/charts/scrub';
 import { useMeasuredBox } from '@/ui/charts/useMeasuredBox';
 import { Text, alpha, colors, radius, space } from '@/ui';
 import { chanceText } from './events';
-import { chartDomain, placeLabels, seriesToNow, stepPath, yOf, type Mark } from './chanceGeometry';
+import { chanceAt, chartDomain, placeLabels, seriesToNow, stepPath, yOf, type Mark } from './chanceGeometry';
 
 export type ChanceLine = {
   key: string;
@@ -50,8 +52,28 @@ export function ChanceChart({
   const plotH = HEIGHT - PAD_Y * 2;
   const tone = (l: ChanceLine) => l.color ?? (l.lead ? colors.accent : colors.ink);
   const drawn = domain && plotW > 0;
-  const ends = drawn ? series.map((s) => PAD_Y + yOf(s.at(-1)![1], domain, plotH)) : [];
+  /*
+   * The scrub (2026-11-19, Nick: every chart is interactive): a sideways drag puts a hairline under the finger, a dot on
+   * each line and the chances at that moment in the label column, with the time over the chart. The chart's own look is
+   * unchanged until a finger is on it.
+   */
+  const [scrubX, setScrubX] = React.useState<number | null>(null);
+  const scrubT = drawn && scrubX !== null ? domain.t0 + (scrubX / plotW) * (domain.t1 - domain.t0) : null;
+  const values = series.map((s, i) => (scrubT === null ? lines[i]!.current : chanceAt(s, scrubT)));
+  const ends = drawn
+    ? series.map((s, i) => PAD_Y + yOf(scrubT === null ? s.at(-1)![1] : (values[i] ?? s.at(-1)![1]), domain, plotH))
+    : [];
   const tops = drawn ? placeLabels(ends, LABEL_H, HEIGHT) : [];
+  const clampX = (x: number) => Math.max(0, Math.min(plotW, x));
+  const pan = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(!!drawn)
+    .activeOffsetX([-6, 6])
+    .failOffsetY([-12, 12])
+    .shouldCancelWhenOutside(false)
+    .onStart((e) => setScrubX(clampX(e.x)))
+    .onUpdate((e) => setScrubX(clampX(e.x)))
+    .onFinalize(() => setScrubX(null));
 
   return (
     <View
@@ -61,7 +83,8 @@ export function ChanceChart({
       accessibilityLabel={lines.map((l) => `${l.label} ${chanceText(l.current)}`).join(', ')}
     >
       {drawn ? (
-        <>
+        <GestureDetector gesture={pan} touchAction="pan-y">
+          <View style={{ flex: 1 }}>
           <Svg width={plotW + 12} height={HEIGHT} style={{ position: 'absolute', left: 0, top: 0 }}>
             {/* The second line first, so the traded outcome's line draws over it where they cross. */}
             {[...lines.keys()]
@@ -84,12 +107,33 @@ export function ChanceChart({
                       strokeWidth={2}
                       strokeLinejoin="round"
                     />
-                    <Circle cx={ex} cy={ey} r={9} fill={alpha(tone(l), 0.16)} />
-                    <Circle cx={ex} cy={ey} r={4} fill={tone(l)} />
+                    {scrubX === null ? (
+                      <>
+                        <Circle cx={ex} cy={ey} r={9} fill={alpha(tone(l), 0.16)} />
+                        <Circle cx={ex} cy={ey} r={4} fill={tone(l)} />
+                      </>
+                    ) : values[i] != null ? (
+                      <Circle cx={scrubX} cy={PAD_Y + yOf(values[i]!, domain, plotH)} r={4} fill={tone(l)} />
+                    ) : null}
                   </React.Fragment>
                 );
               })}
+            {scrubX !== null ? <Line x1={scrubX} x2={scrubX} y1={0} y2={HEIGHT} stroke={colors.ink40} strokeWidth={1} /> : null}
           </Svg>
+          {scrubX !== null && scrubT !== null ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: -2,
+                ...(scrubX > plotW / 2 ? { right: box.width - scrubX + 6 } : { left: scrubX + 6 }),
+              }}
+            >
+              <Text variant="label" color={colors.ink55}>
+                {scrubTime(scrubT * 1000, (domain.t1 - domain.t0) * 1000)}
+              </Text>
+            </View>
+          ) : null}
           {lines.map((l, i) => (
             <View
               key={l.key}
@@ -99,11 +143,12 @@ export function ChanceChart({
                 {l.label}
               </Text>
               <Text variant="title" color={l.color ?? (l.lead ? colors.accent : colors.ink55)} figure="market" numberOfLines={1}>
-                {chanceText(l.current)}
+                {chanceText(values[i] ?? null)}
               </Text>
             </View>
           ))}
-        </>
+          </View>
+        </GestureDetector>
       ) : (
         <View
           style={{

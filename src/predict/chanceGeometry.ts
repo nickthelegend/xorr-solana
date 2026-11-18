@@ -90,3 +90,17 @@ export function placeLabels(dots: readonly number[], labelHeight: number, height
   for (const o of order) tops[o.i] = o.top;
   return tops;
 }
+
+/**
+ * The chance a step line shows at time `t` (seconds): the last mark at or before it, else the first. For the chart's
+ * scrub (2026-11-19). Pure.
+ */
+export function chanceAt(series: readonly Mark[], t: number): number | null {
+  if (!series.length) return null;
+  let value = series[0]![1];
+  for (const [at, c] of series) {
+    if (at > t) break;
+    value = c;
+  }
+  return value;
+}
