@@ -33,7 +33,7 @@ export function priceLabel(p: StrategyPrice | null | undefined): string {
 }
 
 export function priceShort(p: StrategyPrice | null | undefined): string {
-  if (!p) return '—';
+  if (!p) return 'Not priced';
   if (p.kind === 'monthly') return p.usdc === 0 ? 'Free' : `${money(p.usdc)}/mo`;
   return `${p.pctOfProfit}% profit`;
 }
