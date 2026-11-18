@@ -19,12 +19,11 @@ import { FEEDBACK_LIMIT, feedbackProblem, type FeedbackKind } from '@/beta/gate'
 import {
   Button,
   HeaderBar,
+  Panel,
   Screen,
   Segmented,
   Text,
-  border,
   colors,
-  radius,
   space,
   typeScale,
 } from '@/ui';
@@ -62,43 +61,36 @@ function PhoneFeedback() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s16, paddingTop: space.s16, paddingBottom: space.s30 }}
+        contentContainerStyle={{ gap: space.s14, paddingTop: space.s12, paddingBottom: space.s30 }}
       >
         <Segmented options={KINDS} value={kind} onChange={setKind} testID="feedback-kind" />
-        <TextInput
-          accessibilityLabel="Your feedback"
-          testID="feedback-text"
-          placeholder={PROMPTS[kind]}
-          placeholderTextColor={colors.ink38}
-          multiline
-          textAlignVertical="top"
-          maxLength={FEEDBACK_LIMIT + 200}
-          value={text}
-          editable={!busy}
-          onChangeText={(t) => {
-            setText(t);
-            setProblem('');
-          }}
-          style={[
-            typeScale.bodyLg,
-            border.input,
-            {
-              color: colors.ink,
-              backgroundColor: colors.inputBg,
-              borderRadius: radius.tile,
-              padding: space.s14,
-              minHeight: 180,
-            },
-          ]}
-        />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s10 }}>
-          <Text variant="footnote" color={colors.ink38} style={{ flex: 1 }}>
-            {`Sent with app ${appVersion()} on ${Platform.OS}.`}
-          </Text>
-          <Text variant="footnote" color={count > FEEDBACK_LIMIT ? colors.warn : colors.ink38}>
-            {`${count.toLocaleString('en-US')} / ${FEEDBACK_LIMIT.toLocaleString('en-US')}`}
-          </Text>
-        </View>
+        {/* Sanctum's form card (2026-11-19): the message in one grey card, with what is sent alongside it under it. */}
+        <Panel>
+          <TextInput
+            accessibilityLabel="Your feedback"
+            testID="feedback-text"
+            placeholder={PROMPTS[kind]}
+            placeholderTextColor={colors.ink38}
+            multiline
+            textAlignVertical="top"
+            maxLength={FEEDBACK_LIMIT + 200}
+            value={text}
+            editable={!busy}
+            onChangeText={(t) => {
+              setText(t);
+              setProblem('');
+            }}
+            style={[typeScale.bodyLg, { color: colors.ink, padding: 0, minHeight: 180 }]}
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s10, marginTop: space.s12 }}>
+            <Text variant="meta" color={colors.ink38} style={{ flex: 1 }}>
+              {`Sent with app ${appVersion()} on ${Platform.OS}.`}
+            </Text>
+            <Text variant="meta" color={count > FEEDBACK_LIMIT ? colors.warn : colors.ink38}>
+              {`${count.toLocaleString('en-US')} / ${FEEDBACK_LIMIT.toLocaleString('en-US')}`}
+            </Text>
+          </View>
+        </Panel>
         {problem ? (
           <Text variant="secondary" color={colors.warn} accessibilityLiveRegion="polite">
             {problem}
