@@ -13,19 +13,19 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  ArtHero,
   BackButton,
-  EmptyState,
   ErrorState,
   Button,
   Fill,
   LoadingRows,
+  Panel,
+  PanelIcon,
   Press,
   Price,
   Row,
   Screen,
-  SheetCard,
   Text,
-  border,
   colors,
   radius,
   size,
@@ -53,6 +53,7 @@ import {
  * time; this regex sat in front of it and never let a valid address through.
  */
 const FIELD_H = 48;
+const ALLOWLIST_ART = require('../assets/art/verified.png');
 
 export default function Allowlist() {
   const goBack = useGoBack();
@@ -122,11 +123,11 @@ export default function Allowlist() {
         <Text variant="screenTitle">Allowlist</Text>
       </View>
 
-      <Text variant="secondary" style={{ marginTop: space.s10 }}>
+      <Text variant="meta" style={{ marginTop: space.s4 }}>
         Funds can only go here. A new address unlocks {wait}.
       </Text>
 
-      <Fill style={{ marginTop: space.s20 }}>
+      <Fill style={{ marginTop: space.s14 }}>
         {error && addresses.length === 0 ? (
           <ErrorState error={error} onRetry={reload} />
         ) : loading ? (
@@ -137,42 +138,49 @@ export default function Allowlist() {
             down to the button. Every other list in the app says why it is empty; this one, which is
             empty for every new wallet, said nothing.
           */
-          <EmptyState
-            text="No addresses yet."
+          // Sanctum's empty sheet (2026-11-19): the art, one title and one line; the button below adds the first one.
+          <ArtHero
+            art={ALLOWLIST_ART}
+            title="No addresses yet"
+            line="Add the wallets and exchanges you send to. Withdrawals go only to addresses on this list."
           />
         ) : null}
 
-        {addresses.map((a) => {
-          const pending = pendingFor(a);
-          const confirming = removing === a.address;
-          return (
-            <Row
-              key={a.address}
-              title={a.label}
-              secondary={
-                pending
-                  ? `Usable from ${usableFromText(a)}${serverTime !== undefined ? `, ${usableIn(a, serverTime)}` : ''}`
-                  : a.address
-              }
-              value={
-                <Price color={pending ? colors.warn : colors.accent}>{pending ? 'Pending' : 'Active'}</Price>
-              }
-              right={
-                <Press
-                  onPress={() => void pressRemove(a.address)}
-                  accessibilityRole="button"
-                  accessibilityLabel={confirming ? `Confirm removing ${a.label}` : `Remove ${a.label}`}
-                  style={{ paddingVertical: space.s8, paddingLeft: space.s10 }}
-                >
-                  <Text variant="secondarySm" color={confirming ? colors.down : colors.ink45}>
-                    {confirming ? 'Confirm' : 'Remove'}
-                  </Text>
-                </Press>
-              }
-              height={68}
-            />
-          );
-        })}
+        {addresses.length ? (
+          <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+            {addresses.map((a) => {
+              const pending = pendingFor(a);
+              const confirming = removing === a.address;
+              return (
+                <Row
+                  key={a.address}
+                  title={a.label}
+                  secondary={
+                    pending
+                      ? `Usable from ${usableFromText(a)}${serverTime !== undefined ? `, ${usableIn(a, serverTime)}` : ''}`
+                      : a.address
+                  }
+                  value={
+                    <Price color={pending ? colors.warn : colors.accent}>{pending ? 'Pending' : 'Active'}</Price>
+                  }
+                  right={
+                    <Press
+                      onPress={() => void pressRemove(a.address)}
+                      accessibilityRole="button"
+                      accessibilityLabel={confirming ? `Confirm removing ${a.label}` : `Remove ${a.label}`}
+                      style={{ paddingVertical: space.s8, paddingLeft: space.s10 }}
+                    >
+                      <Text variant="secondarySm" color={confirming ? colors.down : colors.ink45}>
+                        {confirming ? 'Confirm' : 'Remove'}
+                      </Text>
+                    </Press>
+                  }
+                  height={68}
+                />
+              );
+            })}
+          </Panel>
+        ) : null}
 
         {removing ? (
           <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
@@ -186,12 +194,7 @@ export default function Allowlist() {
         ) : null}
 
         {adding ? (
-          <SheetCard
-            borderRadius={radius.panel}
-            padding={space.s16}
-            style={{ marginTop: space.s16 }}
-          >
-            <Text variant="cardTitle">New address</Text>
+          <Panel title="New address" sub={`Usable ${wait}`} mark={<PanelIcon name="key" />} style={{ marginTop: space.s14 }}>
             <Field
               value={label}
               onChangeText={setLabel}
@@ -218,13 +221,13 @@ export default function Allowlist() {
               style={{ marginTop: space.s14 }}
               onPress={save}
             />
-          </SheetCard>
+          </Panel>
         ) : null}
       </Fill>
 
       <Button
         label={adding ? 'Cancel' : 'Add an address'}
-        variant="ghost"
+        variant={adding ? 'secondary' : 'primary'}
         onPress={() => {
           setRefused(undefined);
           setAdding((v) => !v);
@@ -258,10 +261,9 @@ function Field({
       autoCorrect={false}
       style={[
         typeScale.body,
-        border.input,
         {
           color: colors.ink,
-          backgroundColor: colors.inputBg,
+          backgroundColor: colors.control,
           borderRadius: radius.tile,
           paddingHorizontal: space.s14,
           height: FIELD_H,

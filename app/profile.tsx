@@ -22,6 +22,9 @@ import { useGoBack } from '@/nav/useGoBack';
 import {
   BackButton,
   ErrorState,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Placeholder,
   Press,
   Row,
@@ -51,7 +54,6 @@ import {
 import type { AccountWallet } from '@/data/repositories';
 
 const AVATAR = 84;
-const LINK_GLYPH = 18;
 
 /** Where the detail went. Each row is a screen that already exists. */
 const ALL_LINKS: readonly { label: string; icon: IconName; href: string; solanaOnly?: boolean }[] = [
@@ -124,13 +126,14 @@ function Profile() {
                   width: AVATAR,
                   height: AVATAR,
                   borderRadius: AVATAR / 2,
-                  backgroundColor: colors.ink,
+                  // Home's lavender avatar (2026-11-19), so the account reads as the same person across screens.
+                  backgroundColor: colors.brandCard,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 {display ? (
-                  <Text variant="screenTitle" color={colors.sheet.ink}>
+                  <Text variant="screenTitle" color={colors.brandCardInk}>
                     {initial}
                   </Text>
                 ) : null}
@@ -193,36 +196,13 @@ function Profile() {
           </Rise>
         ) : null}
 
-        <Rise
-          index={2}
-          style={{
-            marginTop: space.s26,
-            marginHorizontal: space.gutter,
-          }}
-        >
-          {LINKS.map((link, i) => (
-            <Row
-              key={link.href}
-              divider={i < LINKS.length - 1}
-              onPress={() => router.push(link.href as never)}
-              left={
-                <View
-                  style={{
-                    width: size.mark,
-                    height: size.mark,
-                    borderRadius: radius.full,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: colors.control,
-                  }}
-                >
-                  <Icon name={link.icon} size={LINK_GLYPH} color={colors.ink65} />
-                </View>
-              }
-              title={link.label}
-              right={<Icon name="chevron" size={16} color={colors.ink28} />}
-            />
-          ))}
+        {/* Sanctum's settings card (2026-11-19): one grey card of icon rows. */}
+        <Rise index={2} style={{ marginTop: space.s24, marginHorizontal: space.gutter }}>
+          <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+            {LINKS.map((link) => (
+              <PanelRow key={link.href} icon={link.icon} label={link.label} onPress={() => router.push(link.href as never)} />
+            ))}
+          </Panel>
         </Rise>
 
         {wallet.data ? (
@@ -290,15 +270,11 @@ function AccountSwitcher({
   }
 
   return (
-    <View style={{ marginTop: space.s26, marginHorizontal: space.gutter }}>
-      <Text variant="secondarySm" color={colors.ink55}>
-        {SWITCH_CONSEQUENCE}
-      </Text>
-      <View
-        style={{
-          marginTop: space.s12,
-        }}
-      >
+    <View style={{ marginTop: space.s24, marginHorizontal: space.gutter }}>
+      <Panel title="Accounts" mark={<PanelIcon name="assets" />}>
+        <Text variant="meta" style={{ marginBottom: space.s4 }}>
+          {SWITCH_CONSEQUENCE}
+        </Text>
         {wallets.map((w, i) => (
           <Row
             key={w.id}
@@ -311,14 +287,14 @@ function AccountSwitcher({
             secondary={busy === w.id ? 'Switching…' : walletSubtitle(w)}
             right={
               w.active ? (
-                <Icon name="check" size={16} color={colors.ink65} />
+                <Icon name="check" size={16} color={colors.accent} />
               ) : (
                 <Icon name="chevron" size={16} color={colors.ink28} />
               )
             }
           />
         ))}
-      </View>
+      </Panel>
       {note ? (
         <Text
           variant="footnote"
