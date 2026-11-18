@@ -12,29 +12,31 @@
  *
  * [G41] The `yield` row was orphaned by the original filter map; state/derived.ts folds it
  * into Trades so every row is reachable from a tab.
+ *
+ * 2026-11-19 (mono-proto, Sanctum's lists): rows lead with an icon circle in the kind's colour, the title on one line,
+ * the detail capped at two grey lines, and the time over the amount on the right; the filters are Home's chips and the
+ * exports one grey panel.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Icon, type IconName } from '@/design/Icon';
 import {
   BackButton,
+  ChipTabs,
   EmptyList,
   ErrorState,
-  Eyebrow,
   Fill,
   LoadingRows,
-  Pill,
-  PillRow,
+  Panel,
   Press,
   Price,
-  Row,
   Screen,
   Text,
   colors,
   divider,
   noteDotColor,
   radius,
-  size,
   space,
 } from '@/ui';
 import {
@@ -54,9 +56,20 @@ import { useRefreshControl } from '@/ui/useRefreshControl';
 import { useStore } from '@/state/store';
 import { useGoBack } from '@/nav/useGoBack';
 import { plainAction, plainDetail } from '@/format/activity';
-import { stamp } from '@/format';
+import { clock } from '@/format';
 
-const DOT = 8;
+const MARK = 36;
+const KIND_ICON: Readonly<Record<'acted' | 'risk' | 'blocked', IconName>> = {
+  acted: 'check',
+  risk: 'warning',
+  blocked: 'close',
+};
+/** Today's rows by the clock ("1:29 PM"), older ones by the day ("Nov 18"), so the time fits the right column. */
+function shortWhen(ms: number): string {
+  return new Date(ms).toDateString() === new Date().toDateString()
+    ? clock(ms)
+    : new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 
 /** What an empty filter says while the trail itself has rows, by the index of `ACTIVITY_FILTERS`. */
 const NONE_UNDER: Readonly<Record<number, string>> = {
@@ -181,27 +194,26 @@ function MobileActivity() {
       */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Activity</Text>
+        <View style={{ flex: 1 }}>
+          <Text variant="screenTitle">Activity</Text>
+        </View>
       </View>
-      <Text variant="secondary" style={{ marginTop: space.s10 }}>
+      <Text variant="meta" style={{ marginTop: space.s6 }}>
         What agents did, and didn’t.
       </Text>
 
-      <PillRow style={{ marginTop: space.s18, flexGrow: 0 }}>
-        {ACTIVITY_FILTERS.map((f, i) => (
-          <Pill
-            key={f}
-            label={f}
-            // `showing`, not the stored filter: while a notification's row is being shown the list
-            // is widened to All, and a pill claiming otherwise would be describing a different list.
-            selected={i === showing}
-            onPress={() => {
-              if (askedFor) setReleased(askedFor);
-              setActFilter(i);
-            }}
-          />
-        ))}
-      </PillRow>
+      <ChipTabs
+        testID="activity-filters"
+        options={ACTIVITY_FILTERS.map((f, i) => ({ value: String(i), label: f }))}
+        // `showing`, not the stored filter: while a notification's row is being shown the list
+        // is widened to All, and a chip claiming otherwise would be describing a different list.
+        value={String(showing)}
+        onChange={(v) => {
+          if (askedFor) setReleased(askedFor);
+          setActFilter(Number(v));
+        }}
+        style={{ marginTop: space.s14 }}
+      />
 
       <Fill style={{ marginTop: space.s10 }}>
         {loading && !data ? (
@@ -254,7 +266,7 @@ function MobileActivity() {
                   // Where this row sits in the list, so a notification naming it can be scrolled to.
                   onLayout={(e) => measure(r.id, e.nativeEvent.layout.y)}
                   style={[
-                    { flexDirection: 'row', gap: space.s12, paddingVertical: space.s14 },
+                    { flexDirection: 'row', gap: space.s12, paddingVertical: space.s12 },
                     divider,
                     /*
                       The row the notification was about, said in the one way a list can say it.
@@ -270,35 +282,50 @@ function MobileActivity() {
                       : null,
                   ]}
                 >
+                  {/* Sanctum's row mark: an icon circle, in the colour the trail already gives each kind. */}
                   <View
                     style={{
-                      width: DOT,
-                      height: DOT,
-                      borderRadius: radius.full,
-                      marginTop: space.s4,
-                      backgroundColor: noteDotColor[activityDot(r.kind)],
+                      width: MARK,
+                      height: MARK,
+                      borderRadius: MARK / 2,
+                      backgroundColor: colors.control,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
-                  />
-                  <View style={{ flex: 1, gap: space.s2 }}>
-                    <Text variant="rowPrimary">{plainAction(r.action)}</Text>
-                    <Text variant="secondarySm">{plainDetail(r.detail)}</Text>
-                    <Text variant="footnote" color={colors.ink55}>
-                      {r.agent} · {r.at ? stamp(r.at) : r.t}
-                    </Text>
-                    {/*
-                      The receipt, where there is one. A tappable link on a public chain; a
-                      plain label on a fork or a local node, because a link to an explorer
-                      that has never seen the transaction reads as the transaction not being
-                      real.
-                    */}
-                    {r.explorer ? <ExplorerLink explorer={r.explorer} /> : null}
+                  >
+                    <Icon name={KIND_ICON[activityDot(r.kind)]} size={16} color={noteDotColor[activityDot(r.kind)]} strokeWidth={2.4} />
                   </View>
-                  {r.amount ? (
-                    // What moved, in dollars or in a token's units — "$1,234.56 USDC" — hides while balances are hidden.
-                    <Price color={amountColor} figure="units">
-                      {r.amount}
-                    </Price>
-                  ) : null}
+                  <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                    <Text variant="rowTitle" numberOfLines={1}>
+                      {plainAction(r.action)}
+                    </Text>
+                    <Text variant="meta" numberOfLines={2}>
+                      {plainDetail(r.detail)}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                      <Text variant="label" color={colors.ink45} numberOfLines={1} style={{ flexShrink: 1 }}>
+                        {r.agent}
+                      </Text>
+                      {/*
+                        The receipt, where there is one. A tappable link on a public chain; a
+                        plain label on a fork or a local node, because a link to an explorer
+                        that has never seen the transaction reads as the transaction not being
+                        real.
+                      */}
+                      {r.explorer ? <ExplorerLink explorer={r.explorer} /> : null}
+                    </View>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: space.s2, maxWidth: 120 }}>
+                    <Text variant="label" color={colors.ink45} numberOfLines={1}>
+                      {r.at ? shortWhen(r.at) : r.t}
+                    </Text>
+                    {r.amount ? (
+                      // What moved, in dollars or in a token's units — "$1,234.56 USDC" — hides while balances are hidden.
+                      <Price color={amountColor} figure="units" variant="rowValue">
+                        {r.amount}
+                      </Price>
+                    ) : null}
+                  </View>
                 </Press>
               );
             })}
@@ -328,30 +355,36 @@ function ExportSection({
   onExport: (which: ExportKind) => void;
 }) {
   return (
-    <View style={{ marginTop: space.s26 }}>
-      <Eyebrow>Export</Eyebrow>
-      <View style={{ marginTop: space.s4 }}>
-        {EXPORT_ORDER.map((kind, i) => (
-          <Row
+    <View style={{ marginTop: space.s24 }}>
+      <Panel title="Export" sub="The trail as files, for your records">
+        {EXPORT_ORDER.map((kind) => (
+          <Press
             key={kind}
-            title={EXPORTS[kind].label}
-            secondary={EXPORTS[kind].what}
-            height={size.row}
-            divider={i < EXPORT_ORDER.length - 1}
+            accessibilityRole="button"
+            accessibilityLabel={`Export ${EXPORTS[kind].label} as CSV`}
             // While one is on its way the others wait: a second tap would overwrite the first one's note.
-            onPress={busy ? undefined : () => onExport(kind)}
-            right={
-              busy === kind ? (
-                <ActivityIndicator size="small" color={colors.ink55} />
-              ) : (
-                <Text variant="footnote" color={colors.ink55}>
-                  CSV ›
-                </Text>
-              )
-            }
-          />
+            disabled={!!busy}
+            onPress={() => onExport(kind)}
+            style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="rowTitle" numberOfLines={1}>
+                {EXPORTS[kind].label}
+              </Text>
+              <Text variant="meta" numberOfLines={1}>
+                {EXPORTS[kind].what}
+              </Text>
+            </View>
+            {busy === kind ? (
+              <ActivityIndicator size="small" color={colors.ink55} />
+            ) : (
+              <Text variant="pill" color={colors.accent}>
+                CSV
+              </Text>
+            )}
+          </Press>
         ))}
-      </View>
+      </Panel>
       {note ? (
         <Text
           variant="secondarySm"
