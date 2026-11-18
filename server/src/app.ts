@@ -48,6 +48,7 @@ import { tradeRoutes } from './routes/trade.js';
 import { crewRoutes } from './routes/crews.js';
 import { meRoutes } from './routes/me.js';
 import { profileRoutes } from './routes/profiles.js';
+import { socialRoutes } from './routes/social.js';
 import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
 import { strategyMarketRoutes } from './strategy-market/routes.js';
@@ -239,5 +240,7 @@ app.route('/', crewRoutes);
 app.route('/', meRoutes);
 // Profiles (2026-11-19): the name, handle and bio a person picks, and finding people by them. Every path needs a session.
 app.route('/', profileRoutes);
+// Follows and direct messages (2026-11-19): Instagram's inbox, for traders. Every path needs a session.
+app.route('/', socialRoutes);
 // Closed beta: invite codes, each member's codes to share, feedback, and the operator's view of them.
 app.route('/', betaRoutes);
