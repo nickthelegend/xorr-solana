@@ -248,6 +248,10 @@ export const TOOLS: readonly { route: string; label: string }[] = [
     label: 'Disposals',
   },
   {
+    route: '/edit-profile',
+    label: 'Edit profile',
+  },
+  {
     route: '/earnings',
     label: 'Earnings',
   },
