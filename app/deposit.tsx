@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  AssetMark,
   Button,
   ErrorState,
   Fill,
@@ -46,6 +47,8 @@ import type { FaucetOutcome, WalletFunds } from '@/data/deposit';
 import { againIn, depositClock as clock, useDeposit } from '@/deposit/useDeposit';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebDeposit } from '@/web/money/WebDeposit';
+import { useLogos } from '@/data/useLogos';
+import { assetGradient } from '@/design/gradients';
 
 const DEPOSIT_ART = require('../assets/art/scenes/deposit.png');
 
@@ -256,9 +259,10 @@ function Funds({
     <Panel title="Balance" sub={error && data ? `Couldn’t refresh · last read ${clock(dataAt)}` : 'Read from the chain every few seconds'} mark={<PanelIcon name="deposit" />}>
       {data ? (
         <View>
-          <PanelRow label="USDC" value={<Holding figure={quantity(data.usdc.amount, USDC_DIGITS)} arrivals={arrivals.usdc} />} />
+          <PanelRow label="USDC" mark={<TokenLogo symbol="USDC" />} value={<Holding figure={quantity(data.usdc.amount, USDC_DIGITS)} arrivals={arrivals.usdc} />} />
           <PanelRow
             label={data.sol ? 'SOL' : 'ETH'}
+            mark={<TokenLogo symbol={data.sol ? 'SOL' : 'ETH'} />}
             value={
               <Holding
                 figure={quantity(data.sol ? data.sol.amount : data.eth.amount, data.sol ? 4 : ETH_DIGITS)}
@@ -279,6 +283,12 @@ function Funds({
       )}
     </Panel>
   );
+}
+
+/** A token's real logo (the Jupiter token list, through `/market/logos`), on the balance rows. */
+function TokenLogo({ symbol }: { symbol: string }) {
+  const logo = useLogos([symbol])[symbol];
+  return <AssetMark gradient={assetGradient(symbol)} uri={logo ?? null} pending={logo === undefined} size={24} />;
 }
 
 /**

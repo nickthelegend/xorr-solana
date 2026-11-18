@@ -13,7 +13,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useAuth } from '@/auth/useAuth';
 import {
-  AssetMark,
   CloseButton,
   Fill,
   Panel,
@@ -29,8 +28,6 @@ import {
   signIn,
   WalletMark,
 } from '@/ui';
-import { useLogos } from '@/data/useLogos';
-import { assetGradient } from '@/design/gradients';
 import { chainLabel } from '@/chain';
 import { GlassIcon } from '@/ui/GlassIcon';
 import { capLabel, delegateUnusable, delegationExpired, permissionUnreadable } from '@/state/derived';
@@ -44,6 +41,7 @@ import { TONES, useTone } from '@/bot/tone';
 import { useVoice } from '@/chat/voice';
 import { NotSignedIn, errorText } from '@/data/apiError';
 import { VersionRow } from '@/about/VersionRow';
+import { VenueLogo } from '@/ui/VenueLogo';
 
 const SETTING_ROW = 54;
 const TONE_OPTIONS = TONES.map((t) => ({ value: t.id, label: t.label }));
@@ -58,7 +56,6 @@ function PhoneSettings() {
   const stored = useStore((s) => s.wallet);
   const { data: fetched, error: walletError } = useAsync(() => repos.wallet.current(), []);
   const wallet = fetched ?? stored;
-  const solLogo = useLogos(['SOL']).SOL;
   // "None" and "—" are claims about the wallet. If we could not reach the executor we have
   // no claim to make, so say that instead.
   const unreachable = walletError !== undefined && !wallet;
@@ -183,7 +180,7 @@ function PhoneSettings() {
               />
               {/* The network this wallet is on, under Solana's own mark (the token logo every market row uses). */}
               <PanelRow
-                mark={<AssetMark gradient={assetGradient('SOL')} uri={solLogo} pending={solLogo === undefined} size={22} />}
+                mark={<VenueLogo venue="solana" size={24} round />}
                 label="Network"
                 value={chainLabel}
                 tone="muted"

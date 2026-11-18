@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { Icon, type IconName } from '@/design/Icon';
 import { ArtHero, HeaderBar, Panel, PanelIcon, Press, Screen, Text, colors, radius, size, space } from '@/ui';
+import { VenueLogo } from '@/ui/VenueLogo';
 
 const ART = require('../assets/art/scenes/help.png');
 
@@ -119,6 +120,14 @@ export default function Help() {
               <Text variant="body" color={colors.ink70} style={{ marginTop: space.s4 }}>
                 {s.body}
               </Text>
+              {s.key === 'markets' ? (
+                // The venues it names, by their own logos.
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s8, marginTop: space.s12 }}>
+                  {['xstocks', 'jupiter', 'phoenix', 'jupperps', 'pacifica', 'adrena', 'triad', 'pumpfun', 'geckoterminal', 'solana'].map((v) => (
+                    <VenueLogo key={v} venue={v} size={28} />
+                  ))}
+                </View>
+              ) : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s6, marginTop: space.s12 }}>
                 {s.tags.map((t) => (
                   <View key={t} style={{ paddingHorizontal: space.s10, paddingVertical: space.s4, borderRadius: radius.full, backgroundColor: colors.control }}>
