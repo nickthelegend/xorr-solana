@@ -6,7 +6,8 @@ import { system } from '@/data/system';
 import { solanaStandingOnChain } from '@/wallet/solanaStanding';
 import { useStore } from '@/state/store';
 import { Icon } from '@/design/Icon';
-import { HoldButton, InlineError, Press, Text, colors, radius, size, space } from '@/ui';
+import { AgentMark, HoldButton, InlineError, Press, Text, colors, divider, radius, size, space } from '@/ui';
+import { KillSwitchChip } from '@/ui/KillSwitchChip';
 import type { ChainStandingKind } from '@/state/killSwitch';
 
 export function useAgentStatus() {
@@ -94,5 +95,41 @@ export function AgentStatus({
       {state.error ? <InlineError error={state.error} onRetry={() => void state.refresh()} /> : null}
       {error ? <InlineError error={error} /> : null}
     </View>
+  );
+}
+
+/**
+ * Home's agent row (LAYOUT-BLUEPRINT §1 block 8): the agent mark, what it is doing at `rowTitle`, and the kill-switch
+ * chip on the right. It replaced the pill. A tap opens the kill switch while the agent runs and the agent otherwise.
+ */
+export function AgentRow({ state }: { state: ReturnType<typeof useAgentStatus> }) {
+  const router = useRouter();
+  const running = state.label === 'Running';
+  const line =
+    state.label === 'Running'
+      ? 'Agent running'
+      : state.label === 'Paused'
+        ? 'Agent paused'
+        : state.label === 'Checking'
+          ? 'Checking your agent'
+          : 'Agent status unavailable';
+  return (
+    <Press
+      testID="home-agent-row"
+      accessibilityRole="button"
+      accessibilityLabel={`${line}. ${running ? 'Open kill switch' : 'Open agent'}`}
+      onPress={() => router.push(running ? '/safety' : '/agent')}
+      style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
+    >
+      <AgentMark size={32} live={running} />
+      <Text variant="rowTitle" numberOfLines={1} style={{ flex: 1 }}>
+        {line}
+      </Text>
+      {state.data ? (
+        <KillSwitchChip standing={state.data.standing} failed={!!state.error} />
+      ) : (
+        <Icon name="chevron" size={14} color={colors.ink55} />
+      )}
+    </Press>
   );
 }
