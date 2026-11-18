@@ -60,6 +60,8 @@ const VERDICTS: readonly { value: Verdict; label: string }[] = [
 const FILTERS: readonly { value: string; label: string }[] = [{ value: 'all', label: 'All' }, ...KINDS, ...VERDICTS];
 
 const CANDLES = require('../../assets/art/strategy-candles.png');
+// The agent dealing strategy cards (2026-11-19 ChatGPT scene), for a market with nothing listed yet.
+const DEALER = require('../../assets/art/scenes/strategy-market.png');
 
 export default function StrategyMarket() {
   const goBack = useGoBack();
@@ -129,7 +131,7 @@ export default function StrategyMarket() {
               line={filtered ? undefined : 'Describe one in a sentence; it is backtested on real candles'}
               action={filtered ? 'Clear filters' : 'Make a strategy'}
               onAction={filtered ? () => setFilter({}) : make}
-              art={CANDLES}
+              art={filtered ? CANDLES : DEALER}
             />
           </View>
         ) : (

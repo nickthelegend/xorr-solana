@@ -69,6 +69,7 @@ import { FollowButtons } from '@/social/FollowButtons';
 
 const BANNER_ART = require('../../assets/art/scenes/profile-banner.png');
 const EMPTY_TAB_ART = require('../../assets/art/scenes/empty-positions.png');
+const STREAK_ART = require('../../assets/art/scenes/streak.png');
 
 type Range = '1D' | '1W' | '1M' | 'ALL';
 type Tab = 'positions' | 'calls' | 'strategies' | 'crews';
@@ -233,7 +234,7 @@ export function ProfileView({
           caption={record && record.priced ? 'At today’s price' : t ? 'Calls posted' : undefined}
           tone={record && record.priced ? (record.up * 2 >= record.priced ? 'up' : 'down') : 'ink'}
         />
-        <StatPanel label="Streak" value={String(streak)} caption={streak === 1 ? 'Day' : 'Days'} />
+        <StatPanel label="Streak" value={String(streak)} caption={streak === 1 ? 'Day' : 'Days'} art={STREAK_ART} />
       </View>
       {trader.error ? <NoticeRow text="Their calls didn’t load" onAction={trader.reload} /> : null}
 

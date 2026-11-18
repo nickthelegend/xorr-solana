@@ -152,16 +152,22 @@ export function StatPanel({
   value,
   tone = 'ink',
   caption,
+  art,
   style,
 }: {
   label: string;
   value: string;
   tone?: PanelTone;
   caption?: string;
+  /** A small piece of the app's art in the top-right corner (Clashy's stat tiles carry one). */
+  art?: ImageSourcePropType;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
     <View style={[{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: radius.panel, padding: space.s14, gap: space.s2 }, style]}>
+      {art ? (
+        <Image source={art} style={{ position: 'absolute', right: space.s6, top: space.s6, width: 40, height: 40 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      ) : null}
       <Text variant="meta" numberOfLines={1}>
         {label}
       </Text>
