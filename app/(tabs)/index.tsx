@@ -316,7 +316,7 @@ const Movers = React.memo(function Movers() {
             secondary={r.name.replace(/\s*xStock$/i, '')}
             value={price(r.price!)}
             delta={percent(r.change24hPct!)}
-            deltaTone={pnlTone(r.change24hPct!)}
+            deltaTone={pnlTone(r.change24hPct!, 1)}
             onPress={() =>
               router.push({
                 pathname: '/venue-market',

@@ -291,7 +291,7 @@ const StockRow = React.memo(function StockRow({
       secondary={name}
       value={r.price === null ? 'No price' : price(r.price)}
       delta={r.price !== null && r.change24hPct !== null ? percent(r.change24hPct) : undefined}
-      deltaTone={r.change24hPct !== null ? pnlTone(r.change24hPct) : undefined}
+      deltaTone={r.change24hPct !== null ? pnlTone(r.change24hPct, 1) : undefined}
       figure="market"
       onPress={() =>
         onOpen({ kind: 'stocks', market: r.symbol, name: r.symbol, venue: 'jupiter' }, undefined, {
@@ -544,7 +544,7 @@ const MemeRow = React.memo(function MemeRow({
               {r.priceUsd == null ? '—' : price(r.priceUsd)}
             </Text>
             {r.change24hPct != null ? (
-              <Price variant="delta" tone={pnlTone(r.change24hPct)}>
+              <Price variant="delta" tone={pnlTone(r.change24hPct, 1)}>
                 {percent(r.change24hPct)}
               </Price>
             ) : null}

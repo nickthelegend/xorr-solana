@@ -387,7 +387,7 @@ const Card = React.memo(function Card({
           {price(card.price)}
         </Price>
         {card.change !== null ? (
-          <Price variant="secondary" figure="market" tone={pnlTone(card.change)}>
+          <Price variant="secondary" figure="market" tone={pnlTone(card.change, 1)}>
             {`${percent(card.change)} today`}
           </Price>
         ) : spark && spark.length > 1 ? (

@@ -174,7 +174,7 @@ function XStockListRow({
        * neutral rather than green, since it is neither a gain nor a loss.
        */
       delta={row.price !== null && row.change24hPct !== null ? percent(row.change24hPct) : undefined}
-      deltaTone={row.change24hPct !== null ? pnlTone(row.change24hPct) : undefined}
+      deltaTone={row.change24hPct !== null ? pnlTone(row.change24hPct, 1) : undefined}
     />
   );
 }

@@ -310,7 +310,7 @@ function MoverCard({
           {value}
         </Text>
         {change != null ? (
-          <Price variant="delta" tone={pnlTone(change)}>
+          <Price variant="delta" tone={pnlTone(change, 1)}>
             {percent(change)}
           </Price>
         ) : (

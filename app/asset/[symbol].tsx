@@ -448,7 +448,7 @@ function MobileAssetDetail() {
               {current && hasSeries ? (
                 <DeltaChip
                   label={`${up ? 'up' : 'down'} ${percent(Math.abs(changePct)).replace('+', '')} ${changeLabel}`}
-                  tone={pnlTone(changePct)}
+                  tone={pnlTone(changePct, 1)}
                   style={{ alignSelf: 'center' }}
                 />
               ) : priceLoading || historyLoading ? (

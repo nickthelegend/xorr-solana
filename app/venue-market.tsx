@@ -281,7 +281,7 @@ function AssetPage() {
                   {data.price == null ? 'No price' : price(data.price)}
                 </Text>
                 {data.change != null ? (
-                  <Price variant="delta" tone={pnlTone(data.change)}>
+                  <Price variant="delta" tone={pnlTone(data.change, 1)}>
                     {`${percent(data.change)} today`}
                   </Price>
                 ) : null}
