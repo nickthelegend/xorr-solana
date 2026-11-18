@@ -4,6 +4,9 @@
  * checked against its Solana anchors, and the rules (sealed for anyone but the author). Subscribing opens the sheet.
  *
  * Every figure is the executor's (`GET /market/strategies/:id` and `/verify`); a part it did not send is said missing.
+ *
+ * Laid out as Sanctum's detail screens (2026-11-19, mono-proto): the forward return as the one big figure, the luck
+ * score and the live record as two stat cards, the curve, the proof and the backtest each in one grey panel.
  */
 import React, { useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, View } from 'react-native';
@@ -30,6 +33,11 @@ import {
   Press,
   Price,
   Screen,
+  Panel,
+  PanelIcon,
+  PanelRow,
+  StatPair,
+  StatPanel,
   Text,
   TextTabs,
   colors,
@@ -39,9 +47,10 @@ import {
   space,
   signIn,
 } from '@/ui';
-import { HeaderIcon, StatGrid, shareMarket } from '@/trade/AssetDetail';
+import { HeaderIcon, shareMarket } from '@/trade/AssetDetail';
 import { strategyMarket, type StrategyDetail, type Verification } from '@/strategyMarket/api';
 import {
+  VERDICT_LABEL,
   daysLive,
   explorerTx,
   instrumentSymbol,
@@ -172,121 +181,121 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
           ) : null}
         </View>
 
-        {/* §14 block 3: the forward return as the hero figure. */}
+        {/* §14 block 3: the forward return as the hero figure (Sanctum's one big number). */}
         <View style={{ gap: space.s2 }}>
-          <Text variant="label">Forward return</Text>
+          <Text variant="meta">Forward return</Text>
           <Price variant="displayL" figure="market" tone={live ? pnlTone(fwd.returnPct, 1) : 'neutral'}>
             {live ? returnPct(fwd.returnPct, 2) : returnPct(0, 2)}
           </Price>
           <Text variant="meta" figure="market">
-            {`${s.firstListedAt ? `Live since ${day(Date.parse(s.firstListedAt))}` : daysLive(fwd.daysLive)} \u00B7 ${fwd.closedTrades} closed trade${fwd.closedTrades === 1 ? '' : 's'}${fwd.hitRatePct !== null ? ` \u00B7 ${plainPct(fwd.hitRatePct, 0)} hit` : ''}`}
+            {`${s.firstListedAt ? `Live since ${day(Date.parse(s.firstListedAt))}` : daysLive(fwd.daysLive)}${fwd.open ? ` \u00B7 open ${fwd.open.side}${fwd.open.unrealisedPct !== null ? ` ${returnPct(fwd.open.unrealisedPct)} on margin` : ''}` : ''}`}
           </Text>
-          {fwd.open ? (
-            <Text variant="meta" figure="market">
-              {`Open ${fwd.open.side}${fwd.open.unrealisedPct !== null ? `, ${returnPct(fwd.open.unrealisedPct)} on margin` : ''}`}
-            </Text>
-          ) : null}
         </View>
         {s.runner?.lastError ? <NoticeRow text={'The live price didn\u2019t answer'} onInfo={() => setTab('proof')} /> : null}
 
-        {/* §14 block 4: the proof, second on the page. Tapping it opens the Proof tab. */}
-        <Press
-          testID="strategy-proof"
-          accessibilityRole="button"
-          accessibilityLabel="Open the proof"
-          onPress={() => setTab('proof')}
-          style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s10 }, divider]}
-        >
-          {proofState === 'verified' ? (
-            <Image source={VERIFIED} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />
-          ) : (
-            <Icon
-              name={proofState === 'mismatch' || proofState === 'broken' ? 'warning' : 'shield'}
-              size={18}
-              color={proofState === 'mismatch' || proofState === 'broken' ? colors.warn : colors.ink55}
-            />
-          )}
-          <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-              <Text variant="rowTitle" style={{ flexShrink: 0 }} numberOfLines={1}>
-                {PROOF_LABEL[proofState]}
-              </Text>
-              {proof.data ? (
-                <Text variant="meta" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {`${proof.data.chain.length} signal${proof.data.chain.length === 1 ? '' : 's'} \u00B7 head ${shortHash(proof.data.chain.head, 4, 4)}`}
-                </Text>
-              ) : null}
-            </View>
-            {proofState === 'unfindable' && proof.data?.anchors[0]?.detail ? (
-              <Text variant="meta" numberOfLines={2}>
-                {proof.data.anchors[0].detail}
-              </Text>
-            ) : null}
-          </View>
-          <Icon name="chevron" size={13} color={colors.ink55} />
-        </Press>
-
-        {/* §14 block 5: the luck verdict and its one sentence; the working is in the Luck tab. */}
-        {s.luck ? (
+        {/* Sanctum's Valuation cards: the luck score and the live record, each one figure. */}
+        <StatPair>
           <Press
+            style={{ flex: 1 }}
             testID="strategy-luck"
             accessibilityRole="button"
             accessibilityLabel="Open the luck score"
             onPress={() => setTab('luck')}
-            style={[{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.s10, paddingBottom: space.s12 }, divider]}
           >
-            <Image source={LUCK} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 40, height: 40 }} resizeMode="contain" />
-            <View style={{ flex: 1, gap: space.s4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+            <StatPanel
+              label="Deflated Sharpe"
+              value={s.luck ? ratio(s.luck.deflatedSharpe) : '\u2014'}
+              caption={s.luck ? VERDICT_LABEL[s.luck.verdict] : 'Not scored yet'}
+            />
+          </Press>
+          <StatPanel
+            label="Closed trades"
+            value={String(fwd.closedTrades)}
+            caption={fwd.hitRatePct !== null ? `${plainPct(fwd.hitRatePct, 0)} hit` : 'Since listing'}
+          />
+        </StatPair>
+
+        {/* §14 block 6: the curve in one grey panel, Forward or Backtest as a chip pair. */}
+        <Panel padding={space.s12}>
+          <ChipTabs
+            options={[
+              { value: 'live', label: 'Forward' },
+              { value: 'backtest', label: 'Backtest' },
+            ]}
+            value={curve}
+            onChange={setCurve}
+          />
+          <View style={{ marginTop: space.s10 }}>
+            {shown.length > 1 ? (
+              <AreaChart
+                data={shown}
+                height={CHART_H}
+                color={shownUp ? colors.up : colors.down}
+                figure="market"
+                endDot
+                drawIn
+                seriesKey={curve}
+                accessibilityLabel={curve === 'live' ? 'Forward equity' : 'Backtest equity'}
+              />
+            ) : (
+              <EmptyLine
+                title={curve === 'live' ? 'No closed trade yet' : 'No backtest of these rules'}
+                line={curve === 'live' ? 'The curve starts at the first exit after listing' : undefined}
+              />
+            )}
+          </View>
+        </Panel>
+
+        {/* §14 block 4: the proof, as Sanctum's profile card. Tapping it opens the Proof tab. */}
+        <Press testID="strategy-proof" accessibilityRole="button" accessibilityLabel="Open the proof" onPress={() => setTab('proof')}>
+          <Panel
+            title={PROOF_LABEL[proofState]}
+            sub={proofState === 'unfindable' && proof.data?.anchors[0]?.detail ? proof.data.anchors[0].detail : 'Its record, checked against Solana'}
+            mark={
+              proofState === 'verified' ? (
+                <Image source={VERIFIED} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />
+              ) : (
+                <PanelIcon name={proofState === 'mismatch' || proofState === 'broken' ? 'warning' : 'shield'} tone={proofState === 'mismatch' || proofState === 'broken' ? 'down' : 'muted'} />
+              )
+            }
+          >
+            {proof.data ? (
+              <>
+                <PanelRow label="Signals" value={String(proof.data.chain.length)} status={proof.data.chain.ok ? 'ok' : 'bad'} />
+                <PanelRow label="Head" value={shortHash(proof.data.chain.head, 4, 4)} />
+                <PanelRow label="Anchors on chain" value={String(proof.data.anchors.length)} />
+              </>
+            ) : null}
+          </Panel>
+        </Press>
+
+        {/* §14 block 5: the luck verdict and its one sentence; the working is in the Luck tab. */}
+        {s.luck ? (
+          <Press accessibilityRole="button" accessibilityLabel="Open the luck score" onPress={() => setTab('luck')}>
+            <Panel
+              title="Luck score"
+              mark={<Image source={LUCK} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginBottom: space.s6 }}>
                 <VerdictBadge verdict={s.luck.verdict} />
-                <Text variant="meta" figure="market">{`Deflated Sharpe ${ratio(s.luck.deflatedSharpe)}`}</Text>
+                <Text variant="meta" figure="market">{`${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? '' : 's'} tried`}</Text>
               </View>
-              <Text variant="body" numberOfLines={2}>
+              <Text variant="body" color={colors.ink55} numberOfLines={2}>
                 {s.luck.why}
               </Text>
-            </View>
+            </Panel>
           </Press>
         ) : null}
 
-        {/* §14 block 6: the curve, Forward or Backtest as a chip pair. */}
-        <ChipTabs
-          options={[
-            { value: 'live', label: 'Forward' },
-            { value: 'backtest', label: 'Backtest' },
-          ]}
-          value={curve}
-          onChange={setCurve}
-        />
-        {shown.length > 1 ? (
-          <AreaChart
-            data={shown}
-            height={CHART_H}
-            color={shownUp ? colors.up : colors.down}
-            figure="market"
-            endDot
-            drawIn
-            seriesKey={curve}
-            accessibilityLabel={curve === 'live' ? 'Forward equity' : 'Backtest equity'}
-          />
-        ) : (
-          <EmptyLine
-            title={curve === 'live' ? 'No closed trade yet' : 'No backtest of these rules'}
-            line={curve === 'live' ? 'The curve starts at the first exit after listing' : undefined}
-          />
-        )}
-
-        {/* §14 block 7: the backtest's figures as a flat grid. */}
+        {/* §14 block 7: the backtest's figures as label/value rows. */}
         {m ? (
-          <StatGrid
-            cells={[
-              ['Total return', returnPct(m.totalReturnPct)],
-              ['Sharpe', ratio(m.sharpe)],
-              ['Max drawdown', plainPct(m.maxDrawdownPct)],
-              ['Win rate', plainPct(m.winRatePct, 0)],
-              ['Time in market', plainPct(m.exposurePct, 0)],
-              ['Variants tried', s.luck ? String(s.luck.variantsTried) : '\u2014'],
-            ]}
-          />
+          <Panel title="Backtest" sub={s.backtest ? `${s.backtest.range.bars} real ${s.backtest.timeframe} bars` : undefined}>
+            <PanelRow label="Total return" value={returnPct(m.totalReturnPct)} tone={pnlTone(m.totalReturnPct, 1) === 'up' ? 'up' : pnlTone(m.totalReturnPct, 1) === 'down' ? 'down' : 'ink'} />
+            <PanelRow label="Sharpe" value={ratio(m.sharpe)} />
+            <PanelRow label="Max drawdown" value={plainPct(m.maxDrawdownPct)} />
+            <PanelRow label="Win rate" value={plainPct(m.winRatePct, 0)} />
+            <PanelRow label="Time in market" value={plainPct(m.exposurePct, 0)} />
+          </Panel>
         ) : null}
 
         <TextTabs
