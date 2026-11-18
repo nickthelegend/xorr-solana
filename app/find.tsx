@@ -23,13 +23,12 @@ import { findScore } from '@/nav/findScore';
 import {
   AssetMark,
   CloseButton,
-  Eyebrow,
   InlineError,
+  Panel,
   Press,
   Price,
   Screen,
   Text,
-  border,
   colors,
   percent,
   pnlTone,
@@ -127,26 +126,23 @@ export default function Find() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
         <View
-          style={[
-            border.input,
-            {
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.s8,
-              height: 46,
-              borderRadius: radius.full,
-              backgroundColor: colors.inputBg,
-              paddingHorizontal: space.s14,
-            },
-          ]}
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.s8,
+            height: 46,
+            borderRadius: radius.full,
+            backgroundColor: colors.control,
+            paddingHorizontal: space.s14,
+          }}
         >
           <Icon name="search" size={17} color={colors.ink45} />
           <TextInput
             autoFocus
             value={q}
             onChangeText={setQ}
-            placeholder="Stocks, perps, memes, crews, screens"
+            placeholder="Stocks, perps, memes, crews"
             placeholderTextColor={colors.ink38}
             autoCapitalize="none"
             autoCorrect={false}
@@ -173,7 +169,7 @@ export default function Find() {
         contentContainerStyle={{ gap: space.s20, paddingTop: space.s18, paddingBottom: space.s30 }}
       >
         {nothing ? (
-          <Text variant="secondary" color={colors.ink45}>
+          <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
             {`Nothing matches “${q.trim()}”. Try a ticker like NVDAx, a perp like SOL, or a crew’s name.`}
           </Text>
         ) : null}
@@ -201,7 +197,7 @@ export default function Find() {
                 <AssetMark
                   gradient={assetGradient(r.symbol)}
                   {...logoProps(logos, r.symbol)}
-                  size={34}
+                  size={36}
                 />
               }
               title={r.symbol}
@@ -225,7 +221,7 @@ export default function Find() {
                 <AssetMark
                   gradient={assetGradient(base(row.market))}
                   {...perpLogoProps(logos, base(row.market))}
-                  size={34}
+                  size={36}
                 />
               }
               title={row.market}
@@ -245,7 +241,7 @@ export default function Find() {
             <Line
               key={p.mint}
               left={
-                <AssetMark gradient={assetGradient(p.symbol)} uri={p.imageUrl ?? null} size={34} />
+                <AssetMark gradient={assetGradient(p.symbol)} uri={p.imageUrl ?? null} size={36} />
               }
               title={p.symbol}
               sub={p.name}
@@ -259,7 +255,7 @@ export default function Find() {
           {crewRows.map((c) => (
             <Line
               key={c.id}
-              left={<CrewAvatar name={c.name} size={34} />}
+              left={<CrewAvatar name={c.name} size={36} />}
               title={c.name}
               sub={`@${c.handle} · ${c.memberCount} member${c.memberCount === 1 ? '' : 's'}`}
               onPress={() => router.push(`/crew/${c.id}`)}
@@ -285,11 +281,16 @@ function Group({
   children: React.ReactNode;
 }) {
   if (!show && !error) return null;
+  // Sanctum's grouped card (2026-11-19): a section title over one grey card of rows, as in Settings.
   return (
-    <View style={{ gap: space.s4 }}>
-      <Eyebrow small>{title}</Eyebrow>
+    <View style={{ gap: space.s8 }}>
+      <Text variant="section">{title}</Text>
       {error ? <InlineError label={title} error={error} onRetry={retry} /> : null}
-      {children}
+      {show ? (
+        <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+          {children}
+        </Panel>
+      ) : null}
     </View>
   );
 }
@@ -298,9 +299,9 @@ function Glyph({ icon }: { icon: IconName }) {
   return (
     <View
       style={{
-        width: 34,
-        height: 34,
-        borderRadius: 17,
+        width: 36,
+        height: 36,
+        borderRadius: 18,
         backgroundColor: colors.control,
         alignItems: 'center',
         justifyContent: 'center',
@@ -335,18 +336,18 @@ function Line({
     >
       {left}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="rowPrimary" numberOfLines={1}>
+        <Text variant="rowTitle" numberOfLines={1}>
           {title}
         </Text>
         {sub ? (
-          <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
+          <Text variant="meta" numberOfLines={1}>
             {sub}
           </Text>
         ) : null}
       </View>
       {value ? (
         <View style={{ alignItems: 'flex-end' }}>
-          <Text variant="rowPrimary" figure="market">
+          <Text variant="rowValue" figure="market">
             {value}
           </Text>
           {change != null ? (
