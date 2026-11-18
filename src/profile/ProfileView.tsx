@@ -67,6 +67,9 @@ import { profileApi, type Profile } from './api';
 import { dayStreak } from './streak';
 import { FollowButtons } from '@/social/FollowButtons';
 
+const BANNER_ART = require('../../assets/art/scenes/profile-banner.png');
+const EMPTY_TAB_ART = require('../../assets/art/scenes/empty-positions.png');
+
 type Range = '1D' | '1W' | '1M' | 'ALL';
 type Tab = 'positions' | 'calls' | 'strategies' | 'crews';
 const BUYS = ['long', 'buy', 'yes'];
@@ -138,12 +141,21 @@ export function ProfileView({
     <View style={{ gap: space.s20 }}>
       {/* Identity: the mark with the actions beside it, the name, the handle and wallet, the bio, the badges. */}
       <View style={{ gap: space.s12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        {/*
+          Clashy's profile header (2026-11-19): a banner of XORR's glass objects on a shelf with the agent at its end, the
+          avatar row pulled up over its lower edge.
+        */}
+        <View style={{ height: 132, borderRadius: radius.panelLg, backgroundColor: colors.surfaceAlt, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <Image source={BANNER_ART} style={{ width: '92%', height: 120 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -46, paddingLeft: space.s12 }}>
           {/* The avatar they picked (onboarding or Edit profile), else the wallet's own mark. */}
           {avatarFor(p?.avatar) ? (
-            <Image source={avatarFor(p?.avatar)!} style={{ width: 76, height: 76, borderRadius: 38 }} accessibilityLabel="Avatar" />
+            <Image source={avatarFor(p?.avatar)!} style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: colors.bg }} accessibilityLabel="Avatar" />
           ) : (
-            <WalletMark address={wallet} size={76} />
+            <View style={{ borderRadius: 46, borderWidth: 4, borderColor: colors.bg }}>
+              <WalletMark address={wallet} size={76} />
+            </View>
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
             {isMe ? (
@@ -507,10 +519,14 @@ function RoundIcon({ icon, label, onPress }: { icon: 'send' | 'copy'; label: str
   );
 }
 
+/** An empty tab: the agent napping on a flat chart (2026-11-19 ChatGPT scene) over one line. */
 function Empty({ text }: { text: string }) {
   return (
-    <Text variant="meta" style={{ paddingVertical: space.s20 }} align="center">
-      {text}
-    </Text>
+    <View style={{ alignItems: 'center', paddingVertical: space.s16, gap: space.s6 }}>
+      <Image source={EMPTY_TAB_ART} style={{ width: 120, height: 120 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      <Text variant="meta" align="center">
+        {text}
+      </Text>
+    </View>
   );
 }

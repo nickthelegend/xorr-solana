@@ -36,8 +36,10 @@ import {
 } from '@/ui';
 import { HeaderIcon } from '@/trade/AssetDetail';
 
-const EMPTY_CREW = require('../../assets/art/empty-crew.png');
-const TOP_CALLER = require('../../assets/art/top-caller.png');
+// Three agents huddled with a megaphone (2026-11-19 ChatGPT scene), for a crew list with nothing in it yet.
+const EMPTY_CREW = require('../../assets/art/scenes/crew.png');
+// The agent on the winners' podium (2026-11-19 ChatGPT scene), for a callers' board with nobody on it yet.
+const TOP_CALLER = require('../../assets/art/scenes/leaderboard.png');
 
 type Tab = 'mine' | 'discover' | 'callers';
 
