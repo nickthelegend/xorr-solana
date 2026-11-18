@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CallComposer } from "@/components/CallComposer";
+import { CrewCrest } from "@/components/CrewCrest";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Change, CopyButton, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -349,7 +350,7 @@ function CrewList({ crews, active, onPick }: { crews: CrewSummary[]; active: str
             className={cx("relative flex w-full items-center gap-2 rounded-md px-2 py-2 text-left", active === c.id ? "bg-white/[0.07]" : "hover:bg-white/[0.04]")}
           >
             {active === c.id && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded bg-blue" />}
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-lavender/15 text-[11px] font-bold text-lavender">{c.name.slice(0, 1).toUpperCase()}</span>
+            <CrewCrest name={c.name} size={28} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[12px] font-medium">{c.name}</span>
               <span className="block truncate text-[11px] text-faint">{c.lastMessage ? (c.lastMessage.kind === "call" ? "Call" : c.lastMessage.text) : `@${c.handle}`}</span>
@@ -428,7 +429,7 @@ export default function CrewsPage() {
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {discover.data.crews.map((c) => (
                     <div key={c.id} className="flex items-start gap-3 rounded-[8px] border border-line p-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-lavender/15 font-bold text-lavender">{c.name.slice(0, 1).toUpperCase()}</span>
+                      <CrewCrest name={c.name} size={36} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold">{c.name}</p>
                         <p className="text-[11px] text-mute">
