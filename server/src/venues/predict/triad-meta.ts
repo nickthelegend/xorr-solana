@@ -11,6 +11,7 @@
  * the labels, never the market rows.
  */
 import { API } from './triad.js';
+import { keptRead } from './keptRead.js';
 
 type ApiCategory = { name?: string | null } | null;
 type ApiMarket = {
@@ -135,33 +136,35 @@ export async function keepLoadingImages(index: TriadMetaIndex, fetcher: typeof f
   };
 }
 
-let cache: { at: number; promise: Promise<TriadMetaIndex> } | undefined;
 let lastError: string | null = null;
+const EMPTY = (): TriadMetaIndex => ({ markets: new Map(), pools: new Map() });
 
-/** Triad's labels, read at most every five minutes; empty when its API does not answer. */
-export async function triadMeta(fetcher: typeof fetch = fetch): Promise<TriadMetaIndex> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.promise;
-  const entry: { at: number; promise: Promise<TriadMetaIndex> } = {
-    at: Date.now(),
-    promise: Promise.resolve({ markets: new Map(), pools: new Map() }),
-  };
-  entry.promise = (async () => {
-    try {
-      const res = await fetcher(`${API}/market?customerId=7`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-      if (!res.ok) throw new Error(`Triad API HTTP ${res.status}`);
-      const body = (await res.json()) as unknown;
-      if (!Array.isArray(body)) throw new Error('Triad API answered something other than a list');
-      lastError = null;
-      return await keepLoadingImages(indexMeta(body as ApiRow[]), fetcher);
-    } catch (e) {
-      lastError = e instanceof Error ? e.message : String(e);
-      // A failed read is retried after a minute, not held for the full five.
-      entry.at = Date.now() - TTL_MS + 60_000;
-      return { markets: new Map(), pools: new Map() };
-    }
-  })();
-  cache = entry;
-  return entry.promise;
+async function readMeta(fetcher: typeof fetch): Promise<TriadMetaIndex> {
+  try {
+    const res = await fetcher(`${API}/market?customerId=7`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) throw new Error(`Triad API HTTP ${res.status}`);
+    const body = (await res.json()) as unknown;
+    if (!Array.isArray(body)) throw new Error('Triad API answered something other than a list');
+    lastError = null;
+    return await keepLoadingImages(indexMeta(body as ApiRow[]), fetcher);
+  } catch (e) {
+    lastError = e instanceof Error ? e.message : String(e);
+    throw e;
+  }
 }
+
+/**
+ * Triad's labels: refreshed every five minutes behind the last good answer, which serves for up to a day
+ * (`keptRead`), so a slow or failed Triad API never blanks the categories and images a list already showed.
+ */
+const labels = keptRead(() => readMeta(fetch), { fresh: TTL_MS, usable: 24 * 60 * 60_000 });
+
+/** Triad's labels; empty only when its API has not answered once since the server started. */
+export async function triadMeta(fetcher?: typeof fetch): Promise<TriadMetaIndex> {
+  if (fetcher) return readMeta(fetcher).catch(EMPTY);
+  return labels.get().catch(EMPTY);
+}
+/** Starts the first read at boot. */
+export const warmTriadMeta = () => labels.warm();
 
 export const triadMetaError = () => lastError;

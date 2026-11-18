@@ -25,6 +25,7 @@ import { sweepCorporateActions } from '../venues/corporate-actions.js';
 import { snapshotSweep } from '../portfolio/snapshots.js';
 import { seriesSweep } from '../venues/memes/series.js';
 import { historySweep } from '../venues/predict/triad-history.js';
+import { warmPredictLists } from '../venues/predict/warm.js';
 import { agentSnapshotSweep } from '../agents/history.js';
 import { strategyMarketSweep } from '../strategy-market/sweep.js';
 
@@ -84,6 +85,11 @@ export async function tick(now: Date = new Date()): Promise<number> {
    * transaction reads of the most recently wanted market, so the public RPC is never burst.
    */
   void historySweep().catch((e: unknown) => log.error('[predict-history]', e instanceof Error ? e.message : e));
+  /*
+   * Triad's market and pool scans and its labels, kept warm (venues/predict/warm.ts): every five minutes at most, so the
+   * list the Predict tab reads is never too old to serve at once and nobody waits on a 20-second program scan.
+   */
+  warmPredictLists(now.getTime());
 
   try {
     await observeSweep(now);

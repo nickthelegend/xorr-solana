@@ -11,6 +11,7 @@
  * deposits any shortfall from the wallet's USDC.
  */
 import { createRequire } from 'node:module';
+import { keptRead } from './keptRead.js';
 import {
   PublicKey,
   TransactionMessage,
@@ -145,22 +146,19 @@ export function describeMarket(m: Market, now = Date.now() / 1000) {
   };
 }
 
-let marketScan: { at: number; promise: Promise<Market[]> } | undefined;
-async function allMarkets() {
-  if (marketScan && Date.now() - marketScan.at < 60_000) return marketScan.promise;
-  const entry = {
-    at: Date.now(),
-    promise: withScanConnection('TRIAD_RPC', async (connection) => {
+/**
+ * Every Triad market, from one program scan. The list answers from the last scan for up to fifteen minutes while the
+ * next one runs (`keptRead`), so nobody waits on the scan after the first; a market's own page reads it fresh.
+ */
+const marketScan = keptRead(
+  () =>
+    withScanConnection('TRIAD_RPC', async (connection) => {
       const client = triadClient(connection, PublicKey.default, { commitment: 'confirmed' });
       return client.market.getAllMarkets();
     }),
-  };
-  marketScan = entry;
-  entry.promise.catch(() => {
-    if (marketScan === entry) marketScan = undefined;
-  });
-  return entry.promise;
-}
+  { fresh: 60_000, usable: 15 * 60_000 },
+);
+const allMarkets = (): Promise<Market[]> => marketScan.get();
 export async function markets(input: { includeClosed?: boolean } = {}) {
   return (await allMarkets())
     .map((m) => describeMarket(m))
@@ -230,21 +228,19 @@ export async function market(id: string) {
   if (marketReads.size > 500) marketReads.delete(marketReads.keys().next().value!);
   return entry.promise;
 }
-let poolScan: { at: number; promise: Promise<Awaited<ReturnType<Client['market']['getAllPools']>>> } | undefined;
-/** Pool titles change rarely; one scan serves every list for ten minutes. */
-async function allPools() {
-  if (poolScan && Date.now() - poolScan.at < 10 * 60_000) return poolScan.promise;
-  const entry = {
-    at: Date.now(),
-    promise: withScanConnection('TRIAD_RPC', async (connection) =>
+/** Pool titles change rarely; one scan serves every list for ten minutes, and its last answer for hours after. */
+const poolScan = keptRead(
+  () =>
+    withScanConnection('TRIAD_RPC', async (connection) =>
       triadClient(connection, PublicKey.default, { commitment: 'confirmed' }).market.getAllPools(),
     ),
-  };
-  poolScan = entry;
-  entry.promise.catch(() => {
-    if (poolScan === entry) poolScan = undefined;
-  });
-  return entry.promise;
+  { fresh: 10 * 60_000, usable: 6 * 60 * 60_000 },
+);
+const allPools = () => poolScan.get();
+/** Starts both scans at boot, so the first person to open Predict is not the one who waits for them. */
+export function warmScans(): void {
+  marketScan.warm();
+  poolScan.warm();
 }
 export async function events(input: { includeClosed?: boolean } = {}) {
   const rows = await markets(input);
