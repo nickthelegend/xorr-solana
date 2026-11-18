@@ -59,11 +59,16 @@ import { plainAction, plainDetail } from '@/format/activity';
 import { clock } from '@/format';
 
 const MARK = 36;
+/*
+ * A `risk` row is a change to what the agent may risk (a subscription, a signal budget, a limit), not a warning, so it
+ * wears a plain shield in ink (2026-11-19); the amber triangle made every budget change read as an alarm.
+ */
 const KIND_ICON: Readonly<Record<'acted' | 'risk' | 'blocked', IconName>> = {
   acted: 'check',
-  risk: 'warning',
+  risk: 'shield',
   blocked: 'close',
 };
+const kindColor = (dot: 'acted' | 'risk' | 'blocked') => (dot === 'risk' ? colors.ink : noteDotColor[dot]);
 /** Today's rows by the clock ("1:29 PM"), older ones by the day ("Nov 18"), so the time fits the right column. */
 function shortWhen(ms: number): string {
   return new Date(ms).toDateString() === new Date().toDateString()
@@ -293,7 +298,7 @@ function MobileActivity() {
                       justifyContent: 'center',
                     }}
                   >
-                    <Icon name={KIND_ICON[activityDot(r.kind)]} size={16} color={noteDotColor[activityDot(r.kind)]} strokeWidth={2.4} />
+                    <Icon name={KIND_ICON[activityDot(r.kind)]} size={16} color={kindColor(activityDot(r.kind))} strokeWidth={2.4} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
                     <Text variant="rowTitle" numberOfLines={1}>
