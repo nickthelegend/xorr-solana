@@ -43,7 +43,6 @@ import {
   Screen,
   Segmented,
   Placeholder,
-  alpha,
   SheetCard,
   Text,
   border,
@@ -698,25 +697,12 @@ const PerpRow = React.memo(function PerpRow({
           size={size.mark}
         />
       }
-      title={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-          <Text variant="rowPrimary" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {row.market}
-          </Text>
-          {/* The cap as a chip beside the name, the first thing a perps trader reads after the market. */}
-          <View
-            style={{
-              paddingHorizontal: space.s6,
-              paddingVertical: 1,
-              borderRadius: radius.glyph - 1,
-              backgroundColor: alpha(colors.accent, 0.16),
-            }}
-          >
-            <Text variant="tagSm" color={colors.brandLavender}>{`Up to ${row.maxLeverage}×`}</Text>
-          </View>
-        </View>
+      title={row.market}
+      secondary={
+        venues.length > 1
+          ? `${venues.length} venues · up to ${row.maxLeverage}×`
+          : `${venueName(venues[0]!)} · up to ${row.maxLeverage}×`
       }
-      secondary={venues.length > 1 ? `${venues.length} venues` : venueName(venues[0]!)}
       value={row.markPrice == null ? 'No price' : price(row.markPrice)}
       onPress={() =>
         onOpen(

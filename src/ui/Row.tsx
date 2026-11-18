@@ -16,7 +16,7 @@ import type { FigureKind } from './mask';
 import { Press } from './Press';
 import { Text, Price, type PriceTone } from './Text';
 import { useRenderCount } from '@/perf/probe';
-import { colors, divider as dividerStyle, radius, size, space } from './tokens';
+import { colors, divider as dividerStyle, size, space } from './tokens';
 
 export interface RowProps {
   /** Leading mark — an `AgentOrb`, an asset square, a status dot. */
@@ -139,25 +139,15 @@ export function Row({
             value
           )}
           {typeof delta === 'string' ? (
-            // The move in a tinted chip under the price (2026-11-18): it reads at a glance down a list.
-            <View
-              style={{
-                marginTop: space.s4,
-                paddingHorizontal: space.s6,
-                paddingVertical: 1,
-                borderRadius: radius.glyph - 1,
-                backgroundColor:
-                  light || !deltaTone || deltaTone === 'neutral'
-                    ? 'transparent'
-                    : deltaTone === 'up'
-                      ? colors.upBg
-                      : colors.downBg,
-              }}
+            <Price
+              variant="delta"
+              tone={deltaTone}
+              numberOfLines={1}
+              style={{ marginTop: space.s2 }}
+              figure={figure}
             >
-              <Price variant="delta" tone={deltaTone} numberOfLines={1} figure={figure}>
-                {delta}
-              </Price>
-            </View>
+              {delta}
+            </Price>
           ) : (
             delta
           )}
