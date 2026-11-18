@@ -22,6 +22,7 @@ import {
   MiniBadge,
   Press,
   Screen,
+  Segmented,
   SignInPrompt,
   TextTabs,
   size,
@@ -33,6 +34,7 @@ import {
 } from '@/ui';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import { HeaderIcon } from '@/trade/AssetDetail';
+import { Chats } from './(tabs)/agent';
 
 const BELL = require('../assets/art/notifications-bell.png');
 
@@ -40,6 +42,8 @@ function PhoneInbox() {
   const router = useRouter();
   const goBack = useGoBack();
   const signedOut = useSignedOut();
+  // Instagram's inbox (2026-11-19, after Clashy v2's Chats): your conversations first, then what happened.
+  const [side, setSide] = useState<'messages' | 'notifications'>('messages');
   const [tab, setTab] = useState<InboxTab>('all');
   const { items, errors, loading, reload } = useInbox(tab);
   const refresh = useRefreshControl(reload);
@@ -54,19 +58,33 @@ function PhoneInbox() {
         </Text>
         <HeaderIcon name="gear" label="Notification settings" onPress={() => router.push('/notifications')} />
       </View>
-      <View>
-        <TextTabs
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'calls', label: 'Calls' },
-            { value: 'alerts', label: 'Alerts' },
-            { value: 'agent', label: 'Agent' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-      </View>
-      {signedOut ? (
+      <Segmented
+        options={[
+          { value: 'messages', label: 'Messages' },
+          { value: 'notifications', label: 'Notifications' },
+        ]}
+        value={side}
+        onChange={setSide}
+        height={size.segThumbSm}
+        style={{ marginTop: space.s4, marginBottom: space.s8 }}
+      />
+      {side === 'notifications' ? (
+        <View>
+          <TextTabs
+            options={[
+              { value: 'all', label: 'All' },
+              { value: 'calls', label: 'Calls' },
+              { value: 'alerts', label: 'Alerts' },
+              { value: 'agent', label: 'Agent' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </View>
+      ) : null}
+      {side === 'messages' ? (
+        <Chats embedded />
+      ) : signedOut ? (
         <SignInPrompt />
       ) : (
         <ScrollView

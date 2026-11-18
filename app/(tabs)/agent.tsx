@@ -57,7 +57,8 @@ export default function ChatsRoute() {
   return useDesktop() ? <WebAgent /> : <AgentsHome />;
 }
 
-export function Chats() {
+/** The messenger list; `embedded` draws only the list, for Inbox's Messages side (2026-11-19). */
+export function Chats({ embedded = false }: { embedded?: boolean } = {}) {
   const router = useRouter();
   const showChat = useChatDrawer((s) => s.show);
   const status = useAgentStatus();
@@ -73,6 +74,110 @@ export function Chats() {
   );
   const running = status.label === 'Running';
   const agents = useChatAgents();
+  const list = (
+    <ScrollView
+      style={{ flex: 1, minHeight: 0 }}
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ paddingTop: space.s8, paddingBottom: 60 + space.s12 + space.s26, gap: space.s16 }}
+    >
+      {/* The agents strip: XORR's agent first, then the roster, then a new one. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: -space.gutter }}
+        contentContainerStyle={{ gap: space.s16, paddingHorizontal: space.gutter }}
+      >
+        <AgentChip label="XORR" onPress={() => showChat(null)}>
+          <Image source={AGENT_AVATAR} accessibilityLabel="XORR Agent" style={{ width: 56, height: 56 }} resizeMode="contain" />
+        </AgentChip>
+        {agents
+          .filter((x) => x.name !== DEFAULT_AGENT.name)
+          .map((x) => (
+            <AgentChip key={x.id} label={x.name.split(' ')[0]!} onPress={() => showChat(x.name)}>
+              <AgentOrb gradient={agentGradient(x.id)} size={56} face identity={x.name} />
+            </AgentChip>
+          ))}
+        <AgentChip label="New agent" onPress={() => router.push('/agent-home')}>
+          <View
+            style={{
+              width: 56,
+              height: 56,
+              borderRadius: radius.full,
+              backgroundColor: colors.control,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="plus" size={22} color={colors.ink} />
+          </View>
+        </AgentChip>
+      </ScrollView>
+
+      <View>
+        {/* The XORR Agent, pinned first: what it is doing, not a static name. */}
+        <ListRow
+          testID="chat-agent-row"
+          style={{ minHeight: 72 }}
+          mark={<Image source={AGENT_AVATAR} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48 }} resizeMode="contain" />}
+          title="XORR Agent"
+          meta={signedOut ? 'Ask it anything about the markets' : (line ?? (running ? 'Agent running' : 'No agent is trading right now'))}
+          valueMeta={
+            <Press accessibilityRole="button" accessibilityLabel="Agent settings, limits and kill switch" hitHeight={size.hit} onPress={() => router.push('/agent-home')}>
+              <Text variant="label" color={running ? colors.accent : colors.ink55}>
+                {status.label}
+              </Text>
+            </Press>
+          }
+          onPress={() => showChat(null)}
+          accessibilityLabel={`Chat with your XORR agent. Agent ${status.label}`}
+        />
+        {(mine.data?.crews.length ?? 0) > 4 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.s8,
+              height: size.search,
+              paddingHorizontal: space.s14,
+              borderRadius: radius.card,
+              backgroundColor: colors.inputBg,
+              marginVertical: space.s8,
+            }}
+          >
+            <Icon name="search" size={15} color={colors.ink55} />
+            <TextInput
+              accessibilityLabel="Search your crews"
+              placeholder="Search your crews"
+              placeholderTextColor={colors.ink55}
+              value={q}
+              onChangeText={setQ}
+              style={[typeScale.body, { flex: 1, color: colors.ink }]}
+            />
+          </View>
+        ) : null}
+        {signedOut ? (
+          <EmptyLine title="Trade with a crew" line="Sign in to join one" action="Sign in" onAction={signIn} art={EMPTY_CREW} />
+        ) : mine.error ? (
+          <NoticeRow text="Your crews didn\u2019t load" onAction={mine.reload} style={{ marginTop: space.s8 }} />
+        ) : mine.loading ? (
+          <LoadingRows count={3} />
+        ) : crews.length ? (
+          crews.map((c) => <CrewRow key={c.id} crew={c} onPress={() => router.push(`/crew/${c.id}`)} />)
+        ) : q ? (
+          <EmptyLine title="No crews match" />
+        ) : (
+          <EmptyLine
+            title="Trade with a crew"
+            line="Callers post calls; copy at your size"
+            action="Find a crew"
+            onAction={() => router.push('/crew')}
+            art={EMPTY_CREW}
+          />
+        )}
+      </View>
+    </ScrollView>
+  );
+  if (embedded) return list;
   return (
     <Screen tabBar testID="agent-screen">
       {/* §11, a messenger's list: the title with search and +, the agents strip, then one row per conversation. */}
@@ -83,107 +188,7 @@ export function Chats() {
         <HeaderIcon name="search" label="Discover crews" onPress={() => router.push('/crew')} />
         <HeaderIcon name="plus" label="Create a crew" onPress={() => (signedOut ? signIn() : router.push('/crew/new'))} />
       </View>
-      <ScrollView
-        style={{ flex: 1, minHeight: 0 }}
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingTop: space.s8, paddingBottom: 60 + space.s12 + space.s26, gap: space.s16 }}
-      >
-        {/* The agents strip: XORR's agent first, then the roster, then a new one. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -space.gutter }}
-          contentContainerStyle={{ gap: space.s16, paddingHorizontal: space.gutter }}
-        >
-          <AgentChip label="XORR" onPress={() => showChat(null)}>
-            <Image source={AGENT_AVATAR} accessibilityLabel="XORR Agent" style={{ width: 56, height: 56 }} resizeMode="contain" />
-          </AgentChip>
-          {agents
-            .filter((x) => x.name !== DEFAULT_AGENT.name)
-            .map((x) => (
-              <AgentChip key={x.id} label={x.name.split(' ')[0]!} onPress={() => showChat(x.name)}>
-                <AgentOrb gradient={agentGradient(x.id)} size={56} face identity={x.name} />
-              </AgentChip>
-            ))}
-          <AgentChip label="New agent" onPress={() => router.push('/agent-home')}>
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: radius.full,
-                backgroundColor: colors.control,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="plus" size={22} color={colors.ink} />
-            </View>
-          </AgentChip>
-        </ScrollView>
-
-        <View>
-          {/* The XORR Agent, pinned first: what it is doing, not a static name. */}
-          <ListRow
-            testID="chat-agent-row"
-            style={{ minHeight: 72 }}
-            mark={<Image source={AGENT_AVATAR} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 48, height: 48 }} resizeMode="contain" />}
-            title="XORR Agent"
-            meta={signedOut ? 'Ask it anything about the markets' : (line ?? (running ? 'Agent running' : 'No agent is trading right now'))}
-            valueMeta={
-              <Press accessibilityRole="button" accessibilityLabel="Agent settings, limits and kill switch" hitHeight={size.hit} onPress={() => router.push('/agent-home')}>
-                <Text variant="label" color={running ? colors.accent : colors.ink55}>
-                  {status.label}
-                </Text>
-              </Press>
-            }
-            onPress={() => showChat(null)}
-            accessibilityLabel={`Chat with your XORR agent. Agent ${status.label}`}
-          />
-          {(mine.data?.crews.length ?? 0) > 4 ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.s8,
-                height: size.search,
-                paddingHorizontal: space.s14,
-                borderRadius: radius.card,
-                backgroundColor: colors.inputBg,
-                marginVertical: space.s8,
-              }}
-            >
-              <Icon name="search" size={15} color={colors.ink55} />
-              <TextInput
-                accessibilityLabel="Search your crews"
-                placeholder="Search your crews"
-                placeholderTextColor={colors.ink55}
-                value={q}
-                onChangeText={setQ}
-                style={[typeScale.body, { flex: 1, color: colors.ink }]}
-              />
-            </View>
-          ) : null}
-          {signedOut ? (
-            <EmptyLine title="Trade with a crew" line="Sign in to join one" action="Sign in" onAction={signIn} art={EMPTY_CREW} />
-          ) : mine.error ? (
-            <NoticeRow text="Your crews didn\u2019t load" onAction={mine.reload} style={{ marginTop: space.s8 }} />
-          ) : mine.loading ? (
-            <LoadingRows count={3} />
-          ) : crews.length ? (
-            crews.map((c) => <CrewRow key={c.id} crew={c} onPress={() => router.push(`/crew/${c.id}`)} />)
-          ) : q ? (
-            <EmptyLine title="No crews match" />
-          ) : (
-            <EmptyLine
-              title="Trade with a crew"
-              line="Callers post calls; copy at your size"
-              action="Find a crew"
-              onAction={() => router.push('/crew')}
-              art={EMPTY_CREW}
-            />
-          )}
-        </View>
-      </ScrollView>
+      {list}
     </Screen>
   );
 }

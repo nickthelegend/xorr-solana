@@ -60,6 +60,9 @@ export function AgentsHome() {
           <Text variant="title" style={{ flex: 1 }}>
             Agents
           </Text>
+          {/* Inbox (2026-11-19): your conversations and what happened, Instagram's paper-plane spot. */}
+          <RoundButton icon="chat" label="Inbox" onPress={() => router.push('/inbox')} />
+          <View style={{ width: space.s8 }} />
           <RoundButton icon="plus" label="New agent" onPress={() => router.push('/agent-home')} />
         </View>
 
