@@ -10,6 +10,7 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   Button,
   ChoiceChip,
   ErrorState,
@@ -18,12 +19,10 @@ import {
   PillWrap,
   Placeholder,
   Screen,
-  SheetCard,
   Stepper,
   SwitchRow,
   Text,
   colors,
-  radius,
   space,
 } from '@/ui';
 import { repos } from '@/data';
@@ -138,7 +137,7 @@ export default function AgentPolicyScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.s14, paddingBottom: space.s20, gap: space.s14 }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
+            <Panel padding={space.s16}>
               <Rule title="Most per trade" now={dollars(policy.maxUsdPerTrade)}>
                 <Stepper
                   value={policy.maxUsdPerTrade ? `$${policy.maxUsdPerTrade}` : 'Off'}
@@ -179,9 +178,9 @@ export default function AgentPolicyScreen() {
                   testID="policy-max-loss"
                 />
               </Rule>
-            </SheetCard>
+            </Panel>
 
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
+            <Panel padding={space.s16}>
               <Text variant="rowPrimary">Stocks it may buy</Text>
               <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s2 }}>
                 {every ? 'Every xStock this network can settle.' : `Only ${chosen.join(', ')}.`}
@@ -195,9 +194,9 @@ export default function AgentPolicyScreen() {
               <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s10 }}>
                 Pre-IPO tokens are yours to buy, not an agent&apos;s: a private company has no share price to check the pool against.
               </Text>
-            </SheetCard>
+            </Panel>
 
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s6}>
+            <Panel padding={space.s6}>
               <SwitchRow
                 label="Trade while Nasdaq is shut"
                 caption={(on) =>
@@ -210,7 +209,7 @@ export default function AgentPolicyScreen() {
                 divider={false}
                 testID="policy-off-hours"
               />
-            </SheetCard>
+            </Panel>
 
             {error ? (
               <Text variant="secondarySm" color={colors.down} align="center">

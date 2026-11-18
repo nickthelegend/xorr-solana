@@ -13,6 +13,8 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  ArtHero,
+  Panel,
   BackButton,
   Button,
   Fill,
@@ -44,6 +46,8 @@ import {
   type StrategyGroup,
   type StrategyTemplate,
 } from '@/strategies/agentStrategies';
+
+const STRATEGY_ART = require('../../assets/art/strategy-candles.png');
 
 type Filter = 'all' | 'working' | StrategyGroup;
 
@@ -128,7 +132,7 @@ export default function PickStrategies() {
         ) : null}
       </View>
 
-      <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
+      <Text variant="meta" style={{ marginTop: space.s8 }}>
         {isSolana
           ? 'Pick any, or all. Recurring buys of the xStocks this network can settle. Nothing here is a promise.'
           : 'Pick any, or all. Each was replayed on the last 90 days of real prices, fees included. Nothing here is a promise.'}
@@ -148,20 +152,21 @@ export default function PickStrategies() {
       <Fill style={{ marginTop: space.s14 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s10, paddingBottom: space.s20 }}>
           {ordered.length === 0 ? (
-            <Text variant="body" color={colors.ink55} style={{ marginTop: space.s16 }}>
-              {settled ? 'None of these made money over the last 90 days.' : 'Still replaying these.'}
-            </Text>
+            <ArtHero art={STRATEGY_ART} title={settled ? 'None of these made money over the last 90 days.' : 'Still replaying these.'} />
           ) : (
-            ordered.map((t) => (
-              <StrategyRow
-                key={t.key}
-                template={t}
-                replay={replays[t.key]}
-                marks={marks}
-                selected={chosen.has(t.key)}
-                onPress={() => toggle(t.key)}
-              />
-            ))
+            // One grey card of rows (2026-11-19), the purple checks saying which are chosen.
+            <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+              {ordered.map((t) => (
+                <StrategyRow
+                  key={t.key}
+                  template={t}
+                  replay={replays[t.key]}
+                  marks={marks}
+                  selected={chosen.has(t.key)}
+                  onPress={() => toggle(t.key)}
+                />
+              ))}
+            </Panel>
           )}
         </ScrollView>
       </Fill>

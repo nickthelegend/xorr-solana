@@ -15,13 +15,15 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  MiniBadge,
+  Press,
+  Panel,
   BackButton,
   Button,
   ErrorState,
   Fill,
   LoadingRows,
   NoteStrip,
-  RadioCard,
   Screen,
   Text,
   colors,
@@ -29,6 +31,7 @@ import {
   size,
   space,
 } from '@/ui';
+import { Icon } from '@/design/Icon';
 import { api } from '@/data/api';
 import { errorText } from '@/data/apiError';
 import { useAsync } from '@/data/useAsync';
@@ -101,22 +104,48 @@ export default function AgentRisk() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space.s30 }}
           >
-            <Text variant="secondary" color={colors.ink55} style={{ marginBottom: space.s16 }}>
+            <Text variant="meta" style={{ marginBottom: space.s12 }}>
               This changes what the agent will actually take, not how it describes itself.
             </Text>
 
-            <View style={{ gap: space.s10 }}>
-              {state.options.map((o) => (
-                <RadioCard
-                  key={o.profile}
-                  title={PROFILE_TITLE[o.profile]}
-                  detail={o.blurb}
-                  tag={o.profile === active ? 'In force' : undefined}
-                  selected={(picked ?? active) === o.profile}
-                  onPress={() => setPicked(o.profile)}
-                />
-              ))}
-            </View>
+            {/* The three profiles as one card of radio rows (2026-11-19), the one in force tagged. */}
+            <Panel padding={space.s14}>
+              {state.options.map((o) => {
+                const on = (picked ?? active) === o.profile;
+                return (
+                  <Press
+                    key={o.profile}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${PROFILE_TITLE[o.profile]}. ${o.blurb}`}
+                    onPress={() => setPicked(o.profile)}
+                    style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s6 }}
+                  >
+                    <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                        <Text variant="rowTitle">{PROFILE_TITLE[o.profile]}</Text>
+                        {o.profile === active ? <MiniBadge label="In force" /> : null}
+                      </View>
+                      <Text variant="meta" numberOfLines={2}>
+                        {o.blurb}
+                      </Text>
+                    </View>
+                    <View
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 11,
+                        backgroundColor: on ? colors.accent : colors.control,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {on ? <Icon name="check" size={13} color={colors.accentInk} strokeWidth={3} /> : null}
+                    </View>
+                  </Press>
+                );
+              })}
+            </Panel>
 
             {/*
               What would change, and only what would change.
@@ -125,24 +154,18 @@ export default function AgentRisk() {
               exists to do for them, and buries the two that matter.
             */}
             {choice && changes.length > 0 ? (
-              <View style={{ marginTop: space.s20 }}>
-                <Text variant="cardTitle" style={{ marginBottom: space.s8 }}>
-                  What changes
-                </Text>
+              <Panel title="What changes" style={{ marginTop: space.s14 }}>
                 {changes.map((d, i) => (
                   <ChangeLine key={d.label} {...d} divider={i < changes.length - 1} />
                 ))}
-              </View>
+              </Panel>
             ) : activeOption ? (
               /* Otherwise the full set for what is in force, so the current behaviour is readable. */
-              <View style={{ marginTop: space.s20 }}>
-                <Text variant="cardTitle" style={{ marginBottom: space.s8 }}>
-                  In force now
-                </Text>
+              <Panel title="In force now" style={{ marginTop: space.s14 }}>
                 {settingLines(activeOption.settings).map((line, i, all) => (
                   <SettingLine key={line.label} {...line} divider={i < all.length - 1} />
                 ))}
-              </View>
+              </Panel>
             ) : null}
 
             {failure ? (
