@@ -26,6 +26,7 @@ import { useNow } from '@/state/useNow';
 import { useStore } from '@/state/store';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebAgent } from '@/web/agent/WebAgent';
+import { AgentsHome } from '@/agents/AgentsHome';
 import {
   NoticeRow,
   ListRow,
@@ -48,12 +49,15 @@ import {
 const AGENT_AVATAR = require('../../assets/art/agent-avatar.png');
 const EMPTY_CREW = require('../../assets/art/empty-crew.png');
 
-/** A desktop window gets the agent's own page (`src/web/agent`); a phone keeps Chats. */
+/**
+ * A desktop window gets the agent's own page (`src/web/agent`). The phone gets the Agents tab (PROTOTYPE on mono-proto,
+ * `src/agents/AgentsHome.tsx`, after Sanctum's Earn page); the messenger list stays below as `Chats`.
+ */
 export default function ChatsRoute() {
-  return useDesktop() ? <WebAgent /> : <Chats />;
+  return useDesktop() ? <WebAgent /> : <AgentsHome />;
 }
 
-function Chats() {
+export function Chats() {
   const router = useRouter();
   const showChat = useChatDrawer((s) => s.show);
   const status = useAgentStatus();

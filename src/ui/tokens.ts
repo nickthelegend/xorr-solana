@@ -229,14 +229,76 @@ const agent = {
   strategist: { c1: '#C79BFF', c2: '#7B3FE4' },
 } as const;
 
+/**
+ * The two palettes the founder is choosing between (PROTOTYPE, 2026-11-18): `dark` is his pick of Clashy v14's colours
+ * (the values above); `light` is the Sanctum app's own ground, black for the primary action, greys for fills. Both keep
+ * the same components; Metro reads `EXPO_PUBLIC_XORR_THEME=light` at build time to draw the light one.
+ */
+export const THEME_MODE: 'dark' | 'light' = process.env.EXPO_PUBLIC_XORR_THEME === 'light' ? 'light' : 'dark';
+
+/** The brand card (Sanctum's one filled colour block, the balance card): lavender with dark ink on black. */
+const brand = { brandCard: '#AB9FF2', brandCardInk: '#160F33' } as const;
+
+const light = {
+  bg: '#FFFFFF',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F5F5F7',
+  control: '#F1F1F3',
+  controlPress: '#E7E7EB',
+  switchOff: '#E3E3E8',
+  inputBg: '#F3F3F5',
+  sheetBg: '#FFFFFF',
+  chip: '#EDEDF0',
+  bubble: '#F3F3F5',
+  tabOff: '#C4C4CB',
+  tabOffDetail: '#E1E1E6',
+  ink: '#0B0B0C',
+  ink70: 'rgba(11,11,12,0.7)',
+  ink65: 'rgba(11,11,12,0.65)',
+  ink55: '#86868F',
+  ink50: 'rgba(11,11,12,0.5)',
+  ink45: 'rgba(11,11,12,0.45)',
+  ink40: 'rgba(11,11,12,0.4)',
+  ink38: 'rgba(11,11,12,0.38)',
+  ink35: 'rgba(11,11,12,0.35)',
+  ink32: 'rgba(11,11,12,0.32)',
+  ink30: 'rgba(11,11,12,0.3)',
+  ink28: 'rgba(11,11,12,0.28)',
+  hairline: '#F0F0F3',
+  hairlineStrong: '#E8E8EC',
+  ghostBorder: 'rgba(11,11,12,0.1)',
+  pending: 'rgba(11,11,12,0.16)',
+  selectedBorder: '#0B0B0C',
+  radioBorder: 'rgba(11,11,12,0.22)',
+  up: '#16A34A',
+  upBg: 'rgba(22,163,74,0.10)',
+  upInk: '#FFFFFF',
+  down: '#E5383B',
+  downBg: 'rgba(229,56,59,0.10)',
+  warn: '#B7791F',
+  warnBg: 'rgba(183,121,31,0.12)',
+  neutralBg: 'rgba(11,11,12,0.05)',
+  candleUp: '#16A34A',
+  candleDown: '#E5383B',
+  accent: '#0B0B0C',
+  accentInk: '#FFFFFF',
+  accentBg: 'rgba(11,11,12,0.06)',
+  accentDeep: '#000000',
+  brandLavender: '#7C6CE6',
+  brandCard: '#8C7CF0',
+  brandCardInk: '#FFFFFF',
+} as const;
+
 export const colors = Object.freeze({
   ...surfaces,
   ...ink,
   ...hairline,
   ...semantic,
+  ...brand,
   ...scan,
   sheet,
   agent,
+  ...(THEME_MODE === 'light' ? light : {}),
 });
 
 export type AgentGradientName = keyof typeof agent;

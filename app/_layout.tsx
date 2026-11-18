@@ -16,7 +16,7 @@ import { CallWatcher } from '@/crew/CallWatcher';
 import { BetaGuard } from '@/beta/BetaGuard';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppPrivyProvider } from '@/auth/PrivyProvider';
-import { PhoneFrame, colors, useReducedMotion } from '@/ui';
+import { PhoneFrame, THEME_MODE, colors, useReducedMotion } from '@/ui';
 import { WebShell } from '@/web/WebShell';
 import { useDesktop, useDesktopWindow } from '@/desktop/useDesktop';
 import { DIALOG_ROUTES, PHONE_PRESENTATION } from '@/web/Dialog';
@@ -199,7 +199,7 @@ export default function RootLayout() {
     return (
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
         <SafeAreaProvider>
-          <StatusBar style="light" />
+          <StatusBar style={THEME_MODE === 'light' ? 'dark' : 'light'} />
           <AppRoutes />
         </SafeAreaProvider>
       </GestureHandlerRootView>
@@ -217,7 +217,7 @@ export default function RootLayout() {
         <AgentTradeAlerts />
         <PadSession />
         {/* The app is true-black by design; the OS theme never gets to change it. */}
-        <StatusBar style="light" />
+        <StatusBar style={THEME_MODE === 'light' ? 'dark' : 'light'} />
         {/*
           Inside the frame, so the tab bar and the chat sheet are constrained with the content —
           both position themselves against their parent, and a per-screen fix would have left them

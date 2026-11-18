@@ -1,45 +1,63 @@
 /**
- * Home, simple (2026-11-18, PROTOTYPE on mono-proto): the founder's pick, Clashy v14's dark colours and components in
- * the Sanctum app's simple structure. The wallet's avatar with search and inbox, one balance card (net worth, today's
- * move, the agent's state and four round actions), the holdings as plain rows, and the strategies the agent can copy,
- * proven on chain. Nothing else: the market lists and the feature cards live on the Markets tab and in the "+" sheet.
+ * Home, built to the Sanctum app's home (2026-11-18, PROTOTYPE on mono-proto; references in
+ * grokbot/design-references/leader-refs/xorr-layout-study/sanctum): the mascot avatar with two round buttons, one
+ * brand-coloured balance card with the balance centred, a soft chip and the XORR agent spilling out of its corner, two
+ * grey pills, the assets as roomy rows with no dividers (name with its move inline, units under it, value on the right),
+ * then Sanctum's Library cards as the strategies the agent can copy. Every figure is read live; nothing is filled in.
  */
 import React, { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { system } from '@/data/system';
 import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
+import { logoProps, useLogos } from '@/data/useLogos';
+import { assetGradient } from '@/design/gradients';
 import { useHasHydrated, useStore } from '@/state/store';
 import { selectionTick } from '@/ui/haptics';
 import { useAgentStatus } from '@/shell/AgentStatus';
 import { useCrewUnread } from '@/crew/CallWatcher';
 import { Icon, type IconName } from '@/design/Icon';
-import { Holdings } from '@/home/HomeLists';
 import { todayChange } from '@/nav/home';
 import { strategyMarket, type ListedStrategy } from '@/strategyMarket/api';
 import { KIND_LABEL, VERDICT_LABEL, daysLive, returnPct } from '@/strategyMarket/format';
 import { tourSeen } from '@/home/tour';
 import { markHomePaint } from '@/perf/probe';
 import {
-  ListRow,
+  AssetMark,
   Placeholder,
   Press,
   Screen,
-  SectionHeader,
   SplitFigure,
   Text,
-  WalletMark,
+  alpha,
   colors,
   money,
   percent,
-  pnlTone,
+  quantity,
   radius,
   size,
   space,
 } from '@/ui';
+
+const AGENT_ART = require('../../assets/art/agent-avatar.png');
+const CARD_ART = [
+  require('../../assets/art/strategy-candles.png'),
+  require('../../assets/art/luck-dice.png'),
+  require('../../assets/art/verified.png'),
+] as const;
+
+const NAMES: Record<string, string> = { USDC: 'USD Coin', SOL: 'Solana' };
+/** Sanctum's short names: "NVIDIA", "Tesla", "SPDR S&P 500", without the token and company suffixes. */
+const shortName = (name: string) =>
+  name
+    .replace(/\s+xStock$/i, '')
+    .replace(/\s+(Inc\.?|Corporation|Corp\.?|Holdings|Platforms|Company|Co\.?|Ltd\.?|ETF Trust|Trust|Class [A-Z])$/gi, '')
+    .replace(/\s+(Inc\.?|Corporation|Platforms|Holdings)$/gi, '')
+    .trim();
 
 export function SimpleHome() {
   const router = useRouter();
@@ -50,12 +68,12 @@ export function SimpleHome() {
   const toggle = useStore((s) => s.toggleBalancesHidden);
   const balance = useAsync(() => repos.portfolio.balance(), [wallet?.address]);
   const history = useAsync(() => system.portfolioHistory('1D'), [wallet?.address]);
+  const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
   const agent = useAgentStatus();
   const unread = useCrewUnread((s) => s.unread);
   const strategies = useCachedAsync('home:strategies', () => strategyMarket.list({ sort: 'forward_return' }), []);
   useFreshOnReturn(balance);
   useFreshOnReturn(history);
-  const change = !history.loading && !history.error ? todayChange(history.data?.points, new Date()) : null;
   const signedIn = !!wallet;
   useEffect(() => {
     if (!signedIn) return;
@@ -67,123 +85,190 @@ export function SimpleHome() {
       alive = false;
     };
   }, [signedIn, router]);
+
+  const held = (balance.data?.holdings ?? []).filter((h) => h.units > 0);
+  // Nothing held yet: the most-traded stocks, live, so the first screen is still a market and not an empty card.
+  const popular =
+    !balance.loading && !held.length
+      ? [...(stocks.data?.rows ?? [])]
+          .filter((r) => r.price != null)
+          .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0))
+          .slice(0, 4)
+      : [];
+  const logos = useLogos([...held.map((h) => h.symbol), ...popular.map((r) => r.symbol)]);
   if (hydrated && walletChecked && !wallet) return <Redirect href="/welcome" />;
+
+  const change = !history.loading && !history.error ? todayChange(history.data?.points, new Date()) : null;
   const total = !balance.error && balance.data ? balance.data.total : null;
   const base = total !== null && change !== null ? total - change : null;
   const changePct = base && base > 0 && change !== null ? (change / base) * 100 : null;
   const running = agent.label === 'Running';
-  const top = (strategies.data?.strategies ?? []).slice(0, 3);
+  const dayChange = new Map((stocks.data?.rows ?? []).map((r) => [r.symbol, r.change24hPct]));
+  const cards = (strategies.data?.strategies ?? []).slice(0, 4);
+  const inkOnCard = colors.brandCardInk;
 
   return (
     <Screen tabBar>
-      <ScrollView
-        onLayout={markHomePaint}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 140, gap: space.s16 }}
-      >
-        {/* The top row: the avatar opens the wallet; search and the inbox as round icon buttons (Clashy v14). */}
-        <View style={{ height: 52, flexDirection: 'row', alignItems: 'center' }}>
-          {wallet ? (
-            <Press
-              testID="home-wallet"
-              accessibilityRole="button"
-              accessibilityLabel="Open wallet"
-              hitHeight={size.hit}
-              hitWidth={size.hit}
-              onPress={() => router.push('/you')}
-            >
-              <WalletMark address={wallet.address} size={38} />
-            </Press>
-          ) : null}
+      <ScrollView onLayout={markHomePaint} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
+        {/* Sanctum's top row: the mascot avatar (the wallet), and two round light buttons. */}
+        <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
+          <Press
+            testID="home-wallet"
+            accessibilityRole="button"
+            accessibilityLabel="Open wallet"
+            hitHeight={size.hit}
+            hitWidth={size.hit}
+            onPress={() => router.push('/you')}
+            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brandCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Image source={AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
+          </Press>
           <View style={{ flex: 1 }} />
-          <RoundButton icon="search" label="Search" onPress={() => router.push('/find')} />
+          <RoundButton icon="gift" label="Invite friends" onPress={() => router.push('/invite')} />
           <RoundButton
-            icon="bell"
-            label={unread ? `Inbox, ${unread} new` : 'Inbox'}
+            icon={unread ? 'bell' : 'gear'}
+            label={unread ? `Inbox, ${unread} new` : 'Settings'}
             dot={!!unread}
-            onPress={() => router.push('/inbox')}
+            onPress={() => router.push(unread ? '/inbox' : '/you')}
           />
         </View>
 
-        {/*
-          Sanctum's one balance card in v14's finish: the card surface, the one big number at 40, today's move in green
-          or red, the agent's state, and v14's round actions inside it. No art in the card (v14 rule 3).
-        */}
-        <View style={{ borderRadius: radius.note, backgroundColor: colors.surfaceAlt, padding: space.s16, gap: space.s4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text variant="meta" style={{ flex: 1 }}>
-              Net worth
+        {/* The one brand-coloured card: the balance centred, today's move, the agent's chip; the agent spills out. */}
+        <View style={{ marginTop: space.s10 }}>
+          <Press
+            testID="home-balance"
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+            onPress={() => {
+              selectionTick();
+              toggle();
+              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
+            }}
+            style={{
+              height: 212,
+              borderRadius: 28,
+              backgroundColor: colors.brandCard,
+              alignItems: 'center',
+              paddingTop: space.s38,
+              gap: space.s4,
+            }}
+          >
+            {balance.loading ? (
+              <Placeholder height={space.s44} width={180} />
+            ) : (
+              <SplitFigure variant="displayL" color={inkOnCard}>
+                {total !== null ? money(total) : '—'}
+              </SplitFigure>
+            )}
+            <Text variant="meta" color={alpha(inkOnCard, 0.72)}>
+              {hidden
+                ? 'Balance hidden'
+                : change !== null
+                  ? `${money(change, { signed: true })}${changePct !== null ? ` (${percent(changePct)})` : ''} today`
+                  : balance.error
+                    ? 'Balance didn’t load'
+                    : 'Your money, on Solana'}
             </Text>
             <Press
               accessibilityRole="button"
               accessibilityLabel="Open your agent"
               onPress={() => router.push('/agent-home')}
               style={{
+                marginTop: space.s12,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.s6,
-                height: 28,
-                paddingHorizontal: space.s10,
+                height: 30,
+                paddingHorizontal: space.s12,
                 borderRadius: radius.full,
-                backgroundColor: colors.control,
+                backgroundColor: alpha(inkOnCard, 0.14),
               }}
             >
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : colors.ink38 }} />
-              <Text variant="label" color={colors.ink}>
-                {running ? 'Agent trading' : agent.label === 'Checking' ? 'Checking agent' : 'Agent paused'}
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(inkOnCard, 0.45) }} />
+              <Text variant="label" color={inkOnCard}>
+                {running ? 'Agent trading' : agent.label === 'Checking' ? 'Checking your agent' : 'Agent paused'}
+              </Text>
+            </Press>
+          </Press>
+          {/* Sanctum's mascot spills over the card's lower left edge. */}
+          <Image
+            source={AGENT_ART}
+            pointerEvents="none"
+            style={{ position: 'absolute', left: -18, bottom: -26, width: 118, height: 118 }}
+            contentFit="contain"
+            accessibilityIgnoresInvertColors
+          />
+        </View>
+
+        {/* Sanctum's two grey pills. */}
+        <View style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s34 }}>
+          <Pill icon="plus" label="Add money" onPress={() => router.push('/deposit')} />
+          <Pill icon="swap" label="Trade" onPress={() => router.push('/trade')} />
+        </View>
+
+        {/* The assets, Sanctum's roomy rows. */}
+        <View style={{ marginTop: space.s16 }}>
+          {balance.loading ? (
+            <Placeholder height={64} />
+          ) : held.length ? (
+            held.map((h) => (
+              <AssetRow
+                key={h.symbol}
+                mark={<AssetMark gradient={assetGradient(h.symbol)} {...logoProps(logos, h.symbol)} size={40} />}
+                name={NAMES[h.symbol] ?? h.symbol}
+                move={dayChange.get(h.symbol) ?? null}
+                sub={`${quantity(h.units, h.symbol === 'USDC' ? 2 : 4)} ${h.symbol}`}
+                value={money(h.usd)}
+                onPress={() => router.push('/portfolio')}
+              />
+            ))
+          ) : (
+            <>
+              <Text variant="section" style={{ marginBottom: space.s4 }}>
+                Popular to start
+              </Text>
+              {popular.map((r) => (
+                <AssetRow
+                  key={r.symbol}
+                  mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={40} />}
+                  name={shortName(r.name)}
+                  move={r.change24hPct}
+                  sub={`${r.symbol} · stock`}
+                  value={money(r.price!)}
+                  onPress={() => router.push({ pathname: '/venue-market', params: { kind: 'stocks', venue: 'jupiter', market: r.symbol } })}
+                />
+              ))}
+            </>
+          )}
+        </View>
+
+        {/* Sanctum's Library cards, as the strategies the agent can copy, each with its live record. */}
+        <View style={{ marginTop: space.s24 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s12 }}>
+            <Text variant="section" style={{ flex: 1 }}>
+              Copy a strategy
+            </Text>
+            <Press accessibilityRole="link" accessibilityLabel="See all strategies" hitHeight={size.hit} onPress={() => router.push('/market')}>
+              <Text variant="meta" color={colors.ink}>
+                See all
               </Text>
             </Press>
           </View>
-          <Press
-            testID="home-balance"
-            accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
-            style={{ alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center' }}
-            onPress={() => {
-              selectionTick();
-              toggle();
-              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
-            }}
-          >
-            {balance.loading ? (
-              <Placeholder height={space.s44} width={180} />
-            ) : (
-              <SplitFigure variant="displayL">{total !== null ? money(total) : '\u2014'}</SplitFigure>
-            )}
-          </Press>
-          <Text
-            variant="meta"
-            color={change === null || hidden ? colors.ink55 : change > 0 ? colors.up : change < 0 ? colors.down : colors.ink55}
-          >
-            {hidden
-              ? 'Balance hidden'
-              : change !== null
-                ? `${money(change, { signed: true })}${changePct !== null ? ` (${percent(changePct)})` : ''} today`
-                : balance.error
-                  ? 'Balance didn\u2019t load'
-                  : 'Your money, on Solana'}
-          </Text>
-          <View style={{ flexDirection: 'row', gap: space.s4, marginTop: space.s14 }}>
-            <RoundAction icon="plus" label="Add" primary onPress={() => router.push('/deposit')} />
-            <RoundAction icon="send" label="Send" onPress={() => router.push('/send')} />
-            <RoundAction icon="swap" label="Trade" onPress={() => router.push('/trade')} />
-            <RoundAction icon="sparkle" label="Agent" onPress={() => router.push('/agent-home')} />
-          </View>
-        </View>
-
-        <Holdings />
-
-        {/* The agentic part: strategies the agent can copy, each with its live record. */}
-        <View>
-          <SectionHeader title="Strategies to copy" action="See all" onAction={() => router.push('/market')} />
           {strategies.loading && !strategies.data ? (
-            <Placeholder height={64} />
-          ) : top.length ? (
-            top.map((s, i) => <StrategyRow key={s.id} s={s} last={i === top.length - 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />)
+            <Placeholder height={200} />
+          ) : cards.length ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: space.s12, paddingHorizontal: space.gutter }}
+              style={{ marginHorizontal: -space.gutter }}
+            >
+              {cards.map((s, i) => (
+                <StrategyCard key={s.id} s={s} index={i} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+              ))}
+            </ScrollView>
           ) : (
-            <Text variant="meta" style={{ paddingVertical: space.s12 }}>
-              {strategies.error ? 'Strategies didn’t load' : 'No strategies listed yet'}
-            </Text>
+            <Text variant="meta">{strategies.error ? 'Strategies didn’t load' : 'No strategies listed yet'}</Text>
           )}
         </View>
       </ScrollView>
@@ -217,59 +302,116 @@ function RoundButton({ icon, label, dot, onPress }: { icon: IconName; label: str
   );
 }
 
-/** Clashy v14's round action: a 52pt circle with its icon, the label under it; the primary one is lavender. */
-function RoundAction({ icon, label, primary, onPress }: { icon: IconName; label: string; primary?: boolean; onPress: () => void }) {
+function Pill({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ flex: 1, alignItems: 'center', gap: space.s6 }}
+      style={{
+        flex: 1,
+        height: 48,
+        borderRadius: radius.full,
+        backgroundColor: colors.control,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.s8,
+      }}
     >
-      <View
-        style={{
-          width: 52,
-          height: 52,
-          borderRadius: 26,
-          backgroundColor: primary ? colors.accent : colors.control,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icon name={icon} size={20} color={primary ? colors.accentInk : colors.ink} />
+      <Icon name={icon} size={18} color={colors.ink} />
+      <Text variant="button">{label}</Text>
+    </Press>
+  );
+}
+
+/** Sanctum's asset row: the logo, the name with its move inline in green or red, units under it, the value right. */
+function AssetRow({
+  mark,
+  name,
+  move,
+  sub,
+  value,
+  onPress,
+}: {
+  mark: React.ReactNode;
+  name: string;
+  move: number | null;
+  sub: string;
+  value: string;
+  onPress: () => void;
+}) {
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${value}`}
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s12 }}
+    >
+      {mark}
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s6 }}>
+          <Text variant="rowTitle" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {name}
+          </Text>
+          {move != null ? (
+            <Text variant="meta" color={move > 0 ? colors.up : move < 0 ? colors.down : colors.ink55} style={{ fontVariant: ['tabular-nums'] }}>
+              {percent(move)}
+            </Text>
+          ) : null}
+        </View>
+        <Text variant="meta" numberOfLines={1}>
+          {sub}
+        </Text>
       </View>
-      <Text variant="label" color={colors.ink} numberOfLines={1}>
-        {label}
+      <Text variant="rowValue" figure="own">
+        {value}
       </Text>
     </Press>
   );
 }
 
-function StrategyRow({ s, last, onPress }: { s: ListedStrategy; last: boolean; onPress: () => void }) {
+/** One of Sanctum's Library cards: a colour block with the art up top and the title at the foot. */
+export function StrategyCard({ s, index, onPress }: { s: ListedStrategy; index: number; onPress: () => void }) {
+  const brand = index === 0;
+  const ink = brand ? colors.brandCardInk : colors.ink;
   const r = s.forward.returnPct;
   return (
-    <ListRow
-      mark={
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: colors.control,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="sparkle" size={18} color={colors.brandLavender} />
-        </View>
-      }
-      title={s.title}
-      meta={[KIND_LABEL[s.instrument.kind], daysLive(s.forward.daysLive), s.luck ? VERDICT_LABEL[s.luck.verdict] : null]
-        .filter(Boolean)
-        .join(' · ')}
-      change={{ label: returnPct(r), tone: pnlTone(r, 0.05) }}
-      divider={!last}
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${s.title}, ${returnPct(r)} forward`}
       onPress={onPress}
-    />
+      style={{
+        width: 216,
+        height: 232,
+        borderRadius: 24,
+        backgroundColor: brand ? colors.brandCard : colors.surfaceAlt,
+        padding: space.s16,
+        justifyContent: 'flex-end',
+        overflow: 'hidden',
+      }}
+    >
+      <Image
+        source={CARD_ART[index % CARD_ART.length]}
+        style={{ position: 'absolute', top: 10, alignSelf: 'center', width: 132, height: 120 }}
+        contentFit="contain"
+        accessibilityIgnoresInvertColors
+      />
+      <Text variant="label" color={alpha(ink, 0.7)} numberOfLines={1}>
+        {[KIND_LABEL[s.instrument.kind], daysLive(s.forward.daysLive), s.luck ? VERDICT_LABEL[s.luck.verdict] : null]
+          .filter(Boolean)
+          .join(' · ')}
+      </Text>
+      <Text variant="section" color={ink} numberOfLines={2}>
+        {s.title}
+      </Text>
+      <Text
+        variant="meta"
+        color={brand ? ink : r > 0 ? colors.up : r < 0 ? colors.down : colors.ink55}
+        style={{ marginTop: space.s2, fontVariant: ['tabular-nums'] }}
+      >
+        {`${returnPct(r)} since listed`}
+      </Text>
+    </Press>
   );
 }
