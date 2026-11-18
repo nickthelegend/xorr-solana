@@ -115,7 +115,14 @@ perpsRoutes.get('/perps/:venue/book', async (c) => {
   const symbol = market.parse(c.req.query('market'));
   if (venue !== 'phoenix')
     return c.json({ venue, market: symbol, book: null, reason: 'This venue has no order book' });
-  return c.json({ venue, market: symbol, book: await phoenix.orderBook(symbol) });
+  try {
+    return c.json({ venue, market: symbol, book: await phoenix.orderBook(symbol) });
+  } catch (e) {
+    // A market Phoenix does not list has no book there; say so rather than fail the panel.
+    if (e instanceof Error && /unknown Phoenix market/.test(e.message))
+      return c.json({ venue, market: symbol, book: null, reason: 'Phoenix does not list this market' });
+    throw e;
+  }
 });
 perpsRoutes.get('/perps/:venue/positions', async (c) => {
   const wallet = owner.parse(c.req.query('owner')),
