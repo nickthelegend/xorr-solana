@@ -24,6 +24,7 @@ import {
   colors,
   divider,
   money,
+  radius,
   size,
   space,
 } from '@/ui';
@@ -59,7 +60,7 @@ export function SignalBudgetSection({ agentId, agentName, hired }: { agentId: st
   const lines = (activity.data ?? []).filter((a) => a.agent === agentName && HIRE_LINE.test(a.action)).slice(0, 5);
 
   return (
-    <View style={{ paddingVertical: space.s16, gap: space.s10, ...divider }}>
+    <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.panelLg, padding: space.s16, gap: space.s10 }}>
       <SectionTitle
         right={
           hired && b !== undefined ? (

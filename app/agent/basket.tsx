@@ -13,6 +13,9 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  StatPanel,
+  Panel,
+  ArtHero,
   BackButton,
   ErrorState,
   Fill,
@@ -40,6 +43,8 @@ import {
   type BasketState,
 } from '@/bot/basket';
 
+const EMPTY_BASKET = require('../../assets/art/empty-wallet.png');
+
 export default function AgentBasket() {
   const goBack = useGoBack();
   const read = useAsync(() => api.get<BasketState>('/agents/basket'), []);
@@ -66,10 +71,11 @@ export default function AgentBasket() {
         ) : !state ? (
           <LoadingRows count={4} height={size.rowLg} />
         ) : !state.configured ? (
-          <Text variant="secondary" color={colors.ink55}>
-            No basket set. A basket is a list of target weights — 40% NVDAx, 30% TSLAx, 30% AAPLx —
-            that the agent buys and sells to hold, once a sleeve drifts past the band you choose.
-          </Text>
+          <ArtHero
+            art={EMPTY_BASKET}
+            title="No basket yet"
+            line="A basket is a list of target weights, like 40% NVDAx, 30% TSLAx and 30% AAPLx, that the agent buys and sells to hold once a sleeve drifts past the band you choose."
+          />
         ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -104,24 +110,16 @@ function BasketBody({
       */}
       {note ? <NoteStrip kind="blocked">{note}</NoteStrip> : null}
 
-      <Row
-        title="Basket value"
-        value={
-          state.unpriced.length > 0 ? (
-            <Text variant="rowPrimary" color={colors.ink55}>
-              Unavailable
-            </Text>
-          ) : (
-            <Price figure="own">{money(state.totalUsd)}</Price>
-          )
-        }
-        secondary={`Rebalanced ${state.cadence} once a sleeve is ${state.bandPct} points out`}
-        height={size.rowLg}
+      {/* Sanctum's stat card (2026-11-19): the basket's value, and the rule that keeps it. */}
+      <StatPanel
+        label="Basket value"
+        value={state.unpriced.length > 0 ? 'Unavailable' : money(state.totalUsd)}
+        tone={state.unpriced.length > 0 ? 'muted' : 'ink'}
+        caption={`Rebalanced ${state.cadence} once a sleeve is ${state.bandPct} points out`}
+        style={{ marginTop: space.s8 }}
       />
 
-      <Text variant="cardTitle" style={{ marginTop: space.s16, marginBottom: space.s8 }}>
-        Weights
-      </Text>
+      <Panel title="Weights" sub="Target, then what it holds" style={{ marginTop: space.s14 }}>
 
       {state.sleeves.map((s, i, all) => (
         <Row
@@ -153,6 +151,7 @@ function BasketBody({
           divider={i < all.length - 1}
         />
       ))}
+      </Panel>
 
       {/*
         What happens next, by the same rule the planner uses rather than an approximation of it.
@@ -169,9 +168,7 @@ function BasketBody({
       */}
       {runs && runs.length > 0 ? (
         <>
-          <Text variant="cardTitle" style={{ marginTop: space.s20, marginBottom: space.s8 }}>
-            Recent runs
-          </Text>
+          <Panel title="Recent runs" style={{ marginTop: space.s14 }}>
           {runs.map((r, i) => (
             <Row
               key={r.id}
@@ -192,6 +189,7 @@ function BasketBody({
               divider={i < runs.length - 1}
             />
           ))}
+          </Panel>
         </>
       ) : null}
     </>

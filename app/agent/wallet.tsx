@@ -11,6 +11,7 @@ import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   Button,
   ErrorState,
   Fill,
@@ -22,11 +23,9 @@ import {
   Price,
   Screen,
   Segmented,
-  SheetCard,
   Text,
   colors,
   money,
-  radius,
   space,
 } from '@/ui';
 import { useAsync } from '@/data/useAsync';
@@ -106,7 +105,7 @@ export default function AgentWalletScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s16, gap: space.s14 }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s16} testID="agent-wallet-card">
+            <Panel padding={space.s16} testID="agent-wallet-card">
               <Text variant="footnote" color={colors.ink55}>
                 {`IN ${name.toUpperCase()}'S WALLET`}
               </Text>
@@ -129,7 +128,7 @@ export default function AgentWalletScreen() {
                     : 'The bot is not approved on it right now. Funding approves it again.'
                   : 'Not created yet. Funding creates it, in your wallet.'}
               </Text>
-            </SheetCard>
+            </Panel>
 
             <Segmented options={MODES} value={mode} onChange={(m) => { setMode(m); setAmount(''); setFailure(undefined); }} />
 

@@ -56,6 +56,9 @@ import { useDesktop } from '@/desktop/useDesktop';
 import { WebAgentDetail } from '@/web/agent/WebAgentDetail';
 import { SignalBudgetSection } from '@/strategyMarket/SignalBudgetSection';
 
+/** A section as Sanctum's grey card (2026-11-19). */
+const CARD = { backgroundColor: colors.surfaceAlt, borderRadius: radius.panelLg, padding: space.s16 } as const;
+
 const ORB = 84 as const;
 
 /** A desktop window gets the agent's page in the desktop app's parts (`src/web/agent`); the phone layout is unchanged. */
@@ -200,7 +203,7 @@ function MobileAgentDetail() {
             <SignalBudgetSection agentId={agent.id} agentName={agent.name} hired={!!agent.hired} />
           </Rise>
 
-          <Rise index={3} style={{ paddingVertical: space.s16, ...divider }}>
+          <Rise index={3} style={CARD}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text variant="cardTitle">Strategies</Text>
               <Press
@@ -270,7 +273,7 @@ function AgentWalletCard({ agentId, name }: { agentId: string; name: string }) {
   useFreshOnReturn(wallet);
   const w = wallet.data;
   return (
-    <View style={{ paddingVertical: space.s16, ...divider }} testID="agent-wallet-summary">
+    <View style={CARD} testID="agent-wallet-summary">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text variant="cardTitle">Its wallet</Text>
         {w ? (
@@ -363,7 +366,7 @@ function AgentRulesCard({ agentId, name, policy }: { agentId: string; name: stri
       onPress={() => router.push(`/agent/policy?id=${encodeURIComponent(agentId)}`)}
       accessibilityRole="button"
       accessibilityLabel={`${name}'s rules`}
-      style={{ paddingVertical: space.s16, ...divider }}
+      style={CARD}
       testID="agent-rules-summary"
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -386,8 +389,8 @@ function Stat({ label, value, tone = 'neutral' }: { label: string; value: string
       style={{
         flex: 1,
         paddingVertical: space.s14,
-        paddingHorizontal: space.s12,
-        borderRadius: radius.card,
+        paddingHorizontal: space.s14,
+        borderRadius: radius.panel,
         backgroundColor: colors.surfaceAlt,
       }}
     >

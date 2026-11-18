@@ -18,17 +18,15 @@ import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  Panel,
   AgentOrb,
   BackButton,
   Button,
-  Eyebrow,
   Fill,
   Press,
-  RadioCard,
   Screen,
   SignInPrompt,
   Text,
-  border,
   colors,
   divider,
   radius,
@@ -106,7 +104,7 @@ function NewAgent() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: space.s6, paddingBottom: space.s20, gap: space.s18 }}
+          contentContainerStyle={{ paddingTop: space.s6, paddingBottom: space.s20, gap: space.s14 }}
         >
           {/* The agent as it will look: its face and colour come from its name, as it is typed. */}
           <View style={{ alignItems: 'center', gap: space.s8 }}>
@@ -116,6 +114,7 @@ function NewAgent() {
             </Text>
           </View>
 
+          <Panel title="About it" sub="Its face and colour come from its name" style={{ gap: space.s12 }}>
           <Field
             label="Name"
             value={name}
@@ -134,24 +133,48 @@ function NewAgent() {
             capitalize="sentences"
             editable={!made}
           />
+          </Panel>
 
-          <View style={{ gap: space.s10 }}>
-            <Eyebrow small>Works like</Eyebrow>
-            {CHAT_AGENTS.map((a) => (
-              <RadioCard
-                key={a.id}
-                title={a.name}
-                detail={a.role}
-                selected={style === a.id}
-                onPress={() => {
-                  if (!made) setStyle(a.id);
-                }}
-              />
-            ))}
-          </View>
+          <Panel title="Works like" sub="Which agent it takes after" padding={space.s14}>
+            {CHAT_AGENTS.map((a) => {
+              const on = style === a.id;
+              return (
+                <Press
+                  key={a.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${a.name}. ${a.role}`}
+                  onPress={() => {
+                    if (!made) setStyle(a.id);
+                  }}
+                  style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="rowTitle" numberOfLines={1}>
+                      {a.name}
+                    </Text>
+                    <Text variant="meta" numberOfLines={1}>
+                      {a.role}
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      backgroundColor: on ? colors.accent : colors.control,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {on ? <Icon name="check" size={13} color={colors.accentInk} strokeWidth={3} /> : null}
+                  </View>
+                </Press>
+              );
+            })}
+          </Panel>
 
-          <View style={{ gap: space.s10 }}>
-            <Eyebrow small>{picked.length > 0 ? `Strategies · ${picked.length}` : 'Strategies'}</Eyebrow>
+          <Panel title={picked.length > 0 ? `Strategies · ${picked.length}` : 'Strategies'} style={{ gap: space.s10 }}>
             {picked.length === 0 ? (
               <Text variant="secondarySm" color={colors.ink55}>
                 {isSolana
@@ -193,11 +216,12 @@ function NewAgent() {
             )}
             <Button
               label={picked.length > 0 ? 'Change strategies' : 'Pick strategies'}
-              variant="ghost"
+              variant="secondary"
               onPress={() => router.push('/agent/strategies')}
             />
-          </View>
+          </Panel>
 
+          <Panel title="Money" sub="What it may spend" style={{ gap: space.s12 }}>
           {picked.length > 0 ? (
             <Field
               label="Each run"
@@ -216,6 +240,7 @@ function NewAgent() {
             keyboard="decimal-pad"
             editable={!made}
           />
+          </Panel>
 
           {error ? (
             <Text variant="secondarySm" color={colors.down}>
@@ -269,8 +294,8 @@ function Field({
   editable?: boolean;
 }) {
   return (
-    <View style={{ gap: space.s8 }}>
-      <Eyebrow small>{label}</Eyebrow>
+    <View style={{ gap: space.s6 }}>
+      <Text variant="meta">{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -284,11 +309,10 @@ function Field({
         accessibilityLabel={label}
         style={[
           typeScale.body,
-          border.input,
           {
             height: FIELD_H,
             borderRadius: radius.tile,
-            backgroundColor: colors.inputBg,
+            backgroundColor: colors.control,
             paddingHorizontal: space.s14,
             color: editable ? colors.ink : colors.ink55,
           },
