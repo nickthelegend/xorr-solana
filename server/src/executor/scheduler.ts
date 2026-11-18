@@ -25,6 +25,7 @@ import { sweepCorporateActions } from '../venues/corporate-actions.js';
 import { snapshotSweep } from '../portfolio/snapshots.js';
 import { seriesSweep } from '../venues/memes/series.js';
 import { agentSnapshotSweep } from '../agents/history.js';
+import { strategyMarketSweep } from '../strategy-market/sweep.js';
 
 export const TICK_MS = Number(process.env.SCHEDULER_TICK_MS ?? 30_000);
 
@@ -199,6 +200,20 @@ export async function tick(now: Date = new Date()): Promise<number> {
     }
   } catch (e) {
     log.error('[corporate-actions] sweep failed:', e instanceof Error ? e.message : e);
+  }
+
+  /*
+   * The Strategy Market (2026-11-18): listed strategies evaluated on live prices, their signals delivered to subscribers,
+   * monthly fees accrued, agents' signal budgets swept, and chain heads anchored on Solana on their own cadence. Before
+   * the audit anchor, so this tick's activity lines are in the head it publishes. Non-fatal like the sweeps around it.
+   */
+  try {
+    const m = await strategyMarketSweep(now);
+    if (m.signals || m.anchored || m.subscribed || m.unsubscribed) {
+      console.log(`[strategy-market] ${m.signals} signal(s), ${m.subscribed} hired, ${m.unsubscribed} dropped, ${m.anchored} anchored`);
+    }
+  } catch (e) {
+    log.error('[strategy-market] sweep failed:', e instanceof Error ? e.message : e);
   }
 
   /*

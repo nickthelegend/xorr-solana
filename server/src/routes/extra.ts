@@ -1,4 +1,5 @@
 /** Backtest, leaderboard and proposal routes — PLAN.md 12.10 / 12.22 / 12.23. */
+import { decideSignal } from '../strategy-market/delivery.js';
 import { ON_SOLANA } from '../solana/clusters.js';
 import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
@@ -443,6 +444,13 @@ extra.post('/proposals/:id/decide', async (c) => {
   if ('answer' in decided) return c.json(decided.answer);
 
   const { row } = decided;
+  /*
+   * A Strategy Market signal (2026-11-18): a spot one places through `guardAndSpend`, the Solana spend chokepoint, and a
+   * perp one answers with the ticket to sign in the subscriber's wallet (`strategy-market/delivery.ts`).
+   */
+  if (row.payload.source === 'strategy-market') {
+    return c.json(await decideSignal(w, row, body.decision));
+  }
   const text = (key: string) => (typeof row.payload[key] === 'string' ? (row.payload[key] as string) : '');
   const symbol = text('symbol') ? canonicalSymbol(text('symbol')) : '';
   const record = (detail: string, kind: 'trade' | 'block', payload: Record<string, unknown> = {}) =>

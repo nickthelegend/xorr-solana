@@ -49,6 +49,7 @@ import { crewRoutes } from './routes/crews.js';
 import { meRoutes } from './routes/me.js';
 import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
+import { strategyMarketRoutes } from './strategy-market/routes.js';
 import { guardRequests } from './http/guards.js';
 import { requestId, currentRequestId, log } from './http/request-id.js';
 import { startScheduler } from './executor/scheduler.js';
@@ -231,3 +232,5 @@ app.route('/', crewRoutes);
 app.route('/', meRoutes);
 // Closed beta: invite codes, each member's codes to share, feedback, and the operator's view of them.
 app.route('/', betaRoutes);
+// XORR Strategy Market (2026-11-18): make, prove, sell and hire strategies. Public reads under /market/strategies.
+app.route('/', strategyMarketRoutes);

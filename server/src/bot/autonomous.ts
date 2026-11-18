@@ -58,7 +58,11 @@ import {
  * `grid` was in this union and had no branch anywhere below it, so the type promised a strategy
  * nothing could ever return. A caller switching exhaustively on it was writing a dead arm.
  */
-export type StrategyKind = 'momentum' | 'event-driven' | 'dca';
+/**
+ * `strategy-signal` (2026-11-18): an entry signalled by a Strategy Market listing the agent is subscribed to, run
+ * through this same cycle so every gate below applies to it (`strategy-market/delivery.ts`).
+ */
+export type StrategyKind = 'momentum' | 'event-driven' | 'dca' | 'strategy-signal';
 
 /**
  * How far back a range is drawn. A month of readings, matching what the asset screen charts.
@@ -352,7 +356,7 @@ async function earningsWindow(symbol: string): Promise<{ days: number; errorDays
  * that fails reports multiplier 1 and no pending action, which is what a mint without the extension
  * looks like too.
  */
-async function corporateActionSignal(stock: XStockToken): Promise<CorporateActionSignal> {
+export async function corporateActionSignal(stock: XStockToken): Promise<CorporateActionSignal> {
   const scale = await readMintScale(stock.address).catch(() => null);
   if (!scale) return { multiplier: 1, pending: null, hoursUntil: null };
 

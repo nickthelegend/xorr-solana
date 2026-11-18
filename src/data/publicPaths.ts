@@ -65,6 +65,8 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/predict/venues',
   '/predict/categories',
   '/memes/feed',
+  /** Strategy Market listings: public stats and forward records, no rules and no user data. */
+  '/market/strategies',
 ];
 
 export const PUBLIC_PREFIXES: readonly string[] = [
@@ -83,6 +85,8 @@ export const PUBLIC_PATTERNS: readonly RegExp[] = [
   /^\/predict\/pmamm\/(markets|markets\/[^/]+|categories|compliance|prices|quote)$/,
   /^\/memes\/tokens\/[^/]+(\/safety)?$/,
   /^\/memes\/pools\/[^/]+\/chart$/,
+  // A listing's public detail and its verifier; subscribing stays behind a session.
+  /^\/market\/strategies\/[^/]+(\/verify)?$/,
 ];
 
 /** Does this path need a session? Query strings are ignored; the server routes on the path. */

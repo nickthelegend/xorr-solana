@@ -85,6 +85,8 @@ const PUBLIC_PATHS = new Set([
   '/predict/venues',
   '/predict/categories',
   '/memes/feed',
+  /** Strategy Market listings (2026-11-18): public stats and forward records, never anyone's rules or money. */
+  '/market/strategies',
 ]);
 
 /**
@@ -111,6 +113,8 @@ const PUBLIC_PATTERNS: readonly RegExp[] = [
   /^\/predict\/pmamm\/(markets|markets\/[^/]+|categories|compliance|prices|quote)$/,
   /^\/memes\/tokens\/[^/]+(\/safety)?$/,
   /^\/memes\/pools\/[^/]+\/chart$/,
+  // A listing's public detail and its verifier. Subscribing (`/market/strategies/:id/subscribe`) stays behind a session.
+  /^\/market\/strategies\/[^/]+(\/verify)?$/,
 ];
 
 
