@@ -106,6 +106,17 @@ perpsRoutes.get('/perps/:venue/funding', async (c) =>
 perpsRoutes.get('/perps/:venue/quote', async (c) =>
   c.json(await venueOf(c.req.param('venue')).perpQuote(order.parse(c.req.query()))),
 );
+/**
+ * The venue's live order book, where it has one (2026-11-19, the web terminal): Phoenix runs a central limit order book;
+ * the other venues price against pools or oracles and answer that they have no book, rather than an empty one.
+ */
+perpsRoutes.get('/perps/:venue/book', async (c) => {
+  const venue = c.req.param('venue');
+  const symbol = market.parse(c.req.query('market'));
+  if (venue !== 'phoenix')
+    return c.json({ venue, market: symbol, book: null, reason: 'This venue has no order book' });
+  return c.json({ venue, market: symbol, book: await phoenix.orderBook(symbol) });
+});
 perpsRoutes.get('/perps/:venue/positions', async (c) => {
   const wallet = owner.parse(c.req.query('owner')),
     options = account.parse(c.req.query());

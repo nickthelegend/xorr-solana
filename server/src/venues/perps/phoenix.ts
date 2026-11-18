@@ -157,6 +157,56 @@ async function bookOf(market: string) {
     usingClient((c) => c.api.orderbook().getOrderbook(market, { includeSplines: true })),
   );
 }
+type BookSide = readonly (readonly [number, number])[];
+/**
+ * The live book trimmed for a screen (2026-11-19, the web terminal's order book): the best `depth` levels a side, asks
+ * from the lowest and bids from the highest, each with the running dollar total from the touch, and the mid and spread.
+ * Sizes are in the market's base units, as Phoenix reports them. Pure.
+ */
+export function bookLevels(book: { asks: BookSide; bids: BookSide }, depth = 12) {
+  const clean = (side: BookSide) => side.filter(([p, q]) => p > 0 && q > 0);
+  const totals = (rows: (readonly [number, number])[]) => {
+    let total = 0;
+    return rows.map(([price, size]) => ({ price, size, totalUsd: (total += price * size) }));
+  };
+  const asks = clean(book.asks).slice().sort((a, b) => a[0] - b[0]).slice(0, depth);
+  const bids = clean(book.bids).slice().sort((a, b) => b[0] - a[0]).slice(0, depth);
+  const bestAsk = asks[0]?.[0] ?? null,
+    bestBid = bids[0]?.[0] ?? null;
+  const mid = bestAsk != null && bestBid != null ? (bestAsk + bestBid) / 2 : null;
+  return {
+    asks: totals(asks),
+    bids: totals(bids),
+    mid,
+    spreadBps: mid != null && bestAsk != null && bestBid != null ? ((bestAsk - bestBid) / mid) * 10_000 : null,
+  };
+}
+const bookReads = new Map<string, { at: number; promise: Promise<Awaited<ReturnType<typeof bookOf>>> }>();
+/** The book for a screen, read at most every 3 seconds per market (the quote path keeps its own 15-second cache). */
+export async function orderBook(value: string, depth = 12) {
+  const m = await marketOf(value);
+  let hit = bookReads.get(m.market);
+  if (!hit || Date.now() - hit.at > 3_000) {
+    const entry = {
+      at: Date.now(),
+      promise: usingClient((c) => c.api.orderbook().getOrderbook(m.market, { includeSplines: true })),
+    };
+    entry.promise.catch(() => {
+      if (bookReads.get(m.market) === entry) bookReads.delete(m.market);
+    });
+    bookReads.set(m.market, entry);
+    hit = entry;
+  }
+  const book = await hit.promise;
+  return {
+    venue: 'phoenix' as const,
+    market: m.market,
+    ...bookLevels(book, depth),
+    slot: book.slot,
+    observedAt: new Date().toISOString(),
+    cluster: 'mainnet-beta' as const,
+  };
+}
 function lotsDecimal(lots: bigint, decimals: number) {
   const digits = (lots < 0n ? -lots : lots).toString().padStart(decimals + 1, '0');
   return decimals ? `${digits.slice(0, -decimals)}.${digits.slice(-decimals)}` : digits;
