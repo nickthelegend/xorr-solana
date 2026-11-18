@@ -150,6 +150,15 @@ export function TradePositions({
   const [open, setOpen] = useState<Position>();
   // An empty book takes no room: the list below is what the person came for.
   if (!owner || (!state.loading && !state.error && !rows.length && !failed.length)) return null;
+  // Nothing open that could be read and only venues that would not answer: one line, not a section with no positions.
+  if (!state.loading && !state.error && !rows.length && failed.length) {
+    return (
+      <InlineError
+        error={new Error(`Positions at ${failed.map((v) => venueName(v.venue)).join(', ')} could not be read right now.`)}
+        onRetry={state.reload}
+      />
+    );
+  }
   return (
     <View style={{ gap: space.s10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
