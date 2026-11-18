@@ -13,21 +13,20 @@ import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useLogos } from '@/data/useLogos';
 import { useSignedOut } from '@/auth/useSignedOut';
 import {
-  EmptyState,
-  ErrorState,
+  ChipTabs,
+  EmptyLine,
   Fill,
-  HeaderBar,
-  IconButton,
+  InfoSheet,
   LoadingRows,
-  Pill,
-  PillRow,
+  NoticeRow,
   Screen,
   Text,
-  colors,
+  TextTabs,
   signIn,
   size,
   space,
 } from '@/ui';
+import { HeaderIcon } from '@/trade/AssetDetail';
 import { strategyMarket, type InstrumentKind, type MarketSort, type Verdict } from '@/strategyMarket/api';
 import { instrumentSymbol } from '@/strategyMarket/format';
 import { MarketRow } from '@/strategyMarket/parts';
@@ -36,7 +35,7 @@ const SORTS: readonly { value: MarketSort; label: string }[] = [
   { value: 'forward_return', label: 'Proven live' },
   { value: 'deflated_sharpe', label: 'Deflated Sharpe' },
   { value: 'subscribers', label: 'Subscribers' },
-  { value: 'drawdown', label: 'Lowest drawdown' },
+  { value: 'drawdown', label: 'Drawdown' },
 ];
 
 type Filter = { kind?: InstrumentKind; verdict?: Verdict };
@@ -53,6 +52,11 @@ const VERDICTS: readonly { value: Verdict; label: string }[] = [
   { value: 'likely luck', label: 'Likely luck' },
 ];
 
+/** One chip row (level 2): what it trades, then how the luck score judged it. */
+const FILTERS: readonly { value: string; label: string }[] = [{ value: 'all', label: 'All' }, ...KINDS, ...VERDICTS];
+
+const CANDLES = require('../../assets/art/strategy-candles.png');
+
 export default function StrategyMarket() {
   const goBack = useGoBack();
   const router = useRouter();
@@ -66,75 +70,63 @@ export default function StrategyMarket() {
   const filtered = !!(filter.kind || filter.verdict);
 
   const make = () => (signedOut ? signIn() : router.push('/market/new'));
+  const [about, setAbout] = useState(false);
 
   return (
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
-        <HeaderBar
-          onBack={goBack}
-          title={<Text variant="screenTitle">Strategy Market</Text>}
-          right={
-            <View style={{ flexDirection: 'row', gap: space.s8 }}>
-              <IconButton
-                name="assets"
-                accessibilityLabel="My strategies and earnings"
-                onPress={() => (signedOut ? signIn() : router.push('/market/me'))}
-              />
-              <IconButton name="plus" accessibilityLabel="Make a strategy" onPress={make} />
-            </View>
+        {/* G2b: back, the title, My strategies and +. */}
+        <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+          <HeaderIcon name="back" label="Back" onPress={goBack} />
+          <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
+            Strategy Market
+          </Text>
+          <HeaderIcon name="document" label="About the Strategy Market" onPress={() => setAbout(true)} />
+          <HeaderIcon
+            name="assets"
+            label="My strategies and earnings"
+            onPress={() => (signedOut ? signIn() : router.push('/market/me'))}
+          />
+          <HeaderIcon name="plus" label="Make a strategy" onPress={make} testID="market-new" />
+        </View>
+        <TextTabs testID="market-sorts" options={SORTS} value={sort} onChange={setSort} />
+        <ChipTabs
+          testID="market-filters"
+          options={FILTERS}
+          value={filter.kind ?? filter.verdict ?? 'all'}
+          onChange={(v) =>
+            setFilter(
+              v === 'all'
+                ? {}
+                : KINDS.some((k) => k.value === v)
+                  ? { kind: v as InstrumentKind }
+                  : { verdict: v as Verdict },
+            )
           }
+          style={{ marginTop: space.s4 }}
         />
-        <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-          Each one runs on a sealed live record anchored on Solana, scored for luck. You see its trades, never its rules.
+        <Text variant="meta" style={{ marginTop: space.s8 }}>
+          Past performance says nothing about tomorrow.
         </Text>
       </View>
 
-      <PillRow style={{ marginTop: space.s14 }} contentPadding={space.gutter}>
-        {SORTS.map((s) => (
-          <Pill key={s.value} label={s.label} selected={s.value === sort} onPress={() => setSort(s.value)} />
-        ))}
-      </PillRow>
-      <PillRow style={{ marginTop: space.s8 }} contentPadding={space.gutter}>
-        <Pill label="All" selected={!filtered} onPress={() => setFilter({})} />
-        {KINDS.map((k) => (
-          <Pill
-            key={k.value}
-            label={k.label}
-            selected={filter.kind === k.value}
-            onPress={() => setFilter((f) => ({ ...f, kind: f.kind === k.value ? undefined : k.value }))}
-          />
-        ))}
-        {VERDICTS.map((v) => (
-          <Pill
-            key={v.value}
-            label={v.label}
-            selected={filter.verdict === v.value}
-            onPress={() => setFilter((f) => ({ ...f, verdict: f.verdict === v.value ? undefined : v.value }))}
-          />
-        ))}
-      </PillRow>
-
-      <Fill style={{ marginTop: space.s6 }}>
+      <Fill style={{ marginTop: space.s4 }}>
         {list.error && !list.data ? (
           <View style={{ paddingHorizontal: space.gutter, paddingTop: space.s12 }}>
-            <ErrorState error={list.error} onRetry={list.reload} />
+            <NoticeRow text="Strategies didn\u2019t load" onAction={list.reload} />
           </View>
         ) : list.loading && !list.data ? (
           <View style={{ paddingHorizontal: space.gutter }}>
-            <LoadingRows count={5} height={size.rowLg + space.s22} />
+            <LoadingRows count={5} height={76} />
           </View>
         ) : rows.length === 0 ? (
-          <View style={{ paddingHorizontal: space.gutter, paddingTop: space.s12 }}>
-            <EmptyState
-              icon="strategies"
+          <View style={{ paddingHorizontal: space.gutter }}>
+            <EmptyLine
               title={filtered ? 'Nothing matches' : 'No strategies listed yet'}
-              text={
-                filtered
-                  ? 'No listing fits these filters right now. Clear them to see every strategy.'
-                  : 'Describe a strategy in a sentence, backtest it on real candles and list it here.'
-              }
-              actionLabel={filtered ? 'Clear filters' : 'Make a strategy'}
+              line={filtered ? undefined : 'Describe one in a sentence; it is backtested on real candles'}
+              action={filtered ? 'Clear filters' : 'Make a strategy'}
               onAction={filtered ? () => setFilter({}) : make}
+              art={CANDLES}
             />
           </View>
         ) : (
@@ -142,9 +134,6 @@ export default function StrategyMarket() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30 }}
           >
-            <Text variant="footnote" color={colors.ink45} style={{ marginTop: space.s8 }}>
-              {list.data?.total ?? rows.length} listed · past performance says nothing about tomorrow
-            </Text>
             {rows.map((s, i) => (
               <MarketRow
                 key={s.id}
@@ -154,9 +143,22 @@ export default function StrategyMarket() {
                 onPress={() => router.push(`/market/${s.id}`)}
               />
             ))}
+            <Text variant="label" style={{ marginTop: space.s12 }}>
+              {`${list.data?.total ?? rows.length} listed`}
+            </Text>
           </ScrollView>
         )}
       </Fill>
+      {about ? (
+        <InfoSheet
+          title="Strategy Market"
+          lines={[
+            'Each strategy runs on a sealed live record anchored on Solana, scored for luck.',
+            'You see its trades, never its rules: they are committed to a hash when it is listed.',
+          ]}
+          onClose={() => setAbout(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

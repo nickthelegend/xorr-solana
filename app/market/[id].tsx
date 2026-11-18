@@ -6,7 +6,7 @@
  * Every figure is the executor's (`GET /market/strategies/:id` and `/verify`); a part it did not send is said missing.
  */
 import React, { useMemo, useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Image, Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useAsync } from '@/data/useAsync';
@@ -19,23 +19,27 @@ import { Icon } from '@/design/Icon';
 import {
   AreaChart,
   Button,
+  ChipTabs,
+  DOCK_CLEARANCE,
+  Dock,
+  EmptyLine,
   ErrorState,
-  HeaderBar,
   InlineError,
-  NoticeCard,
+  NoticeRow,
   Placeholder,
   Press,
   Price,
   Screen,
-  Segmented,
   Text,
+  TextTabs,
   colors,
   divider,
   pnlTone,
+  size,
   space,
   signIn,
 } from '@/ui';
-import { Rise } from '@/ui/Rise';
+import { HeaderIcon, StatGrid, shareMarket } from '@/trade/AssetDetail';
 import { strategyMarket, type StrategyDetail, type Verification } from '@/strategyMarket/api';
 import {
   daysLive,
@@ -43,15 +47,19 @@ import {
   instrumentSymbol,
   plainPct,
   priceLabel,
+  ratio,
   returnPct,
   shortHash,
   signalLine,
 } from '@/strategyMarket/format';
-import { Fact, InstrumentMark, LuckPanel, MetricFacts, RuleChips, SectionTitle } from '@/strategyMarket/parts';
+import { Fact, InstrumentMark, LuckPanel, RuleChips, SectionTitle, VerdictBadge } from '@/strategyMarket/parts';
 import { SubscribeSheet } from '@/strategyMarket/SubscribeSheet';
 
+const VERIFIED = require('../../assets/art/verified.png');
+const LUCK = require('../../assets/art/luck-dice.png');
+
 type Curve = 'live' | 'backtest';
-const CHART_H = 168;
+const CHART_H = 200;
 
 export default function StrategyDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -63,7 +71,19 @@ export default function StrategyDetailScreen() {
   return (
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
-        <HeaderBar onBack={goBack} title={<Text variant="screenTitle" numberOfLines={1}>Strategy</Text>} />
+        <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+          <HeaderIcon name="back" label="Back" onPress={goBack} />
+          <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
+            Strategy
+          </Text>
+          {s ? (
+            <HeaderIcon
+              name="external"
+              label="Share"
+              onPress={() => shareMarket(`${s.title} \u00B7 forward ${returnPct(s.forward.returnPct)} on XORR's Strategy Market`)}
+            />
+          ) : null}
+        </View>
       </View>
       {detail.error && !s ? (
         <View style={{ paddingHorizontal: space.gutter, paddingTop: space.s16 }}>
@@ -102,232 +122,265 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
   const shown = curve === 'live' ? forwardValues : backtestValues;
   const shownUp = shown.length > 1 ? shown[shown.length - 1]! >= shown[0]! : true;
 
+  const proof = useAsync<Verification>(() => strategyMarket.verify(s.id), [s.id]);
+  const [tab, setTab] = useState<'trades' | 'luck' | 'costs' | 'proof'>('trades');
+  const [more, setMore] = useState(false);
+  const m = s.backtest?.metrics;
+
   return (
     <>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30, gap: space.s26 }}
+        contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: DOCK_CLEARANCE, gap: space.s16 }}
       >
-        <Rise index={0} style={{ gap: space.s10, paddingTop: space.s14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-            <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={28} />
-            <Text variant="secondary" color={colors.ink55} numberOfLines={1} style={{ flex: 1 }}>
-              {s.instrument.label} · {s.timeframe} · {s.side}
-              {leverage && leverage > 1 ? ` ${leverage}x` : ''} · {mine ? 'by you' : `by ${s.author.wallet ?? 'unknown'}`}
-              {s.author.agent ? ' (agent)' : ''}
+        {/* §14 block 2: what it trades and who made it, the title, two lines of description. */}
+        <View style={{ gap: space.s8, paddingTop: space.s8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+            <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={24} />
+            <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>
+              {`${s.instrument.label} \u00B7 ${s.timeframe} \u00B7 ${s.side}${leverage && leverage > 1 ? ` ${leverage}\u00D7` : ''} \u00B7 ${mine ? 'by you' : `by ${s.author.wallet ?? 'unknown'}`}${s.author.agent ? ' (agent)' : ''}`}
             </Text>
           </View>
-          <Text variant="titleLg">{s.title}</Text>
+          <Text variant="title" numberOfLines={2}>
+            {s.title}
+          </Text>
           {s.about ? (
-            <Text variant="body" color={colors.ink55}>
-              {s.about}
-            </Text>
+            <Press accessibilityRole="button" accessibilityLabel={more ? 'Show less' : 'Show more'} onPress={() => setMore(!more)}>
+              <Text variant="body" color={colors.ink55} numberOfLines={more ? undefined : 2}>
+                {s.about}
+              </Text>
+            </Press>
           ) : null}
-          <View style={{ marginTop: space.s10, gap: space.s4 }}>
-            <Text variant="secondary" color={colors.ink55}>
-              Forward return
-            </Text>
-            <Price variant="heroBalance" figure="market" tone={live ? pnlTone(fwd.returnPct, 1) : 'neutral'}>
-              {live ? returnPct(fwd.returnPct, 2) : returnPct(0, 2)}
-            </Price>
-            <Text variant="secondary" color={colors.ink55} figure="market">
-              {daysLive(fwd.daysLive)}
-              {s.firstListedAt ? ` · since ${day(Date.parse(s.firstListedAt))}` : ''} · {fwd.closedTrades} closed trade
-              {fwd.closedTrades === 1 ? '' : 's'}
-              {fwd.hitRatePct !== null ? ` · ${plainPct(fwd.hitRatePct, 0)} hit` : ''}
-            </Text>
-          </View>
+        </View>
+
+        {/* §14 block 3: the forward return as the hero figure. */}
+        <View style={{ gap: space.s2 }}>
+          <Text variant="label">Forward return</Text>
+          <Price variant="displayL" figure="market" tone={live ? pnlTone(fwd.returnPct, 1) : 'neutral'}>
+            {live ? returnPct(fwd.returnPct, 2) : returnPct(0, 2)}
+          </Price>
+          <Text variant="meta" figure="market">
+            {`${s.firstListedAt ? `Live since ${day(Date.parse(s.firstListedAt))}` : daysLive(fwd.daysLive)} \u00B7 ${fwd.closedTrades} closed trade${fwd.closedTrades === 1 ? '' : 's'}${fwd.hitRatePct !== null ? ` \u00B7 ${plainPct(fwd.hitRatePct, 0)} hit` : ''}`}
+          </Text>
           {fwd.open ? (
-            <Text variant="secondarySm" color={colors.ink70} figure="market">
-              Open {fwd.open.side}
-              {fwd.open.unrealisedPct !== null ? `, ${returnPct(fwd.open.unrealisedPct)} on margin at the last live price` : ''}
+            <Text variant="meta" figure="market">
+              {`Open ${fwd.open.side}${fwd.open.unrealisedPct !== null ? `, ${returnPct(fwd.open.unrealisedPct)} on margin` : ''}`}
             </Text>
           ) : null}
-          {s.runner?.lastError ? (
-            <NoticeCard tone="wait" title="The live price did not answer" body={s.runner.lastError} />
-          ) : null}
-        </Rise>
+        </View>
+        {s.runner?.lastError ? <NoticeRow text={'The live price didn\u2019t answer'} onInfo={() => setTab('proof')} /> : null}
 
-        <Rise index={1} style={{ gap: space.s12 }}>
-          <Segmented<Curve>
-            options={[
-              { value: 'live', label: 'Forward (live)' },
-              { value: 'backtest', label: 'Backtest' },
-            ]}
-            value={curve}
-            onChange={setCurve}
-          />
-          {shown.length > 1 ? (
-            <AreaChart
-              data={shown}
-              height={CHART_H}
-              color={shownUp ? colors.up : colors.down}
-              figure="market"
-              endDot
-              drawIn
-              seriesKey={curve}
-              accessibilityLabel={curve === 'live' ? 'Forward equity' : 'Backtest equity'}
-            />
+        {/* §14 block 4: the proof, second on the page. Tapping it opens the Proof tab. */}
+        <Press
+          testID="strategy-proof"
+          accessibilityRole="button"
+          accessibilityLabel="Open the proof"
+          onPress={() => setTab('proof')}
+          style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s10 }, divider]}
+        >
+          {proof.data?.ok ? (
+            <Image source={VERIFIED} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />
           ) : (
-            <View style={{ height: CHART_H, justifyContent: 'center', ...divider }}>
-              <Text variant="body" color={colors.ink55}>
-                {curve === 'live'
-                  ? 'No closed trade on the live record yet. The curve starts with the first bar that closes after listing, and moves on each exit.'
-                  : 'This strategy has no backtest of its current rules.'}
-              </Text>
-            </View>
+            <Icon name={proof.data ? 'warning' : 'shield'} size={18} color={proof.data ? colors.warn : colors.ink55} />
           )}
-          {curve === 'backtest' && s.backtest ? (
-            <>
-              <MetricFacts m={s.backtest.metrics} />
-              <Text variant="footnote" color={colors.ink45}>
-                {s.backtest.range.bars} real {s.backtest.timeframe} bars, {day(s.backtest.range.from)} to {day(s.backtest.range.to)}.
-                {' '}Source: {s.backtest.source}.{s.backtest.closeOnly ? ' Closes only, so stops are checked at closes.' : ''}
-              </Text>
-            </>
+          <Text variant="rowTitle" style={{ flex: 1 }} numberOfLines={1}>
+            {proof.data ? (proof.data.ok ? 'Verified on Solana' : 'Anchor mismatch') : proof.error ? 'Proof not checked' : 'Checking on Solana'}
+          </Text>
+          {proof.data ? (
+            <Text variant="meta" numberOfLines={1}>
+              {`${proof.data.chain.length} signal${proof.data.chain.length === 1 ? '' : 's'} \u00B7 head ${shortHash(proof.data.chain.head, 4, 4)}`}
+            </Text>
           ) : null}
-          {curve === 'live' ? (
-            <View>
-              <Fact label="Signals on the record" value={String(fwd.signals)} />
-              <Fact label="Max drawdown, live" value={plainPct(fwd.maxDrawdownPct)} last />
-            </View>
-          ) : null}
-        </Rise>
+          <Icon name="chevron" size={13} color={colors.ink55} />
+        </Press>
 
+        {/* §14 block 5: the luck verdict and its one sentence; the working is in the Luck tab. */}
         {s.luck ? (
-          <Rise index={2} style={{ gap: space.s12 }}>
-            <SectionTitle>Is it luck?</SectionTitle>
-            <LuckPanel luck={s.luck} walkForward={s.backtest?.walkForward} />
-          </Rise>
-        ) : null}
-
-        <Rise index={2} style={{ gap: space.s12 }}>
-          {s.rules ? (
-            <>
-              <SectionTitle>{mine && s.sealed ? 'Rules (only you see these)' : 'Rules'}</SectionTitle>
-              <RuleChips rules={s.rules} />
-              {s.summary ? (
-                <Text variant="secondary" color={colors.ink55}>
-                  {s.summary}
-                </Text>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <SectionTitle>Rules are sealed</SectionTitle>
-              <Text variant="body" color={colors.ink55}>
-                You see every trade it signals, never the rules behind them. They were committed to a hash when it was listed,
-                so the author can later prove they never changed.
-              </Text>
-              <Fact label="Rules commitment" value={shortHash(s.commitment, 8, 6)} last />
-            </>
-          )}
-        </Rise>
-
-        <Rise index={3} style={{ gap: space.s4 }}>
-          <SectionTitle>Latest signals</SectionTitle>
-          {latest.length === 0 ? (
-            <Text variant="body" color={colors.ink55}>
-              Nothing on the record yet.
-            </Text>
-          ) : (
-            latest.map((sig, i) => (
-              <View
-                key={sig.seq}
-                style={[
-                  { flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s12 },
-                  i === latest.length - 1 ? null : divider,
-                ]}
-              >
-                <Text variant="secondarySm" color={colors.ink45} style={{ width: 28 }}>
-                  #{sig.seq}
-                </Text>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text variant="rowPrimary" numberOfLines={1} figure="market">
-                    {signalLine(sig.kind, sig.body)}
-                  </Text>
-                  <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-                    {when(Date.parse(sig.at))} · {shortHash(sig.hash)}
-                  </Text>
-                </View>
+          <Press
+            testID="strategy-luck"
+            accessibilityRole="button"
+            accessibilityLabel="Open the luck score"
+            onPress={() => setTab('luck')}
+            style={[{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.s10, paddingBottom: space.s12 }, divider]}
+          >
+            <Image source={LUCK} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 40, height: 40 }} resizeMode="contain" />
+            <View style={{ flex: 1, gap: space.s4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                <VerdictBadge verdict={s.luck.verdict} />
+                <Text variant="meta" figure="market">{`Deflated Sharpe ${ratio(s.luck.deflatedSharpe)}`}</Text>
               </View>
-            ))
-          )}
-        </Rise>
-
-        <Rise index={3}>
-          <VerifyPanel id={s.id} />
-        </Rise>
-
-        {s.backtest ? (
-          <Rise index={4} style={{ gap: space.s8 }}>
-            <SectionTitle>Costs it assumes</SectionTitle>
-            <View>
-              <Fact label="Fee, each side" value={plainPct(s.backtest.costs.feePct, 3)} />
-              <Fact label="Slippage, each side" value={plainPct(s.backtest.costs.slippagePct, 2)} last={!s.backtest.costs.fundingSource} />
-              {s.backtest.costs.fundingSource ? <Fact label="Funding" value="Venue’s hourly rate" last /> : null}
+              <Text variant="body" numberOfLines={2}>
+                {s.luck.why}
+              </Text>
             </View>
-            {s.backtest.costs.assumptions.map((a) => (
-              <Text key={a} variant="secondarySm" color={colors.ink55}>
-                {a}
-              </Text>
-            ))}
-            {s.backtest.costs.liquidation ? (
-              <Text variant="secondarySm" color={colors.ink55}>
-                {s.backtest.costs.liquidation}
-              </Text>
-            ) : null}
-          </Rise>
+          </Press>
         ) : null}
+
+        {/* §14 block 6: the curve, Forward or Backtest as a chip pair. */}
+        <ChipTabs
+          options={[
+            { value: 'live', label: 'Forward' },
+            { value: 'backtest', label: 'Backtest' },
+          ]}
+          value={curve}
+          onChange={setCurve}
+        />
+        {shown.length > 1 ? (
+          <AreaChart
+            data={shown}
+            height={CHART_H}
+            color={shownUp ? colors.up : colors.down}
+            figure="market"
+            endDot
+            drawIn
+            seriesKey={curve}
+            accessibilityLabel={curve === 'live' ? 'Forward equity' : 'Backtest equity'}
+          />
+        ) : (
+          <EmptyLine
+            title={curve === 'live' ? 'No closed trade yet' : 'No backtest of these rules'}
+            line={curve === 'live' ? 'The curve starts at the first exit after listing' : undefined}
+          />
+        )}
+
+        {/* §14 block 7: the backtest's figures as a flat grid. */}
+        {m ? (
+          <StatGrid
+            cells={[
+              ['Total return', returnPct(m.totalReturnPct)],
+              ['Sharpe', ratio(m.sharpe)],
+              ['Max drawdown', plainPct(m.maxDrawdownPct)],
+              ['Win rate', plainPct(m.winRatePct, 0)],
+              ['Time in market', plainPct(m.exposurePct, 0)],
+              ['Variants tried', s.luck ? String(s.luck.variantsTried) : '\u2014'],
+            ]}
+          />
+        ) : null}
+
+        <TextTabs
+          testID="strategy-tabs"
+          options={[
+            { value: 'trades', label: 'Trades' },
+            { value: 'luck', label: 'Luck' },
+            { value: 'costs', label: 'Costs' },
+            { value: 'proof', label: 'Proof' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+        {tab === 'luck' ? (
+          s.luck ? (
+            <LuckPanel luck={s.luck} walkForward={s.backtest?.walkForward} />
+          ) : (
+            <EmptyLine title="Not scored for luck yet" />
+          )
+        ) : tab === 'costs' ? (
+          s.backtest ? (
+            <View style={{ gap: space.s8 }}>
+              <View>
+                <Fact label="Fee, each side" value={plainPct(s.backtest.costs.feePct, 3)} />
+                <Fact label="Slippage, each side" value={plainPct(s.backtest.costs.slippagePct, 2)} last={!s.backtest.costs.fundingSource} />
+                {s.backtest.costs.fundingSource ? <Fact label="Funding" value={'Venue\u2019s hourly rate'} last /> : null}
+              </View>
+              {s.backtest.costs.assumptions.map((a) => (
+                <Text key={a} variant="meta">
+                  {a}
+                </Text>
+              ))}
+              {s.backtest.costs.liquidation ? <Text variant="meta">{s.backtest.costs.liquidation}</Text> : null}
+              <Text variant="label">
+                {`${s.backtest.range.bars} real ${s.backtest.timeframe} bars, ${day(s.backtest.range.from)} to ${day(s.backtest.range.to)} \u00B7 ${s.backtest.source}${s.backtest.closeOnly ? ' \u00B7 closes only' : ''}`}
+              </Text>
+            </View>
+          ) : (
+            <EmptyLine title="No backtest of these rules" />
+          )
+        ) : tab === 'proof' ? (
+          <VerifyPanel v={proof} />
+        ) : (
+          <View style={{ gap: space.s12 }}>
+            {s.rules ? (
+              <>
+                <SectionTitle>{mine && s.sealed ? 'Rules (only you see these)' : 'Rules'}</SectionTitle>
+                <RuleChips rules={s.rules} />
+                {s.summary ? <Text variant="meta">{s.summary}</Text> : null}
+              </>
+            ) : (
+              <View>
+                <Fact label="Rules" value="Sealed" />
+                <Fact label="Rules commitment" value={shortHash(s.commitment, 8, 6)} last />
+              </View>
+            )}
+            <View>
+              {latest.length === 0 ? (
+                <EmptyLine title="Nothing on the record yet" />
+              ) : (
+                latest.map((sig, i) => (
+                  <View
+                    key={sig.seq}
+                    style={[
+                      { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: size.listRow },
+                      i === latest.length - 1 ? null : divider,
+                    ]}
+                  >
+                    <Text variant="label" style={{ width: 28 }}>
+                      {`#${sig.seq}`}
+                    </Text>
+                    <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                      <Text variant="rowTitle" numberOfLines={1} figure="market">
+                        {signalLine(sig.kind, sig.body)}
+                      </Text>
+                      <Text variant="meta" numberOfLines={1}>
+                        {`${when(Date.parse(sig.at))} \u00B7 ${shortHash(sig.hash)}`}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </View>
+          </View>
+        )}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: space.gutter, paddingTop: space.s10, gap: space.s6, borderTopWidth: 1, borderTopColor: colors.hairline }}>
+      {/* §14 block 9: the docked Subscribe, Robinhood's single CTA. */}
+      <Dock testID="strategy-dock">
         {mine ? (
-          <Button label="My strategies and earnings" variant="secondary" onPress={() => router.push('/market/me')} />
+          <Button style={{ flex: 1 }} label="My strategies and earnings" variant="secondary" onPress={() => router.push('/market/me')} />
         ) : s.status !== 'listed' ? (
-          <Text variant="secondary" color={colors.ink55} align="center" style={{ paddingVertical: space.s12 }}>
-            Unlisted. It no longer takes subscribers.
-          </Text>
+          <Button style={{ flex: 1 }} label={'Unlisted \u00B7 not taking subscribers'} variant="secondary" disabled onPress={() => undefined} />
         ) : (
-          <>
-            <Button
-              label={signedOut ? 'Sign in to subscribe' : `Subscribe · ${priceLabel(s.price)}`}
-              onPress={() => (signedOut ? signIn() : setSubscribing(true))}
-            />
-          </>
+          <Button
+            style={{ flex: 1 }}
+            label={signedOut ? 'Sign in to subscribe' : `Subscribe \u00B7 ${priceLabel(s.price)}`}
+            onPress={() => (signedOut ? signIn() : setSubscribing(true))}
+          />
         )}
-      </View>
+      </Dock>
 
       {subscribing ? (
-        <SubscribeSheet
-          strategy={s}
-          leverage={leverage}
-          onClose={() => setSubscribing(false)}
-          onSubscribed={() => reload()}
-        />
+        <SubscribeSheet strategy={s} leverage={leverage} onClose={() => setSubscribing(false)} onSubscribed={() => reload()} />
       ) : null}
     </>
   );
 }
 
 /** "Verified on Solana": the chain recomputed from genesis and each anchor read back from the cluster. */
-function VerifyPanel({ id }: { id: string }) {
-  const v = useAsync<Verification>(() => strategyMarket.verify(id), [id]);
+function VerifyPanel({ v }: { v: ReturnType<typeof useAsync<Verification>> }) {
   const rpc = activeChain.rpcUrls.default.http[0] ?? '';
   const data = v.data;
   return (
     <View style={{ gap: space.s10 }}>
-      <SectionTitle
-        right={
-          <Press accessibilityRole="button" accessibilityLabel="Check the record again" hitHeight={44} onPress={v.reload}>
-            <Text variant="control" color={colors.accent}>
-              Check again
-            </Text>
-          </Press>
-        }
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel="Check the record again"
+        hitHeight={44}
+        onPress={v.reload}
+        style={{ alignSelf: 'flex-end' }}
       >
-        Verified on Solana
-      </SectionTitle>
+        <Text variant="pill" color={colors.accent}>
+          Check again
+        </Text>
+      </Press>
       {v.error && !data ? (
         <InlineError error={v.error} onRetry={v.reload} label="The verifier" />
       ) : !data || v.loading ? (

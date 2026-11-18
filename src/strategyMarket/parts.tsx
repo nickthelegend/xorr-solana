@@ -8,6 +8,7 @@ import { assetGradient } from '@/design/gradients';
 import { logoProps, perpLogoProps } from '@/data/useLogos';
 import {
   AssetMark,
+  ChangePill,
   Press,
   Price,
   Tag,
@@ -59,7 +60,11 @@ export function InstrumentMark({
   return <AssetMark gradient={assetGradient(symbol)} {...logo} size={size} />;
 }
 
-/** One listing: what it trades, its verdict, its live return and what it costs. */
+/**
+ * One listing, a leaderboard row (LAYOUT-BLUEPRINT §13, after fomo's and GMGN's): what it trades, the title on one
+ * line, then the luck badge carrying the deflated Sharpe and what it trades; the forward return as a filled pill on the
+ * right with its price under it.
+ */
 export function MarketRow({
   s,
   logos,
@@ -73,36 +78,38 @@ export function MarketRow({
 }) {
   const fwd = s.forward;
   const live = fwd.daysLive > 0;
+  const age = !live ? 'not started' : fwd.daysLive < 1 ? '<1d live' : `${Math.floor(fwd.daysLive)}d live`;
   return (
     <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${s.title}. ${s.luck ? VERDICT_LABEL[s.luck.verdict] : 'Unscored'}. Forward ${returnPct(fwd.returnPct)}, ${daysLive(fwd.daysLive)}.`}
-      style={[{ flexDirection: 'row', gap: space.s12, paddingVertical: space.s14 }, last ? null : divider]}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 76, paddingVertical: space.s10 }, last ? null : divider]}
     >
       <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} />
       <View style={{ flex: 1, minWidth: 0, gap: space.s4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s10 }}>
-          <Text variant="rowPrimary" numberOfLines={2} style={{ flex: 1 }}>
-            {s.title}
-          </Text>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Price variant="rowPrimary" figure="market" tone={live ? pnlTone(fwd.returnPct, 1) : 'neutral'}>
-              {live ? returnPct(fwd.returnPct) : '—'}
-            </Price>
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-          <VerdictBadge verdict={s.luck?.verdict} />
-          <Text variant="secondarySm" color={colors.ink55} numberOfLines={1} style={{ flex: 1 }}>
-            {s.instrument.label} · {s.timeframe} · {s.side}
-          </Text>
-          <Text variant="secondarySm" color={colors.ink55} numberOfLines={1}>
-            {daysLive(fwd.daysLive)}
+        <Text variant="rowTitle" numberOfLines={1}>
+          {s.title}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+          <Tag
+            label={`${s.luck ? VERDICT_LABEL[s.luck.verdict] : 'Unscored'}${s.luck ? ` \u00B7 DSR ${ratio(s.luck.deflatedSharpe)}` : ''}`}
+            small
+            colors={s.luck ? VERDICT_SKIN[s.luck.verdict] : undefined}
+          />
+          <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>
+            {`${s.instrument.label} \u00B7 ${s.timeframe} \u00B7 ${s.side} \u00B7 ${s.subscribers} sub${s.subscribers === 1 ? '' : 's'} \u00B7 ${age}`}
           </Text>
         </View>
-        <Text variant="secondarySm" color={colors.ink55} numberOfLines={1} figure="market">
-          DSR {ratio(s.luck?.deflatedSharpe)} · {s.subscribers} subscriber{s.subscribers === 1 ? '' : 's'} · {priceShort(s.price)}
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: space.s4 }}>
+        <ChangePill
+          label={live ? returnPct(fwd.returnPct) : '\u2014'}
+          tone={live ? pnlTone(fwd.returnPct, 1) : 'neutral'}
+          style={{ alignSelf: 'flex-end' }}
+        />
+        <Text variant="meta" numberOfLines={1}>
+          {priceShort(s.price)}
         </Text>
       </View>
     </Press>
