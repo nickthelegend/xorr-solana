@@ -3,7 +3,7 @@
  * Don't author custom ones."
  */
 import { PadSession } from '@/pad/usePad';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { Stack, router, usePathname } from 'expo-router';
 import { hiddenOn, solanaRedirect } from '@/nav/solanaRoutes';
@@ -162,6 +162,13 @@ function ChatDrawer() {
 export default function RootLayout() {
   const path = usePathname();
   /*
+   * The public proof page is drawn without Privy only when the app OPENS on it. Once any other route has been shown,
+   * its screens stay mounted under the stack and read Privy, so dropping the provider for an in-app visit to
+   * /predict/stats took the whole app down with "Cannot read property 'isReady' of null".
+   */
+  const [sawPrivateRoute, setSawPrivateRoute] = useState(() => !isPublicStatsPage(path));
+  if (!sawPrivateRoute && !isPublicStatsPage(path)) setSawPrivateRoute(true);
+  /*
    * Hold the splash until the typefaces are in.
    *
    * Without this the app paints one frame in the platform's fallback face and then reflows when
@@ -188,7 +195,7 @@ export default function RootLayout() {
 
   // A public proof page needs neither a wallet nor authenticated background effects.
   // Keep the real navigator so direct links and returning to Trade work normally.
-  if (isPublicStatsPage(path)) {
+  if (isPublicStatsPage(path) && !sawPrivateRoute) {
     return (
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
         <SafeAreaProvider>
