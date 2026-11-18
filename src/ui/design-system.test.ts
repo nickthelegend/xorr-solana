@@ -113,11 +113,12 @@ describe('type scale — design.md §2', () => {
       displayL: [40, 48, '600', -0.8],
       displayM: [34, 40, '600', -0.7],
       amount: [48, 56, '600', -1],
-      title: [22, 28, '700', -0.3],
+      // Clashy v14's scale (mono-proto, 2026-11-18): title 24, section heads 17, row titles and values 15.
+      title: [24, 30, '700', -0.4],
       tab: [18, 24, '700', -0.2],
-      section: [18, 24, '600', -0.2],
-      rowTitle: [16, 20, '600', 0],
-      rowValue: [16, 20, '600', 0],
+      section: [17, 22, '600', -0.2],
+      rowTitle: [15, 20, '600', 0],
+      rowValue: [15, 20, '600', 0],
       body: [15, 22, '400', 0],
       meta: [13, 18, '400', 0],
       pill: [13, 16, '600', 0],
@@ -400,22 +401,22 @@ describe('tokens', () => {
   });
 
   it('the §1 colours are verbatim', () => {
-    // 2026-11-18 evening, PROTOTYPE (mono-proto): black and white after the Sanctum app — a white ground that cards sit
-    // flush on, black for the primary action with white words on it, green and red for gains and Yes / No, purple as
-    // a sparing third colour. Before this, the purple theme (#0E0E10 ground, #A79CEE accent).
-    expect(colors.bg).toBe('#FFFFFF');
+    // 2026-11-18 evening, PROTOTYPE (mono-proto): Clashy v14's dark palette inside Sanctum's simple structure, the
+    // founder's pick. Pure black, one card surface, one lavender accent with dark ink on it, green and red for numbers.
+    expect(colors.bg).toBe('#000000');
     expect(colors.surface).toBe(colors.bg);
-    expect(colors.accent).toBe('#0B0B0C');
-    expect(colors.accentInk).toBe('#FFFFFF');
-    expect(colors.chip).toBe('#EDEDF0');
-    expect(colors.brandLavender).toBe('#7C6CE6');
-    expect(colors.up).toBe('#16A34A');
-    expect(colors.down).toBe('#E5383B');
-    expect(colors.warn).toBe('#B7791F');
-    expect(colors.candleUp).toBe('#16A34A');
-    expect(colors.candleDown).toBe('#E5383B');
-    expect(colors.hairline).toBe('#F0F0F3');
-    expect(colors.hairlineStrong).toBe('#E8E8EC');
+    expect(colors.surfaceAlt).toBe('#0F0F12');
+    expect(colors.control).toBe('#1E1C25');
+    expect(colors.accent).toBe('#AB9FF2');
+    expect(colors.accentInk).toBe('#160F33');
+    expect(colors.chip).toBe('#1E1C25');
+    expect(colors.up).toBe('#30D158');
+    expect(colors.down).toBe('#FF453A');
+    expect(colors.warn).toBe('#E8C64A');
+    expect(colors.candleUp).toBe('#30D158');
+    expect(colors.candleDown).toBe('#FF453A');
+    expect(colors.hairline).toBe('#1E1E22');
+    expect(colors.hairlineStrong).toBe('#232328');
     expect(colors.cardBorder).toBe('transparent');
     expect(colors.sheet.bg).toBe('#FFFFFF');
     expect(colors.sheet.fill).toBe('#F2F2F5');

@@ -199,7 +199,7 @@ export default function RootLayout() {
     return (
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
         <SafeAreaProvider>
-          <StatusBar style="dark" />
+          <StatusBar style="light" />
           <AppRoutes />
         </SafeAreaProvider>
       </GestureHandlerRootView>
@@ -217,7 +217,7 @@ export default function RootLayout() {
         <AgentTradeAlerts />
         <PadSession />
         {/* The app is true-black by design; the OS theme never gets to change it. */}
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {/*
           Inside the frame, so the tab bar and the chat sheet are constrained with the content —
           both position themselves against their parent, and a per-screen fix would have left them

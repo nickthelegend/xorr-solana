@@ -16,20 +16,17 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Icon, type IconName } from '@/design/Icon';
-import { MiniBadge, Press, Text, alpha, colors, compactMoney, radius, size, space } from '@/ui';
+import { MiniBadge, Press, Text, colors, compactMoney, radius, size, space } from '@/ui';
 import { PREDICT_VENUE_LABEL } from '@/trade/predictList';
 import {
   CATEGORY_LABEL,
   chanceText,
-  elapsed,
   endsText,
   initials,
   payoutMultiple,
   type Outcome,
   type PredictEvent,
 } from './events';
-
-const DICE = require('../../assets/art/luck-dice.png');
 
 export type RailItem = { value: string; label: string; icon: IconName };
 
@@ -174,88 +171,69 @@ export function statusLine(e: Pick<PredictEvent, 'category' | 'venue' | 'endTs'>
     .join(' · ');
 }
 
-/** The banner (Polymarket's season card): one event, its leader, and how far through its run it is. */
+/**
+ * The featured event (Polymarket's season card) in Clashy v14's finish: the one card surface, the event's category
+ * icon in a 44pt circle, its title, its leader, and how far through its run it is. No art in the card (v14 rule 3).
+ */
 export function FeaturedEvent({ event, onOpen }: { event: PredictEvent; onOpen: () => void }) {
   const lead = event.outcomes[0];
-  const progress = elapsed(event.startTs, event.endTs);
   return (
     <Press
       testID="predict-featured"
       accessibilityRole="button"
       accessibilityLabel={`Open ${event.title}`}
       onPress={onOpen}
-      style={{
-        height: 172,
-        borderRadius: radius.card,
-        backgroundColor: colors.accent,
-        overflow: 'hidden',
-        padding: space.s16,
-        justifyContent: 'space-between',
-      }}
+      style={{ borderRadius: radius.note, backgroundColor: colors.surfaceAlt, padding: space.s16, gap: space.s12 }}
     >
-      <Image
-        source={DICE}
-        style={{ position: 'absolute', right: -18, top: 6, width: 150, height: 150 }}
-        contentFit="contain"
-        accessibilityIgnoresInvertColors
-      />
-      <View style={{ maxWidth: '68%', gap: space.s4 }}>
-        <Text variant="label" color={colors.brandLavender} numberOfLines={1}>
-          {[event.category ? CATEGORY_LABEL[event.category] : null, event.trending ? 'Trending' : null]
-            .filter(Boolean)
-            .join(' · ') || (PREDICT_VENUE_LABEL[event.venue ?? ''] ?? 'Featured')}
-        </Text>
-        <Text variant="title" color={colors.accentInk} numberOfLines={2}>
-          {event.title}
-        </Text>
-        {lead && !event.binary ? (
-          <Text variant="meta" color={alpha(colors.accentInk, 0.62)} numberOfLines={1}>
-            {`${lead.label} leads · ${chanceText(lead.chance)}`}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: colors.control,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={(event.category && CATEGORY_ICON[event.category]) || 'compass'} size={20} color={colors.accent} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="label" numberOfLines={1}>
+            {[event.category ? CATEGORY_LABEL[event.category] : null, event.trending ? 'Trending' : null, PREDICT_VENUE_LABEL[event.venue ?? ''] ?? null]
+              .filter(Boolean)
+              .join(' \u00B7 ')}
           </Text>
-        ) : null}
-      </View>
-      <View style={{ maxWidth: '68%', gap: space.s6 }}>
-        <Text variant="label" color={alpha(colors.accentInk, 0.7)} numberOfLines={1}>
-          {[
-            event.binary ? null : `${event.size} outcomes`,
-            event.volumeUsd != null ? `${compactMoney(event.volumeUsd)} vol` : null,
-            progress == null ? endsText(event.endTs) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        {progress != null ? (
-          <View style={{ height: 10, justifyContent: 'center' }} accessibilityLabel={`${Math.round(progress * 100)}% of its run has passed`}>
-            <View style={{ height: 3, borderRadius: 2, backgroundColor: alpha(colors.accentInk, 0.22) }} />
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                width: `${progress * 100}%`,
-                height: 3,
-                borderRadius: 2,
-                backgroundColor: colors.brandLavender,
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                left: `${progress * 100}%`,
-                marginLeft: -5,
-                width: 10,
-                height: 10,
-                borderRadius: 5,
-                backgroundColor: colors.accentInk,
-              }}
-            />
-          </View>
-        ) : null}
-        {progress != null ? (
-          <Text variant="label" color={alpha(colors.accentInk, 0.55)} numberOfLines={1}>
-            {endsText(event.endTs)}
+          <Text variant="section" numberOfLines={2}>
+            {event.title}
           </Text>
-        ) : null}
+        </View>
       </View>
+      {lead && !event.binary ? (
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s8 }}>
+          <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+            {lead.label}
+          </Text>
+          <Text variant="rowValue" figure="market">
+            {chanceText(lead.chance)}
+          </Text>
+        </View>
+      ) : null}
+      {lead && !event.binary && lead.chance != null ? (
+        // The leader's chance as a bar under its row, in the same lavender as the rest of the page's one accent.
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.control }}>
+          <View style={{ width: `${Math.max(2, Math.min(100, lead.chance))}%`, height: 4, borderRadius: 2, backgroundColor: colors.accent }} />
+        </View>
+      ) : null}
+      <Text variant="meta" numberOfLines={1}>
+        {[
+          event.binary ? null : `${event.size} outcomes`,
+          event.volumeUsd != null ? `${compactMoney(event.volumeUsd)} vol` : null,
+          endsText(event.endTs),
+        ]
+          .filter(Boolean)
+          .join(' \u00B7 ')}
+      </Text>
     </Press>
   );
 }
@@ -383,16 +361,16 @@ export function EventBlock({
 
 /**
  * An outcome's colours: Yes green and No red on a binary market (the founder's rule, 2026-11-18); on an event with
- * several outcomes the leader is the black primary and the rest are grey.
+ * several outcomes the leader is white with black words (v14's selected item) and the rest are grey.
  */
 export function outcomeTone(o: Outcome, lead: boolean): { fill: string; ink: string; bar: string; text: string } {
   if (!o.row.event) {
     return o.side === 'yes'
       ? { fill: colors.up, ink: colors.upInk, bar: colors.up, text: colors.up }
-      : { fill: colors.down, ink: colors.upInk, bar: colors.down, text: colors.down };
+      : { fill: colors.down, ink: colors.ink, bar: colors.down, text: colors.down };
   }
   return lead
-    ? { fill: colors.accent, ink: colors.accentInk, bar: colors.accent, text: colors.ink }
+    ? { fill: colors.ink, ink: colors.bg, bar: colors.ink, text: colors.ink }
     : { fill: colors.control, ink: colors.ink, bar: colors.ink30, text: colors.ink };
 }
 

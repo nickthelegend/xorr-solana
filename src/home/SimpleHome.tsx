@@ -1,12 +1,11 @@
 /**
- * Home, simple (2026-11-18, PROTOTYPE on mono-proto), after the Sanctum app's home: the wallet's avatar with two round
- * buttons, one black balance card with the XORR agent peeking in and what it is doing, two grey pill buttons, the
- * holdings as plain rows, and the strategies the agent can copy, proven on chain. Nothing else: search, the market
- * lists and the feature cards live on the Markets tab and in the "+" sheet.
+ * Home, simple (2026-11-18, PROTOTYPE on mono-proto): the founder's pick, Clashy v14's dark colours and components in
+ * the Sanctum app's simple structure. The wallet's avatar with search and inbox, one balance card (net worth, today's
+ * move, the agent's state and four round actions), the holdings as plain rows, and the strategies the agent can copy,
+ * proven on chain. Nothing else: the market lists and the feature cards live on the Markets tab and in the "+" sheet.
  */
 import React, { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
-import { Image } from 'expo-image';
 import { Redirect, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { system } from '@/data/system';
@@ -33,7 +32,6 @@ import {
   SplitFigure,
   Text,
   WalletMark,
-  alpha,
   colors,
   money,
   percent,
@@ -42,8 +40,6 @@ import {
   size,
   space,
 } from '@/ui';
-
-const AGENT_ART = require('../../assets/art/agent-avatar.png');
 
 export function SimpleHome() {
   const router = useRouter();
@@ -85,7 +81,7 @@ export function SimpleHome() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 140, gap: space.s16 }}
       >
-        {/* Sanctum's top row: the avatar opens the wallet; two round buttons on the right. */}
+        {/* The top row: the avatar opens the wallet; search and the inbox as round icon buttons (Clashy v14). */}
         <View style={{ height: 52, flexDirection: 'row', alignItems: 'center' }}>
           {wallet ? (
             <Press
@@ -100,7 +96,7 @@ export function SimpleHome() {
             </Press>
           ) : null}
           <View style={{ flex: 1 }} />
-          <RoundButton icon="gift" label="Invite friends" onPress={() => router.push('/invite')} />
+          <RoundButton icon="search" label="Search" onPress={() => router.push('/find')} />
           <RoundButton
             icon="bell"
             label={unread ? `Inbox, ${unread} new` : 'Inbox'}
@@ -109,72 +105,70 @@ export function SimpleHome() {
           />
         </View>
 
-        {/* The one filled card: the balance, today's move, and the agent at work, peeking in from the corner. */}
-        <Press
-          testID="home-balance"
-          accessibilityRole="button"
-          accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
-          onPress={() => {
-            selectionTick();
-            toggle();
-            AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
-          }}
-          style={{
-            height: 196,
-            borderRadius: radius.panelLg,
-            backgroundColor: colors.accent,
-            overflow: 'hidden',
-            alignItems: 'center',
-            paddingTop: space.s30,
-            gap: space.s6,
-          }}
-        >
-          <Image
-            source={AGENT_ART}
-            style={{ position: 'absolute', left: -14, bottom: -22, width: 112, height: 112 }}
-            contentFit="contain"
-            accessibilityIgnoresInvertColors
-          />
-          {balance.loading ? (
-            <Placeholder height={space.s44} width={180} />
-          ) : (
-            <SplitFigure variant="displayL" color={colors.accentInk}>
-              {total !== null ? money(total) : '—'}
-            </SplitFigure>
-          )}
-          <Text variant="meta" color={alpha(colors.accentInk, 0.62)}>
-            {change !== null
-              ? `${money(change, { signed: true })}${changePct !== null ? ` (${percent(changePct)})` : ''} today`
-              : balance.error
-                ? 'Balance didn’t load · tap Retry below'
-                : 'Your money, on Solana'}
-          </Text>
+        {/*
+          Sanctum's one balance card in v14's finish: the card surface, the one big number at 40, today's move in green
+          or red, the agent's state, and v14's round actions inside it. No art in the card (v14 rule 3).
+        */}
+        <View style={{ borderRadius: radius.note, backgroundColor: colors.surfaceAlt, padding: space.s16, gap: space.s4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text variant="meta" style={{ flex: 1 }}>
+              Net worth
+            </Text>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel="Open your agent"
+              onPress={() => router.push('/agent-home')}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.s6,
+                height: 28,
+                paddingHorizontal: space.s10,
+                borderRadius: radius.full,
+                backgroundColor: colors.control,
+              }}
+            >
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : colors.ink38 }} />
+              <Text variant="label" color={colors.ink}>
+                {running ? 'Agent trading' : agent.label === 'Checking' ? 'Checking agent' : 'Agent paused'}
+              </Text>
+            </Press>
+          </View>
           <Press
+            testID="home-balance"
             accessibilityRole="button"
-            accessibilityLabel="Open your agent"
-            onPress={() => router.push('/agent-home')}
-            style={{
-              marginTop: space.s10,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.s6,
-              height: 30,
-              paddingHorizontal: space.s12,
-              borderRadius: radius.full,
-              backgroundColor: alpha(colors.accentInk, 0.12),
+            accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+            style={{ alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center' }}
+            onPress={() => {
+              selectionTick();
+              toggle();
+              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
             }}
           >
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(colors.accentInk, 0.4) }} />
-            <Text variant="label" color={colors.accentInk}>
-              {running ? 'Agent trading' : agent.label === 'Checking' ? 'Checking your agent' : 'Agent paused'}
-            </Text>
+            {balance.loading ? (
+              <Placeholder height={space.s44} width={180} />
+            ) : (
+              <SplitFigure variant="displayL">{total !== null ? money(total) : '\u2014'}</SplitFigure>
+            )}
           </Press>
-        </Press>
-
-        {/* Sanctum's two grey pills. */}
-        <View style={{ flexDirection: 'row', gap: space.s10 }}>
-          <Pill icon="plus" label="Add money" onPress={() => router.push('/deposit')} />
-          <Pill icon="swap" label="Trade" onPress={() => router.push('/trade')} />
+          <Text
+            variant="meta"
+            color={change === null || hidden ? colors.ink55 : change > 0 ? colors.up : change < 0 ? colors.down : colors.ink55}
+          >
+            {hidden
+              ? 'Balance hidden'
+              : change !== null
+                ? `${money(change, { signed: true })}${changePct !== null ? ` (${percent(changePct)})` : ''} today`
+                : balance.error
+                  ? 'Balance didn\u2019t load'
+                  : 'Your money, on Solana'}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: space.s4, marginTop: space.s14 }}>
+            <RoundAction icon="plus" label="Add" primary onPress={() => router.push('/deposit')} />
+            <RoundAction icon="send" label="Send" onPress={() => router.push('/send')} />
+            <RoundAction icon="swap" label="Trade" onPress={() => router.push('/trade')} />
+            <RoundAction icon="sparkle" label="Agent" onPress={() => router.push('/agent-home')} />
+          </View>
         </View>
 
         <Holdings />
@@ -210,7 +204,7 @@ function RoundButton({ icon, label, dot, onPress }: { icon: IconName; label: str
         height: 40,
         marginLeft: space.s8,
         borderRadius: 20,
-        backgroundColor: colors.surfaceAlt,
+        backgroundColor: colors.control,
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -223,25 +217,30 @@ function RoundButton({ icon, label, dot, onPress }: { icon: IconName; label: str
   );
 }
 
-function Pill({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+/** Clashy v14's round action: a 52pt circle with its icon, the label under it; the primary one is lavender. */
+function RoundAction({ icon, label, primary, onPress }: { icon: IconName; label: string; primary?: boolean; onPress: () => void }) {
   return (
     <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{
-        flex: 1,
-        height: 48,
-        borderRadius: radius.full,
-        backgroundColor: colors.surfaceAlt,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: space.s8,
-      }}
+      style={{ flex: 1, alignItems: 'center', gap: space.s6 }}
     >
-      <Icon name={icon} size={18} color={colors.ink} />
-      <Text variant="button">{label}</Text>
+      <View
+        style={{
+          width: 52,
+          height: 52,
+          borderRadius: 26,
+          backgroundColor: primary ? colors.accent : colors.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon name={icon} size={20} color={primary ? colors.accentInk : colors.ink} />
+      </View>
+      <Text variant="label" color={colors.ink} numberOfLines={1}>
+        {label}
+      </Text>
     </Press>
   );
 }
@@ -253,9 +252,9 @@ function StrategyRow({ s, last, onPress }: { s: ListedStrategy; last: boolean; o
       mark={
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: radius.square,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
             backgroundColor: colors.control,
             alignItems: 'center',
             justifyContent: 'center',

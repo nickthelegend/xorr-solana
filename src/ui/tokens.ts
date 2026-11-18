@@ -47,38 +47,34 @@ export function alpha(hex: string, opacity: number): string {
 /* ------------------------------------------------------------------ §1 Colour */
 
 /**
- * Surfaces. PROTOTYPE (2026-11-18 evening, branch mono-proto, awaiting the founder's yes): black and white after the
- * Sanctum app — a white ground, black for the primary action, greys for fills, green and red for gains and Yes / No,
- * purple (`brandLavender`) as a sparing third colour. Before this, the founder's purple theme after "Phantom Redesign".
- *
- * `bg` is the reference's near-black ground. `surface` is the SAME colour on purpose: a card is no longer a box but a run
- * of rows on the ground with thin dividers, so anything still painted in `surface` sits flush. Only the reference's own
- * filled things keep a fill — chips (`chip`), the primary button (`accent`), the bottom sheet (`sheetBg`) and inputs
- * (`inputBg`).
+ * Surfaces. PROTOTYPE (2026-11-18 evening, branch mono-proto): the founder picked "Clashy v14's dark colours and
+ * components inside Sanctum's simple structure". v14's palette (grokbot/handoff/clashy-v14-trading-look/design-v14.md):
+ * pure black, one card surface (`surfaceAlt`), `control` for chips, icon buttons and secondary buttons, one lavender
+ * accent with dark ink on it, green and red only for numbers, P&L and the trade sides (Yes / No on a prediction).
  */
 const surfaces = {
-  bg: '#FFFFFF',
-  surface: '#FFFFFF',
-  surfaceAlt: '#F5F5F7',
-  control: '#F1F1F3',
+  bg: '#000000',
+  surface: '#000000',
+  surfaceAlt: '#0F0F12',
+  control: '#1E1C25',
   /** Press state on `control`. There is no hover on a touch device — see `Press.tsx`. */
-  controlPress: '#E7E7EB',
-  switchOff: '#E3E3E8',
-  inputBg: '#F3F3F5',
+  controlPress: '#121214',
+  switchOff: '#2A2A30',
+  inputBg: '#0F0F12',
   /** The bottom sheet and other overlays: the one raised plane the reference keeps. */
-  sheetBg: '#FFFFFF',
+  sheetBg: '#121214',
   /** A selected chip: the reference's dark purple-grey, white words on it. */
-  chip: '#EDEDF0',
+  chip: '#1E1C25',
   /**
    * The raised surface between `surface` and `surfaceAlt`. design.md §1's table omits it,
    * but §5 names it for a segmented track on black ("#111214 + inputBorder") and the
    * prototype draws every bot bubble with it. It was inlined as a bare hex in three
    * places before it had a name here.
    */
-  bubble: '#F3F3F5',
+  bubble: '#0F0F12',
   /** A closed tab's glyph (TabIcons.tsx): its base and its detail. */
-  tabOff: '#C4C4CB',
-  tabOffDetail: '#E1E1E6',
+  tabOff: '#62626C',
+  tabOffDetail: '#34343C',
 } as const;
 
 /**
@@ -110,27 +106,27 @@ const sheet = {
  * unselected pill label) and used throughout the prototype, so they belong to the ramp.
  */
 const ink = {
-  ink: '#0B0B0C',
-  ink70: 'rgba(11,11,12,0.7)',
-  ink65: 'rgba(11,11,12,0.65)',
+  ink: '#F7F7F8',
+  ink70: 'rgba(247,247,248,0.7)',
+  ink65: 'rgba(247,247,248,0.65)',
   /** The reference's secondary grey, opaque so it reads the same on the ground and on a sheet. */
-  ink55: '#86868F',
-  ink50: 'rgba(11,11,12,0.5)',
-  ink45: 'rgba(11,11,12,0.45)',
-  ink40: 'rgba(11,11,12,0.4)',
-  ink38: 'rgba(11,11,12,0.38)',
-  ink35: 'rgba(11,11,12,0.35)',
-  ink32: 'rgba(11,11,12,0.32)',
-  ink30: 'rgba(11,11,12,0.3)',
-  ink28: 'rgba(11,11,12,0.28)',
+  ink55: '#A0A0AA',
+  ink50: 'rgba(247,247,248,0.5)',
+  ink45: 'rgba(247,247,248,0.45)',
+  ink40: 'rgba(247,247,248,0.4)',
+  ink38: 'rgba(247,247,248,0.38)',
+  ink35: 'rgba(247,247,248,0.35)',
+  ink32: 'rgba(247,247,248,0.32)',
+  ink30: 'rgba(247,247,248,0.3)',
+  ink28: 'rgba(247,247,248,0.28)',
 } as const;
 
 /** Hairlines and borders. All are 1px — see `border` below for the width/colour pair. */
 const hairline = {
   /** List row dividers, the reference's `#1E1E20`. The most-used border in the app. */
-  hairline: '#F0F0F3',
+  hairline: '#1E1E22',
   /** Tab-bar top edge, section splits. */
-  hairlineStrong: '#E8E8EC',
+  hairlineStrong: '#232328',
   /**
    * Card outlines are gone (2026-11-18): no bordered or outlined cards anywhere. Kept as a name so a card that still
    * spreads `border.card` draws nothing rather than failing to compile; new code uses `divider`.
@@ -139,13 +135,13 @@ const hairline = {
   /** Inputs and the chip track are filled, not outlined. */
   inputBorder: 'transparent',
   /** Ghost / outline buttons and the few controls that still need an edge. */
-  ghostBorder: 'rgba(11,11,12,0.1)',
+  ghostBorder: 'rgba(247,247,248,0.09)',
   /** A step not reached yet — the 2pt ring on a sequential setup row (screens 8/9). */
-  pending: 'rgba(11,11,12,0.16)',
+  pending: 'rgba(247,247,248,0.18)',
   /** Selected radio card (funding): the accent, since selection is purple now. */
-  selectedBorder: '#0B0B0C',
+  selectedBorder: '#AB9FF2',
   /** The 1.5pt ring on an unselected radio. Brighter than a card border: it is a control. */
-  radioBorder: 'rgba(11,11,12,0.22)',
+  radioBorder: 'rgba(247,247,248,0.25)',
 } as const;
 
 /**
@@ -156,24 +152,24 @@ const hairline = {
  * chosen is a bug.
  */
 const semantic = {
-  up: '#16A34A',
-  upBg: 'rgba(22,163,74,0.10)',
-  upInk: '#FFFFFF',
-  down: '#E5383B',
-  downBg: 'rgba(229,56,59,0.10)',
-  warn: '#B7791F',
+  up: '#30D158',
+  upBg: 'rgba(48,209,88,0.14)',
+  upInk: '#04160C',
+  down: '#FF453A',
+  downBg: 'rgba(255,69,58,0.14)',
+  warn: '#E8C64A',
   /* §1 tabulates `upBg`/`downBg` but not the other two chip fills. These follow the same
      recipe — the semantic colour at .14 — and the neutral tint the prototype uses for a
      category chip that carries no outcome. */
-  warnBg: 'rgba(183,121,31,0.12)',
-  neutralBg: 'rgba(11,11,12,0.05)',
+  warnBg: 'rgba(232,198,74,0.14)',
+  neutralBg: 'rgba(247,247,248,0.07)',
   /** The "Hired" state on a roster card: the accent at 16%. A state, never the P&L green. */
-  hiredBg: 'rgba(124,108,230,0.12)',
+  hiredBg: 'rgba(171,159,242,0.16)',
   /** First place on the leaderboard. The only gold that is not the gold contract's. */
   rankFirst: '#F0BE55',
   /** Deeper than `up` so it holds against white. */
-  candleUp: '#16A34A',
-  candleDown: '#E5383B',
+  candleUp: '#30D158',
+  candleDown: '#FF453A',
   /**
    * The Auto Close sheet's cancel button — a green so pale it reads as "not the action",
    * on the same green family as Set so the pair reads as one decision. screens.md screen 6.
@@ -187,21 +183,21 @@ const semantic = {
    * there is an account — and therefore before the P&L colour law applies. Anywhere past
    * the splash, blue on a control would compete with green-means-profit.
    */
-  preAccount: '#0B0B0C',
+  preAccount: '#AB9FF2',
   /**
    * The theme accent (2026-11-18, founder's direction, from the "Phantom Redesign" reference): lavender purple for every
    * primary action, active state, link, toggle, progress segment, checkbox and badge. It replaced cobalt `#3D6BFF`.
    * Never a side of a trade, and never a gain: green and red stay P&L only.
    */
-  accent: '#0B0B0C',
+  accent: '#AB9FF2',
   /** Words and glyphs on an accent fill: deep purple ink, never white. */
-  accentInk: '#FFFFFF',
+  accentInk: '#160F33',
   /** The accent at 16%, for a tinted badge or a selected row's wash. */
-  accentBg: 'rgba(11,11,12,0.06)',
+  accentBg: 'rgba(171,159,242,0.16)',
   /** The accent a step deeper, for the far stop of a mark's gradient. */
-  accentDeep: '#000000',
+  accentDeep: '#7D6FD9',
   /** The brand palette, for the agent mark. Lavender is the accent itself now. */
-  brandLavender: '#7C6CE6',
+  brandLavender: '#AB9FF2',
   /** The ONE green that is not P&L: the dot next to the XORR wordmark. Nothing else may use it. */
   brandMint: '#0DD87E',
   brandNight: '#08080A',
@@ -210,8 +206,8 @@ const semantic = {
   goldBg: 'rgba(245,206,95,0.14)',
   cancelBg: '#E4F7EC',
   cancelInk: '#16A254',
-  tpZone: 'rgba(22,163,74,0.10)',
-  slZone: 'rgba(229,56,59,0.09)',
+  tpZone: 'rgba(48,209,88,0.10)',
+  slZone: 'rgba(255,69,58,0.09)',
 } as const;
 
 /**

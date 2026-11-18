@@ -98,26 +98,15 @@ export function DeltaChip({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  // G5 (2026-11-18): 22 tall, padding 6, radius 6, the `pill` role. Gains on `upBg`, losses on `downBg`, flat on
-  // `neutralBg` in `ink55`. Signed, no arrows. pump.fun and Phantom put the change in a filled pill; XORR now does.
-  const bg = tone === 'up' ? colors.upBg : tone === 'down' ? colors.downBg : colors.neutralBg;
+  // PROTOTYPE (mono-proto, Clashy v14's MarketRow): the change is plain coloured text at 13, tabular, no fill. Gains
+  // `up`, losses `down`, flat `ink55`. Signed, no arrows. (G5 before it: a filled 22pt pill.)
   const fg = tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.ink55;
   return (
     <View
       testID={testID}
-      style={[
-        {
-          alignSelf: 'flex-start',
-          height: size.changePillH,
-          justifyContent: 'center',
-          paddingHorizontal: space.s6,
-          borderRadius: radius.glyph,
-          backgroundColor: bg,
-        },
-        style,
-      ]}
+      style={[{ alignSelf: 'flex-start', height: size.changePillH, justifyContent: 'center' }, style]}
     >
-      <Text variant="pill" color={fg} numberOfLines={1}>
+      <Text variant="meta" color={fg} numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>
         {label}
       </Text>
     </View>

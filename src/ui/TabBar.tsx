@@ -197,7 +197,7 @@ function Item({
               top: 0,
               bottom: 0,
               borderRadius: ITEM_H / 2,
-              backgroundColor: colors.bg,
+              backgroundColor: colors.control,
             },
             grows,
           ]}

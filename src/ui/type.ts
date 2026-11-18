@@ -68,15 +68,15 @@ export const roles = Object.freeze({
   /** The ticket's keypad entry, and only that. 48/56 · 600 · −1.0 */
   amount: v('600', 48, 56, -1, tabular),
   /** Screen titles. 22/28 · 700 · −0.3 */
-  title: v('700', 22, 28, -0.3),
+  title: v('700', 24, 30, -0.4),
   /** Level-1 text tabs. 18/24 · 700 active (600 idle, set by the tab) · −0.2 */
   tab: v('700', 18, 24, -0.2),
   /** Section and sheet titles, sentence case. 18/24 · 600 · −0.2 */
-  section: v('600', 18, 24, -0.2),
+  section: v('600', 17, 22, -0.2),
   /** A list row's name. 16/20 · 600 */
-  rowTitle: v('600', 16, 20, 0),
+  rowTitle: v('600', 15, 20, 0),
   /** A list row's figure. 16/20 · 600 · tabular */
-  rowValue: v('600', 16, 20, 0, tabular),
+  rowValue: v('600', 15, 20, 0, tabular),
   /** Reading text. 15/22 · 400 · proportional */
   body: v('400', 15, 22, 0),
   /** Row line 2 and captions. 13/18 · 400 · `ink55` */
