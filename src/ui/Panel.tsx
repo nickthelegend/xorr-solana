@@ -15,11 +15,37 @@
 import React from 'react';
 import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
+import { GlassIcon, type GlassIconName } from './GlassIcon';
 import { Press } from './Press';
 import { SplitFigure, Text } from './Text';
 import { colors, radius, size, space } from './tokens';
 
 export type PanelTone = 'ink' | 'up' | 'down' | 'muted' | 'accent';
+
+/**
+ * A row icon's glass twin (2026-11-19, src/ui/GlassIcon.tsx): a PanelRow given one of these line icons draws the 3D glass
+ * object instead, so every link list in the app carries the same art as You and Settings. Icons without a twin stay line.
+ */
+const GLASS_TWIN: Partial<Record<IconName, GlassIconName>> = {
+  shield: 'shield',
+  bell: 'bell',
+  gear: 'gear',
+  key: 'key',
+  document: 'document',
+  pie: 'pie',
+  star: 'star',
+  starFilled: 'star',
+  history: 'clock',
+  chat: 'chat',
+  compass: 'compass',
+  warning: 'warning',
+  grid: 'grid',
+  device: 'device',
+  pulse: 'pulse',
+  target: 'gauge',
+  sparkle: 'gem',
+  eye: 'lifebuoy',
+};
 const toneColor = (tone: PanelTone = 'ink') =>
   tone === 'up' ? colors.up : tone === 'down' ? colors.down : tone === 'muted' ? colors.ink55 : tone === 'accent' ? colors.accent : colors.ink;
 
@@ -108,7 +134,7 @@ export function PanelRow({
 }) {
   const body = (
     <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-      {mark ?? (icon ? <Icon name={icon} size={18} color={colors.ink55} /> : null)}
+      {mark ?? (icon ? GLASS_TWIN[icon] ? <GlassIcon name={GLASS_TWIN[icon]!} size={26} /> : <Icon name={icon} size={18} color={colors.ink55} /> : null)}
       <Text variant={icon || mark ? 'body' : 'meta'} color={icon || mark ? colors.ink : colors.ink55} numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </Text>
