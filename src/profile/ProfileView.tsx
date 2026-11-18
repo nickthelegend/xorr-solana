@@ -13,7 +13,7 @@
  * Every figure is read, not made: a source that does not answer says so in its place.
  */
 import React, { useMemo, useState } from 'react';
-import { Share, View } from 'react-native';
+import { Image, Share, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { Icon } from '@/design/Icon';
@@ -62,6 +62,7 @@ import {
   space,
 } from '@/ui';
 import { toast } from '@/ui/Toast';
+import { avatarFor } from './avatars';
 import { profileApi, type Profile } from './api';
 import { dayStreak } from './streak';
 import { FollowButtons } from '@/social/FollowButtons';
@@ -138,7 +139,12 @@ export function ProfileView({
       {/* Identity: the mark with the actions beside it, the name, the handle and wallet, the bio, the badges. */}
       <View style={{ gap: space.s12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-          <WalletMark address={wallet} size={76} />
+          {/* The avatar they picked (onboarding or Edit profile), else the wallet's own mark. */}
+          {avatarFor(p?.avatar) ? (
+            <Image source={avatarFor(p?.avatar)!} style={{ width: 76, height: 76, borderRadius: 38 }} accessibilityLabel="Avatar" />
+          ) : (
+            <WalletMark address={wallet} size={76} />
+          )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
             {isMe ? (
               <Press

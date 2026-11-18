@@ -9,10 +9,17 @@ export type Profile = {
   displayName: string | null;
   handle: string | null;
   bio: string | null;
+  /** One of the mascot avatars (src/profile/avatars.ts), or null for the wallet's mark. */
+  avatar?: string | null;
   updatedAt: string | null;
 };
 
-export type ProfileEdit = { displayName?: string | null; handle?: string | null; bio?: string | null };
+export type ProfileEdit = {
+  displayName?: string | null;
+  handle?: string | null;
+  bio?: string | null;
+  avatar?: string | null;
+};
 
 const enc = encodeURIComponent;
 

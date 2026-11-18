@@ -7,6 +7,7 @@ export const TOOLS: readonly { route: string; label: string }[] = [
   { route: '/invite', label: 'Invite friends' },
   { route: '/feedback', label: 'Send feedback' },
   { route: '/help', label: 'How XORR works' },
+  { route: '/name', label: 'Pick your name and look' },
   { route: '/dm/[wallet]', label: 'Direct message' },
   { route: '/service-status', label: 'System status' },
   { route: '/crew/new', label: 'Create a crew' },

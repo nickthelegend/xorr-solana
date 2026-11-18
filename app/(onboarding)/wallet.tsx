@@ -18,11 +18,13 @@
  * when `/wallet/connect` answers, asked again from here when it does not — and the way on waits for it.
  */
 import React, { useEffect, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Image, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
+
 import { Icon } from '@/design/Icon';
 import {
+  Panel,
   BackButton,
   Button,
   Eyebrow,
@@ -43,6 +45,8 @@ import { useAuth, useEmailLogin, useSocialLogin, useWalletLogin } from '@/auth/u
 import { SOCIAL_LOGINS, type SocialProvider } from '@/auth/socialLogins';
 import { codeFailure, connectFailure, oauthFailure, verifyFailure } from '@/auth/onboardingErrors';
 import { NotSignedIn } from '@/data/api';
+
+const SIGN_IN_ART = require('../../assets/art/scenes/onb-keys.png');
 
 const STEPS = [
   { label: 'Signed in', detail: 'A code, Google, X, GitHub or your own wallet' },
@@ -202,17 +206,21 @@ export default function WalletSetup() {
         <Progress step={2} total={3} onBack={() => goBack()} />
       )}
 
-      <Text variant="onboardingTitle" style={{ marginTop: space.s26 }}>
-        {returning ? 'Welcome back' : 'Your wallet, your keys'}
-      </Text>
-      {returning ? null : (
-        <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
-          xorr never holds your money. You keep the wallet; the bot gets a separate, limited
-          permission to trade inside it — which you can take back at any time.
+      {/* Clashy's sign-in step (2026-11-19): the scene, one title and one line, then the ways in. */}
+      <View style={{ alignItems: 'center', marginTop: space.s8 }}>
+        <Image source={SIGN_IN_ART} style={{ width: 150, height: 150 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+        <Text variant="title" align="center" style={{ marginTop: space.s8, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}>
+          {returning ? 'Welcome back' : 'Sign in'}
         </Text>
-      )}
+        {returning ? null : (
+          <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s8, maxWidth: 330 }}>
+            You get your own Solana wallet. XORR never holds your key; your agent only gets the limits you sign, and you can
+            take them back any time.
+          </Text>
+        )}
+      </View>
 
-      <Fill style={{ marginTop: space.s22 }}>
+      <Fill style={{ marginTop: space.s16 }}>
         {/*
          * Scrolls (2026-10-01). The steps, four ways in and the email field are taller than the desktop sign-in panel and a
          * short phone: in a plain view the email field slid under "Email me a code" and off the bottom, unreachable.
@@ -222,6 +230,7 @@ export default function WalletSetup() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <Panel padding={space.s12} style={{ paddingHorizontal: space.s16, marginBottom: space.s12 }}>
           {STEPS.map((s, i) => {
             const isDone = i < step;
             const isCurrent = i === step;
@@ -268,6 +277,7 @@ export default function WalletSetup() {
               </View>
             );
           })}
+          </Panel>
 
           {!authenticated ? (
             <View style={{ gap: space.s10, marginTop: space.s8 }}>
@@ -355,7 +365,7 @@ export default function WalletSetup() {
         returning ? (
           <Button label="Continue" onPress={() => router.replace('/')} />
         ) : (
-          <Button label="Continue — add funds" onPress={() => router.push('/fund')} />
+          <Button label="Continue · pick your name" onPress={() => router.push('/name')} />
         )
       ) : !authenticated ? (
         <Button
