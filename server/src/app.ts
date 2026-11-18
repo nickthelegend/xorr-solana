@@ -47,6 +47,7 @@ import { agentHistoryRoutes } from './routes/agent-history.js';
 import { tradeRoutes } from './routes/trade.js';
 import { crewRoutes } from './routes/crews.js';
 import { meRoutes } from './routes/me.js';
+import { profileRoutes } from './routes/profiles.js';
 import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
 import { strategyMarketRoutes } from './strategy-market/routes.js';
@@ -236,5 +237,7 @@ app.route('/', tradeRoutes);
 app.route('/', crewRoutes);
 // The signed-in person's own records: trade history and receipts, the watchlist, and the Home checklist's counts.
 app.route('/', meRoutes);
+// Profiles (2026-11-19): the name, handle and bio a person picks, and finding people by them. Every path needs a session.
+app.route('/', profileRoutes);
 // Closed beta: invite codes, each member's codes to share, feedback, and the operator's view of them.
 app.route('/', betaRoutes);
