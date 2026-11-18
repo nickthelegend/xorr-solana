@@ -90,7 +90,7 @@ export default function Pad() {
           <Image
             source={HERO}
             accessibilityLabel="xorrpad, rendered from its CAD"
-            style={{ width: '100%', aspectRatio: 4 / 3, marginVertical: -space.s20 }}
+            style={{ width: '100%', aspectRatio: 4 / 3, marginTop: -space.s20, marginBottom: space.s8 }}
             contentFit="contain"
           />
           <Text variant="titleLg" align="center">

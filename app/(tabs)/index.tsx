@@ -1,5 +1,6 @@
 /** Home carries only the balance, today's change, positions, agent status and up to three suggestions. */
 import React, { useEffect } from 'react';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { AccessibilityInfo, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
@@ -32,7 +33,6 @@ import {
   percent,
   pnlTone,
   price,
-  radius,
   size,
   space,
 } from '@/ui';
@@ -244,26 +244,22 @@ function SimpleHome() {
 
 /** Three cards fanned like the deck they open: a still picture, not an animation. */
 function DeckGlyph() {
+  // Two cards fanned behind a front card that carries a line of a chart: the deck it opens, drawn rather than a blank tile.
   return (
-    <View style={{ width: 40, height: 40 }}>
-      {[-12, 0, 12].map((deg, i) => (
-        <View
-          key={deg}
-          style={{
-            position: 'absolute',
-            left: 9,
-            top: 4,
-            width: 22,
-            height: 30,
-            borderRadius: radius.square,
-            backgroundColor: i === 2 ? colors.ink : colors.control,
-            borderWidth: 1,
-            borderColor: colors.ghostBorder,
-            transform: [{ rotate: `${deg}deg` }],
-          }}
-        />
-      ))}
-    </View>
+    <Svg width={44} height={44} viewBox="0 0 44 44" accessibilityElementsHidden importantForAccessibility="no">
+      <Rect x={9} y={6} width={22} height={30} rx={6} fill={colors.control} stroke={colors.ghostBorder} transform="rotate(-14 20 21)" />
+      <Rect x={13} y={6} width={22} height={30} rx={6} fill={colors.control} stroke={colors.ghostBorder} transform="rotate(12 24 21)" />
+      <Rect x={11} y={7} width={22} height={30} rx={6} fill={colors.surfaceAlt} stroke={colors.selectedBorder} />
+      <Path
+        d="M14.5 29 L18.5 24.5 L21.5 26.5 L25.5 19 L29.5 21"
+        fill="none"
+        stroke={colors.accent}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx={29.5} cy={21} r={1.8} fill={colors.brandMint} />
+    </Svg>
   );
 }
 
