@@ -16,6 +16,7 @@
 import { dripSolIfNeeded } from '../solana/feeDrip.js';
 import { connection as solanaConnection } from '../solana/connection.js';
 import { randomUUID } from 'node:crypto';
+import { PublicKey } from '@solana/web3.js';
 import { Hono } from 'hono';
 import { formatEther, formatUnits, getAddress } from 'viem';
 import { requireUser } from '../auth/middleware.js';
@@ -398,8 +399,47 @@ function solanaOffer():
   };
 }
 
-async function solanaFaucetStatus(w: WalletRow | undefined, now: number): Promise<FaucetResponse> {
+/**
+ * Whether XORR's payer key really is this cluster's USDC mint authority (2026-11-19). The bootstrap
+ * (`solana/fork-bootstrap.ts`) writes the USDC mint into genesis with the payer as its authority; a validator started
+ * any other way clones mainnet USDC with Circle's authority, and every mint then fails on chain with "owner does not
+ * match" — which the app showed as a vague failed transaction behind a button that could never work. Read once per
+ * five minutes; `null` when the mint could not be read, which blocks nothing (the claim itself then says what failed).
+ */
+export function payerIsMintAuthority(data: unknown, payer: string): boolean | null {
+  if (!data || Buffer.isBuffer(data) || typeof data !== 'object') return null;
+  const info = (data as { parsed?: { info?: { mintAuthority?: string | null } } }).parsed?.info;
+  if (!info || !('mintAuthority' in info)) return null;
+  return info.mintAuthority === payer;
+}
+
+let authorityRead: { at: number; ok: boolean | null } | null = null;
+const AUTHORITY_TTL_MS = 5 * 60_000;
+async function payerMintsUsdc(): Promise<boolean | null> {
+  const now = Date.now();
+  if (authorityRead && now - authorityRead.at < AUTHORITY_TTL_MS) return authorityRead.ok;
+  let ok: boolean | null = null;
+  try {
+    const info = await solanaConnection.getParsedAccountInfo(new PublicKey(DEFAULT_MINTS.USDC));
+    ok = payerIsMintAuthority(info.value?.data, payerKeypair().publicKey.toBase58());
+  } catch {
+    ok = null;
+  }
+  authorityRead = { at: now, ok };
+  return ok;
+}
+
+const NOT_MINT_AUTHORITY = `This test chain's USDC was cloned from mainnet with its real mint authority, so XORR's faucet cannot mint it. The chain has to be restarted with XORR's bootstrap before test USDC can be sent.`;
+
+/** The offer, narrowed by what the chain itself says about who may mint its USDC. */
+async function solanaOfferOnChain(): Promise<ReturnType<typeof solanaOffer>> {
   const offer = solanaOffer();
+  if (!offer.available) return offer;
+  return (await payerMintsUsdc()) === false ? { available: false, reason: 'mint_authority', detail: NOT_MINT_AUTHORITY } : offer;
+}
+
+async function solanaFaucetStatus(w: WalletRow | undefined, now: number): Promise<FaucetResponse> {
+  const offer = await solanaOfferOnChain();
   const last = w ? await lastClaimAt(w.id) : null;
   const nextAt = last !== null && now - last < CLAIM_WINDOW_MS ? last + CLAIM_WINDOW_MS : null;
   return {
@@ -421,7 +461,7 @@ async function solanaFaucetStatus(w: WalletRow | undefined, now: number): Promis
 }
 
 async function claimSolanaFaucet(w: WalletRow, now: () => number): Promise<FaucetResponse> {
-  const offer = solanaOffer();
+  const offer = await solanaOfferOnChain();
   if (!offer.available) return blocked(offer.reason, offer.detail);
   return withClaimLock(w.id, async () => {
     const last = await lastClaimAt(w.id);
