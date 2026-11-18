@@ -51,7 +51,20 @@ export type IconName =
   // Watchlist arranging and trade receipts (2026-11-13).
   | 'chevronUp'
   | 'chevronDown'
-  | 'receipt';
+  | 'receipt'
+  // The phone's money and account rows (2026-11-18): each row its own drawing, none borrowed from another meaning.
+  | 'deposit'
+  | 'withdraw'
+  | 'history'
+  | 'pie'
+  | 'gift'
+  | 'document'
+  | 'warning'
+  | 'device'
+  | 'pulse'
+  | 'cards'
+  | 'key'
+  | 'eye';
 
 export type IconProps = {
   name: IconName;
@@ -369,6 +382,114 @@ function render(name: IconName, c: Common, color: string) {
         <>
           <Rect x={8.5} y={8.5} width={12} height={12} rx={2.5} {...c} />
           <Path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3" {...c} />
+        </>
+      );
+    case 'deposit':
+      // An arrow landing in a tray.
+      return (
+        <>
+          <Path d="M12 3.5v10.5" {...c} />
+          <Path d="M7.8 10 L12 14.2 L16.2 10" {...c} />
+          <Path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3" {...c} />
+        </>
+      );
+    case 'withdraw':
+      // The same tray, the arrow leaving it.
+      return (
+        <>
+          <Path d="M12 14V3.5" {...c} />
+          <Path d="M7.8 7.7 L12 3.5 L16.2 7.7" {...c} />
+          <Path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3" {...c} />
+        </>
+      );
+    case 'history':
+      // A clock whose rim turns back on itself.
+      return (
+        <>
+          <Path d="M4.2 12a7.8 7.8 0 1 0 2.3-5.5" {...c} />
+          <Path d="M4 3.8v3.4h3.4" {...c} />
+          <Path d="M12 8v4.3l2.8 1.8" {...c} />
+        </>
+      );
+    case 'pie':
+      // Allocation: a ring with one slice lifted out.
+      return (
+        <>
+          <Path d="M10.5 4.6A7.9 7.9 0 1 0 19.4 13.5H10.5Z" {...c} />
+          <Path d="M13.5 3.5a7 7 0 0 1 7 7h-7Z" {...c} />
+        </>
+      );
+    case 'gift':
+      // Invite: a box tied once, the bow on top.
+      return (
+        <>
+          <Rect x={4} y={9} width={16} height={11} rx={2} {...c} />
+          <Path d="M3.5 9h17" {...c} />
+          <Path d="M12 9v11" {...c} />
+          <Path d="M12 9C10.5 5.5 6.5 5 6.5 7.3S10 9 12 9Z" {...c} />
+          <Path d="M12 9c1.5-3.5 5.5-4 5.5-1.7S14 9 12 9Z" {...c} />
+        </>
+      );
+    case 'document':
+      return (
+        <>
+          <Path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z" {...c} />
+          <Path d="M14 3.5V8h4.5" {...c} />
+          <Path d="M8.8 12.5h6.4M8.8 16h4.4" {...c} />
+        </>
+      );
+    case 'warning':
+      return (
+        <>
+          <Path d="M10.3 4.6a2 2 0 0 1 3.4 0l7 12.2A2 2 0 0 1 19 19.8H5a2 2 0 0 1-1.7-3Z" {...c} />
+          <Path d="M12 9.5v4" {...c} />
+          <Circle cx={12} cy={16.6} r={1.05} fill={color} stroke="none" />
+        </>
+      );
+    case 'device':
+      // xorrpad: a keypad with a screen above its keys.
+      return (
+        <>
+          <Rect x={4} y={3.5} width={16} height={17} rx={3} {...c} />
+          <Rect x={7} y={6.5} width={10} height={4.5} rx={1.2} {...c} />
+          <Circle cx={8.6} cy={14.6} r={1} fill={color} stroke="none" />
+          <Circle cx={12} cy={14.6} r={1} fill={color} stroke="none" />
+          <Circle cx={15.4} cy={14.6} r={1} fill={color} stroke="none" />
+          <Circle cx={8.6} cy={17.6} r={1} fill={color} stroke="none" />
+          <Circle cx={12} cy={17.6} r={1} fill={color} stroke="none" />
+          <Circle cx={15.4} cy={17.6} r={1} fill={color} stroke="none" />
+        </>
+      );
+    case 'pulse':
+      // Status: a heartbeat inside a rounded frame.
+      return (
+        <>
+          <Rect x={3.5} y={4.5} width={17} height={15} rx={3.5} {...c} />
+          <Path d="M6.5 12.5h2.6l1.6-3.4 2.4 6 1.6-2.6h2.8" {...c} />
+        </>
+      );
+    case 'cards':
+      // The Discover deck: two cards fanned.
+      return (
+        <>
+          <Rect x={9} y={4} width={10.5} height={15} rx={2.4} transform="rotate(10 14.25 11.5)" {...c} />
+          <Rect x={4.5} y={5} width={10.5} height={15} rx={2.4} transform="rotate(-8 9.75 12.5)" {...c} />
+        </>
+      );
+    case 'key':
+      return (
+        <>
+          <Circle cx={8} cy={15.5} r={4} {...c} />
+          <Path d="M10.9 12.6 L19.5 4" {...c} />
+          <Path d="M16.5 7 L19 9.5" {...c} />
+          <Path d="M14.2 9.3 L16.2 11.3" {...c} />
+        </>
+      );
+    case 'eye':
+      return (
+        <>
+          <Path d="M2.8 12C4.8 7.8 8.1 5.8 12 5.8s7.2 2 9.2 6.2c-2 4.2-5.3 6.2-9.2 6.2S4.8 16.2 2.8 12Z" {...c} />
+          <Circle cx={12} cy={12} r={2.8} {...c} />
         </>
       );
   }
