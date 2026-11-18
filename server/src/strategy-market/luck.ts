@@ -48,7 +48,7 @@ export type Luck = {
 export function verdictFor(input: { dsr: number; oosReturn: number; trades: number }): { verdict: Verdict; why: string } {
   const { dsr, oosReturn, trades } = input;
   const t = THRESHOLDS;
-  if (trades < t.luckMaxTrades) return { verdict: 'likely luck', why: `Only ${trades} closed trades: too few to tell a rule from a coincidence.` };
+  if (trades < t.luckMaxTrades) return { verdict: 'likely luck', why: `Only ${trades} closed trade${trades === 1 ? '' : 's'}: too few to tell a rule from a coincidence.` };
   if (dsr < t.luckDsr) return { verdict: 'likely luck', why: `Deflated Sharpe ${dsr.toFixed(2)}: under ${t.luckDsr}, the result is what trying this many variants produces by chance.` };
   if (oosReturn <= 0 && dsr < t.oosLossDsr) {
     return { verdict: 'likely luck', why: `It lost ${Math.abs(oosReturn).toFixed(2)}% on the 30% of history it was not tuned on, and the deflated Sharpe is ${dsr.toFixed(2)}.` };

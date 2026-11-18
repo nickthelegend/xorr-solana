@@ -18,6 +18,7 @@
  * Sealed rules leave the server only through `store.view()`, which includes them for the author alone (or for anyone
  * once the author listed unsealed). Another person's draft reads as missing, never as forbidden.
  */
+import { explorerTx } from '../solana/connection.js';
 import { randomBytes } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
@@ -438,7 +439,13 @@ strategyMarketRoutes.get('/market/strategies/:id/verify', async (c) => {
   );
   const hashAt = new Map(signals.map((s) => [s.seq, s.hash]));
   const checks = [];
-  for (const a of anchors) checks.push({ ...(await checkAnchor(a, row.id, hashAt.get(a.seq))), recordedAt: new Date(a.at).toISOString() });
+  // Each anchor carries its explorer link, built from the cluster it was written to, so clients never guess it.
+  for (const a of anchors)
+    checks.push({
+      ...(await checkAnchor(a, row.id, hashAt.get(a.seq))),
+      recordedAt: new Date(a.at).toISOString(),
+      explorerUrl: explorerTx(a.signature),
+    });
   // A found anchor that disagrees is evidence; one this cluster cannot find (reset, pruned, elsewhere) proves nothing
   // either way. The newest anchor that matches commits to every signal up to its seq, so one is enough.
   const mismatched = checks.filter((x) => x.status === 'mismatch');
@@ -717,6 +724,11 @@ strategyMarketRoutes.get('/agents/:id/signal-budget', async (c) => {
   const row = await one<Record<string, unknown>>(`SELECT * FROM agent_signal_budgets WHERE agent_id = $1 AND wallet_id = $2`, [c.req.param('id'), w.id]);
   if (!row) return c.json({ error: 'not_found', detail: 'This agent has no signal budget.' }, 404);
   const subs = await query<SubscriptionRow>(`SELECT * FROM strategy_subscriptions WHERE agent_id = $1 AND status = 'active'`, [c.req.param('id')]);
+  // The listings an agent hired, so each subscription names its strategy instead of leaving the client to look it up.
+  const listings = subs.length
+    ? await query<StrategyRow>(`SELECT * FROM market_strategies WHERE id = ANY($1)`, [subs.map((s) => s.strategy_id)])
+    : [];
+  const byId = new Map(listings.map((l) => [l.id, l]));
   return c.json({
     agentId: row.agent_id,
     enabled: row.enabled,
@@ -727,7 +739,7 @@ strategyMarketRoutes.get('/agents/:id/signal-budget', async (c) => {
     criteria: row.criteria,
     limits: row.limits,
     lastSweptAt: row.last_swept_at ? new Date(row.last_swept_at as string).toISOString() : null,
-    subscriptions: subs.map((s) => subscriptionView(s, undefined)),
+    subscriptions: subs.map((s) => subscriptionView(s, byId.get(s.strategy_id))),
   });
 });
 
