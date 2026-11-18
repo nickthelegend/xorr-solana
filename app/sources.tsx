@@ -22,7 +22,8 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
-import { Button, Fill, HeaderBar, Screen, SheetCard, Text, colors, radius, space } from '@/ui';
+import { Button, Fill, HeaderBar, Panel, Screen, Text, colors, space } from '@/ui';
+import { shownHere } from '@/nav/solanaRoutes';
 import { NotSignedIn } from '@/data/apiError';
 import { useAsync } from '@/data/useAsync';
 import { system } from '@/data/system';
@@ -152,7 +153,7 @@ export default function Sources() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Sources</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
           Where every number comes from.
         </Text>
       </View>
@@ -160,7 +161,7 @@ export default function Sources() {
       <Fill style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: space.s30, gap: space.s10 }}
+          contentContainerStyle={{ paddingBottom: space.s30, gap: space.s12 }}
         >
           {SOURCES.map((s) => {
             /* Only the ones the app can actually probe get a live state. Claiming to know
@@ -186,37 +187,34 @@ export default function Sources() {
                         : undefined;
 
             return (
-              <SheetCard key={s.name} bordered borderRadius={radius.panel} padding={space.s16}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                  }}
-                >
-                  <Text variant="rowPrimary">{s.name}</Text>
+              <Panel key={s.name}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+                  <Text variant="rowTitle" style={{ flex: 1 }}>
+                    {s.name}
+                  </Text>
                   {live === undefined ? null : (
-                    <Text variant="footnote" color={live ? colors.accent : colors.down}>
-                      {live ? 'reachable' : 'not answering'}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: live ? colors.up : colors.down }} />
+                      <Text variant="meta" color={live ? colors.ink : colors.down}>
+                        {live ? 'Reachable' : 'Not answering'}
+                      </Text>
+                    </View>
                   )}
                 </View>
-                <Text variant="secondary" color={colors.ink65} style={{ marginTop: space.s8 }}>
+                <Text variant="body" color={colors.ink70} style={{ marginTop: space.s6 }}>
                   {s.owns}
                 </Text>
-                <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s8 }}>
+                <Text variant="meta" style={{ marginTop: space.s6 }}>
                   {s.how}
                 </Text>
-              </SheetCard>
+              </Panel>
             );
           })}
 
-          <Button
-            label="Check every claim"
-            variant="ghost"
-            style={{ marginTop: space.s6 }}
-            onPress={() => router.push('/verify')}
-          />
+          {/* The claims page is a Base screen; on Solana the link would lead to "Not on this network". */}
+          {shownHere('/verify') ? (
+            <Button label="Check every claim" variant="ghost" style={{ marginTop: space.s6 }} onPress={() => router.push('/verify')} />
+          ) : null}
         </ScrollView>
       </Fill>
     </Screen>

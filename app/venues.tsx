@@ -24,24 +24,29 @@ import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import {
+  ArtHero,
   Button,
-  EmptyState,
   ErrorState,
   Fill,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Screen,
-  SheetCard,
   Text,
   colors,
-  radius,
   size,
   space,
 } from '@/ui';
+import { shownHere } from '@/nav/solanaRoutes';
+
 import { shortAddress } from '@/format';
 import { useAsync } from '@/data/useAsync';
 import { repos } from '@/data';
 import { system } from '@/data/system';
+
+const EMPTY_ART = require('../assets/art/verified.png');
 
 export default function Venues() {
   const goBack = useGoBack();
@@ -56,7 +61,7 @@ export default function Venues() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Venues</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
           The only places a trade can fill.
         </Text>
       </View>
@@ -71,9 +76,15 @@ export default function Venues() {
             <LoadingRows count={4} height={size.row} />
           </View>
         ) : !grant.data ? (
-          <EmptyState text="Nothing is granted, so no trade can fill." />
+          <View style={{ paddingHorizontal: space.gutter }}>
+            <ArtHero art={EMPTY_ART} title="Nothing is granted" line="So no trade can fill anywhere yet.">
+              <Button label="Set your limits" onPress={() => router.push('/delegate')} />
+            </ArtHero>
+          </View>
         ) : venues.length === 0 ? (
-          <EmptyState text="No venues are allowed, so no trade can fill." />
+          <View style={{ paddingHorizontal: space.gutter }}>
+            <ArtHero art={EMPTY_ART} title="No venues allowed" line="So no trade can fill anywhere yet." />
+          </View>
         ) : (
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -83,15 +94,17 @@ export default function Venues() {
               gap: space.s10,
             }}
           >
-            <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
-              {/*
-                On Solana there is no contract (2026-09-23): the permission is an SPL approval on the owner's own token
-                accounts, and this card read "CONTRACT —" over a dash, as if one should exist and could not be found.
-              */}
-              <Text variant="footnote" color={colors.ink55}>
-                {isSolana ? 'PERMISSION' : 'CONTRACT'}
-              </Text>
-              <Text variant="rowPrimary" style={{ marginTop: space.s4 }}>
+            {/*
+              On Solana there is no contract (2026-09-23): the permission is an SPL approval on the owner's own token
+              accounts, and this card read "CONTRACT —" over a dash, as if one should exist and could not be found.
+            */}
+            <Panel
+              title={isSolana ? 'Permission' : 'Contract'}
+              // The key the grant names, which is not always the key the executor signs with today.
+              sub={`Granted to ${shortAddress(grant.data.delegatePubkey)}`}
+              mark={<PanelIcon name="shield" />}
+            >
+              <Text variant="body" color={colors.ink70}>
                 {isSolana
                   ? 'An SPL approval on your USDC, xStock and pre-IPO accounts'
                   : params.data
@@ -100,29 +113,18 @@ export default function Venues() {
                       ? '—'
                       : '· · ·'}
               </Text>
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s6 }}>
-                {/* The key the grant names, which is not always the key the executor signs with today. */}
-                granted to {shortAddress(grant.data.delegatePubkey)}
-              </Text>
-            </SheetCard>
+            </Panel>
 
-            <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s10 }}>
-              {venues.length === 1 ? 'ONE VENUE' : `${venues.length} VENUES`}
-            </Text>
-            {venues.map((v) => (
-              <SheetCard key={v} bordered borderRadius={radius.panel} padding={space.s14}>
-                <Text variant="footnoteSm" color={colors.ink65}>
-                  {v}
-                </Text>
-              </SheetCard>
-            ))}
+            <Panel title={venues.length === 1 ? 'One venue' : `${venues.length} venues`} mark={<PanelIcon name="grid" />}>
+              {venues.map((v) => (
+                <PanelRow key={v} label={v} />
+              ))}
+            </Panel>
 
-            <Button
-              label="What it may pull"
-              variant="ghost"
-              style={{ marginTop: space.s6 }}
-              onPress={() => router.push('/approvals')}
-            />
+            {/* Approvals exist on the Base build only; on Solana the link would lead to "Not on this network". */}
+            {shownHere('/approvals') ? (
+              <Button label="What it may pull" variant="ghost" onPress={() => router.push('/approvals')} />
+            ) : null}
           </ScrollView>
         )}
       </Fill>

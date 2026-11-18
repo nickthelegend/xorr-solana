@@ -27,10 +27,10 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  ListRow,
   LoadingRows,
   Pill,
   PillRow,
-  Row,
   Screen,
   Text,
   colors,
@@ -72,7 +72,7 @@ function MobileXStocks() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">xStocks</Text>} />
-        <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
           Tokenized shares on Solana, priced by the pools that hold them.
         </Text>
       </View>
@@ -131,6 +131,7 @@ function MobileXStocks() {
   );
 }
 
+/** Home's row (2026-11-19): the logo, the symbol over the company, the price over its 24h move. */
 function XStockListRow({
   row,
   logos,
@@ -141,45 +142,31 @@ function XStockListRow({
   onPress?: () => void;
 }) {
   return (
-    <Row
-      height={size.rowLg}
-      onPress={onPress}
-      // Market prices, not this person's money: they stay legible while balances are hidden.
-      figure="market"
-      left={
-        <AssetMark
-          gradient={assetGradient(row.symbol)}
-          {...logoProps(logos, row.symbol)}
-          size={size.mark}
-        />
-      }
+    <ListRow
+      mark={<AssetMark gradient={assetGradient(row.symbol)} {...logoProps(logos, row.symbol)} size={size.listMark} />}
       title={row.symbol}
-      secondary={secondaryLine(row, fmtPrice)}
-      value={
-        row.price === null ? (
-          /*
-            Never a placeholder number. A dash or a zero here would be read as a price, and the
-            whole point of the row is that nobody could tell us what this one costs.
-          */
-          <Text variant="rowPrimary" color={colors.ink55}>
-            No price
-          </Text>
-        ) : (
-          fmtPrice(row.price)
-        )
-      }
+      meta={secondaryLine(row, fmtPrice)}
+      // Market prices, not this person's money: they stay legible while balances are hidden.
+      valueFigure="market"
       /*
-       * Null is "not reported" and zero is "did not move". A delta for the first would be a claim
-       * the feed never made, so only the second gets one — and `pnlTone` puts a move of nothing in
-       * neutral rather than green, since it is neither a gain nor a loss.
+        Never a placeholder number for an unpriced row: a dash or a zero would be read as a price, and the whole point of
+        the row is that nobody could tell us what this one costs.
+      */
+      value={row.price === null ? 'No price' : fmtPrice(row.price)}
+      /*
+       * Null is "not reported" and zero is "did not move": only the second gets a move, and `pnlTone` puts a move of
+       * nothing in neutral rather than green.
        */
-      delta={row.price !== null && row.change24hPct !== null ? percent(row.change24hPct) : undefined}
-      deltaTone={row.change24hPct !== null ? pnlTone(row.change24hPct, 1) : undefined}
+      change={
+        row.price !== null && row.change24hPct !== null
+          ? { label: percent(row.change24hPct), tone: pnlTone(row.change24hPct, 1) }
+          : null
+      }
+      onPress={onPress}
     />
   );
 }
 
-/** The route: the desktop layout from the desktop width up on web, the phone screen below it (2026-10-01). */
 export default function XStocksRoute() {
   return useDesktop() ? <DesktopMarkets /> : <MobileXStocks />;
 }

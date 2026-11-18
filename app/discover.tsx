@@ -13,6 +13,7 @@ import { logoProps, perpLogoProps, useLogos } from '@/data/useLogos';
 import { system } from '@/data/system';
 import { assetGradient } from '@/design/gradients';
 import { useGoBack } from '@/nav/useGoBack';
+import type { IconName } from '@/design/Icon';
 import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
 import { crewApi } from '@/crew/api';
@@ -28,6 +29,7 @@ import {
   LoadingRows,
   MiniBadge,
   NoticeRow,
+  PanelIcon,
   Press,
   Price,
   Screen,
@@ -82,24 +84,26 @@ function PhoneDiscover() {
   const allPools = (hot.data as { pools?: import('@/memes/api').MemePool[] })?.pools ?? [];
   const top = gainers[0];
   // §18 block 3: six tiles, each with one live stat where one is read here. Predict has no cheap count, so none.
-  const tiles: { key: string; name: string; stat: string | null; tone?: 'up' | 'down' | 'neutral'; href: string }[] = [
+  const tiles: { key: string; name: string; icon: IconName; stat: string | null; tone?: 'up' | 'down' | 'neutral'; href: string }[] = [
     {
       key: 'stocks',
       name: 'Stocks',
+      icon: 'pie',
       stat: top ? `${top.symbol} ${percent(top.change24hPct!)}` : null,
       tone: top ? pnlTone(top.change24hPct!, 1) : undefined,
       href: '/trade?kind=stocks',
     },
-    { key: 'perps', name: 'Perps', stat: sol?.markPrice != null ? `SOL ${price(sol.markPrice)}` : null, href: '/trade?kind=perps' },
-    { key: 'memes', name: 'Memes', stat: allPools.length ? `${allPools.length} hot` : null, href: '/trade?kind=memes' },
-    { key: 'predict', name: 'Predict', stat: null, href: '/trade?kind=predict' },
+    { key: 'perps', name: 'Perps', icon: 'candles', stat: sol?.markPrice != null ? `SOL ${price(sol.markPrice)}` : null, href: '/trade?kind=perps' },
+    { key: 'memes', name: 'Memes', icon: 'sparkle', stat: allPools.length ? `${allPools.length} hot` : null, href: '/trade?kind=memes' },
+    { key: 'predict', name: 'Predict', icon: 'target', stat: null, href: '/trade?kind=predict' },
     {
       key: 'market',
       name: 'Strategies',
+      icon: 'strategies',
       stat: listings.data ? `${listings.data.total ?? listings.data.strategies.length} listed` : null,
       href: '/market',
     },
-    { key: 'crews', name: 'Crews', stat: crews.data ? `${crews.data.crews.length} public` : null, href: '/crew' },
+    { key: 'crews', name: 'Crews', icon: 'users', stat: crews.data ? `${crews.data.crews.length} public` : null, href: '/crew' },
   ];
 
   return (
@@ -127,14 +131,16 @@ function PhoneDiscover() {
               style={{
                 flexGrow: 1,
                 flexBasis: '30%',
-                height: 88,
-                borderRadius: radius.tileSm,
+                height: 104,
+                borderRadius: radius.panel,
                 backgroundColor: colors.surfaceAlt,
                 padding: space.s12,
                 justifyContent: 'space-between',
               }}
             >
-              <Text variant="pill">{t.name}</Text>
+              {/* Sanctum's tiles (2026-11-19): a round mark, the name, one live stat under it. */}
+              <PanelIcon name={t.icon} size={32} tone="accent" />
+              <Text variant="rowTitle">{t.name}</Text>
               {t.stat ? (
                 <Price variant="pill" figure="market" tone={t.tone ?? 'neutral'} color={t.tone ? undefined : colors.ink55} numberOfLines={1}>
                   {t.stat}
@@ -201,7 +207,14 @@ function PhoneDiscover() {
               mark={<MemeArt uri={p.imageUrl ?? null} name={p.name} />}
               title={plainText(p.name)}
               meta={p.volume24hUsd != null ? `Vol ${compactMoney(p.volume24hUsd)}` : p.symbol}
-              value={p.marketCapUsd == null ? '\u2014' : compactMoney(p.marketCapUsd)}
+              // GeckoTerminal gives no market cap for unverified tokens; their FDV stands in, marked, as on Markets.
+              value={
+                p.marketCapUsd != null
+                  ? compactMoney(p.marketCapUsd)
+                  : p.fdvUsd != null
+                    ? `${compactMoney(p.fdvUsd)} FDV`
+                    : '\u2014'
+              }
               change={p.change24hPct != null ? { label: percent(p.change24hPct), tone: pnlTone(p.change24hPct, 1) } : null}
               onPress={() =>
                 router.push({
