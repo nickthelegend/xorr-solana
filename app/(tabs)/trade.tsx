@@ -42,6 +42,7 @@ import {
   Row,
   Screen,
   Segmented,
+  Placeholder,
   SheetCard,
   Text,
   border,
@@ -817,7 +818,22 @@ function Predict({ search }: { search: string }) {
           onRetry={source === 'xorr' ? ours.reload : ['all', 'triad', 'world'].includes(source) ? venueList.reload : state.reload}
         />
       ) : loading ? (
-        <LoadingRows count={4} height={120} />
+        // Card-shaped while the venues answer (a cold read of Triad and World takes the server several seconds).
+        [0, 1, 2].map((i) => (
+          <SheetCard key={i} padding={space.s16} style={{ gap: space.s12 }}>
+            <View style={{ flexDirection: 'row', gap: space.s12 }}>
+              <View style={{ flex: 1, gap: space.s8 }}>
+                <Placeholder height={16} width={i % 2 ? '70%' : '86%'} color={colors.control} />
+                <Placeholder height={11} width="42%" color={colors.control} />
+              </View>
+              <Placeholder height={28} width={44} color={colors.control} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: space.s10 }}>
+              <Placeholder height={44} width="48.5%" color={colors.control} style={{ borderRadius: radius.square }} />
+              <Placeholder height={44} width="48.5%" color={colors.control} style={{ borderRadius: radius.square }} />
+            </View>
+          </SheetCard>
+        ))
       ) : rows.length ? (
         rows.map((r) => {
           const asset: Asset = {
