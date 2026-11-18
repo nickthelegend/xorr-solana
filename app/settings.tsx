@@ -13,6 +13,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useAuth } from '@/auth/useAuth';
 import {
+  AssetMark,
   CloseButton,
   Fill,
   Panel,
@@ -26,7 +27,11 @@ import {
   size,
   space,
   signIn,
+  WalletMark,
 } from '@/ui';
+import { useLogos } from '@/data/useLogos';
+import { assetGradient } from '@/design/gradients';
+import { chainLabel } from '@/chain';
 import { capLabel, delegateUnusable, delegationExpired, permissionUnreadable } from '@/state/derived';
 import { useStore } from '@/state/store';
 import { delegationOrUnknown, delegationScope } from '@/accounts/delegationScope';
@@ -52,6 +57,7 @@ function PhoneSettings() {
   const stored = useStore((s) => s.wallet);
   const { data: fetched, error: walletError } = useAsync(() => repos.wallet.current(), []);
   const wallet = fetched ?? stored;
+  const solLogo = useLogos(['SOL']).SOL;
   // "None" and "—" are claims about the wallet. If we could not reach the executor we have
   // no claim to make, so say that instead.
   const unreachable = walletError !== undefined && !wallet;
@@ -161,7 +167,8 @@ function PhoneSettings() {
           {signedOut ? null : (
             <Group title="Wallet">
               <PanelRow
-                icon="assets"
+                icon={wallet ? undefined : 'assets'}
+                mark={wallet ? <WalletMark address={wallet.address} size={22} /> : undefined}
                 label="Address"
                 value={
                   <Price variant="rowValue" color={colors.ink55}>
@@ -172,6 +179,13 @@ function PhoneSettings() {
                         : 'None'}
                   </Price>
                 }
+              />
+              {/* The network this wallet is on, under Solana's own mark (the token logo every market row uses). */}
+              <PanelRow
+                mark={<AssetMark gradient={assetGradient('SOL')} uri={solLogo} pending={solLogo === undefined} size={22} />}
+                label="Network"
+                value={chainLabel}
+                tone="muted"
               />
               <PanelRow
                 icon="eye"

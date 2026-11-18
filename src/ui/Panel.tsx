@@ -90,6 +90,7 @@ export function PanelRow({
   tone,
   status,
   icon,
+  mark,
   onPress,
   testID,
 }: {
@@ -100,13 +101,15 @@ export function PanelRow({
   status?: 'ok' | 'warn' | 'bad';
   /** An icon before the label, for a row that leads somewhere (settings, links). */
   icon?: IconName;
+  /** A real mark before the label in place of an icon: a logo, a wallet's identity mark. */
+  mark?: React.ReactNode;
   onPress?: () => void;
   testID?: string;
 }) {
   const body = (
     <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-      {icon ? <Icon name={icon} size={18} color={colors.ink55} /> : null}
-      <Text variant={icon ? 'body' : 'meta'} color={icon ? colors.ink : colors.ink55} numberOfLines={1} style={{ flexShrink: 1 }}>
+      {mark ?? (icon ? <Icon name={icon} size={18} color={colors.ink55} /> : null)}
+      <Text variant={icon || mark ? 'body' : 'meta'} color={icon || mark ? colors.ink : colors.ink55} numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </Text>
       <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s6, minWidth: 0 }}>
