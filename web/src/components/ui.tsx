@@ -12,16 +12,35 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-/** The XORR mark: four bars of the X meeting at a cross-shaped gap, the mint point off the lower-right arm. */
-export function Mark({ size = 22 }: { size?: number }) {
+/**
+ * The XORR mark (2026-11-19, the phone's src/ui/XorrLogo.tsx): an X of two rounded strokes, lavender falling and white
+ * rising over it through a gap in the ground colour so the two interlock, with a small lavender point orbiting top right.
+ * `ground` is the colour behind the mark, which the gap is cut in.
+ */
+export function Mark({ size = 22, ground = THEME.bg }: { size?: number; ground?: string }) {
   return (
-    <svg width={size} height={size} viewBox="14 18 72 62" role="img" aria-label="XORR">
-      <polygon points="19.5,25.5 30.1,25.5 47.8,43.3 47.8,48 41.9,48" fill="#ffffff" />
-      <polygon points="69.8,25.5 80.4,25.5 57.8,48 51.9,48 51.9,43.3" fill="#ffffff" />
-      <polygon points="41.9,51.9 47.8,51.9 47.8,56.5 30.6,73.1 20.3,73.1" fill="#ffffff" />
-      <polygon points="51.9,51.9 57.8,51.9 78.5,73.1 68.4,73.1 51.9,56.5" fill="#ffffff" />
-      <circle cx="81.4" cy="68.3" r="3.9" fill="#0dd87e" />
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="XORR">
+      <line x1="25" y1="27" x2="73" y2="75" stroke={THEME.lavender} strokeWidth="17" strokeLinecap="round" />
+      <line x1="25" y1="75" x2="73" y2="27" stroke={ground} strokeWidth="27" strokeLinecap="round" />
+      <line x1="25" y1="75" x2="73" y2="27" stroke={THEME.ink} strokeWidth="17" strokeLinecap="round" />
+      <circle cx="84" cy="16" r="6.5" fill={THEME.lavender} />
     </svg>
+  );
+}
+
+/** XORR as a word: the mark standing in for the X, then ORR in the display weight. */
+export function Wordmark({ height = 18, ground = THEME.bg, className }: { height?: number; ground?: string; className?: string }) {
+  return (
+    <span className={cx("inline-flex items-center", className)} aria-label="XORR" role="img">
+      <Mark size={Math.round(height * 1.3)} ground={ground} />
+      <span
+        aria-hidden
+        className="font-bold tracking-[0.02em] text-ink"
+        style={{ fontSize: Math.round(height * 1.05), lineHeight: 1, marginLeft: -Math.round(height * 0.14) }}
+      >
+        ORR
+      </span>
+    </span>
   );
 }
 
@@ -281,14 +300,34 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 /** Centred muted text, a circular icon, and at most one blue action. */
+/** The agent scenes (2026-11-19, public/art/scenes) an empty state can show in place of its icon. */
+export type SceneName =
+  | "crew"
+  | "deposit"
+  | "empty-inbox"
+  | "empty-positions"
+  | "follow"
+  | "help"
+  | "kill-switch"
+  | "leaderboard"
+  | "loss"
+  | "new-agent"
+  | "search"
+  | "strategy-market"
+  | "streak"
+  | "win";
+
 export function Empty({
   icon = "chart",
+  art,
   title,
   detail,
   action,
   className,
 }: {
   icon?: IconName;
+  /** One of the agent scenes, drawn instead of the icon. */
+  art?: SceneName;
   title: string;
   detail?: ReactNode;
   action?: { label: string; onClick?: () => void; href?: string };
@@ -296,9 +335,13 @@ export function Empty({
 }) {
   return (
     <div className={cx("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
-      <span className="flex h-14 w-14 items-center justify-center rounded-full border border-line-strong bg-white/[0.04] text-mute">
-        <Icon name={icon} size={22} />
-      </span>
+      {art ? (
+        <img src={`/art/scenes/${art}.png`} alt="" width={120} height={120} className="h-[120px] w-[120px] object-contain" />
+      ) : (
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-raise text-mute">
+          <Icon name={icon} size={22} />
+        </span>
+      )}
       <p className="text-[13px] font-medium text-ink-2">{title}</p>
       {detail && <p className="max-w-sm text-[12px] leading-relaxed text-mute">{detail}</p>}
       {action &&

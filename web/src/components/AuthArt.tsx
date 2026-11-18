@@ -1,7 +1,7 @@
 import { THEME } from "@/lib/theme";
 /**
- * The sign-in backdrop: XORR's own art, drawn here. Two soft light fields in the brand's cobalt and mint, a fine grid,
- * and the mark's cross-shaped gap echoed as four long bars converging behind the card.
+ * The sign-in backdrop: XORR's own art, drawn here. Soft lavender light fields, a fine grid, and the mark (2026-11-19)
+ * echoed huge behind the card: its lavender falling stroke, the white rising stroke over it, and the orbiting point.
  */
 export function AuthArt() {
   return (
@@ -10,7 +10,7 @@ export function AuthArt() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(60% 55% at 18% 22%, rgb(171 159 242 / 0.22), transparent 70%), radial-gradient(50% 50% at 86% 82%, rgb(13 216 126 / 0.18), transparent 70%), radial-gradient(40% 40% at 70% 10%, rgb(183 166 255 / 0.14), transparent 70%), #000000",
+            "radial-gradient(60% 55% at 18% 22%, rgb(171 159 242 / 0.22), transparent 70%), radial-gradient(50% 50% at 86% 82%, rgb(171 159 242 / 0.14), transparent 70%), radial-gradient(40% 40% at 70% 10%, rgb(183 166 255 / 0.14), transparent 70%), #000000",
         }}
       />
       <div
@@ -30,13 +30,11 @@ export function AuthArt() {
             <stop offset="1" stopColor={THEME.second} stopOpacity="0" />
           </linearGradient>
         </defs>
-        <g stroke="url(#bar)" strokeWidth="0.35" fill="none">
-          <path d="M8 8 L47 47" />
-          <path d="M92 8 L53 47" />
-          <path d="M8 92 L47 53" />
-          <path d="M92 92 L53 53" />
+        <g fill="none" strokeLinecap="round">
+          <path d="M14 16 L86 88" stroke="url(#bar)" strokeWidth="0.5" />
+          <path d="M14 88 L86 16" stroke={THEME.ink} strokeOpacity="0.5" strokeWidth="0.35" />
         </g>
-        <circle cx="62" cy="62" r="0.9" fill="#0dd87e" />
+        <circle cx="92" cy="9" r="1.1" fill={THEME.lavender} />
       </svg>
     </div>
   );

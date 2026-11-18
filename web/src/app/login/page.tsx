@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useLogin, useLoginWithEmail, useLoginWithOAuth } from "@privy-io/react-auth";
 import { AuthArt } from "@/components/AuthArt";
 import { Icon } from "@/components/Icon";
-import { Button, Mark } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { DEV_AUTH } from "@/lib/env";
 import { signInMessage } from "@/lib/signin";
@@ -129,9 +129,8 @@ export default function LoginPage() {
       <AuthArt />
       <div className="relative w-full max-w-[400px] rounded-2xl border border-white/10 bg-[#0e0e10]/85 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-7">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[9px] border border-line-strong bg-black">
-            <Mark size={26} />
-          </span>
+          {/* The app icon: the X made of a lavender and a white candlestick (2026-11-19). */}
+          <img src="/art/app-icon.png" alt="XORR" width={40} height={40} className="h-10 w-10 rounded-[11px]" />
           <div>
             <h1 className="text-[17px] font-semibold tracking-[-0.02em]">Sign in to XORR</h1>
             <p className="text-[12px] text-mute">Memes, xStocks, perps and predictions. One Solana wallet you own.</p>
