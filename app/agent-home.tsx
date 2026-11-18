@@ -112,12 +112,13 @@ function AgentHome() {
     <Screen testID="agent-home-screen">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={back} />
-        <View style={{ flex: 1 }} />
-        <InfoButton
-          onPress={() => setInfo(true)}
-          accessibilityLabel="How pause and the kill switch work"
-        />
-        <IconButton name="gear" accessibilityLabel="Advanced" onPress={() => setAdvanced(true)} />
+        <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+          <InfoButton
+            onPress={() => setInfo(true)}
+            accessibilityLabel="How pause and the kill switch work"
+          />
+          <IconButton name="gear" accessibilityLabel="Advanced" onPress={() => setAdvanced(true)} />
+        </View>
       </View>
       <ScrollView
         style={{ flex: 1, minHeight: 0 }}

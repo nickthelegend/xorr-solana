@@ -183,9 +183,8 @@ function DependencyRow({ dep, now }: { dep: HealthDependency; now: number }) {
             them stops the product working.
           */}
           {dep.critical ? null : <MiniBadge label="Not critical" />}
-          <View style={{ flex: 1 }} />
           {dep.ms === undefined ? null : (
-            <Text variant="meta" color={dep.ms > 500 ? colors.warn : colors.ink40}>
+            <Text variant="meta" color={dep.ms > 500 ? colors.warn : colors.ink40} style={{ marginLeft: 'auto' }}>
               {dep.ms}ms
             </Text>
           )}
