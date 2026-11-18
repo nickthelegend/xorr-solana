@@ -1,28 +1,16 @@
 /**
- * A call in a crew room: the side and market as the headline, entry against the live price with the move since, and a
- * Copy that opens the person's own order sheet. Green and red here are the side of the trade and the P&L since entry,
- * both of which are the colour law's own meanings.
+ * A call in a crew room (LAYOUT-BLUEPRINT §10), after pump.fun's embedded position card and GMGN's inline holding: a
+ * filled card, never outlined, that says who called what, where it was entered, where it is now and how far it has
+ * moved, at what size and stop, and how many copied it, with Copy one tap away. About 176 tall, at most 300 wide.
  */
 import React from 'react';
 import { View } from 'react-native';
-import {
-  Button,
-  MiniBadge,
-  Price,
-  SheetCard,
-  Text,
-  colors,
-  pnlTone,
-  price,
-  radius,
-  space,
-} from '@/ui';
-import type { CrewMessage } from './api';
+import { Button, ChangePill, MiniBadge, Text, WalletMark, colors, percent, pnlTone, price, radius, space } from '@/ui';
+import { since, type CrewMessage } from './api';
 import { callMove } from './callMove';
 
 const BUYS = ['long', 'buy', 'yes'];
 
-/** Pure, so the trader record can be tested on Node without the card's view tree. */
 export { callMove };
 
 export function CallCard({
@@ -39,109 +27,93 @@ export function CallCard({
   const call = message.call!;
   const buy = BUYS.includes(call.side);
   const move = callMove(call, now);
+  const market = call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market;
+  const terms = [
+    call.sizeUsd != null ? `Size $${call.sizeUsd.toLocaleString('en-US')}` : null,
+    call.sl != null ? `Stop ${price(call.sl)}` : null,
+    call.tp != null ? `Target ${price(call.tp)}` : null,
+  ].filter(Boolean);
   return (
-    <SheetCard
-      padding={0}
+    <View
+      testID="call-card"
       style={{
-        overflow: 'hidden',
-        maxWidth: 320,
+        width: '100%',
+        maxWidth: 300,
         alignSelf: mine ? 'flex-end' : 'flex-start',
-        width: '86%',
+        padding: space.s14,
+        borderRadius: radius.tile,
+        backgroundColor: colors.surfaceAlt,
+        gap: space.s10,
       }}
     >
-      <View
-        style={{
-          paddingHorizontal: space.s14,
-          paddingVertical: space.s12,
-          backgroundColor: buy ? colors.accentBg : colors.neutralBg,
-          gap: space.s2,
-        }}
-      >
-        <Text variant="secondarySm" color={buy ? colors.accent : colors.ink} figure="market">
-          {mine ? 'Your call' : `${message.author.walletShort} called`} · {call.kind}
+      {/* Head: who, their role, what kind, how long ago. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+        <WalletMark address={message.author.wallet} size={20} />
+        <Text variant="pill" numberOfLines={1} style={{ flexShrink: 1 }} figure="market">
+          {mine ? 'You' : message.author.walletShort}
         </Text>
-        <Text variant="titleLg" numberOfLines={1}>
-          {call.side.toUpperCase()} {call.market}
-          {call.leverage ? ` ${call.leverage}×` : ''}
+        {message.author.role === 'owner' || message.author.role === 'caller' ? <MiniBadge label="Caller" /> : null}
+        <View style={{ flex: 1 }}>
+          <Text variant="label" align="right">{`${call.kind} · ${since(message.createdAt)}`}</Text>
+        </View>
+      </View>
+      {/* The call: the side as a badge, then the market and leverage. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        <View
+          style={{
+            paddingHorizontal: space.s8,
+            paddingVertical: space.s2,
+            borderRadius: radius.glyph,
+            backgroundColor: buy ? colors.accentBg : colors.control,
+          }}
+        >
+          <Text variant="micro" color={buy ? colors.accent : colors.ink}>
+            {call.side}
+          </Text>
+        </View>
+        <Text variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {`${market}${call.leverage ? ` ${call.leverage}×` : ''}`}
         </Text>
       </View>
-      <View style={{ padding: space.s14, gap: space.s10 }}>
-        <View style={{ flexDirection: 'row', gap: space.s10 }}>
-          <Stat label="Entry" value={call.entryPrice == null ? '—' : price(call.entryPrice)} />
-          <Stat label="Now" value={now == null ? '—' : price(now)} />
-          <View style={{ flex: 1, gap: space.s2 }}>
-            <Text variant="secondarySm" color={colors.ink45}>
-              Since call
+      {/* Figures: entry, now, and the move since the call as a pill. */}
+      <View style={{ flexDirection: 'row', gap: space.s10 }}>
+        <Figure label="Entry" value={call.entryPrice == null ? '—' : price(call.entryPrice)} />
+        <Figure label="Now" value={now == null ? '—' : price(now)} />
+        <View style={{ flex: 1, gap: space.s4 }}>
+          <Text variant="label">Since call</Text>
+          {move == null ? (
+            <Text variant="rowValue" color={colors.ink55}>
+              {'—'}
             </Text>
-            {move == null ? (
-              <Text variant="value" color={colors.ink45}>
-                —
-              </Text>
-            ) : (
-              <Price variant="value" tone={pnlTone(move)}>
-                {`${move >= 0 ? '+' : '−'}${Math.abs(move).toLocaleString('en-US', { maximumFractionDigits: 1 })}%`}
-              </Price>
-            )}
-          </View>
-        </View>
-        {call.tp != null || call.sl != null || call.sizeUsd != null ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s6 }}>
-            {call.sizeUsd != null ? (
-              <MiniBadge label={`Size $${call.sizeUsd.toLocaleString('en-US')}`} />
-            ) : null}
-            {call.tp != null ? <MiniBadge label={`TP ${price(call.tp)}`} /> : null}
-            {call.sl != null ? <MiniBadge label={`SL ${price(call.sl)}`} tone="warn" /> : null}
-          </View>
-        ) : null}
-        {call.note || message.text ? (
-          <Text variant="body" color={colors.ink70}>
-            {call.note ?? message.text}
-          </Text>
-        ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-          <Text variant="secondarySm" color={colors.ink45} style={{ flex: 1 }}>
-            {message.copyCount ? `${message.copyCount} copied` : 'No copies yet'}
-          </Text>
-          {mine ? (
-            <Text variant="control" color={colors.ink45}>
-              Your call
-            </Text>
-          ) : message.copiedByMe ? (
-            <View
-              style={{
-                paddingHorizontal: space.s12,
-                height: 34,
-                borderRadius: radius.full,
-                backgroundColor: colors.surfaceAlt,
-                justifyContent: 'center',
-              }}
-            >
-              <Text variant="control" color={colors.ink70}>
-                Copied
-              </Text>
-            </View>
           ) : (
-            <Button
-              label="Copy"
-              variant={buy ? 'long' : 'short'}
-              height={38}
-              style={{ minWidth: 96 }}
-              onPress={onCopy}
-            />
+            <ChangePill label={percent(move)} tone={pnlTone(move, 1)} />
           )}
         </View>
       </View>
-    </SheetCard>
+      {terms.length ? <Text variant="meta">{terms.join(' · ')}</Text> : null}
+      {call.note || message.text ? (
+        <Text variant="body" numberOfLines={3}>
+          {call.note ?? message.text}
+        </Text>
+      ) : null}
+      {/* Footer: how many copied, and Copy. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 36 }}>
+        <Text variant="meta" style={{ flex: 1 }}>
+          {message.copiedByMe ? 'You’re in' : message.copyCount ? `${message.copyCount} copied` : 'No copies yet'}
+        </Text>
+        {mine || message.copiedByMe ? null : (
+          <Button label="Copy" variant="accent" height={32} style={{ minWidth: 80, paddingHorizontal: space.s16 }} onPress={onCopy} />
+        )}
+      </View>
+    </View>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Figure({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flex: 1, gap: space.s2 }}>
-      <Text variant="secondarySm" color={colors.ink45}>
-        {label}
-      </Text>
-      <Text variant="value" figure="market" numberOfLines={1}>
+    <View style={{ flex: 1, gap: space.s4 }}>
+      <Text variant="label">{label}</Text>
+      <Text variant="rowValue" figure="market" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
     </View>

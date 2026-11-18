@@ -6,7 +6,7 @@
  * (`POST /crews/redeem`), so there is no link or id to paste.
  */
 import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Image, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { apiReason } from '@/data/apiError';
 import { Icon } from '@/design/Icon';
@@ -20,12 +20,13 @@ import {
   divider,
   colors,
   radius,
-  size,
   space,
   typeScale,
 } from '@/ui';
 import { crewApi } from './api';
 import { codeFrom } from './inviteCode';
+
+const INVITE_RINGS = require('../../assets/art/invite-rings.png');
 
 export function JoinWithCodeRow() {
   const [open, setOpen] = useState(false);
@@ -40,31 +41,24 @@ export function JoinWithCodeRow() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.s12,
-            minHeight: size.hit + 8,
+            minHeight: 56,
           },
           // A row on the ground with a hairline under it (2026-11-18).
           divider,
         ]}
       >
-        <View
-          style={{
-            width: 30,
-            height: 30,
-            borderRadius: radius.full,
-            backgroundColor: colors.control,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="shield" size={15} color={colors.ink70} />
-        </View>
+        <Image
+          source={INVITE_RINGS}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ width: 36, height: 36 }}
+          resizeMode="contain"
+        />
         <View style={{ flex: 1 }}>
-          <Text variant="rowPrimary">Have an invite code?</Text>
-          <Text variant="secondarySm" color={colors.ink45}>
-            Join an invite-only crew
-          </Text>
+          <Text variant="rowTitle">Have an invite code?</Text>
+          <Text variant="meta">Join an invite-only crew</Text>
         </View>
-        <Icon name="chevron" size={16} color={colors.ink45} />
+        <Icon name="chevron" size={14} color={colors.ink55} />
       </Press>
       {open ? <JoinWithCodeSheet onClose={() => setOpen(false)} /> : null}
     </>

@@ -1,4 +1,8 @@
-/** Discover crews and the callers people copy most. Public crews only; joining is one tap. */
+/**
+ * Crews (LAYOUT-BLUEPRINT §8, after fomo's Clans and Polymarket's Squads join row): text tabs Yours · Discover · Top
+ * callers, a search, the invite-code row, and 72pt crew rows. A member's row shows how many calls the crew has made; the
+ * 30-day call pill waits for an endpoint that averages the crew's calls (the blueprint's data gap).
+ */
 import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -10,184 +14,190 @@ import { useCachedAsync } from '@/data/cache';
 import { useDebounced } from '@/data/useDebounced';
 import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
-import { crewApi, type CrewSummary } from '@/crew/api';
+import { crewApi, since, type CrewSummary } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { JoinWithCodeRow } from '@/crew/JoinWithCode';
 import { LeaderList } from '@/crew/LeaderList';
 import {
-  BackButton,
   Button,
-  EmptyState,
-  IconButton,
-  InlineError,
+  EmptyLine,
+  ListRow,
   LoadingRows,
-  Press,
+  MiniBadge,
+  NoticeRow,
   Screen,
-  Segmented,
-  SheetCard,
   Text,
-  border,
+  TextTabs,
   colors,
   radius,
+  size,
   space,
   typeScale,
 } from '@/ui';
+import { HeaderIcon } from '@/trade/AssetDetail';
+
+const EMPTY_CREW = require('../../assets/art/empty-crew.png');
+const TOP_CALLER = require('../../assets/art/top-caller.png');
+
+type Tab = 'mine' | 'discover' | 'callers';
 
 /** A desktop window gets the three-pane crews page (`src/web/crews`); a phone keeps this screen. */
 export default function DiscoverCrewsRoute() {
   return useDesktop() ? <WebCrews /> : <DiscoverCrews />;
 }
 
-export function DiscoverCrews({ initialTab = 'crews' }: { initialTab?: 'crews' | 'callers' }) {
+export function DiscoverCrews({ initialTab }: { initialTab?: 'crews' | 'callers' | 'mine' }) {
   const router = useRouter();
   const back = useGoBack();
-  const [tab, setTab] = useState<'crews' | 'callers'>(initialTab);
+  const [chosen, setChosen] = useState<Tab | undefined>(
+    initialTab === 'callers' ? 'callers' : initialTab === 'crews' ? 'discover' : initialTab,
+  );
   const [q, setQ] = useState('');
   const query = useDebounced(q);
+  const mine = useCachedAsync('crews:mine', () => crewApi.list('mine'), []);
   const list = useCachedAsync(`crews:discover:${query}`, () => crewApi.list('discover', query), []);
   const leaders = useCachedAsync('crews:leaders', () => crewApi.leaderboard(), []);
+  // Opened without a tab: your crews when you have one, the public ones when you have none.
+  const tab: Tab = chosen ?? (mine.data?.crews.length ? 'mine' : 'discover');
+  const shown = tab === 'mine' ? mine : list;
+  const crews = (shown.data?.crews ?? []).filter(
+    (c) => tab !== 'mine' || !query || `${c.name} ${c.handle}`.toLowerCase().includes(query.toLowerCase()),
+  );
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-        <BackButton onPress={back} />
-        <Text variant="screenTitle" style={{ flex: 1 }}>
+      {/* G2b, a stack header: back, the title, and + for a new crew. */}
+      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+        <HeaderIcon name="back" label="Back" onPress={back} />
+        <Text variant="title" style={{ flex: 1 }}>
           Crews
         </Text>
-        <IconButton
-          name="plus"
-          accessibilityLabel="Create a crew"
-          onPress={() => router.push('/crew/new')}
-        />
+        <HeaderIcon name="plus" label="Create a crew" onPress={() => router.push('/crew/new')} testID="crews-new" />
       </View>
-      <View style={{ marginTop: space.s14, gap: space.s12 }}>
-        <Segmented
-          options={[
-            { value: 'crews', label: 'Crews' },
-            { value: 'callers', label: 'Top callers' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-        {tab === 'crews' ? (
-          <View
-            style={[
-              border.input,
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.s8,
-                height: 44,
-                paddingHorizontal: space.s12,
-                borderRadius: radius.tile,
-                backgroundColor: colors.inputBg,
-              },
-            ]}
-          >
-            <Icon name="search" size={16} color={colors.ink45} />
-            <TextInput
-              accessibilityLabel="Search crews"
-              placeholder="Search crews"
-              placeholderTextColor={colors.ink45}
-              value={q}
-              onChangeText={setQ}
-              autoCapitalize="none"
-              style={[typeScale.body, { flex: 1, color: colors.ink }]}
-            />
-          </View>
-        ) : null}
-      </View>
-      <ScrollView
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingTop: space.s12, paddingBottom: space.s30, gap: space.s10 }}
-      >
-        {tab === 'crews' && !query ? <JoinWithCodeRow /> : null}
-        {tab === 'crews' ? (
-          list.error ? (
-            <InlineError error={list.error} onRetry={list.reload} />
-          ) : list.loading ? (
-            <LoadingRows count={5} height={96} />
-          ) : list.data?.crews.length ? (
-            list.data.crews.map((c) => (
-              <CrewCard key={c.id} crew={c} onOpen={() => router.push(`/crew/${c.id}`)} />
-            ))
+      <TextTabs
+        testID="crews-tabs"
+        options={[
+          { value: 'mine', label: 'Yours' },
+          { value: 'discover', label: 'Discover' },
+          { value: 'callers', label: 'Top callers' },
+        ]}
+        value={tab}
+        onChange={setChosen}
+      />
+      {tab !== 'callers' ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.s8,
+            height: size.search,
+            marginTop: space.s8,
+            paddingHorizontal: space.s14,
+            borderRadius: radius.card,
+            backgroundColor: colors.inputBg,
+          }}
+        >
+          <Icon name="search" size={16} color={colors.ink55} />
+          <TextInput
+            accessibilityLabel="Search crews"
+            placeholder="Search crews"
+            placeholderTextColor={colors.ink55}
+            value={q}
+            onChangeText={setQ}
+            autoCapitalize="none"
+            style={[typeScale.body, { flex: 1, color: colors.ink, height: size.search }]}
+          />
+        </View>
+      ) : null}
+      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingTop: space.s8, paddingBottom: space.s30 }}>
+        {tab === 'callers' ? (
+          leaders.error ? (
+            <NoticeRow text="Top callers didn’t load" onAction={leaders.reload} />
+          ) : leaders.loading ? (
+            <LoadingRows count={6} />
+          ) : leaders.data?.leaders.length ? (
+            <LeaderList leaders={leaders.data.leaders} />
           ) : (
-            <EmptyState
-              text={query ? 'No crews match.' : 'No public crews yet. Start the first one.'}
-              actionLabel="Create a crew"
-              onAction={() => router.push('/crew/new')}
-            />
+            <EmptyLine title="No calls copied yet" line="Callers rank by how often members copy them" art={TOP_CALLER} />
           )
-        ) : leaders.error ? (
-          <InlineError error={leaders.error} onRetry={leaders.reload} />
-        ) : leaders.loading ? (
-          <LoadingRows count={6} />
-        ) : leaders.data?.leaders.length ? (
-          <LeaderList leaders={leaders.data.leaders} />
         ) : (
-          <EmptyState text="No calls copied yet." />
+          <>
+            {!query ? <JoinWithCodeRow /> : null}
+            {shown.error ? (
+              <NoticeRow text="Crews didn’t load" onAction={shown.reload} style={{ marginTop: space.s8 }} />
+            ) : shown.loading ? (
+              <LoadingRows count={5} />
+            ) : crews.length ? (
+              crews.map((c) => <CrewRow key={c.id} crew={c} onOpen={() => router.push(`/crew/${c.id}`)} />)
+            ) : tab === 'mine' && !query ? (
+              <EmptyLine
+                title="No crews yet"
+                line="Callers post calls; copy them at your size"
+                action="Discover crews"
+                onAction={() => setChosen('discover')}
+                art={EMPTY_CREW}
+              />
+            ) : (
+              <EmptyLine
+                title={query ? 'No crews match' : 'No public crews yet'}
+                action="Create a crew"
+                onAction={() => router.push('/crew/new')}
+                art={EMPTY_CREW}
+              />
+            )}
+          </>
         )}
       </ScrollView>
     </Screen>
   );
 }
 
-function CrewCard({ crew, onOpen }: { crew: CrewSummary; onOpen: () => void }) {
+/** One crew, 72 tall: its crest, the name with Public or Invite, the counts, and Join or its call count on the right. */
+function CrewRow({ crew, onOpen }: { crew: CrewSummary; onOpen: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState('');
   const router = useRouter();
+  const meta = [
+    plural(crew.memberCount, 'member'),
+    plural(crew.callCount, 'call'),
+    crew.lastMessage ? `active ${since(crew.lastMessage.createdAt)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`Open ${crew.name}`} onPress={onOpen}>
-      <SheetCard padding={space.s14} style={{ gap: space.s10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-          <CrewAvatar name={crew.name} size={48} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="cardTitleLg" numberOfLines={1}>
-              {crew.name}
-            </Text>
-            <Text variant="secondarySm" color={colors.ink45}>
-              @{crew.handle} · {plural(crew.memberCount, 'member')} ·{' '}
-              {plural(crew.callCount, 'call')}
-            </Text>
-          </View>
-          {crew.myRole ? (
-            <Text variant="control" color={colors.ink55}>
-              Joined
-            </Text>
-          ) : (
-            <Button
-              label="Join"
-              variant="accent"
-              height={36}
-              loading={busy}
-              style={{ minWidth: 76 }}
-              onPress={async () => {
-                setBusy(true);
-                setProblem('');
-                try {
-                  await crewApi.join(crew.id);
-                  toast.success(`Joined ${crew.name}`);
-                  router.push(`/crew/${crew.id}`);
-                } catch (e) {
-                  setProblem(apiReason(e) ?? 'Could not join');
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            />
-          )}
-        </View>
-        {crew.about ? (
-          <Text variant="body" color={colors.ink65} numberOfLines={2}>
-            {crew.about}
-          </Text>
-        ) : null}
-        {problem ? (
-          <Text variant="secondary" color={colors.down}>
-            {problem}
-          </Text>
-        ) : null}
-      </SheetCard>
-    </Press>
+    <ListRow
+      testID={`crew-row-${crew.handle}`}
+      mark={<CrewAvatar name={crew.name} size={48} />}
+      title={crew.name}
+      badge={<MiniBadge label={crew.privacy === 'invite' ? 'Invite' : 'Public'} />}
+      meta={meta}
+      onPress={onOpen}
+      accessibilityLabel={`Open ${crew.name}`}
+      style={{ minHeight: 72 }}
+      trailing={
+        crew.myRole ? (
+          <Text variant="meta">{crew.myRole === 'member' ? 'Member' : crew.myRole === 'owner' ? 'Owner' : 'Caller'}</Text>
+        ) : (
+          <Button
+            label="Join"
+            variant="accent"
+            height={size.chipH}
+            loading={busy}
+            style={{ minWidth: 64, paddingHorizontal: space.s14 }}
+            onPress={async () => {
+              setBusy(true);
+              try {
+                await crewApi.join(crew.id);
+                toast.success(`Joined ${crew.name}`);
+                router.push(`/crew/${crew.id}`);
+              } catch (e) {
+                toast.error('Could not join', apiReason(e) ?? undefined);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        )
+      }
+    />
   );
 }
 

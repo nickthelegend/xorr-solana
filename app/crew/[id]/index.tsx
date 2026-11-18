@@ -30,18 +30,24 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useStore } from '@/state/store';
 import { OrderSheet } from '@/trade/OrderSheet';
 import type { Action, Asset } from '@/trade/model';
-import { crewApi, since, youIn, type CrewMessage } from '@/crew/api';
+import { callTitle, crewApi, since, youIn, type CrewMessage } from '@/crew/api';
+import { callMove } from '@/crew/callMove';
+import { HeaderIcon } from '@/trade/AssetDetail';
 import { CallCard } from '@/crew/CallCard';
 import { CallComposer } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { RoomIntro } from '@/crew/RoomIntro';
 import { preview, useCrewRoom } from '@/crew/useCrewRoom';
 import {
-  BackButton,
   Button,
+  ChangePill,
+  EmptyLine,
   InlineError,
   LoadingRows,
   MiniBadge,
+  WalletMark,
+  percent,
+  pnlTone,
   NavRow,
   Press,
   Screen,
@@ -54,6 +60,8 @@ import {
   space,
   typeScale,
 } from '@/ui';
+
+const EMPTY_CREW = require('../../../assets/art/empty-crew.png');
 
 /** A desktop window gets the three-pane crews page (`src/web/crews`); a phone keeps this screen. */
 export default function CrewRoomRoute() {
@@ -125,14 +133,14 @@ function CrewRoom() {
           borderBottomColor: colors.hairline,
         }}
       >
-        <BackButton onPress={back} />
+        <HeaderIcon name="back" label="Back" onPress={back} />
         <Press
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
           accessibilityRole="button"
           accessibilityLabel="Crew info and members"
           onPress={() => router.push(`/crew/${id}/info`)}
         >
-          <CrewAvatar name={crew?.name ?? '…'} size={38} />
+          <CrewAvatar name={crew?.name ?? '…'} size={36} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="cardTitle" numberOfLines={1}>
               {crew?.name ?? ' '}
@@ -164,7 +172,7 @@ function CrewRoom() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.s10,
-            minHeight: 44,
+            minHeight: 48,
             paddingHorizontal: space.gutter,
             paddingVertical: space.s8,
             backgroundColor: colors.surfaceAlt,
@@ -180,14 +188,41 @@ function CrewRoom() {
               backgroundColor: colors.accent,
             }}
           />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="secondarySm" color={colors.accent}>
-              Pinned · {pinned.author.walletShort}
-            </Text>
-            <Text variant="secondarySm" color={colors.ink} numberOfLines={1}>
-              {preview(pinned)}
-            </Text>
-          </View>
+          {pinned.kind === 'call' && pinned.call ? (
+            <>
+              <Text variant="pill" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {`Pinned \u00B7 ${callTitle(pinned.call)}`}
+              </Text>
+              {(() => {
+                const move = callMove(pinned.call, nowOf(pinned.call));
+                return move == null ? null : <ChangePill label={percent(move)} tone={pnlTone(move, 1)} />;
+              })()}
+              <View style={{ flex: 1 }}>
+                {role && !pinned.copiedByMe && pinned.author.wallet !== me ? (
+                  <Press
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy the pinned call"
+                    hitHeight={size.hit}
+                    onPress={() => setCopy(pinned)}
+                    style={{ alignSelf: 'flex-end' }}
+                  >
+                    <Text variant="pill" color={colors.accent}>
+                      Copy
+                    </Text>
+                  </Press>
+                ) : null}
+              </View>
+            </>
+          ) : (
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="label" color={colors.accent}>
+                {`Pinned \u00B7 ${pinned.author.walletShort}`}
+              </Text>
+              <Text variant="meta" color={colors.ink} numberOfLines={1}>
+                {preview(pinned)}
+              </Text>
+            </View>
+          )}
         </Press>
       ) : null}
 
@@ -206,22 +241,28 @@ function CrewRoom() {
           {!loaded ? (
             <LoadingRows count={4} />
           ) : messages.length === 0 && !error ? (
-            <Text
-              variant="secondary"
-              color={colors.ink45}
-              align="center"
-              style={{ paddingVertical: space.s30 }}
-            >
-              No messages yet. Say hi, or post the first call.
-            </Text>
+            <EmptyLine title="No messages yet" line="Say hi, or post the first call" art={EMPTY_CREW} />
           ) : null}
           {messages.map((m, i) => {
+            const joined = (x: (typeof messages)[number] | undefined) => !!x && x.kind === 'system' && / joined\b/.test(x.text ?? '');
+            if (joined(m) && joined(messages[i + 1])) return null;
+            if (joined(m) && joined(messages[i - 1])) {
+              let start = i;
+              while (joined(messages[start - 1])) start -= 1;
+              const names = messages.slice(start, i + 1).map((x) => youIn((x.text ?? '').replace(/ joined.*$/, ''), me));
+              return (
+                <Text key={m.id} variant="meta" align="center" style={{ paddingVertical: space.s6 }}>
+                  {`${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} joined \u00B7 ${since(m.createdAt)}`}
+                </Text>
+              );
+            }
             const mine = !!me && m.author.wallet === me;
             const prev = messages[i - 1];
+            // A call card carries its caller in its own head, so a run's author line goes above words only.
             const showAuthor =
               !mine &&
-              m.kind !== 'system' &&
-              (prev?.kind === 'system' || prev?.author.wallet !== m.author.wallet);
+              m.kind === 'text' &&
+              (prev?.kind !== 'text' || prev?.author.wallet !== m.author.wallet);
             if (m.kind === 'system')
               return (
                 <Text
@@ -248,14 +289,17 @@ function CrewRoom() {
                       accessibilityRole="link"
                       accessibilityLabel={`${m.author.walletShort}'s profile`}
                       onPress={() => router.push(`/u/${m.author.wallet}`)}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}
                     >
-                      <Text variant="secondarySm" color={colors.ink55} figure="market">
+                      <WalletMark address={m.author.wallet} size={28} />
+                      <Text variant="pill" figure="market">
                         {m.author.walletShort}
                       </Text>
                     </Press>
                     {m.author.role === 'owner' || m.author.role === 'caller' ? (
                       <MiniBadge label={m.author.role === 'owner' ? 'Owner' : 'Caller'} />
                     ) : null}
+                    <Text variant="label">{since(m.createdAt)}</Text>
                   </View>
                 ) : null}
                 {m.kind === 'call' && m.call ? (
@@ -264,7 +308,7 @@ function CrewRoom() {
                   <View
                     style={{
                       alignSelf: mine ? 'flex-end' : 'flex-start',
-                      maxWidth: '82%',
+                      maxWidth: 300,
                       paddingHorizontal: space.s14,
                       paddingVertical: space.s10,
                       borderRadius: radius.card,

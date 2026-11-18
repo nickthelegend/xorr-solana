@@ -5,7 +5,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Press, Text, WalletMark, colors, divider, space } from '@/ui';
+import { Press, Text, WalletMark, colors, divider, size, space } from '@/ui';
 import type { Leader } from './api';
 
 function plural(n: number, word: string): string {
@@ -14,6 +14,7 @@ function plural(n: number, word: string): string {
 
 export function LeaderList({ leaders }: { leaders: readonly Leader[] }) {
   const router = useRouter();
+  // §8 Top callers: rank, the caller's mark, their record, and how often they are copied on the right.
   return (
     <View>
       {leaders.map((l) => (
@@ -22,37 +23,28 @@ export function LeaderList({ leaders }: { leaders: readonly Leader[] }) {
           accessibilityRole="button"
           accessibilityLabel={`Rank ${l.rank}, ${l.walletShort}. Open their profile`}
           onPress={() => router.push(`/u/${l.wallet}`)}
-          style={[
-            { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 },
-            divider,
-          ]}
+          style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: size.listRow }, divider]}
         >
-          <Text
-            variant="cardTitle"
-            color={l.rank === 1 ? colors.rankFirst : colors.ink45}
-            style={{ width: 28 }}
-          >
+          <Text variant="rowValue" color={l.rank === 1 ? colors.rankFirst : colors.ink55} style={{ width: 24 }}>
             {l.rank}
           </Text>
-          <WalletMark address={l.wallet} size={36} />
-          <View style={{ flex: 1 }}>
-            <Text variant="rowPrimary" figure="market">
+          <WalletMark address={l.wallet} size={size.listMark} />
+          <View style={{ flex: 1, gap: space.s2 }}>
+            <Text variant="rowTitle" figure="market">
               {l.walletShort}
             </Text>
-            <Text variant="secondarySm" color={colors.ink45}>
-              {plural(l.calls, 'call')} · {plural(l.crews, 'crew')}
+            <Text variant="meta">
+              {`${plural(l.calls, 'call')} \u00B7 ${plural(l.crews, 'crew')}`}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text variant="value">{l.copies.toLocaleString('en-US')}</Text>
-            <Text variant="secondarySm" color={colors.ink45}>
-              copies
-            </Text>
+          <View style={{ alignItems: 'flex-end', gap: space.s2 }}>
+            <Text variant="rowValue">{l.copies.toLocaleString('en-US')}</Text>
+            <Text variant="label">copies</Text>
           </View>
         </Press>
       ))}
-      <Text variant="footnote" color={colors.ink38} style={{ marginTop: space.s12 }}>
-        Ranked by how many times members copied their calls, in public crews.
+      <Text variant="label" style={{ marginTop: space.s12 }}>
+        Ranked by copies in public crews
       </Text>
     </View>
   );
