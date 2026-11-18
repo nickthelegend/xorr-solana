@@ -13,16 +13,18 @@ import { useGoBack } from '@/nav/useGoBack';
 import {
   Button,
   ErrorState,
-  Eyebrow,
   Fill,
   HeaderBar,
   LoadingRows,
+  Panel,
+  PanelIcon,
+  PanelRow,
   Placeholder,
+  Press,
   Price,
-  Row,
   Screen,
-  SheetCard,
   Text,
+  alpha,
   colors,
   quantity,
   radius,
@@ -30,6 +32,7 @@ import {
   space,
   SignInPrompt,
 } from '@/ui';
+import { Icon } from '@/design/Icon';
 import { AddressQR } from '@/ui/AddressQR';
 import { RollingNumber } from '@/ui/RollingNumber';
 import { successTap } from '@/ui/haptics';
@@ -76,7 +79,7 @@ function Deposit() {
     <View style={{ paddingHorizontal: space.gutter }}>
       <HeaderBar
         onBack={goBack}
-        title={<Text variant="screenTitle">Deposit</Text>}
+        title={<Text variant="screenTitle">Add money</Text>}
         right={<NetworkChip />}
       />
     </View>
@@ -98,61 +101,64 @@ function Deposit() {
     <Screen gutter="none">
       {header}
 
-      <Fill style={{ marginTop: space.s16 }}>
+      <Fill style={{ marginTop: space.s8 }}>
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30, gap: space.s22 }}
+          contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30, gap: space.s14 }}
         >
-          <SheetCard bordered borderRadius={radius.panel} padding={space.s16}>
+          {/*
+            Sanctum's add-money card (2026-11-19): the one filled colour block on the screen, holding the address and its
+            code, with Copy as the pill on it. The address is in full and selectable: it is going to be pasted somewhere.
+          */}
+          <View style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s14 }}>
             {address && depositQrWorks ? (
-              <View style={{ alignItems: 'center', paddingBottom: space.s12 }}>
+              <View style={{ alignSelf: 'center', padding: space.s10, borderRadius: radius.panel, backgroundColor: colors.scanBg }}>
                 <AddressQR value={depositUri(address)} size={QR_SIZE} />
               </View>
             ) : null}
-            {/* In full and selectable rather than shortened: it is going to be pasted somewhere. */}
-            <Text variant="body" selectable>
-              {address ?? 'Setting up your wallet…'}
-            </Text>
+            <View style={{ gap: space.s4 }}>
+              <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
+                {`Your ${chainLabel} address`}
+              </Text>
+              <Text variant="rowTitle" color={colors.brandCardInk} selectable>
+                {address ?? 'Setting up your wallet…'}
+              </Text>
+            </View>
             {address ? (
-              <View style={{ marginTop: space.s12, gap: space.s10 }}>
-                {!cardsReachHere ? (
-                  <Text variant="footnote" color={colors.ink50} align="center">
-                    A card pays in on the real network, not on this copy of it. Use the test USDC below.
-                  </Text>
-                ) : moonPay.data?.configured ? (
-                  <Button
-                    label="Buy with Card · MoonPay Sandbox"
-                    variant="secondary"
-                    loading={openingMoonPay}
-                    onPress={buyWithMoonPay}
-                  />
-                ) : moonPay.data && !moonPay.data.configured ? (
-                  // Not a fault to report (2026-09-25): there is simply no card route, and the address above is the way in.
-                  <Text variant="footnote" color={colors.ink50} align="center">
-                    No card deposits here yet — send USDC from any Solana wallet or exchange to this address.
-                  </Text>
-                ) : moonPay.error ? (
-                  <Text variant="footnote" color={colors.ink50} align="center">
-                    {errorText(moonPay.error)}
-                  </Text>
-                ) : null}
-                {moonPayError ? (
-                  <Text variant="footnote" color={colors.down} align="center">
-                    {moonPayError}
-                  </Text>
-                ) : null}
-                <Button
-                  label={copied ? 'Copied' : 'Copy address'}
-                  variant="ghost"
-                  onPress={copy}
-                />
-              </View>
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel={copied ? 'Copied' : 'Copy address'}
+                onPress={copy}
+                style={{
+                  height: size.button,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.brandCardInk,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: space.s8,
+                }}
+              >
+                <Icon name={copied ? 'check' : 'copy'} size={18} color={colors.brandCard} />
+                <Text variant="button" color={colors.brandCard}>
+                  {copied ? 'Copied' : 'Copy address'}
+                </Text>
+              </Press>
             ) : null}
-            <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s10 }}>
-              {/* On Solana the note also asks for SOL: without it no fee can be paid, and mainnet has no faucet. */}
-              {depositQrWorks && !isSolana ? `Send only USDC on ${chainLabel}.` : depositQrNote}
+          </View>
+          <Text variant="footnote" color={colors.ink55} align="center" style={{ paddingHorizontal: space.s8 }}>
+            {/* On Solana the note also asks for SOL: without it no fee can be paid, and mainnet has no faucet. */}
+            {depositQrWorks && !isSolana ? `Send only USDC on ${chainLabel}.` : depositQrNote}
+          </Text>
+
+          {address && cardsReachHere && moonPay.data?.configured ? (
+            <Button label="Buy with card · MoonPay Sandbox" variant="secondary" loading={openingMoonPay} onPress={buyWithMoonPay} />
+          ) : null}
+          {moonPayError ? (
+            <Text variant="footnote" color={colors.down} align="center">
+              {moonPayError}
             </Text>
-          </SheetCard>
+          ) : null}
 
           <Funds funds={funds} address={address} />
 
@@ -162,13 +168,13 @@ function Deposit() {
           ) : !status ? (
             <Placeholder height={size.button} style={{ borderRadius: radius.card }} />
           ) : status.available && status.usdc !== null ? (
-            <View>
+            <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
               <Button
                 label={`Get ${quantity(status.usdc, 0)} test USDC`}
-                variant="secondary"
                 loading={asking}
                 disabled={!status.wallet?.canAsk}
                 onPress={ask}
+                style={{ marginTop: space.s6 }}
               />
               {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
               {status.wallet === null ? (
@@ -181,7 +187,22 @@ function Deposit() {
                 </Text>
               ) : null}
               <Outcome outcome={outcome} />
-            </View>
+            </Panel>
+          ) : null}
+
+          {address && !cardsReachHere ? (
+            <Text variant="footnote" color={colors.ink40} align="center">
+              A card pays in on the real network, not on this copy of it.
+            </Text>
+          ) : address && moonPay.data && !moonPay.data.configured ? (
+            // Not a fault to report (2026-09-25): there is simply no card route, and the address above is the way in.
+            <Text variant="footnote" color={colors.ink40} align="center">
+              No card deposits here yet. Send USDC from any Solana wallet or exchange to this address.
+            </Text>
+          ) : address && moonPay.error ? (
+            <Text variant="footnote" color={colors.ink40} align="center">
+              {errorText(moonPay.error)}
+            </Text>
           ) : null}
         </ScrollView>
       </Fill>
@@ -227,31 +248,19 @@ function Funds({
   }, [arrivals.count]);
 
   return (
-    <View>
-      <Eyebrow small>Balance</Eyebrow>
+    <Panel title="Balance" sub={error && data ? `Couldn’t refresh · last read ${clock(dataAt)}` : 'Read from the chain every few seconds'} mark={<PanelIcon name="deposit" />}>
       {data ? (
-        <View style={{ marginTop: space.s6 }}>
-          <Row
-            title="USDC"
-            value={<Holding figure={quantity(data.usdc.amount, USDC_DIGITS)} arrivals={arrivals.usdc} />}
-            height={size.rowSm}
-          />
-          <Row
-            title={data.sol ? 'SOL' : 'ETH'}
+        <View>
+          <PanelRow label="USDC" value={<Holding figure={quantity(data.usdc.amount, USDC_DIGITS)} arrivals={arrivals.usdc} />} />
+          <PanelRow
+            label={data.sol ? 'SOL' : 'ETH'}
             value={
               <Holding
                 figure={quantity(data.sol ? data.sol.amount : data.eth.amount, data.sol ? 4 : ETH_DIGITS)}
                 arrivals={arrivals.eth}
               />
             }
-            height={size.rowSm}
-            divider={false}
           />
-          {error ? (
-            <Text variant="footnote" color={colors.down} style={{ marginTop: space.s8 }}>
-              {`Couldn’t refresh · last read ${clock(dataAt)}`}
-            </Text>
-          ) : null}
           {elsewhere ? (
             <Text variant="footnote" color={colors.down} style={{ marginTop: space.s6 }}>
               {`Showing ${shortAddress(data.owner)}, not this address.`}
@@ -263,7 +272,7 @@ function Funds({
       ) : (
         <LoadingRows count={2} height={size.rowSm} />
       )}
-    </View>
+    </Panel>
   );
 }
 
