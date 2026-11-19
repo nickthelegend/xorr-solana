@@ -148,8 +148,8 @@ every 15 s). Runs interrupted by a crash are closed by `reconcileInterruptedRuns
 2. 429s in the logs: the per-identity limit (300/min general, 60/min upstream-metered) or the `/market/*` per-IP limit
    (240/min). Behind a proxy that does not overwrite `X-Forwarded-For`, every user can share one bucket or spoof one
    (see SYSTEM-DESIGN §7).
-3. Privy outage: sign-in fails, existing tokens keep verifying locally until they expire (the account record is cached
-   5 min).
+3. Privy outage: new sign-ins fail. Existing tokens still verify locally, but each account's record is re-read from
+   Privy after 5 minutes (`auth/privy.ts`), so signed-in people start failing within about 5 minutes.
 
 ### 5e. Suspected key compromise
 
