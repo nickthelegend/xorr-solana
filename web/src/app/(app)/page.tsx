@@ -551,7 +551,7 @@ export default function Discover() {
           ) : (
             <Empty
               icon="search"
-              art="search"
+              art={sort === "new" || scope === "memes" ? "cat-memes" : scope === "stocks" ? "cat-stocks" : scope === "perps" ? "cat-perps" : "search"}
               title={sort === "new" && ageWin !== "any" ? `No pools launched in the last ${ageWin}` : "No markets match"}
               detail={minLiq > 0 ? `Nothing above ${compactUsd(minLiq)} liquidity.` : "The feed is live; new pools appear as they launch."}
               action={filtered ? { label: "Clear filters", onClick: () => (setMinLiq(0), setAgeWin("any")) } : undefined}
