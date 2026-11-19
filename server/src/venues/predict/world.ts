@@ -201,6 +201,25 @@ async function metadata(connection: Connection, mints: string[]) {
   });
 }
 
+/**
+ * Token metadata for a list page, remembered per mint for 15 minutes (2026-11-19). A list shows only each outcome
+ * token's name and symbol, which do not change, and reading them on every request put one more call on the public RPC
+ * per list: under the 100-user load test that read was what still held `/predict/markets` at its 6 s deadline once
+ * the ranking was served from its last result. Market pages keep reading metadata fresh (`metadata`).
+ */
+const LIST_METADATA_MS = 15 * 60_000;
+const listMeta = new Map<string, { at: number; value: Metadata | null }>();
+async function listMetadata(connection: Connection, mints: string[]): Promise<(Metadata | null)[]> {
+  const now = Date.now();
+  const missing = [...new Set(mints.filter((m) => !(now - (listMeta.get(m)?.at ?? -Infinity) < LIST_METADATA_MS)))];
+  if (missing.length) {
+    const read = await metadata(connection, missing);
+    missing.forEach((mint, i) => listMeta.set(mint, { at: now, value: read[i] ?? null }));
+    if (listMeta.size > 5_000) for (const [k, v] of listMeta) if (now - v.at >= LIST_METADATA_MS) listMeta.delete(k);
+  }
+  return mints.map((m) => listMeta.get(m)?.value ?? null);
+}
+
 function describe(m: WorldMarket, yes: Metadata | null, no: Metadata | null, vault: Vault) {
   return {
     venue: 'world' as const,
@@ -281,7 +300,7 @@ export async function markets(input: { start?: number; end?: number } = {}) {
   const connection = await mainnetConnection('WORLD_RPC');
   const { rows, ranked } = await rankedMarkets();
   const page = ranked.slice(start, end);
-  const meta = await metadata(
+  const meta = await listMetadata(
     connection,
     page.flatMap(({ m }) => [m.yesMint, m.noMint]),
   );
