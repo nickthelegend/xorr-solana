@@ -20,11 +20,12 @@ function Row({ s }: { s: StrategyListing }) {
           <span className="line-clamp-2 block text-[15px] font-semibold leading-snug text-ink">{s.title}</span>
           <span className="mt-1 block text-[12.5px] leading-snug text-ink/50">
             {s.instrument.label} · {v?.label ?? "No verdict"} · deflated Sharpe {s.luck ? s.luck.deflatedSharpe.toFixed(2) : "—"}
+            <span className="sm:hidden"> · {daysLive(s.forward?.daysLive)}</span>
           </span>
         </span>
         <span className="shrink-0 text-right">
           <span className={`block text-[15px] font-semibold tabular-nums ${fwd.tone}`}>{fwd.text}</span>
-          <span className="block text-[11.5px] text-ink/40">{daysLive(s.forward?.daysLive)}</span>
+          <span className="hidden text-[11.5px] text-ink/40 sm:block">{daysLive(s.forward?.daysLive)}</span>
         </span>
       </Link>
     </li>

@@ -38,9 +38,9 @@ const STEPS = [
   },
   {
     title: "Hire the agent, copy a strategy, or join a crew.",
-    body: "Chat with the agent and give it a strategy, subscribe to a listing from the Strategy Market, or copy calls from your crew. You can still trade every market yourself.",
-    screen: "/screens/06-agents.webp",
-    alt: "The Agents tab: the XORR Agent card, the strategies it is copying, and strategies to copy.",
+    body: "Tell the agent what to aim for and how much drawdown you can sit through, then chat with it. Or subscribe to a listing from the Strategy Market, or copy calls from your crew. You can still trade every market yourself.",
+    screen: "/screens/28-goals.webp",
+    alt: "The agent setup screen: what should your agent aim for, with goals to pick, and how much drawdown you can sit through: Steady, Balanced or Aggressive.",
     art: "/art/scenes/onb-copy.webp",
   },
   {

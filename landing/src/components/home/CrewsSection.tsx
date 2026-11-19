@@ -49,9 +49,9 @@ export function CrewsSection() {
             </ul>
           </div>
 
-          <div className="relative flex min-h-[460px] items-end justify-center">
+          <div className="relative flex min-h-[460px] items-end justify-start lg:pl-[4%]">
             <div aria-hidden className="absolute left-1/2 top-1/2 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-[90px]" />
-            <Art src="/art/scenes/crew.webp" size={720} sizes="(min-width: 1024px) 280px, 46vw" className="absolute right-[-4%] top-0 z-20 w-[48%] max-w-[280px]" drift="slow" />
+            <Art src="/art/scenes/crew.webp" size={720} sizes="(min-width: 1024px) 280px, 46vw" className="absolute bottom-[8%] right-[-4%] z-20 w-[46%] max-w-[270px]" drift="slow" />
             <Phone
               src="/screens/11-crew.webp"
               alt="A crew in the XORR app: a pinned long SOL call, members chatting, and a caller's call card with entry, now and size, and a Copy button."

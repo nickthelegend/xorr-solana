@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Art } from "@/components/ui/Art";
 import { ButtonLink } from "@/components/ui/Button";
 import { SectionHead } from "@/components/ui/SectionHead";
+import { LiveVerify } from "@/components/live/LiveVerify";
 import { TopStrategies } from "@/components/live/TopStrategies";
 
 /** Verdict thresholds, exactly as docs/v2/STRATEGY-MARKET.md §2 (`THRESHOLDS`, tested in luck.test.ts). */
@@ -94,12 +95,12 @@ export function StrategiesSection() {
                   </span>
                   <span className="min-w-0">
                     <span className="text-[14.5px] font-semibold text-ink">{c.kind}</span>{" "}
-                    <span className="break-all font-mono text-[12.5px] text-ink/50">{c.line}</span>
+                    <span className="font-mono text-[12.5px] text-ink/50 [overflow-wrap:anywhere]">{c.line}</span>
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="mt-5 break-all rounded-[16px] bg-black/50 p-4 font-mono text-[12.5px] leading-relaxed text-ink/70">
+            <p className="mt-5 rounded-[16px] bg-black/50 p-4 font-mono text-[12.5px] leading-relaxed text-ink/70 [overflow-wrap:anywhere]">
               <span className="text-ink/40">hash = </span>sha256(canonicalJSON([prevHash, body]))
               <br />
               <span className="text-ink/40">memo = </span>xorr-strategy-market:v1:&lt;id&gt;:&lt;seq&gt;:&lt;head&gt;
@@ -108,6 +109,7 @@ export function StrategiesSection() {
               Anyone can call the public verifier: it recomputes the chain from genesis and reads the latest anchors back from
               Solana. A missing anchor is never called a mismatch, and one mismatch fails the check.
             </p>
+            <LiveVerify />
         </div>
       </div>
       <div className="mt-4 rounded-[28px] bg-panel p-6 sm:p-8">
