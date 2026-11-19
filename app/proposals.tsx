@@ -30,6 +30,7 @@ import {
   space,
 } from '@/ui';
 import { clock, when } from '@/format';
+import { plainAgent } from '@/format/activity';
 import { useAsync } from '@/data/useAsync';
 import { system, type ProposalRow } from '@/data/system';
 
@@ -115,7 +116,7 @@ export default function Proposals() {
                       alignItems: 'baseline',
                     }}
                   >
-                    <Text variant="rowPrimary">{p.agent}</Text>
+                    <Text variant="rowPrimary">{plainAgent(p.agent)}</Text>
                     <Text variant="control" color={toneFor(p.decision)}>
                       {labelFor(p.decision)}
                     </Text>
