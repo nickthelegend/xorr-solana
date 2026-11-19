@@ -738,7 +738,16 @@ export async function runAutonomousCycle(
   } catch {
     return { executed: false, reason: 'chain_unreadable', detail: 'The permission could not be read from the chain.' };
   }
-  if (!policy || policy.revoked) {
+  // Never signed and signed-then-revoked are different stories (2026-11-19): a new wallet was told its permission had
+  // been "revoked on the chain" when none had ever been given.
+  if (!policy) {
+    return {
+      executed: false,
+      reason: 'no_delegation',
+      detail: 'Trading is off: no permission is signed yet, so no agent can buy. Sign one in Safety.',
+    };
+  }
+  if (policy.revoked) {
     return {
       executed: false,
       reason: 'delegation_revoked',

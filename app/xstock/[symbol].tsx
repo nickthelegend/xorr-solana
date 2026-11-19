@@ -549,7 +549,7 @@ export default function XStockTicket() {
                 {result.message}
               </Text>
               {/* A refusal the person can act on gets the door to act on it, rather than a sentence and a dead end. */}
-              {result.reason === 'no_permission' || result.reason === 'delegation_revoked' ? (
+              {result.reason === 'no_permission' || result.reason === 'no_delegation' || result.reason === 'delegation_revoked' ? (
                 <Pill
                   label="Give permission"
                   light

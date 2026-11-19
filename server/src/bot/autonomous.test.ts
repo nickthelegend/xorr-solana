@@ -518,6 +518,19 @@ describe('autonomous xStocks trading agent', () => {
       expect(evaluateMock.mock.calls[0]![0]).toMatchObject({ dailyCapUsd: 300, delegationRevoked: false });
     });
 
+    it('says no permission is signed yet, not "revoked", when the wallet never granted one', async () => {
+      oneMock.mockResolvedValue({ id: 'wallet-1', address: OWNER, agents_stopped: false });
+      readPolicyMock.mockResolvedValue(null);
+
+      const result = await runAutonomousCycle('wallet-1');
+      expect(result.executed).toBe(false);
+      if (!result.executed) {
+        expect(result.reason).toBe('no_delegation');
+        expect(result.detail).not.toMatch(/revoked/);
+      }
+      expect(guardAndSpendMock).not.toHaveBeenCalled();
+    });
+
     it('refuses when the on-chain SPL delegation is revoked', async () => {
       oneMock.mockResolvedValue({ id: 'wallet-1', address: OWNER, agents_stopped: false });
       readPolicyMock.mockResolvedValue(policy(500, true));
