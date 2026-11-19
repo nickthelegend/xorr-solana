@@ -109,6 +109,24 @@ export async function allMarkets() {
 }
 
 /**
+ * How long a comparison waits for any one venue's quote (2026-11-19). The comparison waited for all eight, so it took as
+ * long as the slowest: `/perps/quote` p95 was 1.2–9 s under the 100-user load test (docs/v2/LOAD-TEST-2026-11-19.md)
+ * while its p50 was 0.4 s. A venue that misses the deadline is listed as not compared; its call is not cancelled.
+ */
+export const QUOTE_DEADLINE_MS = Number(process.env.PERPS_QUOTE_DEADLINE_MS ?? 4_000);
+class QuoteLate extends Error {}
+/** The venue's own promise type comes back unchanged (each adapter's quote has its own shape). */
+function withinDeadline<P extends Promise<unknown>>(quote: P): P {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new QuoteLate()), QUOTE_DEADLINE_MS);
+    timer.unref?.();
+  });
+  quote.catch(() => undefined);
+  return Promise.race([quote, late]).finally(() => clearTimeout(timer)) as P;
+}
+
+/**
  * Entry cost per base unit. Borrow/funding and incomparable liquidity measures remain explicit.
  * With an owner, every alternative also carries that wallet's live onboarding state, and
  * `bestReady` is the best venue the wallet can open on right now.
@@ -131,7 +149,7 @@ export async function compare(input: OpenInput) {
   const alternatives = await Promise.all(
     Object.entries(venues).map(async ([venue, adapter]) => {
       try {
-        const quote = await adapter.perpQuote(input);
+        const quote = await withinDeadline(adapter.perpQuote(input));
         if (
           ('comparable' in quote && !quote.comparable) ||
           !Number.isFinite(quote.entryPrice) ||
@@ -149,7 +167,7 @@ export async function compare(input: OpenInput) {
           effectiveEntry:
             quote.entryPrice + ((input.side === 'long' ? 1 : -1) * quote.fee) / quote.baseUnits,
         };
-      } catch {
+      } catch (e) {
         return {
           venue,
           ok: false as const,
@@ -158,7 +176,9 @@ export async function compare(input: OpenInput) {
           quote: null,
           effectiveEntry: null,
           error:
-            'Live venue quote unavailable for this market/size; query the venue directly for details',
+            e instanceof QuoteLate
+              ? `No live quote within ${QUOTE_DEADLINE_MS / 1000} s; not compared`
+              : 'Live venue quote unavailable for this market/size; query the venue directly for details',
         };
       }
     }),
