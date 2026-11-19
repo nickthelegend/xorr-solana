@@ -115,6 +115,27 @@ function readFeed(kind: 'trending' | 'new', page: number) {
     ),
   }));
 }
+/**
+ * One row per token (2026-11-19). GeckoTerminal lists pools, and a token trending on two DEXes came back twice — the
+ * phone keyed its rows by mint and React dropped one with a duplicate-key error. Each token keeps the place of its first
+ * pool in the list and the figures of its deepest pool, which is the one a trade routes through anyway.
+ */
+export function onePoolPerToken<T extends { mint: string; liquidityUsd: number | null }>(pools: readonly T[]): T[] {
+  const deepest = new Map<string, T>();
+  for (const p of pools) {
+    const b = deepest.get(p.mint);
+    if (!b || (p.liquidityUsd ?? 0) > (b.liquidityUsd ?? 0)) deepest.set(p.mint, p);
+  }
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const p of pools) {
+    if (seen.has(p.mint)) continue;
+    seen.add(p.mint);
+    out.push(deepest.get(p.mint)!);
+  }
+  return out;
+}
+
 export async function feed(kind: 'trending' | 'new', page = 1, now = Date.now) {
   const key = `${kind}:${page}`;
   let result: Awaited<ReturnType<typeof readFeed>>;
@@ -131,7 +152,7 @@ export async function feed(kind: 'trending' | 'new', page = 1, now = Date.now) {
   return {
     ...result,
     stale,
-    pools: result.pools.map((pool) => ({ ...pool, safety: knownSafety(pool.mint) ?? pool.safety })),
+    pools: onePoolPerToken(result.pools).map((pool) => ({ ...pool, safety: knownSafety(pool.mint) ?? pool.safety })),
   };
 }
 export function token(mint: string) {
