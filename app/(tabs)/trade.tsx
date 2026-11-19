@@ -24,6 +24,9 @@ import { CategoryRail, EventBlock, FeaturedEvent, TrendingCard, type RailItem } 
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebTrade } from '@/web/trade/WebTrade';
 import { scrollProbe, useRenderCount } from '@/perf/probe';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
+import { TabFade } from '@/ui/TabFade';
 import {
   AssetMark,
   Button,
@@ -135,15 +138,18 @@ function Trade() {
                 : 'Search stocks'
         }
       />
-      {kind === 'stocks' ? (
-        <Stocks search={search} />
-      ) : kind === 'memes' ? (
-        <MemeList search={search} />
-      ) : kind === 'perps' ? (
-        <Perps search={search} />
-      ) : (
-        <Predict search={search} />
-      )}
+      {/* A new market fades in under the tabs; the rows then arrive one after another. */}
+      <TabFade tab={kind} style={{ flex: 1 }}>
+        {kind === 'stocks' ? (
+          <Stocks search={search} />
+        ) : kind === 'memes' ? (
+          <MemeList search={search} />
+        ) : kind === 'perps' ? (
+          <Perps search={search} />
+        ) : (
+          <Predict search={search} />
+        )}
+      </TabFade>
     </Screen>
   );
 }
@@ -303,8 +309,10 @@ function Stocks({ search }: { search: string }) {
         {...scrollProbe('trade-stocks')}
       >
         {rows.length ? (
-          rows.map((r) => (
-            <StockRow key={r.address} row={r} logo={logos[r.symbol]} logoKnown={r.symbol in logos} onOpen={open} />
+          rows.map((r, i) => (
+            <ListRise key={r.address} index={i}>
+              <StockRow row={r} logo={logos[r.symbol]} logoKnown={r.symbol in logos} onOpen={open} />
+            </ListRise>
           ))
         ) : (
           <EmptyLine title={search ? 'No stocks match' : 'Nothing listed here'} line={search ? `Nothing for \u201C${search}\u201D` : undefined} />
@@ -468,14 +476,10 @@ function MemeList({ search }: { search: string }) {
             />
           ) : null}
           {!state.error && rows.length ? (
-            rows.map((r) => (
-              <MemeRow
-                key={`${r.pool}:${r.mint}`}
-                pool={r}
-                quickAmount={quickAmount}
-                onOpen={open}
-                onQuickBuy={quickBuy}
-              />
+            rows.map((r, i) => (
+              <ListRise key={`${r.pool}:${r.mint}`} index={i}>
+                <MemeRow pool={r} quickAmount={quickAmount} onOpen={open} onQuickBuy={quickBuy} />
+              </ListRise>
             ))
           ) : state.error ? null : (
             <EmptyLine
@@ -691,15 +695,16 @@ function Perps({ search }: { search: string }) {
         ) : rows.length ? (
           rows
             .slice(0, limit)
-            .map((r) => (
-              <PerpRow
-                key={r.row.market}
-                row={r.row}
-                venues={r.venues}
-                change24hPct={r.change24hPct}
-                logo={logos[r.row.market.replace(/[-/].*$/, '')]}
-                onOpen={open}
-              />
+            .map((r, i) => (
+              <ListRise key={r.row.market} index={i}>
+                <PerpRow
+                  row={r.row}
+                  venues={r.venues}
+                  change24hPct={r.change24hPct}
+                  logo={logos[r.row.market.replace(/[-/].*$/, '')]}
+                  onOpen={open}
+                />
+              </ListRise>
             ))
         ) : (
           <EmptyLine title="No markets match" />
@@ -906,33 +911,45 @@ function Predict({ search }: { search: string }) {
           <LoadingRows count={5} />
         ) : events.length ? (
           <View style={{ gap: space.s16, paddingTop: space.s8 }}>
-            {featured ? <FeaturedEvent event={featured} onOpen={() => openOutcome(featured.outcomes[0]!)} /> : null}
+            {featured ? (
+              <Rise index={0}>
+                <FeaturedEvent event={featured} onOpen={() => openOutcome(featured.outcomes[0]!)} />
+              </Rise>
+            ) : null}
             {trending.length ? (
               <View style={{ gap: space.s8 }}>
-                <SectionHeader title="Trending" />
+                <Rise index={1}>
+                  <SectionHeader title="Trending" />
+                </Rise>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s8 }}>
-                  {trending.map((e) => (
-                    <TrendingCard key={e.key} event={e} onOpen={() => openOutcome(e.outcomes[0]!)} />
+                  {trending.map((e, i) => (
+                    <ListRise key={e.key} index={i} from={1}>
+                      <TrendingCard event={e} onOpen={() => openOutcome(e.outcomes[0]!)} />
+                    </ListRise>
                   ))}
                 </ScrollView>
               </View>
             ) : null}
             <View>
-              <SectionHeader
-                title={
-                  category
-                    ? (PREDICT_RAIL.find((r) => r.value === category)?.label ?? 'Markets')
-                    : source === 'xorr'
-                      ? 'XORR Markets'
-                      : source === 'world'
-                        ? 'World'
-                        : source === 'pmamm'
-                          ? 'pm-AMM'
-                          : 'All markets'
-                }
-              />
-              {listed.map((e) => (
-                <EventBlock key={e.key} event={e} onOpen={(o) => openOutcome(o)} onBuy={(o) => openOutcome(o, o.side)} />
+              <Rise index={2}>
+                <SectionHeader
+                  title={
+                    category
+                      ? (PREDICT_RAIL.find((r) => r.value === category)?.label ?? 'Markets')
+                      : source === 'xorr'
+                        ? 'XORR Markets'
+                        : source === 'world'
+                          ? 'World'
+                          : source === 'pmamm'
+                            ? 'pm-AMM'
+                            : 'All markets'
+                  }
+                />
+              </Rise>
+              {listed.map((e, i) => (
+                <ListRise key={e.key} index={i} from={2}>
+                  <EventBlock event={e} onOpen={(o) => openOutcome(o)} onBuy={(o) => openOutcome(o, o.side)} />
+                </ListRise>
               ))}
             </View>
           </View>

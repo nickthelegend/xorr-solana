@@ -30,6 +30,9 @@ import { strategyMarket } from '@/strategyMarket/api';
 import { KIND_LABEL, returnPct } from '@/strategyMarket/format';
 import { StrategyCard } from '@/home/SimpleHome';
 import { Placeholder, Press, Screen, Text, alpha, colors, radius, size, space, signIn } from '@/ui';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
+import { RollingNumber } from '@/ui/RollingNumber';
 
 const AGENT_ART = require('../../assets/art/agent-avatar.png');
 
@@ -56,7 +59,7 @@ export function AgentsHome() {
     <Screen tabBar testID="agent-screen">
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* The title row, as Sanctum's pages open: the name of the place and one round button. */}
-        <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
+        <Rise index={0} style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
           <Text variant="title" style={{ flex: 1 }}>
             Agents
           </Text>
@@ -64,10 +67,10 @@ export function AgentsHome() {
           <RoundButton icon="chat" label="Inbox" onPress={() => router.push('/inbox')} />
           <View style={{ width: space.s8 }} />
           <RoundButton icon="plus" label="New agent" onPress={() => router.push('/agent-home')} />
-        </View>
+        </Rise>
 
         {/* The XORR agent's brand card: what it is doing, and the two things you do with it. */}
-        <View style={{ marginTop: space.s10 }}>
+        <Rise index={1} style={{ marginTop: space.s10 }}>
           <View style={{ borderRadius: 28, backgroundColor: colors.brandCard, padding: space.s20, paddingLeft: 128, minHeight: 176, gap: space.s6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(ink, 0.45) }} />
@@ -111,27 +114,31 @@ export function AgentsHome() {
             contentFit="contain"
             accessibilityIgnoresInvertColors
           />
-        </View>
+        </Rise>
 
         {/* What the agent copies for you. */}
-        <Section title="Copying" action={copying.length ? undefined : { label: 'Find one', onPress: () => router.push('/market') }} />
+        <Rise index={2}>
+          <Section title="Copying" action={copying.length ? undefined : { label: 'Find one', onPress: () => router.push('/market') }} />
+        </Rise>
         {subs.loading && !subs.data ? (
           <Placeholder height={64} />
         ) : subs.error && !(subs.error instanceof NotSignedIn) ? (
           <Text variant="meta">{'Your strategies didn’t load'}</Text>
         ) : copying.length ? (
-          copying.map((s) => {
+          copying.map((s, i) => {
             const r = s.strategy?.forward.returnPct ?? null;
             return (
-              <Row
-                key={s.id}
-                mark={<IconCircle icon="sparkle" />}
-                title={s.strategyTitle ?? s.strategy?.title ?? 'Strategy'}
-                sub={`${s.instrument ? KIND_LABEL[s.instrument.kind] : 'Strategy'} · $${s.budgetUsdc.toLocaleString('en-US')} budget`}
-                value={r == null ? '—' : returnPct(r)}
-                valueColor={r == null ? colors.ink55 : r > 0 ? colors.up : r < 0 ? colors.down : colors.ink55}
-                onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.strategyId } })}
-              />
+              <ListRise key={s.id} index={i} from={2}>
+                <Row
+                  mark={<IconCircle icon="sparkle" />}
+                  title={s.strategyTitle ?? s.strategy?.title ?? 'Strategy'}
+                  sub={`${s.instrument ? KIND_LABEL[s.instrument.kind] : 'Strategy'} · $${s.budgetUsdc.toLocaleString('en-US')} budget`}
+                  value={r == null ? '—' : returnPct(r)}
+                  valueColor={r == null ? colors.ink55 : r > 0 ? colors.up : r < 0 ? colors.down : colors.ink55}
+                  rolling={r != null}
+                  onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.strategyId } })}
+                />
+              </ListRise>
             );
           })
         ) : (
@@ -141,7 +148,9 @@ export function AgentsHome() {
         )}
 
         {/* Sanctum's Library cards. */}
-        <Section title="Copy a strategy" action={{ label: 'See all', onPress: () => router.push('/market') }} />
+        <Rise index={3}>
+          <Section title="Copy a strategy" action={{ label: 'See all', onPress: () => router.push('/market') }} />
+        </Rise>
         {listed.loading && !listed.data ? (
           <Placeholder height={200} />
         ) : cards.length ? (
@@ -152,7 +161,9 @@ export function AgentsHome() {
             style={{ marginHorizontal: -space.gutter }}
           >
             {cards.map((s, i) => (
-              <StrategyCard key={s.id} s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+              <ListRise key={s.id} index={i} from={3}>
+                <StrategyCard s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+              </ListRise>
             ))}
           </ScrollView>
         ) : (
@@ -160,7 +171,9 @@ export function AgentsHome() {
         )}
 
         {/* Your crews. */}
-        <Section title="Crews" action={{ label: 'Find a crew', onPress: () => router.push('/crew') }} />
+        <Rise index={4}>
+          <Section title="Crews" action={{ label: 'Find a crew', onPress: () => router.push('/crew') }} />
+        </Rise>
         {signedOut ? (
           <Press accessibilityRole="button" accessibilityLabel="Sign in" onPress={signIn}>
             <Text variant="meta">Sign in to join a crew</Text>
@@ -170,16 +183,17 @@ export function AgentsHome() {
         ) : mine.error ? (
           <Text variant="meta">{'Your crews didn’t load'}</Text>
         ) : crews.length ? (
-          crews.map((c) => (
-            <Row
-              key={c.id}
-              mark={<CrewAvatar name={c.name} size={40} />}
-              title={c.name}
-              sub={c.lastMessage?.text ? c.lastMessage.text : `${c.memberCount} ${c.memberCount === 1 ? 'member' : 'members'} · ${c.callCount} calls`}
-              value={c.lastMessage ? since(c.lastMessage.createdAt) : ''}
-              valueColor={colors.ink55}
-              onPress={() => router.push(`/crew/${c.id}`)}
-            />
+          crews.map((c, i) => (
+            <ListRise key={c.id} index={i} from={4}>
+              <Row
+                mark={<CrewAvatar name={c.name} size={40} />}
+                title={c.name}
+                sub={c.lastMessage?.text ? c.lastMessage.text : `${c.memberCount} ${c.memberCount === 1 ? 'member' : 'members'} · ${c.callCount} calls`}
+                value={c.lastMessage ? since(c.lastMessage.createdAt) : ''}
+                valueColor={colors.ink55}
+                onPress={() => router.push(`/crew/${c.id}`)}
+              />
+            </ListRise>
           ))
         ) : (
           <Text variant="meta" style={{ paddingVertical: space.s8 }}>
@@ -238,6 +252,7 @@ function Row({
   sub,
   value,
   valueColor,
+  rolling = false,
   onPress,
 }: {
   mark: React.ReactNode;
@@ -245,6 +260,8 @@ function Row({
   sub: string;
   value: string;
   valueColor: string;
+  /** A figure (a forward return) whose digits roll in, rather than a line of text. */
+  rolling?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -263,7 +280,9 @@ function Row({
           {sub}
         </Text>
       </View>
-      {value ? (
+      {value && rolling ? (
+        <RollingNumber value={value} variant="rowValue" color={valueColor} figure="market" />
+      ) : value ? (
         <Text variant="rowValue" color={valueColor} figure="market">
           {value}
         </Text>

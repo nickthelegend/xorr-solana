@@ -32,7 +32,6 @@ import {
   Placeholder,
   Press,
   Screen,
-  SplitFigure,
   Text,
   alpha,
   colors,
@@ -46,6 +45,10 @@ import {
 import { profileApi } from '@/profile/api';
 import { avatarFor } from '@/profile/avatars';
 import { GlassIcon } from '@/ui/GlassIcon';
+import { ListRise } from '@/ui/ListRise';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
+import { RollingNumber } from '@/ui/RollingNumber';
 
 const AGENT_ART = require('../../assets/art/agent-avatar.png');
 const CARD_ART = [
@@ -117,7 +120,7 @@ export function SimpleHome() {
       {/* Pull down past the top to search (2026-11-19, as the old Home did and Clashy v2 does); the look is unchanged. */}
       <PullToFind onOpen={() => router.push('/find')} onLayout={markHomePaint} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* Sanctum's top row: the mascot avatar (the wallet), and two round light buttons. */}
-        <View style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
+        <Rise index={0} style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
           <Press
             testID="home-wallet"
             accessibilityRole="button"
@@ -127,7 +130,10 @@ export function SimpleHome() {
             onPress={() => router.push('/you')}
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brandCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}
           >
-            <Image source={avatarFor(me.data?.avatar) ?? AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
+            {/* The avatar they picked settles in once; a new pick re-keys it. */}
+            <PopIn key={me.data?.avatar ?? 'agent'}>
+              <Image source={avatarFor(me.data?.avatar) ?? AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
+            </PopIn>
           </Press>
           {/* Clashy's greeting (2026-11-19): who this is, once they have picked a handle. */}
           <View style={{ flex: 1, marginLeft: space.s10, minWidth: 0 }}>
@@ -149,10 +155,10 @@ export function SimpleHome() {
             dot={!!unread}
             onPress={() => router.push(unread ? '/inbox' : '/you')}
           />
-        </View>
+        </Rise>
 
         {/* The one brand-coloured card: the balance centred, today's move, the agent's chip; the agent spills out. */}
-        <View style={{ marginTop: space.s10 }}>
+        <Rise index={1} style={{ marginTop: space.s10 }}>
           <Press
             testID="home-balance"
             accessibilityRole="button"
@@ -174,9 +180,8 @@ export function SimpleHome() {
             {balance.loading ? (
               <Placeholder height={space.s44} width={180} />
             ) : (
-              <SplitFigure variant="displayL" color={inkOnCard}>
-                {total !== null ? money(total) : '—'}
-              </SplitFigure>
+              // The balance rolls in at its true value, and hands changed digits over when money moves.
+              <RollingNumber value={total !== null ? money(total) : '—'} variant="displayL" color={inkOnCard} split roll />
             )}
             <Text variant="meta" color={alpha(inkOnCard, 0.72)}>
               {hidden
@@ -216,45 +221,49 @@ export function SimpleHome() {
             contentFit="contain"
             accessibilityIgnoresInvertColors
           />
-        </View>
+        </Rise>
 
         {/* Sanctum's two grey pills. */}
-        <View style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s34 }}>
+        <Rise index={2} style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s34 }}>
           <Pill icon="plus" label="Add money" onPress={() => router.push('/deposit')} />
           <Pill icon="swap" label="Trade" onPress={() => router.push('/trade')} />
-        </View>
+        </Rise>
 
-        {/* The assets, Sanctum's roomy rows. */}
+        {/* The assets, Sanctum's roomy rows, arriving one after another. */}
         <View style={{ marginTop: space.s16 }}>
           {balance.loading ? (
             <Placeholder height={64} />
           ) : held.length ? (
-            held.map((h) => (
-              <AssetRow
-                key={h.symbol}
-                mark={<AssetMark gradient={assetGradient(h.symbol)} {...logoProps(logos, h.symbol)} size={40} />}
-                name={NAMES[h.symbol] ?? h.symbol}
-                move={dayChange.get(h.symbol) ?? null}
-                sub={`${quantity(h.units, h.symbol === 'USDC' ? 2 : 4)} ${h.symbol}`}
-                value={money(h.usd)}
-                onPress={() => router.push('/portfolio')}
-              />
+            held.map((h, i) => (
+              <ListRise key={h.symbol} index={i} from={3}>
+                <AssetRow
+                  mark={<AssetMark gradient={assetGradient(h.symbol)} {...logoProps(logos, h.symbol)} size={40} />}
+                  name={NAMES[h.symbol] ?? h.symbol}
+                  move={dayChange.get(h.symbol) ?? null}
+                  sub={`${quantity(h.units, h.symbol === 'USDC' ? 2 : 4)} ${h.symbol}`}
+                  value={money(h.usd)}
+                  onPress={() => router.push('/portfolio')}
+                />
+              </ListRise>
             ))
           ) : (
             <>
-              <Text variant="section" style={{ marginBottom: space.s4 }}>
-                Popular to start
-              </Text>
-              {popular.map((r) => (
-                <AssetRow
-                  key={r.symbol}
-                  mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={40} />}
-                  name={shortName(r.name)}
-                  move={r.change24hPct}
-                  sub={`${r.symbol} · stock`}
-                  value={money(r.price!)}
-                  onPress={() => router.push({ pathname: '/venue-market', params: { kind: 'stocks', venue: 'jupiter', market: r.symbol } })}
-                />
+              <Rise index={3}>
+                <Text variant="section" style={{ marginBottom: space.s4 }}>
+                  Popular to start
+                </Text>
+              </Rise>
+              {popular.map((r, i) => (
+                <ListRise key={r.symbol} index={i} from={3}>
+                  <AssetRow
+                    mark={<AssetMark gradient={assetGradient(r.symbol)} {...logoProps(logos, r.symbol)} size={40} />}
+                    name={shortName(r.name)}
+                    move={r.change24hPct}
+                    sub={`${r.symbol} · stock`}
+                    value={money(r.price!)}
+                    onPress={() => router.push({ pathname: '/venue-market', params: { kind: 'stocks', venue: 'jupiter', market: r.symbol } })}
+                  />
+                </ListRise>
               ))}
             </>
           )}
@@ -262,7 +271,7 @@ export function SimpleHome() {
 
         {/* Sanctum's Library cards, as the strategies the agent can copy, each with its live record. */}
         <View style={{ marginTop: space.s24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s12 }}>
+          <Rise index={4} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.s12 }}>
             <Text variant="section" style={{ flex: 1 }}>
               Copy a strategy
             </Text>
@@ -271,7 +280,7 @@ export function SimpleHome() {
                 See all
               </Text>
             </Press>
-          </View>
+          </Rise>
           {strategies.loading && !strategies.data ? (
             <Placeholder height={200} />
           ) : cards.length ? (
@@ -282,7 +291,9 @@ export function SimpleHome() {
               style={{ marginHorizontal: -space.gutter }}
             >
               {cards.map((s, i) => (
-                <StrategyCard key={s.id} s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+                <ListRise key={s.id} index={i} from={4}>
+                  <StrategyCard s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+                </ListRise>
               ))}
             </ScrollView>
           ) : (
@@ -419,9 +430,12 @@ export function StrategyCard({ s, index, rank, onPress }: { s: ListedStrategy; i
         accessibilityIgnoresInvertColors
       />
       {rank && rank <= 3 ? (
-        <View style={{ position: 'absolute', top: 12, left: 12 }} accessibilityLabel={`Ranked ${rank}`}>
-          <GlassIcon name={MEDAL[rank - 1]!} size={34} />
-        </View>
+        // The medal settles in once, a beat after its card.
+        <PopIn index={index + 1} style={{ position: 'absolute', top: 12, left: 12 }}>
+          <View accessibilityLabel={`Ranked ${rank}`}>
+            <GlassIcon name={MEDAL[rank - 1]!} size={34} />
+          </View>
+        </PopIn>
       ) : null}
       <Text variant="label" color={alpha(ink, 0.7)} numberOfLines={1}>
         {[KIND_LABEL[s.instrument.kind], daysLive(s.forward.daysLive), s.luck ? VERDICT_LABEL[s.luck.verdict] : null]

@@ -13,6 +13,8 @@ import { NotSignedIn } from '@/data/apiError';
 import { appCommit, shortCommit } from '@/version';
 import { isSolana } from '@/chain';
 import { GlassIcon, type GlassIconName } from '@/ui/GlassIcon';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
 import {
   Button,
   InlineError,
@@ -109,10 +111,13 @@ function PhoneYou() {
         contentContainerStyle={{ gap: space.s20, paddingBottom: 60 + space.s12 + space.s26 }}
       >
         {/* §17a block 1, Phantom's identity head: the wallet's mark, its address with a copy chip, and its chain. */}
-        <View style={{ alignItems: 'center', gap: space.s8, paddingTop: space.s16 }}>
+        <Rise index={0} style={{ alignItems: 'center', gap: space.s8, paddingTop: space.s16 }}>
           <Press accessibilityRole="button" accessibilityLabel="Open wallet" onPress={() => router.push('/profile')}>
             {address ? (
-              <WalletMark address={address} size={64} />
+              // The wallet's own mark settles in once, the first thing on the page.
+              <PopIn key={address}>
+                <WalletMark address={address} size={64} />
+              </PopIn>
             ) : (
               <View
                 style={{
@@ -173,17 +178,17 @@ function PhoneYou() {
           ) : wallet.error ? (
             <InlineError error={wallet.error} onRetry={wallet.reload} />
           ) : null}
-        </View>
+        </Rise>
         {/* §17a block 2: the four money actions as round buttons, one row. */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.s8 }}>
+        <Rise index={1} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.s8 }}>
           <QuickAction icon="deposit" label="Deposit" onPress={() => router.push('/deposit')} />
           <QuickAction icon="withdraw" label="Withdraw" onPress={() => router.push('/send')} />
           <QuickAction icon="receipt" label="History" onPress={() => router.push('/trades')} />
           <QuickAction icon="gift" label="Invite" onPress={() => router.push('/invite')} />
-        </View>
+        </Rise>
         {/* Sanctum's settings groups (2026-11-19): a section title over one grey card of icon rows. */}
-        {GROUPS.map((group) => (
-          <View key={group.title} style={{ gap: space.s8 }}>
+        {GROUPS.map((group, i) => (
+          <Rise key={group.title} index={2 + i} style={{ gap: space.s8 }}>
             <Text variant="section">{group.title}</Text>
             <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
               {group.links.map(([label, href, icon, detail]) => (
@@ -198,7 +203,7 @@ function PhoneYou() {
                 />
               ))}
             </Panel>
-          </View>
+          </Rise>
         ))}
         {appCommit ? (
           <Text variant="label" align="center">
