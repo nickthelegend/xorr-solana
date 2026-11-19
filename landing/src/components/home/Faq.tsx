@@ -97,7 +97,7 @@ export const FAQ: { q: string; a: ReactNode; text: string }[] = [
 
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-accent">FAQ</p>

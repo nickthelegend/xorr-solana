@@ -88,7 +88,7 @@ export function MarketsSection() {
   };
 
   return (
-    <section id="markets" aria-labelledby="markets-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="markets" aria-labelledby="markets-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <SectionHead index="05" label="Every market" id="markets-title" align="center" title={<>Stocks, perps, predictions and memes. One app.</>}>
         The same wallet, the same order sheet and the same agent across all four. The fee line is on every order before you
         confirm.

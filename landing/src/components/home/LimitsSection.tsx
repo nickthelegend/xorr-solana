@@ -32,7 +32,7 @@ const LIMITS = [
 /** 02: limits you sign, and the stop. */
 export function LimitsSection() {
   return (
-    <section id="limits" aria-labelledby="limits-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="limits" aria-labelledby="limits-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <SectionHead index="02" label="Limits you sign" id="limits-title" title={<>You set the limits. Solana holds the line.</>}>
         Before the agent can trade, you sign one permission from your own wallet. It can&apos;t spend past it, outlive it or
         survive your revoke.

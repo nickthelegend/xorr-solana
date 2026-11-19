@@ -16,7 +16,7 @@ function Mark({ ok }: { ok: boolean }) {
 /** What the agent can and cannot do, in short; the long form is /security. */
 export function SecurityBand() {
   return (
-    <section id="safety" aria-labelledby="safety-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="safety" aria-labelledby="safety-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <SectionHead label="Security" id="safety-title" title={<>What the agent can do, and what it can&apos;t.</>}>
           Your wallet is yours: Privy creates it and XORR never sees its key. The agent gets a delegate key with a ceiling,

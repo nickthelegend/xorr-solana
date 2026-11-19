@@ -9,7 +9,7 @@ const CRESTS = ["bolt", "crown", "diamond", "flame", "moon", "star", "wave", "le
 /** 04: crews. Facts from server/src/routes/crews.ts (the route's own description of what a crew is and is not). */
 export function CrewsSection() {
   return (
-    <section id="crews" aria-labelledby="crews-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="crews" aria-labelledby="crews-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="overflow-hidden rounded-[40px] bg-panel">
         <div className="grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_0.9fr] lg:gap-6 lg:p-14">
           <div>

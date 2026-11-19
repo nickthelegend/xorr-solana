@@ -41,7 +41,7 @@ const PILLARS = [
 /** 03: copy strategies, with the receipts explained. Facts from docs/v2/STRATEGY-MARKET.md. */
 export function StrategiesSection() {
   return (
-    <section id="strategies" aria-labelledby="strategies-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="strategies" aria-labelledby="strategies-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <SectionHead index="03" label="Copy strategies" id="strategies-title" title={<>Receipts, not screenshots.</>}>
           Anyone can post a backtest. A XORR strategy carries what a screenshot can&apos;t: a forward record since the day it

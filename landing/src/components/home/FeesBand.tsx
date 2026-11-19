@@ -5,7 +5,7 @@ import { FEE_HEADLINES } from "@/lib/fees";
 /** The fee headline numbers, from docs/v2/FEES.md. The long form is /fees. */
 export function FeesBand() {
   return (
-    <section id="fees" aria-labelledby="fees-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="fees" aria-labelledby="fees-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <SectionHead label="Fees" id="fees-title" title={<>One fee line, on every order.</>}>
           XORR&apos;s own fee applies to Jupiter swaps only. Venue, network and pool costs are separate, and every order sheet

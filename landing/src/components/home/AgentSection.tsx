@@ -6,7 +6,7 @@ import { Feature } from "@/components/home/Feature";
 /** 01: the agent, the product's first promise. Facts from README.md "What it does" and docs/v2/STRATEGY-MARKET.md. */
 export function AgentSection() {
   return (
-    <section id="agent" aria-labelledby="agent-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="agent" aria-labelledby="agent-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
         <div>
           <SectionHead index="01" label="The agent" id="agent-title" title={<>Hire an agent. Get your nights back.</>}>

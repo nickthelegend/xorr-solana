@@ -9,7 +9,7 @@ import { Waitlist } from "@/components/waitlist/Waitlist";
  */
 export function IosBeta() {
   return (
-    <section id="ios-beta" aria-labelledby="ios-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-28 sm:px-6 lg:px-8 lg:pt-40">
+    <section id="ios-beta" aria-labelledby="ios-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="relative overflow-hidden rounded-[40px] bg-accent">
         <div aria-hidden className="absolute -left-20 -top-32 size-[420px] rounded-full bg-white/30 blur-[100px]" />
         <div className="relative grid items-center gap-6 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:p-14">
