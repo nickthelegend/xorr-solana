@@ -27,6 +27,7 @@ import React from 'react';
 import { Keyboard, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, space } from './tokens';
+import { useBannerInset } from './bannerInset';
 
 /** The breathing room design.md folds into its 54px top padding. */
 const TOP_BREATHING_ROOM = space.s10;
@@ -70,6 +71,8 @@ export function Screen({
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const asSheet = sheet && Platform.OS === 'ios';
+  // The connection banner's height while it is up, so it never covers a title (`bannerInset.ts`). A sheet sits above it.
+  const banner = useBannerInset();
   /*
    * The top inset measured where the screen actually is, natively, not taken from the window (2026-09-25).
    *
@@ -101,7 +104,7 @@ export function Screen({
         {
           flex: 1,
           backgroundColor: light ? colors.sheet.bg : colors.bg,
-          paddingTop: asSheet ? space.s8 : measured ? TOP_BREATHING_ROOM : insets.top + TOP_BREATHING_ROOM,
+          paddingTop: asSheet ? space.s8 : (measured ? TOP_BREATHING_ROOM : insets.top + TOP_BREATHING_ROOM) + banner,
           paddingBottom: tabBar ? 0 : Math.max(insets.bottom, space.s26),
           paddingHorizontal,
         },

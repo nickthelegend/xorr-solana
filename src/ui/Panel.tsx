@@ -187,7 +187,7 @@ export function PanelRow({
       {mark ?? (icon ? GLASS_TWIN[icon] ? <GlassIcon name={GLASS_TWIN[icon]!} size={plain ? 30 : 26} /> : <Icon name={icon} size={18} color={colors.ink55} /> : null)}
       <Text
         variant={icon || mark || plain ? 'body' : 'meta'}
-        color={icon || mark ? colors.ink : colors.ink55}
+        color={icon || mark || (plain && onPress) ? colors.ink : colors.ink55}
         numberOfLines={1}
         style={{ flexShrink: 1 }}
       >

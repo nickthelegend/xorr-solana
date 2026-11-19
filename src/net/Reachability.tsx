@@ -26,6 +26,7 @@ import { compareChains, type ChainMatch } from './chainMatch';
 import { openBreakers, throttleBanner, type ThrottleState } from './throttle';
 import { reconnectBanner, retryDelayMs, type ReconnectState } from './reconnect';
 import { announceReconnected } from './reconnected';
+import { setBannerInset } from '@/ui/bannerInset';
 import {
   SESSION_ENDED_DETAIL,
   SESSION_ENDED_TITLE,
@@ -235,6 +236,14 @@ function CompactBanner({
   const lead = cut > 0 ? banner.detail.slice(0, cut) : banner.detail;
   const rest = cut > 0 ? banner.detail.slice(cut + 2) : '';
   const back = banner.tone === 'back';
+  /*
+   * While down, screens move their content below this line (`bannerInset.ts`) rather than sit under it. The three-second
+   * "Back online" pill floats instead, so content does not jump twice for a glance.
+   */
+  useEffect(() => {
+    if (back) setBannerInset(0);
+    return () => setBannerInset(0);
+  }, [back]);
   const line = (
     <Text variant="pill" color={colors.ink} numberOfLines={1} style={{ flexShrink: 1 }}>
       {banner.title}
@@ -254,6 +263,9 @@ function CompactBanner({
       accessibilityLiveRegion="polite"
     >
       <View
+        onLayout={(e) => {
+          if (!back) setBannerInset(e.nativeEvent.layout.height + space.s4);
+        }}
         style={{
           maxWidth: '100%',
           backgroundColor: colors.control,
