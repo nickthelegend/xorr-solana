@@ -38,7 +38,7 @@ import {
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { social, type Listing } from "./api";
-import { FollowButtons, PersonAvatar, PillLink, RoundIcon, RowsSkeleton, SlideTabs, StatTile, rise, useLivePrices, useParallax } from "./parts";
+import { FollowButtons, Lost, PersonAvatar, PillLink, RoundIcon, RowsSkeleton, SlideTabs, StatTile, rise, useLivePrices, useParallax } from "./parts";
 
 type Tab = "positions" | "calls" | "crews" | "strategies";
 type Read<T> = { data?: T; error?: unknown; loading: boolean; reload: () => void };
@@ -184,8 +184,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
         </div>
 
         {nobody ? (
-          <Empty
-            art="search"
+          <Lost
             title="No activity on this wallet"
             detail="No profile or calls yet. Any open positions still show below."
             className="mt-4"
@@ -514,7 +513,7 @@ function Calls({ trader, isMe, nowOf }: { trader: TraderRead; isMe: boolean; now
   if (!t || !t.calls.length)
     return (
       <Empty
-        art="crew"
+        art="call-megaphone"
         title={isMe ? "No calls posted yet" : "No calls you can see"}
         detail="Each call shows how it’s doing since it was posted."
         action={isMe ? { label: "Open Crews", href: "/crews" } : undefined}

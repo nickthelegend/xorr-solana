@@ -4,8 +4,7 @@
  * and your own page (with Edit profile) when the wallet is yours.
  */
 import { useParams } from "next/navigation";
-import { Empty } from "@/components/ui";
-import { Page } from "@/components/social/parts";
+import { Lost, Page } from "@/components/social/parts";
 import { ProfileView } from "@/components/social/ProfileView";
 import { useAuth } from "@/lib/auth";
 
@@ -18,7 +17,7 @@ export default function TraderPage() {
   if (!SOLANA_ADDRESS.test(wallet))
     return (
       <Page>
-        <Empty art="search" title="That is not a Solana address" detail="Check the link and try again." action={{ label: "Top callers", href: "/leaderboard" }} />
+        <Lost title="That’s not a wallet address" detail="Check the link and try again." action={{ label: "Find people", href: "/u" }} />
       </Page>
     );
   return (

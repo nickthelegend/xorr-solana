@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Failure, Skeleton, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { Glass, Page, PageHead, PillLink, rise } from "@/components/social/parts";
+import { Glass, Page, PageHead, PillLink, SceneArt, rise } from "@/components/social/parts";
 import { stopOnSolana } from "@/components/social/revoke";
 import { useAuth } from "@/lib/auth";
 import { SOLANA_RPC } from "@/lib/env";
@@ -178,7 +178,7 @@ export default function SafetyPage() {
       <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* The state and the stop */}
         <section className="sx-fade flex flex-col items-center rounded-panel bg-panel px-5 pb-6 pt-6 text-center sm:px-8">
-          <img src="/art/scenes/kill-switch.png" alt="" width={150} height={150} className={cx("h-[150px] w-[150px] object-contain transition-opacity", live ? "opacity-100" : "opacity-70")} />
+          <SceneArt key={stopped || state === "stopped" ? "paused" : "security"} name={stopped || state === "stopped" ? "agent-paused" : "l-security"} size={156} className={cx("transition-opacity", live || stopped || state === "stopped" ? "opacity-100" : "opacity-80")} />
           <span className="mt-3 inline-flex h-7 items-center gap-2 rounded-full bg-raise px-3 text-[12px] font-semibold">
             <span className={cx("h-[7px] w-[7px] rounded-full", DOT[state])} aria-hidden />
             <span className={state === "live" ? "text-up" : state === "expired" || state === "disconnected" ? "text-down" : "text-mute"}>{PERMISSION_LABEL[state]}</span>

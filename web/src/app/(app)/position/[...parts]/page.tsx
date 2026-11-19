@@ -17,7 +17,7 @@ import { PerpTicket } from "@/components/PerpTicket";
 import { VenueLogo } from "@/components/VenueLogo";
 import { Empty, Failure, Skeleton, TokenAvatar, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { Page, PersonAvatar, Pill, PillLink, BackButton, rise } from "@/components/social/parts";
+import { Lost, Page, PersonAvatar, Pill, PillLink, BackButton, rise } from "@/components/social/parts";
 import { PositionChart } from "@/components/social/PositionChart";
 import { useAuth } from "@/lib/auth";
 import { pct, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
@@ -61,7 +61,7 @@ function PositionInner() {
   }, [fillMode, fill.data, raw, path]);
 
   if (!path)
-    return <Empty art="search" title="Position not found" detail="Open a position from a profile or your portfolio." action={{ label: "Your portfolio", href: "/portfolio" }} />;
+    return <Lost title="Position not found" detail="Open a position from a profile or your portfolio." action={{ label: "Your portfolio", href: "/portfolio" }} />;
 
   const loading = fillMode ? fill.loading && !fill.data : book.loading && !book.data;
   const error = fillMode ? fill.error : book.error;
@@ -82,7 +82,7 @@ function PositionInner() {
       ) : error && !view ? (
         <Failure error={error} onRetry={fillMode ? fill.reload : book.reload} />
       ) : fillMode && fill.data === null ? (
-        <Empty art="search" title="Trade not found" detail="Only trades from your own wallet open here." action={{ label: "Your portfolio", href: "/portfolio" }} />
+        <Lost title="Trade not found" detail="Only trades from your own wallet open here." action={{ label: "Your portfolio", href: "/portfolio" }} />
       ) : !view ? (
         <Empty
           art="empty-positions"

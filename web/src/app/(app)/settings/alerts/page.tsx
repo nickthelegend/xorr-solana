@@ -223,7 +223,7 @@ export default function AlertsPage() {
           ) : !alerts.data ? (
             <RowsSkeleton rows={3} />
           ) : price.length + other.length === 0 ? (
-            <Empty art="empty-inbox" title="No alerts yet" detail="Add one above. We’ll ping your inbox when it fires." />
+            <Empty art="alerts-empty" title="No alerts yet" detail="Add one above. We’ll ping your inbox when it fires." />
           ) : (
             <ul className="divide-y divide-line">
               {[...price, ...other].map((a, i) => (

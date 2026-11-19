@@ -394,3 +394,28 @@ export function SlideTabs<T extends string>({ value, onChange, items, className 
     </div>
   );
 }
+
+/** A scene from public/art/scenes that pops in once and then floats slowly (both off under reduced motion). */
+export function SceneArt({ name, size = 120, className }: { name: string; size?: number; className?: string }) {
+  return (
+    <span className={cx("sx-pop inline-flex", className)}>
+      <img src={`/art/scenes/${name}.png`} alt="" width={size} height={size} className="sx-float object-contain" style={{ width: size, height: size }} draggable={false} />
+    </span>
+  );
+}
+
+/** Nothing found: the lost agent over a title, a line and an optional way on. */
+export function Lost({ title, detail, action, className }: { title: string; detail?: ReactNode; action?: { label: string; href: string }; className?: string }) {
+  return (
+    <div className={cx("sx-fade flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+      <SceneArt name="l-lost" size={132} />
+      <p className="mt-1 text-[15px] font-semibold text-ink">{title}</p>
+      {detail && <p className="max-w-sm text-[13px] leading-relaxed text-mute">{detail}</p>}
+      {action && (
+        <Link href={action.href} className={pillClass("primary", "mt-2")}>
+          {action.label}
+        </Link>
+      )}
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CrewCrest } from "@/components/CrewCrest";
 import { Icon } from "@/components/Icon";
-import { Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Failure, Skeleton, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import {
   LIMITS,
@@ -33,7 +33,7 @@ import { load, useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { xorr } from "@/lib/xorr";
 import { social } from "./api";
-import { FollowButtons, PersonAvatar, RowsSkeleton, rise } from "./parts";
+import { FollowButtons, Lost, PersonAvatar, RowsSkeleton, rise } from "./parts";
 
 /** A box that fills the window from where it starts down to the status bar, whatever the frame above it is. */
 export function useFillHeight<T extends HTMLElement>(gap = 12) {
@@ -350,7 +350,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
             <Skeleton className="h-10 w-1/3 rounded-[18px]" />
           </div>
         ) : noAccount ? (
-          <Empty art="search" title="No XORR account uses this wallet" detail="Nobody on XORR uses this address." action={{ label: "Back to the inbox", href: "/inbox" }} />
+          <Lost title="No one here" detail="Nobody on XORR uses this address." action={{ label: "Back to the inbox", href: "/inbox" }} />
         ) : (
           <>
             {/* The top of the conversation, as Instagram opens one: who it is, and how to see more of them. */}

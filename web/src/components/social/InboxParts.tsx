@@ -70,7 +70,7 @@ export function Notifications() {
         <RowsSkeleton rows={5} />
       ) : items.length === 0 ? (
         <Empty
-          art="empty-inbox"
+          art={tab === "calls" ? "call-megaphone" : "alerts-empty"}
           title={tab === "calls" ? "No calls yet" : tab === "alerts" ? "No alert has gone off" : tab === "agent" ? "Your agent hasn’t needed you" : "Nothing needs you"}
           detail={
             tab === "calls"

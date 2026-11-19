@@ -197,3 +197,22 @@
     transform: none !important;
   }
 }
+
+/* Art that floats slowly in place after it pops in (the scenes on empty and hero states). */
+@keyframes sx-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.sx-float {
+  animation: sx-float 6s ease-in-out 600ms infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-float {
+    animation: none !important;
+  }
+}

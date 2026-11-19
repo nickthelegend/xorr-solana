@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Empty } from "@/components/ui";
 import { Conversation, MessengerFrame } from "@/components/social/Messenger";
-import { Page } from "@/components/social/parts";
+import { Lost, Page } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
 
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -19,13 +19,13 @@ export default function DirectThreadPage() {
   if (!SOLANA_ADDRESS.test(wallet))
     return (
       <Page>
-        <Empty art="search" title="That is not a Solana address" detail="A conversation is opened by the other person's wallet." action={{ label: "Back to the inbox", href: "/inbox" }} />
+        <Lost title="That’s not a wallet address" detail="Open a chat from someone’s profile." action={{ label: "Back to the inbox", href: "/inbox" }} />
       </Page>
     );
   if (address && wallet === address)
     return (
       <Page>
-        <Empty art="empty-inbox" title="This is your own wallet" detail="You can’t message yourself. Open someone else’s profile and press Message." action={{ label: "Back to the inbox", href: "/inbox" }} />
+        <Empty art="empty-inbox" title="This is your own wallet" detail="You can’t message yourself." action={{ label: "Back to the inbox", href: "/inbox" }} />
       </Page>
     );
   return (
