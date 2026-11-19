@@ -51,7 +51,7 @@ function Invite() {
         </span>
         <h1 className="text-[17px] font-semibold">XORR is invite-only right now</h1>
         <p className="mt-1 text-[12px] leading-relaxed text-mute">
-          Enter the invite code a member shared with you. Each member has a few to give.
+          Enter the code a friend sent you.
         </p>
         <input
           autoFocus

@@ -179,8 +179,7 @@ export default function LoginPage() {
               Developer sign-in
             </Button>
             <p className="mt-2 text-[11px] leading-snug text-faint">
-              Development builds only. A fresh local address stands in for an account on a local chain; it cannot sign
-              trades.
+              Local testing only. Uses a throwaway address that cannot sign trades.
             </p>
           </div>
         )}

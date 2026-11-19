@@ -167,8 +167,8 @@ export default function AgentPage() {
               title={series === "wallet" ? "No wallet balance recorded" : points.length === 1 ? "One point recorded so far" : "No history recorded yet"}
               detail={
                 series === "wallet"
-                  ? "Recorded only while the agent is hired and its own wallet exists on this chain."
-                  : `The server records each hired or trading agent every ${duration(hist.data.everyMs)}; the chart draws once there are two points${range !== "ALL" ? " in this range" : ""}.`
+                  ? "Shows once the agent is hired and has a wallet."
+                  : `Recorded every ${duration(hist.data.everyMs)}. The chart starts at two points.`
               }
               action={range !== "ALL" && points.length < 2 ? { label: "Show all time", onClick: () => setRange("ALL") } : undefined}
             />
