@@ -175,9 +175,9 @@ describe("the market", () => {
   });
 
   it("shows the figure a listing is ranked by", () => {
-    expect(sortFigure(a, "deflated_sharpe")).toMatchObject({ label: "Deflated Sharpe", value: "0.62", tone: "flat", n: 0.6203 });
+    expect(sortFigure(a, "deflated_sharpe")).toMatchObject({ label: "Skill score", value: "0.62", tone: "flat", n: 0.6203 });
     expect(sortFigure(a, "deflated_sharpe").fmt?.(0.3)).toBe("0.30");
-    expect(sortFigure(listing({ luck: null }), "deflated_sharpe")).toEqual({ label: "Deflated Sharpe", value: "—", tone: "flat" });
+    expect(sortFigure(listing({ luck: null }), "deflated_sharpe")).toEqual({ label: "Skill score", value: "—", tone: "flat" });
     expect(sortFigure(listing({ forward: { ...a.forward, returnPct: -2 } }), "forward_return").tone).toBe("down");
     expect(sortFigure(a, "drawdown").value).toBe("19.1%");
     expect(sortFigure(a, "newest").value).toBe("Nov 18, 2026");

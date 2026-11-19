@@ -109,32 +109,34 @@ function Market() {
                   className="h-11 w-full rounded-full bg-chip pl-10 pr-4 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-peri/50 lg:h-9"
                 />
               </label>
-              <label className="relative shrink-0 self-start sm:self-auto">
-                <span className="sr-only">Sort by</span>
-                <select
-                  aria-label="Sort by"
-                  value={sort}
-                  onChange={(e) => setParam({ sort: e.target.value })}
-                  title={sortMeta.hint}
-                  className="h-11 cursor-pointer appearance-none rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-peri/50 lg:h-9"
-                >
-                  {SORTS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-                <Icon name="chevronDown" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-mute" />
-              </label>
-              {rows.length >= 2 && (
-                <Link
-                  href={`/strategies/compare?ids=${rows.slice(0, 3).map((r) => encodeURIComponent(r.id)).join(",")}`}
-                  className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#26232f] sm:self-auto lg:h-9"
-                  title="Compare the top three in this view"
-                >
-                  <Icon name="layers" size={14} /> Compare
-                </Link>
-              )}
+              <div className="flex items-center gap-2">
+                <label className="relative min-w-0 flex-1 sm:flex-none">
+                  <span className="sr-only">Sort by</span>
+                  <select
+                    aria-label="Sort by"
+                    value={sort}
+                    onChange={(e) => setParam({ sort: e.target.value })}
+                    title={sortMeta.hint}
+                    className="h-11 w-full cursor-pointer appearance-none rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-peri/50 lg:h-9"
+                  >
+                    {SORTS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name="chevronDown" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-mute" />
+                </label>
+                {rows.length >= 2 && (
+                  <Link
+                    href={`/strategies/compare?ids=${rows.slice(0, 3).map((r) => encodeURIComponent(r.id)).join(",")}`}
+                    className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#26232f] sm:self-auto lg:h-9"
+                    title="Compare the top three in this view"
+                  >
+                    <Icon name="layers" size={14} /> Compare
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
           <div className="scroll -mx-4 -my-1.5 flex items-center gap-3 overflow-x-auto px-4 py-1.5 lg:mx-0 lg:px-0">
@@ -429,12 +431,12 @@ function Podium({
               <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-[12px]">
                 {sort !== "forward_return" ? (
                   <div>
-                    <dt className="text-mute">Forward</dt>
+                    <dt className="text-mute">Live</dt>
                     <dd className={cx("num mt-0.5 font-medium", tone(s.forward.returnPct))}>{returnPct(s.forward.returnPct)}</dd>
                   </div>
                 ) : (
                   <div>
-                    <dt className="text-mute">Deflated Sharpe</dt>
+                    <dt className="text-mute">Skill score</dt>
                     <dd className="num mt-0.5 font-medium">{s.luck ? ratio(s.luck.deflatedSharpe) : "—"}</dd>
                   </div>
                 )}
@@ -490,11 +492,11 @@ function Table({
               <th className={th}>Author</th>
               <th className={cx(th, active(["newest", "days_live"]))}>Live since</th>
               <th className={cx(th, "text-right", active("forward_return"))} title={PLAIN.forward}>
-                Forward return
+                Live return
               </th>
               <th className={cx(th, "text-right")}>Closed trades</th>
               <th className={cx(th, "text-right", active("deflated_sharpe"))} title={PLAIN.deflatedSharpe}>
-                Deflated Sharpe
+                Skill score
               </th>
               <th className={cx(th, "text-right", active("drawdown"))} title={PLAIN.drawdown}>
                 Max drawdown
@@ -588,12 +590,12 @@ function Table({
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={cx("num text-[15px] font-semibold", tone(s.forward.returnPct))}>{returnPct(s.forward.returnPct)}</p>
-                    <p className="text-[11px] text-mute">forward</p>
+                    <p className="text-[11px] text-mute">live</p>
                   </div>
                 </div>
                 <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-[11px]">
                   <div>
-                    <dt className="text-mute">Deflated Sharpe</dt>
+                    <dt className="text-mute">Skill score</dt>
                     <dd className="num mt-0.5 text-[13px] font-medium">{s.luck ? ratio(s.luck.deflatedSharpe) : "—"}</dd>
                   </div>
                   <div>

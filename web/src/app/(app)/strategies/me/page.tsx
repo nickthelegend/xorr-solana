@@ -198,7 +198,7 @@ function MadeList({ rows, logos, earnedBy }: { rows: StrategyView[]; logos: Reco
             <tr className="h-10 border-b border-line">
               <th className="pl-4 pr-3 font-normal">Strategy</th>
               <th className="px-3 font-normal">Status</th>
-              <th className="px-3 text-right font-normal">Forward return</th>
+              <th className="px-3 text-right font-normal">Live return</th>
               <th className="px-3 text-right font-normal">Subscribers</th>
               <th className="px-3 text-right font-normal">Price</th>
               <th className="px-3 text-right font-normal">Earned</th>

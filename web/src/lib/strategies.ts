@@ -214,8 +214,8 @@ export type BacktestResult = { strategy: StrategyView; backtest: BacktestReport 
 // ── Labels ───────────────────────────────────────────────────────────────────
 
 export const SORTS: readonly { value: MarketSort; label: string; hint: string }[] = [
-  { value: "deflated_sharpe", label: "Deflated Sharpe", hint: "Best record after counting every version tried" },
-  { value: "forward_return", label: "Forward return", hint: "Most made live since listing" },
+  { value: "deflated_sharpe", label: "Skill score", hint: "Best record after counting every version tried" },
+  { value: "forward_return", label: "Live return", hint: "Most made live since listing" },
   { value: "drawdown", label: "Shallowest drawdown", hint: "Smallest worst fall" },
   { value: "newest", label: "Newest", hint: "Most recently listed" },
   { value: "subscribers", label: "Subscribers", hint: "Most followed" },
@@ -245,7 +245,7 @@ export const VERDICT_MEANING: Record<Verdict, string> = {
 
 /** The jargon, each in one plain line. */
 export const PLAIN = {
-  deflatedSharpe: "How good the record is after counting every version tried.",
+  deflatedSharpe: "The record’s Sharpe after counting every version tried.",
   forward: "What it made live, since the day it was listed.",
   drawdown: "The worst fall from a high, as a share.",
   backtest: "The rules replayed on real past prices, with fees.",
@@ -477,11 +477,11 @@ export function sortFigure(
   switch (sort) {
     case "deflated_sharpe":
       return s.luck
-        ? { label: "Deflated Sharpe", value: ratio(s.luck.deflatedSharpe), tone: "flat", n: s.luck.deflatedSharpe, fmt: (n) => ratio(n) }
-        : { label: "Deflated Sharpe", value: DASH, tone: "flat" };
+        ? { label: "Skill score", value: ratio(s.luck.deflatedSharpe), tone: "flat", n: s.luck.deflatedSharpe, fmt: (n) => ratio(n) }
+        : { label: "Skill score", value: DASH, tone: "flat" };
     case "forward_return":
       return {
-        label: "Forward return",
+        label: "Live return",
         value: returnPct(s.forward.returnPct),
         tone: s.forward.returnPct > 0 ? "up" : s.forward.returnPct < 0 ? "down" : "flat",
         n: s.forward.returnPct,

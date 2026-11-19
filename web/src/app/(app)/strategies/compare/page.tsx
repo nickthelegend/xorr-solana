@@ -49,14 +49,14 @@ const ROWS: { group: string; rows: Row[] }[] = [
     group: "Luck",
     rows: [
       { label: "Verdict", get: (s) => (s.luck ? <VerdictBadge verdict={s.luck.verdict} /> : "Unscored") },
-      { label: "Deflated Sharpe", hint: PLAIN.deflatedSharpe, get: (s) => (s.luck ? ratio(s.luck.deflatedSharpe) : "—"), num: (s) => s.luck?.deflatedSharpe, better: "high" },
+      { label: "Skill score", hint: PLAIN.deflatedSharpe, get: (s) => (s.luck ? ratio(s.luck.deflatedSharpe) : "—"), num: (s) => s.luck?.deflatedSharpe, better: "high" },
       { label: "Versions tried", get: (s) => (s.luck ? s.luck.variantsTried : "—"), num: (s) => s.luck?.variantsTried, better: "low" },
     ],
   },
   {
     group: "Live",
     rows: [
-      { label: "Forward return", hint: PLAIN.forward, get: (s) => returnPct(s.forward.returnPct), num: (s) => s.forward.returnPct, better: "high", tone: (s) => s.forward.returnPct },
+      { label: "Live return", hint: PLAIN.forward, get: (s) => returnPct(s.forward.returnPct), num: (s) => s.forward.returnPct, better: "high", tone: (s) => s.forward.returnPct },
       { label: "Closed trades", get: (s) => s.forward.closedTrades, num: (s) => s.forward.closedTrades, better: "high" },
       { label: "Live for", get: (s) => daysLive(s.forward.daysLive) },
       { label: "Listed", get: (s) => day(s.firstListedAt) },
@@ -66,7 +66,7 @@ const ROWS: { group: string; rows: Row[] }[] = [
     group: "Backtest",
     rows: [
       { label: "Return", hint: PLAIN.backtest, get: (s) => (s.backtest ? returnPct(s.backtest.metrics.totalReturnPct) : "—"), num: (s) => s.backtest?.metrics.totalReturnPct, better: "high", tone: (s) => s.backtest?.metrics.totalReturnPct },
-      { label: "Sharpe", get: (s) => (s.backtest ? ratio(s.backtest.metrics.sharpe) : "—"), num: (s) => s.backtest?.metrics.sharpe, better: "high" },
+      { label: "Return per unit of risk", get: (s) => (s.backtest ? ratio(s.backtest.metrics.sharpe) : "—"), num: (s) => s.backtest?.metrics.sharpe, better: "high" },
       { label: "Max drawdown", hint: PLAIN.drawdown, get: (s) => (s.backtest ? plainPct(s.backtest.metrics.maxDrawdownPct) : "—"), num: (s) => s.backtest?.metrics.maxDrawdownPct, better: "low" },
       { label: "Win rate", get: (s) => (s.backtest ? plainPct(s.backtest.metrics.winRatePct, 0) : "—"), num: (s) => s.backtest?.metrics.winRatePct, better: "high" },
       { label: "Trades", get: (s) => (s.backtest ? s.backtest.metrics.trades : "—"), num: (s) => s.backtest?.metrics.trades, better: "high" },

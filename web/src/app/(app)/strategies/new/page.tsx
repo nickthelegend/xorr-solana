@@ -388,7 +388,7 @@ function NewStrategy() {
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
                 {(
                   [
-                    ["Sharpe", ratio(tested.backtest.metrics.sharpe)],
+                    ["Return per unit of risk", ratio(tested.backtest.metrics.sharpe)],
                     ["Max drawdown", plainPct(tested.backtest.metrics.maxDrawdownPct)],
                     ["Win rate", `${plainPct(tested.backtest.metrics.winRatePct, 0)} of ${tested.backtest.metrics.trades}`],
                     ["Time in market", plainPct(tested.backtest.metrics.exposurePct, 0)],
@@ -413,7 +413,7 @@ function NewStrategy() {
               </div>
               <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
                 <div>
-                  <Fact label="Deflated Sharpe" value={ratio(luck.deflatedSharpe, 3)} />
+                  <Fact label="Skill score" value={ratio(luck.deflatedSharpe, 3)} />
                   <Fact label="Versions you tried" value={luck.variantsTried} last />
                 </div>
                 <div>

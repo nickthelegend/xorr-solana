@@ -122,7 +122,7 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
           <Curves s={s} />
           <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             <StatTile
-              label="Deflated Sharpe"
+              label="Skill score"
               tag="luck"
               className="xs-rise"
               value={s.luck ? <Ticker value={s.luck.deflatedSharpe} format={(n) => ratio(n)} /> : "—"}
@@ -130,7 +130,7 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
                 s.luck ? (
                   <span className="flex flex-wrap items-center gap-1.5">
                     <VerdictBadge verdict={s.luck.verdict} />
-                    {`${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? "" : "s"} tried`}
+                    {`${s.luck.variantsTried} version${s.luck.variantsTried === 1 ? "" : "s"} tried`}
                   </span>
                 ) : (
                   "Not scored yet"
@@ -256,7 +256,7 @@ function Hero({
         <div className="flex flex-col gap-4 lg:items-end lg:text-right">
           <div>
             <p className="text-[12px] text-mute" title={PLAIN.forward}>
-              Forward return
+              Live return
             </p>
             <p className={cx("num mt-0.5 text-[40px] font-semibold leading-none tracking-tight", live ? toneCls(fwd.returnPct) : "text-ink")}>
               <Ticker value={fwd.returnPct} format={(n) => returnPct(n)} />
@@ -343,7 +343,7 @@ function Curves({ s }: { s: StrategyDetail }) {
   );
 
   return (
-    <section aria-label="Forward record and backtest" className="overflow-hidden rounded-panel bg-panel">
+    <section aria-label="Live record and backtest" className="overflow-hidden rounded-panel bg-panel">
       <div role="radiogroup" aria-label="Which curve" className="flex gap-1 p-2">
         {option(
           "forward",
@@ -488,7 +488,7 @@ function Trades({ s }: { s: StrategyDetail }) {
 
 const wfCols: { label: string; get: (m: Metrics) => ReactNode; tone?: (m: Metrics) => string }[] = [
   { label: "Return", get: (m) => returnPct(m.totalReturnPct), tone: (m) => toneCls(m.totalReturnPct) },
-  { label: "Sharpe", get: (m) => ratio(m.sharpe) },
+  { label: "Return per risk", get: (m) => ratio(m.sharpe) },
   { label: "Max DD", get: (m) => plainPct(m.maxDrawdownPct) },
   { label: "Win rate", get: (m) => plainPct(m.winRatePct, 0) },
   { label: "Trades", get: (m) => m.trades },
@@ -507,13 +507,13 @@ function LuckTab({ s }: { s: StrategyDetail }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[18px] font-semibold">{VERDICT_LABEL[luck.verdict]}</h3>
             <span className="num text-[12px] text-mute" title={PLAIN.deflatedSharpe}>
-              Deflated Sharpe {ratio(luck.deflatedSharpe)}
+              Skill score {ratio(luck.deflatedSharpe)}
             </span>
           </div>
           <p className="mt-1.5 max-w-[640px] text-[14px] leading-relaxed text-ink">{VERDICT_MEANING[luck.verdict]}</p>
           <p className="mt-1.5 max-w-[640px] text-[13px] leading-relaxed text-mute">{why}</p>
           <p className="mt-2 max-w-[640px] text-[12px] leading-relaxed text-faint">
-            <span className="text-ink-2">Deflated Sharpe:</span> {PLAIN.deflatedSharpe.toLowerCase()}
+            <span className="text-ink-2">Skill score:</span> {PLAIN.deflatedSharpe.toLowerCase()}
           </p>
         </div>
       </div>
@@ -561,7 +561,7 @@ function LuckTab({ s }: { s: StrategyDetail }) {
 
       <div className="grid gap-x-8 sm:grid-cols-2">
         <div>
-          <Fact label="Deflated Sharpe" value={ratio(luck.deflatedSharpe, 3)} hint="The probability-weighted Sharpe after counting every version tried" />
+          <Fact label="Skill score" value={ratio(luck.deflatedSharpe, 3)} hint={PLAIN.deflatedSharpe} />
           <Fact label="Sharpe luck alone could reach" value={ratio(luck.luckBenchmarkSharpe, 3)} last />
         </div>
         <div>
@@ -845,7 +845,7 @@ function LuckCard({ s, onOpen }: { s: StrategyDetail; onOpen: () => void }) {
           <p className="text-[12px] text-mute">Luck score</p>
           <p className="mt-0.5 text-[20px] font-semibold leading-tight">{VERDICT_LABEL[s.luck.verdict]}</p>
           <p className="num mt-0.5 text-[12px] text-mute">
-            Deflated Sharpe {ratio(s.luck.deflatedSharpe)} · {s.luck.variantsTried} tried
+            Skill score {ratio(s.luck.deflatedSharpe)} · {s.luck.variantsTried} tried
           </p>
         </div>
         <VerdictMedal verdict={s.luck.verdict} size={60} />
@@ -911,7 +911,7 @@ function BacktestCard({ bt }: { bt: BacktestReport }) {
   const cells: { k: string; v: string; tone?: string }[] = [
     { k: "Total return", v: returnPct(m.totalReturnPct), tone: toneCls(m.totalReturnPct) },
     { k: "CAGR", v: returnPct(m.cagrPct), tone: toneCls(m.cagrPct) },
-    { k: "Sharpe", v: ratio(m.sharpe) },
+    { k: "Return per unit of risk", v: ratio(m.sharpe) },
     { k: "Sortino", v: ratio(m.sortino) },
     { k: "Max drawdown", v: plainPct(m.maxDrawdownPct) },
     { k: "Win rate", v: `${plainPct(m.winRatePct, 0)} of ${m.trades}` },
@@ -975,7 +975,7 @@ function MoreCard({ s }: { s: StrategyDetail }) {
                 </span>
                 <span className="shrink-0 text-right">
                   <span className={cx("num block text-[13px] font-semibold", toneCls(r.forward.returnPct))}>{returnPct(r.forward.returnPct)}</span>
-                  <span className="block text-[11px] text-mute">forward</span>
+                  <span className="block text-[11px] text-mute">live</span>
                 </span>
               </Link>
             </li>
