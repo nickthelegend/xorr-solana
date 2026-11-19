@@ -65,22 +65,21 @@ function hrefOf(r: PredictRow, side?: "yes" | "no") {
   return `/predict/${r.venue}/${encodeURIComponent(r.market)}${s ? `?${s}` : ""}`;
 }
 
-/** A half-ring chance gauge, as Polymarket draws a binary market's odds. */
+/** A half-ring chance gauge, as Polymarket draws a binary market's odds: the figure sits inside the ring's opening. */
 function Gauge({ yes }: { yes: number | null }) {
   const p = yes == null ? null : Math.max(0, Math.min(100, yes));
-  const r = 22;
+  const r = 28;
   const len = Math.PI * r;
   const color = p == null ? "var(--color-faint)" : p >= 50 ? "var(--color-up)" : "var(--color-down)";
+  const arc = `M6 34a${r} ${r} 0 0 1 ${2 * r} 0`;
   return (
-    <div className="relative flex w-[60px] shrink-0 flex-col items-center" title={p == null ? "The venue publishes no price here" : "Chance, from the Yes price"}>
-      <svg width="60" height="34" viewBox="0 0 60 34" aria-hidden>
-        <path d="M8 30a22 22 0 0 1 44 0" fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="5" strokeLinecap="round" />
-        {p != null && (
-          <path d="M8 30a22 22 0 0 1 44 0" fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(p / 100) * len} ${len}`} />
-        )}
+    <div className="relative flex w-[68px] shrink-0 flex-col items-center" title={p == null ? "The venue publishes no price here" : "Chance, from the Yes price"}>
+      <svg width="68" height="38" viewBox="0 0 68 38" aria-hidden>
+        <path d={arc} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="5" strokeLinecap="round" />
+        {p != null && <path d={arc} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(p / 100) * len} ${len}`} />}
       </svg>
-      <span className="num -mt-[18px] text-[14px] font-semibold leading-none">{p == null ? "—" : `${Math.round(p)}%`}</span>
-      <span className="mt-0.5 text-[10px] text-faint">chance</span>
+      <span className="num absolute top-[17px] text-[14px] font-semibold leading-none">{p == null ? "—" : `${Math.round(p)}%`}</span>
+      <span className="text-[10px] leading-none text-faint">chance</span>
     </div>
   );
 }
@@ -328,7 +327,7 @@ export default function PredictPage() {
             >
               {c === "all" ? null : <VenueGlyph source={c} size={15} />}
               {c === "all" ? "All venues" : VENUE_LABEL[c]}
-              {v?.status === "blocked" ? (
+              {v?.status === "blocked" || (c === "xorr" && ours.error && !ours.data) ? (
                 <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-label="needs setup" />
               ) : n != null ? (
                 <span className="num text-[11px] text-faint">{n}</span>

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useLogin, useLoginWithEmail, useLoginWithOAuth } from "@privy-io/react-auth";
 import { AuthArt } from "@/components/AuthArt";
 import { Icon } from "@/components/Icon";
-import { Button } from "@/components/ui";
+import { Button, Wordmark } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { DEV_AUTH } from "@/lib/env";
 import { signInMessage } from "@/lib/signin";
@@ -127,7 +127,31 @@ export default function LoginPage() {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
       <AuthArt />
-      <div className="relative w-full max-w-[400px] rounded-2xl border border-white/10 bg-[#0e0e10]/85 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-7">
+      <div className="relative grid w-full max-w-[1040px] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+      {/* What XORR is, beside the card on a wide screen: the four things it does, each with its own glass scene. */}
+      <section className="hidden lg:block" aria-label="What XORR does">
+        <Wordmark height={22} />
+        <h2 className="mt-6 max-w-[520px] text-[40px] font-semibold leading-[1.05] tracking-[-0.03em]">
+          Every Solana market. <span className="text-peri">One wallet you own.</span>
+        </h2>
+        <ul className="mt-8 grid max-w-[560px] grid-cols-2 gap-3">
+          {[
+            { art: "onb-markets", title: "Every market", detail: "Memes, xStocks, perps on five venues and predictions, in one terminal." },
+            { art: "onb-agent", title: "Agents inside your limits", detail: "An agent trades for you only within the limits you sign." },
+            { art: "onb-copy", title: "Copy with receipts", detail: "Follow strategies and crew calls; every fill links to Solscan." },
+            { art: "onb-keys", title: "Your keys", detail: "Your embedded wallet signs every trade. XORR never holds the key." },
+          ].map((f) => (
+            <li key={f.title} className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-black/40 p-3 backdrop-blur">
+              <img src={`/art/scenes/${f.art}.png`} alt="" width={56} height={56} className="h-14 w-14 shrink-0 object-contain" />
+              <div>
+                <p className="text-[13px] font-semibold">{f.title}</p>
+                <p className="mt-0.5 text-[12px] leading-snug text-mute">{f.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="relative mx-auto w-full max-w-[400px] rounded-2xl border border-white/10 bg-[#0e0e10]/85 p-6 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-7">
         <div className="mb-6 flex items-center gap-2.5">
           {/* The app icon: the X made of a lavender and a white candlestick (2026-11-19). */}
           <img src="/art/app-icon.png" alt="XORR" width={40} height={40} className="h-10 w-10 rounded-[11px]" />
@@ -163,6 +187,7 @@ export default function LoginPage() {
         <p className="mt-5 flex items-center gap-1.5 text-[11px] text-faint">
           <Icon name="lock" size={11} /> Keys stay in your Privy wallet. XORR never holds them.
         </p>
+      </div>
       </div>
     </main>
   );

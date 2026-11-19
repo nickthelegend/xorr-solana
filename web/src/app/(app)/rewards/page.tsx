@@ -52,7 +52,7 @@ export default function RewardsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] px-3 py-5 lg:px-5">
-      <section className="relative flex flex-col items-center overflow-hidden rounded-[10px] border border-line bg-panel px-4 pb-8 pt-10 text-center">
+      <section className="relative flex flex-col items-center overflow-hidden rounded-panel bg-panel px-4 pb-8 pt-10 text-center">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-blue/25 blur-3xl" />
         {/* Two agents waving at each other (2026-11-19 art), for bringing a friend in. */}
         <img src="/art/scenes/follow.png" alt="" width={150} height={150} className="relative h-[150px] w-[150px] object-contain" />
@@ -89,7 +89,27 @@ export default function RewardsPage() {
         )}
       </section>
 
-      <section className="mt-4 rounded-[10px] border border-line bg-panel">
+      {/* How it works, in three steps: only what the beta gate actually does. */}
+      <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {[
+          { glass: "gem", title: "Share your code", detail: "Send the link or the code. The link opens XORR's invite page with it filled in." },
+          { glass: "key", title: "They redeem it", detail: "A friend signs in and redeems the code; each use counts against its limit." },
+          { glass: "star", title: "They are in", detail: "They join the beta with their own wallet, and show in your joined count." },
+        ].map((st, i) => (
+          <li key={st.title} className="flex items-start gap-3 rounded-panel bg-panel p-4">
+            <img src={`/art/icons/${st.glass}.png`} alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
+            <div>
+              <p className="text-[13px] font-semibold">
+                <span className="num mr-1.5 text-faint">{i + 1}</span>
+                {st.title}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-mute">{st.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <section className="mt-3 overflow-hidden rounded-panel bg-panel">
         <header className="flex h-11 items-center justify-between border-b border-line px-4">
           <h2 className="text-[13px] font-semibold">Your invite codes</h2>
           <span className="text-[11px] text-faint">A code works until its uses run out or it expires</span>
@@ -101,7 +121,30 @@ export default function RewardsPage() {
         ) : me.data.codes.length === 0 ? (
           <Empty icon="gift" art="follow" title="No invite codes yet" detail={me.data.gate ? "Codes are issued to members." : "This server has the beta gate off, so nobody needs a code to join."} />
         ) : (
-          <div className="scroll overflow-x-auto">
+          <>
+          {/* Phones get one card per code instead of a table that scrolls sideways. */}
+          <ul className="sm:hidden">
+            {me.data.codes.map((c) => {
+              const s = status(c, now);
+              return (
+                <li key={c.code} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="num flex items-center gap-2 text-[14px] font-semibold">
+                      {c.display} <CopyButton value={c.display} label="Copy code" />
+                    </div>
+                    <div className="num mt-0.5 text-[11px] text-mute">
+                      {c.uses}/{c.maxUses} used · {c.joined} joined · {c.expiresAt ? (Date.parse(c.expiresAt) > now ? `expires in ${duration(Date.parse(c.expiresAt) - now)}` : "expired") : "never expires"}
+                    </div>
+                  </div>
+                  <Badge tone={s.tone}>{s.label}</Badge>
+                  <button type="button" aria-label={`Share ${c.display}`} disabled={s.tone !== "up"} onClick={() => void share(c.code)} className={cx("flex h-11 w-11 items-center justify-center rounded-full", s.tone === "up" ? "bg-raise text-peri" : "text-faint")}>
+                    <Icon name="share" size={15} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="scroll hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[640px] text-[12px]">
               <thead className="text-left text-mute">
                 <tr className="h-9 border-b border-line">
@@ -142,6 +185,7 @@ export default function RewardsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>
