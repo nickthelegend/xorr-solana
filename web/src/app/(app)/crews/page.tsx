@@ -6,7 +6,8 @@
  * call in the caller's favour, and Copy, which opens the market's ticket so the copy trades from your own wallet.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { CallComposer } from "@/components/CallComposer";
 import { CrewCrest } from "@/components/CrewCrest";
 import { Icon } from "@/components/Icon";
@@ -242,8 +243,14 @@ function Room({ crew }: { crew: string }) {
             {d ? `@${d.crew.handle} · ${d.crew.memberCount} members · ${d.crew.callCount} calls` : " "}
           </p>
         </div>
+        {d && (
+          <span className="ml-auto flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-1 text-[12px]" title="A link to this room">
+            <span className="text-mute">Link</span>
+            <CopyButton value={`${typeof window === "undefined" ? "" : window.location.origin}/crews/${crew}`} label="Copy a link to this crew" />
+          </span>
+        )}
         {d?.inviteCode && (
-          <span className="ml-auto flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-1 text-[12px]">
+          <span className="flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-1 text-[12px]">
             <span className="text-mute">Invite</span>
             <span className="num font-semibold">{d.inviteCode}</span>
             <CopyButton value={d.inviteCode} label="Copy invite code" />
@@ -273,7 +280,7 @@ function Room({ crew }: { crew: string }) {
             <Skeleton className="h-24 w-1/2" />
           </div>
         ) : messages.length === 0 ? (
-          <Empty icon="chat" art="empty-inbox" title="No messages yet" detail="Say hello, or post a call the crew can copy." />
+          <Empty icon="chat" art="call-megaphone" title="No messages yet" detail="Say hello, or post a call the crew can copy." />
         ) : (
           messages.map((m, i) => {
             const mine = m.author.wallet === address;
@@ -424,9 +431,24 @@ function CrewList({ crews, active, onPick }: { crews: CrewSummary[]; active: str
 }
 
 export default function CrewsPage() {
+  return (
+    <Suspense>
+      <Crews />
+    </Suspense>
+  );
+}
+
+/** The crews screen. The open room is in the address (`/crews?c=<id>`, and `/crews/<id>` lands here), so it can be shared. */
+function Crews() {
+  const search = useSearchParams();
+  const router = useRouter();
   const mine = useApi("crews:mine", () => xorr.crews("mine"), { refreshMs: 60_000 });
   const discover = useApi("crews:discover", () => xorr.crews("discover"));
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActiveState] = useState<string | null>(() => search.get("c"));
+  const setActive = (id: string) => {
+    setActiveState(id);
+    router.replace(`/crews?c=${encodeURIComponent(id)}`, { scroll: false });
+  };
   const [tab, setTab] = useState<"room" | "discover">("room");
   const [dialog, setDialog] = useState(false);
   const [joinProblem, setJoinProblem] = useState<string | null>(null);
