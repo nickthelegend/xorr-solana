@@ -516,7 +516,7 @@ four other agents used the same machine; the host was swapping. Treat latencies 
 | Anthropic outage or no key | Agent voice and compose answer "Setup required" | No LLM in the money path | Wait, or rotate the key |
 | Fee payer out of SOL | Sends fail | `/health` gas shows the balance | Top up |
 | Delegate key leaked | Funds within every user's allowance at risk | — | RUNBOOK §5e: scheduler off, users revoke, rotate |
-| **Open:** first scheduler tick after a restart over existing state | Measured once: two `POST /wallet/create` took 164 s and 224 s and a balance read 104 s while the 4 min 15 s first tick ran | Their test-SOL drips finished within 2 ms of each other as the tick moved on; cause not isolated (suspect: the shared Solana connection) | Trace the tick's steps; give the drip its own connection (LOAD-TEST §3) |
+| **Open:** first scheduler tick after a restart over existing state | Measured once: two `POST /wallet/create` took 164 s and 224 s and a balance read 104 s while the 4 min 15 s first tick ran | Their test-SOL drips finished within 2 ms of each other as the tick moved on. The same steps timed alone took ~5 s, so it is contention at boot (warm-ups, backfill, scans and the tick sharing lanes and one Solana connection); resource not isolated | Trace the tick's steps; give the drip its own connection (LOAD-TEST §3) |
 
 ## 7. Security model
 
