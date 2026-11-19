@@ -249,7 +249,7 @@ export function Chips<T extends string>({
             title={it.title}
             onClick={() => onChange(it.value)}
             className={cx(
-              "xs-press relative inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
+              "xs-press relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
               on ? "bg-peri-tint text-peri" : "bg-chip text-ink-2 hover:bg-[#26232f] hover:text-ink",
             )}
           >

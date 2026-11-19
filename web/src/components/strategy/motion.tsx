@@ -14,10 +14,10 @@ const CSS = `
 @keyframes xs-fade { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
 @keyframes xs-float { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -7px, 0); } }
 @keyframes xs-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.xs-rise { animation: xs-rise 240ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--xs-i, 0) * 35ms); }
-.xs-pop { animation: xs-pop 460ms cubic-bezier(.2,.8,.3,1.1) both; animation-delay: var(--xs-d, 120ms); }
-.xs-fade { animation: xs-fade 200ms ease-out both; }
-.xs-draw { animation: xs-draw 700ms cubic-bezier(.35,.6,.2,1) both; }
+.xs-rise { animation: xs-rise 240ms cubic-bezier(.2,.7,.2,1) backwards; animation-delay: calc(var(--xs-i, 0) * 35ms); }
+.xs-pop { animation: xs-pop 460ms cubic-bezier(.2,.8,.3,1.1) backwards; animation-delay: var(--xs-d, 120ms); }
+.xs-fade { animation: xs-fade 200ms ease-out backwards; }
+.xs-draw { animation: xs-draw 700ms cubic-bezier(.35,.6,.2,1) backwards; }
 .xs-float { animation: xs-float 3.6s ease-in-out 600ms infinite alternate both; }
 .xs-lift { transition: transform 180ms ease-out, box-shadow 180ms ease-out, background-color 150ms ease-out; }
 .xs-lift:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 14px 32px -16px rgb(0 0 0 / .9), 0 6px 18px -10px rgb(171 159 242 / .18); }

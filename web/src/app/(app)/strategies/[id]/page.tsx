@@ -280,8 +280,8 @@ function Hero({
                 <Icon name="check" size={16} strokeWidth={2.2} /> Following
               </Link>
             ) : s.status === "listed" ? (
-              <Button size="lg" className="px-6" onClick={onSubscribe}>
-                Subscribe · {priceLabel(s.price)}
+              <Button size="lg" className="xs-press px-6" onClick={onSubscribe}>
+                Subscribe<span className="hidden sm:inline"> · {priceLabel(s.price)}</span>
               </Button>
             ) : (
               <Button size="lg" kind="grey" disabled>
@@ -681,12 +681,12 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
               }
             />
             <Fact
-              label="Rules commitment"
+              label="Rules hash"
               value={
                 v.rulesCommitment ? (
                   <span className="inline-flex items-center gap-1.5">
                     <span title={v.rulesCommitment}>{shortHash(v.rulesCommitment, 10, 8)}</span>
-                    <CopyButton value={v.rulesCommitment} label="Copy the rules commitment" />
+                    <CopyButton value={v.rulesCommitment} label="Copy the rules hash" />
                   </span>
                 ) : (
                   "—"
@@ -961,9 +961,9 @@ function MoreCard({ s }: { s: StrategyDetail }) {
           <Skeleton className="h-[60px]" />
         </div>
       ) : (
-        <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
+        <ul className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
           {others.map((r) => (
-            <li key={r.id} className="border-b border-line last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
+            <li key={r.id} className="min-w-0 border-b border-line last:border-b-0 sm:[&:nth-last-child(2):nth-child(odd)]:border-b-0">
               <Link href={`/strategies/${encodeURIComponent(r.id)}`} className="group flex min-h-[60px] items-center gap-3 py-2.5">
                 <InstrumentMark label={r.instrument.label} kind={r.instrument.kind} logos={logos} size={34} />
                 <span className="min-w-0 flex-1">

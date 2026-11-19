@@ -58,7 +58,7 @@ const ROWS: { group: string; rows: Row[] }[] = [
     rows: [
       { label: "Forward return", hint: PLAIN.forward, get: (s) => returnPct(s.forward.returnPct), num: (s) => s.forward.returnPct, better: "high", tone: (s) => s.forward.returnPct },
       { label: "Closed trades", get: (s) => s.forward.closedTrades, num: (s) => s.forward.closedTrades, better: "high" },
-      { label: "Live for", get: (s) => daysLive(s.forward.daysLive), num: (s) => s.forward.daysLive, better: "high" },
+      { label: "Live for", get: (s) => daysLive(s.forward.daysLive) },
       { label: "Listed", get: (s) => day(s.firstListedAt) },
     ],
   },

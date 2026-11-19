@@ -89,11 +89,55 @@ function Market() {
       <Receipts all={all.data?.strategies} />
 
       <section aria-labelledby="market-title" className="mt-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <h2 id="market-title" className="text-[17px] font-semibold lg:mr-2">
-            Strategies
-          </h2>
-          <div className="scroll -mx-4 -my-1.5 flex items-center gap-3 overflow-x-auto px-4 py-1.5 lg:mx-0 lg:overflow-visible lg:px-0">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 id="market-title" className="text-[17px] font-semibold">
+              Strategies
+            </h2>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="relative min-w-0 flex-1 lg:w-[280px] lg:flex-none">
+                <span className="sr-only">Search strategies</span>
+                <Icon name="search" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => {
+                    setQ(e.target.value);
+                    setParam({ q: e.target.value.trim() || undefined });
+                  }}
+                  placeholder="Search a strategy, asset or author"
+                  className="h-11 w-full rounded-full bg-chip pl-10 pr-4 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-peri/50 lg:h-9"
+                />
+              </label>
+              <label className="relative shrink-0 self-start sm:self-auto">
+                <span className="sr-only">Sort by</span>
+                <select
+                  aria-label="Sort by"
+                  value={sort}
+                  onChange={(e) => setParam({ sort: e.target.value })}
+                  title={sortMeta.hint}
+                  className="h-11 cursor-pointer appearance-none rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-peri/50 lg:h-9"
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <Icon name="chevronDown" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-mute" />
+              </label>
+              {rows.length >= 2 && (
+                <Link
+                  href={`/strategies/compare?ids=${rows.slice(0, 3).map((r) => encodeURIComponent(r.id)).join(",")}`}
+                  className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#26232f] sm:self-auto lg:h-9"
+                  title="Compare the top three in this view"
+                >
+                  <Icon name="layers" size={14} /> Compare
+                </Link>
+              )}
+            </div>
+          </div>
+          <div className="scroll -mx-4 -my-1.5 flex items-center gap-3 overflow-x-auto px-4 py-1.5 lg:mx-0 lg:px-0">
             <Chips
               label="What it trades"
               nowrap
@@ -124,48 +168,6 @@ function Market() {
               onChange={(v) => setParam({ verdict: v === "any" ? undefined : v })}
               items={[{ value: "any", label: "Any verdict" }, ...VERDICTS]}
             />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:ml-auto">
-            <label className="relative min-w-0 flex-1 lg:w-[280px] lg:flex-none">
-              <span className="sr-only">Search strategies</span>
-              <Icon name="search" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value);
-                  setParam({ q: e.target.value.trim() || undefined });
-                }}
-                placeholder="Search a strategy, asset or author"
-                className="h-11 w-full rounded-full bg-chip pl-10 pr-4 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-peri/50 lg:h-9"
-              />
-            </label>
-            <label className="relative shrink-0 self-start sm:self-auto">
-              <span className="sr-only">Sort by</span>
-              <select
-                aria-label="Sort by"
-                value={sort}
-                onChange={(e) => setParam({ sort: e.target.value })}
-                title={sortMeta.hint}
-                className="h-11 cursor-pointer appearance-none rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-peri/50 lg:h-9"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-              <Icon name="chevronDown" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-mute" />
-            </label>
-            {rows.length >= 2 && (
-              <Link
-                href={`/strategies/compare?ids=${rows.slice(0, 3).map((r) => encodeURIComponent(r.id)).join(",")}`}
-                className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#26232f] sm:self-auto lg:h-9"
-                title="Compare the top three in this view"
-              >
-                <Icon name="layers" size={14} /> Compare
-              </Link>
-            )}
           </div>
         </div>
 
