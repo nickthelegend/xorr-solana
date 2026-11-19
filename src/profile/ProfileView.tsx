@@ -351,6 +351,7 @@ function OwnValue() {
             height={150}
             color={change != null && change < 0 ? colors.down : colors.up}
             formatValue={(v) => money(v)}
+            drawIn
           />
         ) : (
           <Text variant="meta" style={{ paddingVertical: space.s20 }} align="center">

@@ -137,6 +137,8 @@ function PhonePortfolio() {
                 height={200}
                 color={change != null && change < 0 ? colors.down : colors.up}
                 formatValue={(v) => money(v)}
+                // Your recorded value draws itself in from the left as it arrives (revealed, never interpolated).
+                drawIn
               />
             </View>
           ) : (
