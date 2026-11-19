@@ -47,6 +47,7 @@ import {
   readPolicyAndVenues,
   waitForTx,
   DELEGATION_ADDRESS,
+  type OnChainPolicy,
 } from '../evm/delegation.js';
 import { requireUser } from '../auth/middleware.js';
 import { bindWallet, findLinkedWallet } from '../auth/walletBinding.js';
@@ -1433,8 +1434,18 @@ routes.get('/limits', async (c) => {
 routes.post('/limits/check', async (c) => {
   const body = z.object({ usd: z.number() }).parse(await c.req.json());
   const w = await requireWallet(c);
-  // Fails closed either way, but a timeout is not "no permission" and must not say it is.
-  const policy = await readChain('your permission', () => readPolicy(w.address as Address));
+  /*
+   * Fails closed either way, but a timeout is not "no permission" and must not say it is.
+   *
+   * On Solana, the SPL delegation and the recorded cap (`readSolanaPolicy`, what GET /limits and the executor's
+   * `guardAndSpend` read). This route called the EVM contract reader on every chain, so on Solana it answered 502
+   * `chain_read_failed` for every wallet, with or without a grant (found by scripts/e2e/smoke.mjs, 2026-11-19).
+   */
+  const policy = await readChain(
+    'your permission',
+    (): Promise<Pick<OnChainPolicy, 'dailyCapUsd' | 'expiresAt' | 'revoked'> | null> =>
+      ON_SOLANA ? readSolanaPolicy(w) : readPolicy(w.address as Address),
+  );
   if (!policy) {
     return c.json({
       allowed: false,
