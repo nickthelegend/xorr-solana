@@ -153,7 +153,7 @@ const SOLANA_CONFIG: PrivyClientConfig = {
     : {}),
   appearance: {
     theme: "dark",
-    accentColor: "#3D6BFF",
+    accentColor: "#AB9FF2",
     showWalletLoginFirst: false,
     walletChainType: "solana-only",
     walletList: ["detected_solana_wallets", "phantom", "solflare", "backpack", "jupiter"],
