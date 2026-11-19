@@ -29,7 +29,6 @@ import {
   AssetMark,
   CloseButton,
   InlineError,
-  Panel,
   Press,
   Price,
   Screen,
@@ -37,6 +36,7 @@ import {
   TextTabs,
   WalletMark,
   colors,
+  divider,
   percent,
   pnlTone,
   price,
@@ -210,7 +210,7 @@ export default function Find() {
       >
         {!query && !recent.searched.length && !recent.viewed.length ? (
           // Nothing typed and nothing recent (2026-11-19): the agent with its magnifier, saying what can be found.
-          <ArtHero art={SEARCH_ART} title="Find anything" line="Stocks, perps, memes, prediction markets, traders and crews." />
+          <ArtHero art={SEARCH_ART} title="Find anything" line="Markets, people and crews" />
         ) : null}
         {!query && (recent.searched.length || recent.viewed.length) ? (
           <View style={{ gap: space.s14 }}>
@@ -235,11 +235,11 @@ export default function Find() {
             {recent.viewed.length ? (
               <View style={{ gap: space.s8 }}>
                 <Heading title="Recently viewed" onClear={clearViewed} />
-                <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+                <View>
                   {recent.viewed.map((v) => (
                     <Line key={v.key} left={<Glyph icon="history" />} title={v.title} sub={v.sub} onPress={() => open(v)} />
                   ))}
-                </Panel>
+                </View>
               </View>
             ) : null}
           </View>
@@ -248,18 +248,13 @@ export default function Find() {
           <>
             {nothing ? (
               <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
-                {`Nothing matches “${q.trim()}”. Try a ticker like NVDAx, a perp like SOL, or a crew’s name.`}
+                {`Nothing matches “${q.trim()}”`}
               </Text>
             ) : null}
+            {/* A screen's few words still match a search (`findScore` above), but the row shows only its name. */}
             <Group title="Screens" show={results.pages.length > 0}>
               {results.pages.map((p) => (
-                <Line
-                  key={p.href}
-                  left={<Glyph icon={p.icon} />}
-                  title={p.title}
-                  sub={p.sub}
-                  onPress={() => router.push(p.href as never)}
-                />
+                <Line key={p.href} left={<Glyph icon={p.icon} />} title={p.title} onPress={() => router.push(p.href as never)} />
               ))}
             </Group>
             <Group
@@ -332,11 +327,6 @@ export default function Find() {
           </>
         ) : tab === 'people' ? (
           <>
-            {!query ? (
-              <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
-                Search a name or @handle to find people; crews you can join are below.
-              </Text>
-            ) : null}
             <Group title="People" show={(people.data?.people.length ?? 0) > 0} error={people.error} retry={people.reload}>
               {(people.data?.people ?? []).map((p) =>
                 p.wallet ? (
@@ -382,7 +372,7 @@ export default function Find() {
             </Group>
             {!feedCalls.loading && !feedCalls.error && !calls.length ? (
               <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
-                {query ? `No calls on “${q.trim()}” in crews you can see.` : 'No calls in crews you can see yet. Join a crew to see its trades here.'}
+                {query ? `No calls on “${q.trim()}”` : 'No calls yet'}
               </Text>
             ) : null}
           </>
@@ -415,7 +405,7 @@ function CallLine({ m, now, onPress }: { m: FeedCall; now: number | null; onPres
       accessibilityRole="button"
       accessibilityLabel={`${c.side} ${market} by ${m.author.walletShort} in ${m.crew.name}`}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 }}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }, divider]}
     >
       <WalletMark address={m.author.wallet} size={36} />
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -454,16 +444,12 @@ function Group({
   children: React.ReactNode;
 }) {
   if (!show && !error) return null;
-  // Sanctum's grouped card (2026-11-19): a section title over one grey card of rows, as in Settings.
+  // A section heading over roomy rows on black (2026-11-20, as Settings and Home have them), no grey card.
   return (
-    <View style={{ gap: space.s8 }}>
+    <View style={{ gap: space.s4 }}>
       <Text variant="section">{title}</Text>
       {error ? <InlineError label={title} error={error} onRetry={retry} /> : null}
-      {show ? (
-        <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
-          {children}
-        </Panel>
-      ) : null}
+      {show ? <View>{children}</View> : null}
     </View>
   );
 }
@@ -505,7 +491,7 @@ function Line({
       accessibilityRole="button"
       accessibilityLabel={`${title}${sub ? `, ${sub}` : ''}`}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 }}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }, divider]}
     >
       {left}
       <View style={{ flex: 1, minWidth: 0 }}>

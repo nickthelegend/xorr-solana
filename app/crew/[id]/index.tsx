@@ -366,7 +366,7 @@ function CrewRoom() {
           {detail.data && !role ? (
             detail.data.crew.privacy === 'invite' ? (
               <Text variant="secondary" color={colors.ink55} align="center">
-                This crew is invite only. Ask its owner for the code.
+                Invite only · ask the owner
               </Text>
             ) : (
               <Button

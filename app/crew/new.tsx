@@ -1,8 +1,9 @@
 /**
  * Start a crew: a name, a handle, one line about it, public or invite-only. You become its owner and first caller.
  *
- * Laid out as a Sanctum form (2026-11-19, mono-proto): the crest on top, the three fields in one grey panel, who can
- * join as two radio rows in a second, and Create crew docked at the bottom.
+ * Laid out as a Sanctum form (2026-11-19, mono-proto): the crest on top, the three fields, who can join as two radio
+ * rows on black (2026-11-20, Home's look: no grey cards, counters instead of helper sentences), and Create crew docked
+ * at the bottom.
  */
 import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
@@ -23,6 +24,7 @@ import {
   Screen,
   Text,
   colors,
+  divider,
   radius,
   size,
   space,
@@ -80,9 +82,9 @@ function NewCrew() {
           <Text variant="meta">@{h || 'handle'}</Text>
         </Rise>
         <Rise index={1}>
-          <Panel>
+          <Panel plain>
             <View style={{ gap: space.s14 }}>
-              <Field label="Name">
+              <Field label="Name" count={`${name.length}/32`}>
                 <TextInput
                   accessibilityLabel="Crew name"
                   placeholder="Solana Degens"
@@ -93,7 +95,8 @@ function NewCrew() {
                   style={field}
                 />
               </Field>
-              <Field label="Handle" hint="3–20 letters, numbers or underscores">
+              {/* A handle too short to pass turns its counter red, rather than a sentence of rules under the field. */}
+              <Field label="Handle" count={`${h.length}/20`} bad={h.length > 0 && !/^[a-z0-9_]{3,20}$/.test(h)}>
                 <TextInput
                   accessibilityLabel="Crew handle"
                   placeholder="solana_degens"
@@ -109,7 +112,7 @@ function NewCrew() {
                   style={field}
                 />
               </Field>
-              <Field label="About">
+              <Field label="About" count={`${about.length}/140`}>
                 <TextInput
                   accessibilityLabel="About this crew"
                   placeholder="Perps on SOL majors. Calls with a stop, always."
@@ -125,7 +128,7 @@ function NewCrew() {
           </Panel>
         </Rise>
         <Rise index={2}>
-          <Panel title="Who can join">
+          <Panel plain title="Who can join">
             <Choice
               title="Public"
               detail="Anyone can find it, join and copy calls"
@@ -176,21 +179,24 @@ function NewCrew() {
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+/** A field: its label with a character counter on the right, over the input. No helper sentence. */
+function Field({ label, count, bad, children }: { label: string; count?: string; bad?: boolean; children: React.ReactNode }) {
   return (
     <View style={{ gap: space.s6 }}>
-      <Text variant="meta">{label}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s8 }}>
+        <Text variant="meta">{label}</Text>
+        {count ? (
+          <Text variant="meta" color={bad ? colors.down : colors.ink40}>
+            {count}
+          </Text>
+        ) : null}
+      </View>
       {children}
-      {hint ? (
-        <Text variant="label" color={colors.ink45}>
-          {hint}
-        </Text>
-      ) : null}
     </View>
   );
 }
 
-/** One radio row inside a panel: the title over one grey line, and a filled mark when chosen. */
+/** One radio row: the title, and a filled mark when chosen. What it means is said to a screen reader as a hint. */
 function Choice({
   title,
   detail,
@@ -206,16 +212,14 @@ function Choice({
     <Press
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${title}. ${detail}`}
+      accessibilityLabel={title}
+      accessibilityHint={detail}
       onPress={onPress}
-      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+      style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="rowTitle">{title}</Text>
-        <Text variant="meta" numberOfLines={1}>
-          {detail}
-        </Text>
-      </View>
+      <Text variant="rowTitle" style={{ flex: 1, minWidth: 0 }}>
+        {title}
+      </Text>
       <View
         style={{
           width: 24,

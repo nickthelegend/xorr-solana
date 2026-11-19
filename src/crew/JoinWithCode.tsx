@@ -18,6 +18,7 @@ import {
   Text,
   border,
   colors,
+  divider,
   radius,
   space,
   typeScale,
@@ -35,16 +36,11 @@ export function JoinWithCodeRow() {
         accessibilityRole="button"
         accessibilityLabel="Join a crew with an invite code"
         onPress={() => setOpen(true)}
-        style={{
-          // One grey card, as Sanctum sets an aside apart from a list (2026-11-19, mono-proto).
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.s12,
-          minHeight: 72,
-          paddingHorizontal: space.s14,
-          borderRadius: radius.panelLg,
-          backgroundColor: colors.surfaceAlt,
-        }}
+        style={[
+          // One roomy row on black with a thin divider, as Home's rows are (2026-11-20).
+          { flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 64 },
+          divider,
+        ]}
       >
         <Image
           source={INVITE_RINGS}
@@ -53,10 +49,9 @@ export function JoinWithCodeRow() {
           style={{ width: 44, height: 44 }}
           resizeMode="contain"
         />
-        <View style={{ flex: 1 }}>
-          <Text variant="rowTitle">Have an invite code?</Text>
-          <Text variant="meta">Join an invite-only crew</Text>
-        </View>
+        <Text variant="rowTitle" style={{ flex: 1 }}>
+          Have an invite code?
+        </Text>
         <Icon name="chevron" size={14} color={colors.ink55} />
       </Press>
       {open ? <JoinWithCodeSheet onClose={() => setOpen(false)} /> : null}
@@ -79,7 +74,7 @@ function JoinWithCodeSheet({ onClose }: { onClose: () => void }) {
       onClose();
       router.push(`/crew/${joined.crew.id}`);
     } catch (e) {
-      setProblem(apiReason(e) ?? 'That code did not work. Check it with whoever sent it.');
+      setProblem(apiReason(e) ?? 'That code didn’t work');
     } finally {
       setBusy(false);
     }
@@ -87,7 +82,7 @@ function JoinWithCodeSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet
       title="Join with a code"
-      subtitle="Paste the message or type the code"
+      subtitle="Paste the message or code"
       onClose={onClose}
       dismissable={!busy}
       footer={<Button label="Join crew" variant="accent" disabled={!ready} loading={busy} onPress={join} />}
@@ -123,7 +118,7 @@ function JoinWithCodeSheet({ onClose }: { onClose: () => void }) {
           ]}
         />
         <Text variant="secondarySm" color={problem ? colors.down : colors.ink45} align="center">
-          {problem || `${code.length} of 10 letters and numbers`}
+          {problem || `${code.length}/10`}
         </Text>
       </View>
     </Sheet>

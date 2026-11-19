@@ -35,6 +35,7 @@ import {
   StatPanel,
   Text,
   colors,
+  divider,
   space,
   WalletMark,
 } from '@/ui';
@@ -96,8 +97,8 @@ function CrewInfo() {
             {owner && d.inviteCode ? (
               <Rise index={2}>
                 <Panel
+                  plain
                   title="Invite code"
-                  sub="Members join with it"
                   action={{
                     label: 'New code',
                     onPress: async () => {
@@ -144,10 +145,7 @@ function CrewInfo() {
               </Rise>
             ) : null}
             <Rise index={3}>
-              <Panel
-                title="Members"
-                sub={d.members.length ? `${d.members.length} in this crew` : 'Visible to members'}
-              >
+              <Panel plain title="Members" sub={d.members.length ? undefined : 'Visible to members'}>
                 {d.members.map((m, i) => (
                   <ListRise key={m.userId} index={i} from={3}>
                     <Press
@@ -159,12 +157,7 @@ function CrewInfo() {
                       onPress={() => router.push(`/u/${m.wallet}`)}
                       onLongPress={owner && m.role !== 'owner' ? () => setMember(m) : undefined}
                       delayLongPress={320}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: space.s12,
-                        minHeight: 52,
-                      }}
+                      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 }, divider]}
                     >
                       <WalletMark address={m.wallet} size={34} />
                       <Text variant="rowTitle" figure="market" style={{ flex: 1 }}>
@@ -180,7 +173,7 @@ function CrewInfo() {
               </Panel>
             </Rise>
             <Rise index={4}>
-              <Panel title="Details">
+              <Panel plain title="Details">
                 <PanelRow label="Handle" value={`@${d.crew.handle}`} />
                 <PanelRow
                   label="Who can join"

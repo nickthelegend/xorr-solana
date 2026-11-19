@@ -7,7 +7,7 @@ import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebCrews } from '@/web/crews/WebCrews';
-import { Image, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { apiReason } from '@/data/apiError';
 import { useCachedAsync } from '@/data/cache';
@@ -25,7 +25,6 @@ import {
   LoadingRows,
   MiniBadge,
   NoticeRow,
-  Press,
   Screen,
   Text,
   TextTabs,
@@ -36,7 +35,6 @@ import {
   typeScale,
 } from '@/ui';
 import { HeaderIcon } from '@/trade/AssetDetail';
-import { Float } from '@/ui/Float';
 import { ListRise } from '@/ui/ListRise';
 import { TabFade } from '@/ui/TabFade';
 
@@ -124,7 +122,7 @@ export function DiscoverCrews({ initialTab }: { initialTab?: 'crews' | 'callers'
             ) : leaders.data?.leaders.length ? (
               <LeaderList leaders={leaders.data.leaders} />
             ) : (
-              <EmptyLine title="No calls copied yet" line="Callers rank by how often members copy them" art={TOP_CALLER} />
+              <EmptyLine title="No calls copied yet" art={TOP_CALLER} />
             )
           ) : (
             <>
@@ -146,45 +144,22 @@ export function DiscoverCrews({ initialTab }: { initialTab?: 'crews' | 'callers'
                     </ListRise>
                   ))}
                   {/*
-                    A short public list ends in the way to make one, with the crew scene (2026-11-19): one crew used to sit
-                    above an empty screen.
+                    A short list ends in the way to more, with the crew scene (2026-11-19): one crew used to sit above an
+                    empty screen. A title, the action and the art (2026-11-20), without the paragraph.
                   */}
                   {!query && crews.length < 5 ? (
-                    <Press
-                      onPress={() => (tab === 'mine' ? setChosen('discover') : router.push('/crew/new'))}
-                      accessibilityRole="button"
-                      accessibilityLabel={tab === 'mine' ? 'Discover more crews' : 'Start your own crew'}
-                      style={{
-                        marginTop: space.s24,
-                        borderRadius: radius.card,
-                        backgroundColor: colors.surfaceAlt,
-                        padding: space.s16,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: space.s12,
-                      }}
-                    >
-                      <View style={{ flex: 1, gap: space.s4 }}>
-                        <Text variant="rowTitle">{tab === 'mine' ? 'Find more crews' : 'Start your own crew'}</Text>
-                        <Text variant="meta">
-                          {tab === 'mine'
-                            ? 'Public crews post calls with an entry and a stop; copy any at your own size.'
-                            : 'Post calls with an entry and a stop; members copy them at their own size.'}
-                        </Text>
-                        <Text variant="control" color={colors.accent} style={{ marginTop: space.s6 }}>
-                          {tab === 'mine' ? 'Discover crews' : 'Create a crew'}
-                        </Text>
-                      </View>
-                      <Float>
-                        <Image source={EMPTY_CREW} style={{ width: 96, height: 96 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-                      </Float>
-                    </Press>
+                    <EmptyLine
+                      title={tab === 'mine' ? 'Find more crews' : 'Start your own crew'}
+                      action={tab === 'mine' ? 'Discover crews' : 'Create a crew'}
+                      onAction={() => (tab === 'mine' ? setChosen('discover') : router.push('/crew/new'))}
+                      art={EMPTY_CREW}
+                      style={{ marginTop: space.s12 }}
+                    />
                   ) : null}
                 </>
               ) : tab === 'mine' && !query ? (
                 <EmptyLine
                   title="No crews yet"
-                  line="Callers post calls; copy them at your size"
                   action="Discover crews"
                   onAction={() => setChosen('discover')}
                   art={EMPTY_CREW}
