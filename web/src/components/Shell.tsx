@@ -686,7 +686,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
   );
 }
 
-function StatusBar({ onChat }: { onChat: () => void }) {
+function StatusBar({ onChat, onKeys }: { onChat: () => void; onKeys: () => void }) {
   const { address, mode } = useAuth();
   const presets = useApi("memes:presets", xorr.memePresets, { staleMs: 600_000 });
   const sol = useApi("price:SOL", () => xorr.price("SOL"), { refreshMs: 60_000 });
@@ -739,6 +739,9 @@ function StatusBar({ onChat }: { onChat: () => void }) {
         <Link href="/agents" className="hidden items-center gap-1 text-ink-2 hover:text-ink lg:inline-flex">
           <Icon name="robot" size={12} className="text-mute" /> Trade with AI
         </Link>
+        <button type="button" onClick={onKeys} className="hidden h-[22px] items-center rounded px-1.5 text-[11px] text-mute hover:bg-white/5 hover:text-ink lg:inline-flex" title="Keyboard shortcuts (?)">
+          <kbd className="font-sans">?</kbd>&nbsp;Shortcuts
+        </button>
         <a href="https://xorr.finance" target="_blank" rel="noreferrer" className="hidden text-mute hover:text-ink sm:inline-flex" aria-label="xorr.finance">
           <Icon name="globe" size={13} />
         </a>
@@ -751,6 +754,67 @@ function StatusBar({ onChat }: { onChat: () => void }) {
         </button>
       </div>
     </footer>
+  );
+}
+
+/** "g" then a letter, from anywhere that is not a text field. */
+const GO_KEYS = [
+  { key: "d", href: "/", label: "Discover" },
+  { key: "t", href: "/trenches", label: "Trenches" },
+  { key: "p", href: "/predict", label: "Predict" },
+  { key: "s", href: "/strategies", label: "Strategies" },
+  { key: "c", href: "/crews", label: "Crews" },
+  { key: "o", href: "/portfolio", label: "Portfolio" },
+  { key: "a", href: "/agents", label: "Trade with AI" },
+  { key: "i", href: "/inbox", label: "Inbox" },
+  { key: "r", href: "/rewards", label: "Rewards" },
+] as const;
+
+function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-white/[0.08] px-1.5 text-[11px] font-semibold text-ink">{children}</kbd>;
+}
+
+function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="w-full max-w-[420px] rounded-2xl border border-line-strong bg-[#121214] p-5" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold">Keyboard shortcuts</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
+            <Icon name="close" size={16} />
+          </button>
+        </div>
+        <ul className="space-y-2 text-[13px]">
+          <li className="flex items-center justify-between">
+            <span className="text-ink-2">Search markets and pages</span>
+            <span className="flex gap-1">
+              <Kbd>⌘</Kbd>
+              <Kbd>K</Kbd>
+              <span className="px-1 text-faint">or</span>
+              <Kbd>/</Kbd>
+            </span>
+          </li>
+          <li className="flex items-center justify-between">
+            <span className="text-ink-2">This list</span>
+            <Kbd>?</Kbd>
+          </li>
+          {GO_KEYS.map((g) => (
+            <li key={g.key} className="flex items-center justify-between">
+              <span className="text-ink-2">Go to {g.label}</span>
+              <span className="flex gap-1">
+                <Kbd>G</Kbd>
+                <Kbd>{g.key.toUpperCase()}</Kbd>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -774,6 +838,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [chat, setChat] = useState<{ open: boolean; seed?: string; agent?: string }>({ open: false });
   const [search, setSearch] = useState(false);
   const [deposit, setDeposit] = useState(false);
+  const [keys, setKeys] = useState(false);
   const walletProblem = useWalletSync();
   const toolbar = path === "/" || path.startsWith("/m/");
 
@@ -789,20 +854,37 @@ export function Shell({ children }: { children: ReactNode }) {
     [auth, router],
   );
   useEffect(() => {
+    let pendingG = 0;
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      const typing = !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setSearch((open) => !open);
-      } else if (e.key === "/" && !typing) {
+        return;
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "/") {
         e.preventDefault();
         setSearch(true);
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setKeys((open) => !open);
+      } else if (e.key === "g") {
+        pendingG = Date.now();
+      } else if (pendingG && Date.now() - pendingG < 1200) {
+        // Linear-style "g then a letter" jumps between the main pages.
+        const to = GO_KEYS.find((g) => g.key === e.key.toLowerCase());
+        pendingG = 0;
+        if (to) {
+          e.preventDefault();
+          router.push(to.href);
+        }
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [router]);
 
   if (!API_URL)
     return (
@@ -829,10 +911,11 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main>{children}</main>
-        <StatusBar onChat={() => setChat({ open: !chat.open })} />
+        <StatusBar onChat={() => setChat({ open: !chat.open })} onKeys={() => setKeys(true)} />
         {chat.open && <ChatHub key={`${chat.agent ?? ""}:${chat.seed ?? ""}`} seed={chat.seed} agent={chat.agent} onClose={() => setChat({ open: false })} />}
         {search && <SearchDialog onClose={() => setSearch(false)} />}
         {deposit && <DepositDialog onClose={() => setDeposit(false)} />}
+        {keys && <ShortcutsDialog onClose={() => setKeys(false)} />}
       </div>
     </Ctx.Provider>
   );
