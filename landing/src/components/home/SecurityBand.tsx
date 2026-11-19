@@ -24,7 +24,7 @@ export function SecurityBand() {
         <div className="relative flex items-end justify-between gap-4 lg:flex-col lg:items-end">
           <Art src="/art/scenes/stop-loss.webp" size={720} sizes="240px" className="w-[150px] lg:w-[230px]" drift="slow" />
           <ButtonLink href="/security" tone="ghost" arrow>
-            How it works
+            Security details
           </ButtonLink>
         </div>
       </div>
