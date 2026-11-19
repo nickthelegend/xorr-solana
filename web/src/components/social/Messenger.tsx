@@ -132,7 +132,10 @@ function CrewRooms() {
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-1.5">
                 <span className="truncate text-[14px] font-medium">{c.name}</span>
-                <span className="shrink-0 text-[11px] text-faint">{c.memberCount}</span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-faint" title={`${c.memberCount} members`}>
+                  <Icon name="users" size={11} />
+                  {c.memberCount}
+                </span>
               </span>
               <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-mute">
                 <span className="truncate">

@@ -8,9 +8,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Tabs } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { FollowRequests, Notifications } from "@/components/social/InboxParts";
+import { FollowRequests, InboxRail, Notifications } from "@/components/social/InboxParts";
 import { MessengerFrame, NoConversation } from "@/components/social/Messenger";
 import { Page, PageHead } from "@/components/social/parts";
+import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
 
 type Tab = "messages" | "notifications" | "requests";
@@ -18,6 +19,7 @@ const TABS: readonly Tab[] = ["messages", "notifications", "requests"];
 
 function InboxInner() {
   const search = useSearchParams();
+  const { address } = useAuth();
   const router = useRouter();
   const raw = search.get("tab");
   const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : "messages";
@@ -51,7 +53,10 @@ function InboxInner() {
           <NoConversation />
         </MessengerFrame>
       ) : (
-        <div className="mx-auto max-w-[760px] overflow-hidden rounded-panel bg-panel">{tab === "notifications" ? <Notifications /> : <FollowRequests />}</div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 self-start overflow-hidden rounded-panel bg-panel">{tab === "notifications" ? <Notifications /> : <FollowRequests />}</div>
+          <InboxRail me={address} />
+        </div>
       )}
     </Page>
   );

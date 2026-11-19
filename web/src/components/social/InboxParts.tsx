@@ -18,7 +18,7 @@ import { load, useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { xorr } from "@/lib/xorr";
 import { social } from "./api";
-import { PersonAvatar, Pill, RowsSkeleton, relKey } from "./parts";
+import { FollowButtons, PersonAvatar, Pill, RowsSkeleton, relKey } from "./parts";
 
 const BUYS = ["long", "buy", "yes"];
 
@@ -238,6 +238,68 @@ export function FollowRequests() {
           })}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Beside Notifications and Requests on a wide screen: callers worth following, from the real board, and where notices come from. */
+export function InboxRail({ me }: { me: string | null }) {
+  const leaders = useApi("social:leaders", social.leaders, { staleMs: 60_000 });
+  const top = (leaders.data?.leaders ?? []).filter((l) => l.wallet !== me).slice(0, 4);
+  return (
+    <aside className="min-w-0 space-y-3">
+      <section className="rounded-panel bg-panel p-1.5">
+        <div className="flex items-center justify-between px-2.5 pb-1 pt-2.5">
+          <h2 className="text-[13px] font-semibold">Top callers to follow</h2>
+          <Link href="/leaderboard" className="text-[12px] font-medium text-peri hover:underline">
+            See all
+          </Link>
+        </div>
+        {leaders.error && !leaders.data ? (
+          <Failure error={leaders.error} onRetry={leaders.reload} compact className="m-2" />
+        ) : !leaders.data ? (
+          <RowsSkeleton rows={3} mark={36} />
+        ) : top.length ? (
+          top.map((l) => <RailCaller key={l.userId} wallet={l.wallet} copies={l.copies} calls={l.calls} />)
+        ) : (
+          <p className="px-2.5 pb-3 pt-1 text-[12px] text-mute">Nobody is ranked yet. The first caller whose call is copied tops the board.</p>
+        )}
+      </section>
+      <section className="rounded-panel bg-panel p-4">
+        <h2 className="text-[13px] font-semibold">What lands here</h2>
+        <ul className="mt-2 space-y-2.5 text-[12px] leading-relaxed text-mute">
+          <li className="flex gap-2.5">
+            <img src="/art/icons/chat.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
+            Calls posted in your crews, newest first.
+          </li>
+          <li className="flex gap-2.5">
+            <img src="/art/icons/bell.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
+            Price alerts that went off, once each at their latest firing.
+          </li>
+          <li className="flex gap-2.5">
+            <img src="/art/icons/pulse.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
+            Your agent’s fills, the runs a limit refused and its asks before buying.
+          </li>
+        </ul>
+      </section>
+    </aside>
+  );
+}
+
+function RailCaller({ wallet, copies, calls }: { wallet: string; copies: number; calls: number }) {
+  const p = useApi<Profile | null>(`social:person:${wallet}`, () => social.person(wallet), { staleMs: 300_000 });
+  return (
+    <div className="flex min-h-[56px] items-center gap-3 rounded-[12px] px-2.5 py-2">
+      <Link href={`/u/${wallet}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <PersonAvatar wallet={wallet} avatar={p.data?.avatar} size={36} />
+        <span className="min-w-0">
+          <span className="block truncate text-[13px] font-medium">{personName(p.data, wallet)}</span>
+          <span className="num block truncate text-[11px] text-mute">
+            {copies} {copies === 1 ? "copy" : "copies"} · {calls} {calls === 1 ? "call" : "calls"}
+          </span>
+        </span>
+      </Link>
+      <FollowButtons wallet={wallet} message={false} size="sm" />
     </div>
   );
 }
