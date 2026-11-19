@@ -88,7 +88,7 @@ function PairInfo({ r, starred, onStar }: Pick<RowProps, "r" | "starred" | "onSt
       />
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[14px] font-semibold">{r.symbol}</span>
+          <span className="max-w-[120px] shrink-0 truncate text-[14px] font-semibold" title={r.symbol}>{r.symbol}</span>
           <span className="hidden min-w-0 truncate text-[13px] text-mute xl:inline">{r.name}</span>
           {r.kind === "memes" && <CopyButton value={r.market} label="Copy mint address" className="relative z-10 shrink-0" />}
         </div>
@@ -541,6 +541,7 @@ export default function Discover() {
           ) : (
             <Empty
               icon="search"
+              art="search"
               title={sort === "new" && ageWin !== "any" ? `No pools launched in the last ${ageWin}` : "No markets match"}
               detail={minLiq > 0 ? `Nothing above ${compactUsd(minLiq)} liquidity.` : "The feed is live; new pools appear as they launch."}
               action={filtered ? { label: "Clear filters", onClick: () => (setMinLiq(0), setAgeWin("any")) } : undefined}
