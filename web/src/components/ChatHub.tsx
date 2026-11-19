@@ -201,11 +201,11 @@ export function AgentConversation({
               title={a?.name ?? p}
               onClick={() => setPersona(p)}
               className={cx(
-                "flex min-h-[36px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-1 text-[12px] transition-colors",
+                "flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1 text-[12px] transition-colors",
                 p === persona ? "bg-white/[0.08] text-ink" : "text-mute hover:text-ink",
               )}
             >
-              <AgentFace agent={a} size={18} />
+              <AgentFace agent={a} size={16} />
               <span className="truncate">{(a?.name ?? p).split(/[ -]/)[0]}</span>
             </button>
           );

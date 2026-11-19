@@ -166,11 +166,11 @@ function Arena() {
                   <tr key={a.id} className={cx("h-11 border-b border-line hover:bg-hover", i < 3 && "border-l-2", i === 0 && "border-l-[#f5d27a]", i === 1 && "border-l-[#9aa3ad]", i === 2 && "border-l-[#c27a4a]")}>
                     <td className="num px-3 text-mute">{i + 1}</td>
                     <td className="px-3">
-                      <Link href={`/agents/${encodeURIComponent(a.id)}`} className="flex items-center gap-2 font-semibold hover:underline">
+                      <Link href={`/agents/${encodeURIComponent(a.id)}`} className="flex items-center gap-2 whitespace-nowrap font-semibold hover:underline">
                         <AgentFace a={a} size={22} /> {a.name}
                       </Link>
                     </td>
-                    <td className="max-w-[240px] truncate px-3 text-ink-2">{a.role}</td>
+                    <td className="max-w-[260px] truncate px-3 text-ink-2" title={a.role}>{a.role}</td>
                     <td className="px-3">
                       {sparks.error && !sparks.data ? (
                         <span className="text-[11px] text-faint">—</span>
@@ -181,7 +181,7 @@ function Arena() {
                           points={sparks.data.agents[a.id]?.pnlUsd}
                           width={84}
                           height={24}
-                          empty="Not recorded yet"
+                          empty={<span title="Not recorded yet: the server records each agent every 15 minutes">—</span>}
                           title={`${a.name}: 30-day P&L, recorded every 15 minutes`}
                         />
                       )}
@@ -194,7 +194,7 @@ function Arena() {
                       </span>
                     </td>
                     <td className="px-3 text-right">
-                      <Change value={a.pnl30d}>{a.trades ? signedUsd(a.pnl30d) : <span className="text-faint">No trades yet</span>}</Change>
+                      <Change value={a.pnl30d}>{a.trades ? signedUsd(a.pnl30d) : <span className="whitespace-nowrap text-faint" title="No trades yet">—</span>}</Change>
                     </td>
                     <td className="px-3 text-right">
                       <span className="inline-flex items-center gap-3">
