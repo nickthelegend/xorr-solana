@@ -17,6 +17,7 @@ import { price } from "@/lib/format";
 import { marketHref } from "@/lib/markets";
 import { usePriceLookup } from "@/lib/useMarkets";
 import type { Agent, Mention } from "@/lib/types";
+import { FACE_BG } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
@@ -44,7 +45,7 @@ function loadTurns(): Record<string, Turn[]> {
   }
 }
 
-export function AgentFace({ agent, size = 28 }: { agent?: Pick<Agent, "name" | "c1" | "c2">; size?: number }) {
+export function AgentFace({ agent, size = 28 }: { agent?: Pick<Agent, "name">; size?: number }) {
   return (
     <span
       className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
@@ -52,7 +53,7 @@ export function AgentFace({ agent, size = 28 }: { agent?: Pick<Agent, "name" | "
         width: size,
         height: size,
         fontSize: Math.max(9, Math.round(size * 0.38)),
-        background: agent ? `linear-gradient(135deg, ${agent.c1}, ${agent.c2})` : "#333",
+        background: agent ? FACE_BG : "#333",
       }}
       aria-hidden
     >

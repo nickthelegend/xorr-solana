@@ -11,13 +11,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/Icon";
 import { AgentConversation } from "@/components/ChatHub";
 import { useShell } from "@/components/Shell";
-import { Button, Change, Empty, Failure, Skeleton, Sparkline, cx } from "@/components/ui";
+import { Button, Change, Empty, Failure, InfoTip, Skeleton, Sparkline, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import { age, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
 import type { LeaderboardRow } from "@/lib/types";
 import { prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
-import { THEME } from "@/lib/theme";
+import { FACE_BG, THEME } from "@/lib/theme";
 
 type Tab = "arena" | "fleet" | "positions" | "runs";
 const NAV: { value: Tab; label: string; icon: IconName }[] = [
@@ -54,9 +54,9 @@ function Medal({ place, size = 72 }: { place: 1 | 2 | 3; size?: number }) {
   );
 }
 
-function AgentFace({ a, size = 28 }: { a: Pick<LeaderboardRow, "name" | "c1" | "c2">; size?: number }) {
+function AgentFace({ a, size = 28 }: { a: Pick<LeaderboardRow, "name">; size?: number }) {
   return (
-    <span className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.38, background: `linear-gradient(135deg, ${a.c1}, ${a.c2})` }}>
+    <span className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.38, background: FACE_BG }}>
       {a.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
     </span>
   );
@@ -93,9 +93,7 @@ function Arena() {
       <section className="relative overflow-hidden rounded-panel bg-panel px-4 pb-0 pt-6">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
         {board.data && totalTrades === 0 && (
-          <p className="relative mb-4 text-center text-[12px] text-mute">
-            No agent has traded yet. Ranks come from real trades.
-          </p>
+          <p className="relative mb-4 text-center text-[12px] text-mute">No agent has traded yet</p>
         )}
         <div className="relative mx-auto grid max-w-[720px] grid-cols-3 items-end gap-3">
           {!board.data
@@ -225,7 +223,7 @@ function Arena() {
               <Skeleton className="h-9" />
             </div>
           ) : runs.data.length === 0 ? (
-            <Empty icon="history" art="strategy-market" title="No runs yet" detail="Hire an agent and its runs appear here as they happen." />
+            <Empty icon="history" art="strategy-market" title="No runs yet" />
           ) : (
             <ul className="scroll max-h-[420px] overflow-y-auto">
               {runs.data.slice(0, 30).map((r) => (
@@ -313,8 +311,9 @@ function Fleet() {
               </div>
             ))}
       </div>
-      <p className="text-[11px] leading-relaxed text-faint">
-        Hiring adds the agent to your wallet. It can only suggest trades until you sign its spending limits in the XORR app.
+      <p className="flex items-center gap-1 text-[11px] text-faint">
+        Suggests only until you sign limits
+        <InfoTip label="About hiring" align="left">Hiring adds the agent to your wallet. It can only suggest trades until you sign its spending limits in the XORR app.</InfoTip>
       </p>
     </div>
   );
@@ -324,7 +323,7 @@ function Positions() {
   const p = useApi("positions", xorr.positions, { refreshMs: 30_000 });
   if (p.error && !p.data) return <Failure error={p.error} onRetry={p.reload} />;
   if (!p.data) return <Skeleton className="h-24" />;
-  if (p.data.length === 0) return <Empty icon="layers" art="empty-positions" title="No open positions" detail="Positions your agents or you open on this wallet appear here." action={{ label: "Find a market", href: "/" }} />;
+  if (p.data.length === 0) return <Empty icon="layers" art="empty-positions" title="No open positions" action={{ label: "Find a market", href: "/" }} />;
   return (
     <div className="scroll overflow-x-auto rounded-panel bg-panel">
       <table className="w-full min-w-[560px] text-[12px]">
@@ -365,7 +364,7 @@ function Runs() {
   const r = useApi("runs:200", () => xorr.runs(200), { refreshMs: 30_000 });
   if (r.error && !r.data) return <Failure error={r.error} onRetry={r.reload} />;
   if (!r.data) return <Skeleton className="h-24" />;
-  if (r.data.length === 0) return <Empty icon="history" art="strategy-market" title="No runs yet" detail="Every strategy run, filled, skipped or refused, is recorded here." />;
+  if (r.data.length === 0) return <Empty icon="history" art="strategy-market" title="No runs yet" />;
   return (
     <div className="scroll overflow-x-auto rounded-panel bg-panel">
       <table className="w-full min-w-[720px] text-[12px]">
@@ -432,9 +431,6 @@ function AgentsInner() {
             </button>
           ))}
         </nav>
-        <p className="mt-auto hidden px-2.5 py-2 text-[11px] leading-relaxed text-faint lg:block">
-          Agents spend only within limits you sign.
-        </p>
       </aside>
       <div className="min-w-0 p-3 lg:p-4">
         {/* Trade with AI starts with a conversation: inline here below 1280px, a column beside the arena above it. */}
@@ -442,7 +438,6 @@ function AgentsInner() {
           <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
             <Icon name="sparkle" size={15} className="text-ink" />
             <h1 className="text-[14px] font-semibold">Trade with AI</h1>
-            <span className="hidden text-[12px] text-mute sm:inline">Ask an agent; it reads the live tape and shows its steps.</span>
           </header>
           <AgentConversation className="h-[440px]" />
         </section>
@@ -455,7 +450,6 @@ function AgentsInner() {
         <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-3">
           <Icon name="sparkle" size={15} className="text-ink" />
           <h1 className="text-[14px] font-semibold">Trade with AI</h1>
-          <span className="text-[11px] text-mute">reads the live tape, shows each step</span>
         </header>
         <AgentConversation className="sticky top-[52px] h-[calc(100dvh-52px-34px-49px)]" />
       </aside>

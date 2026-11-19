@@ -15,7 +15,7 @@ import { describe } from "@/lib/errors";
 import { age, duration, signedUsd, usd } from "@/lib/format";
 import { prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
-import { THEME } from "@/lib/theme";
+import { FACE_BG } from "@/lib/theme";
 
 const ValueChart = dynamic(() => import("@/components/ValueChart").then((m) => m.ValueChart), { ssr: false, loading: () => <Skeleton className="absolute inset-4" /> });
 
@@ -70,13 +70,9 @@ export default function AgentPage() {
         className="min-h-[60vh]"
         icon="robot"
         title={`No agent "${id}" on this wallet`}
-        detail="It may have been let go, or the link is mistyped."
         action={{ label: "Back to the arena", href: "/agents" }}
       />
     );
-
-  const c1 = agent?.c1 ?? row?.c1 ?? THEME.ink;
-  const c2 = agent?.c2 ?? row?.c2 ?? "#1b44ce";
 
   return (
     <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-3 px-3 py-4 lg:px-5 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -87,7 +83,7 @@ export default function AgentPage() {
       <section className="flex flex-wrap items-center gap-4 rounded-panel bg-panel p-4">
         <span
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold text-white"
-          style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}
+          style={{ background: FACE_BG }}
           aria-hidden
         >
           {name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
@@ -114,7 +110,7 @@ export default function AgentPage() {
         {agent && !agent.hired && (
           <div className="pop-in flex w-full items-center gap-3 rounded-xl bg-white/[0.03] p-3">
             <img src="/art/scenes/agent-paused.png" alt="" width={48} height={48} className="float h-12 w-12 shrink-0 object-contain" />
-            <p className="text-[12px] text-mute">Not hired. It can talk, but it cannot trade.</p>
+            <p className="text-[12px] text-mute">Not hired · chat only</p>
           </div>
         )}
       </section>
@@ -171,11 +167,7 @@ export default function AgentPage() {
               className="h-full"
               icon="chart"
               title={series === "wallet" ? "No wallet balance recorded" : points.length === 1 ? "One point recorded so far" : "No history recorded yet"}
-              detail={
-                series === "wallet"
-                  ? "Shows once the agent is hired and has a wallet."
-                  : `Recorded every ${duration(hist.data.everyMs)}. The chart starts at two points.`
-              }
+              detail={series === "wallet" ? undefined : `Recorded every ${duration(hist.data.everyMs)}`}
               action={range !== "ALL" && points.length < 2 ? { label: "Show all time", onClick: () => setRange("ALL") } : undefined}
             />
           ) : (

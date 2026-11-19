@@ -15,3 +15,6 @@ export const THEME = {
   /** A third series, a darker grey. */
   third: "#5c5c66",
 } as const;
+
+/** An agent's face: one neutral grey ground for every agent (the server's own c1/c2 colours are not drawn), white initials. */
+export const FACE_BG = "linear-gradient(135deg, #3b3b42, #1b1b1f)";
