@@ -13,6 +13,8 @@ import { toast } from '@/ui/Toast';
 import { callTitle, crewApi } from './api';
 
 const POLL_MS = 20_000;
+/** How recent a call must be to toast: a few polls' worth, so a slow poll still announces a real new call. */
+const FRESH_MS = 5 * 60_000;
 const SEEN_KEY = 'xorr:crew:seen-call';
 
 export const useCrewUnread = create<{
@@ -60,7 +62,10 @@ export function CallWatcher() {
           unread: useCrewUnread.getState().unread + calls.filter((c) => c.id > seen).length,
         });
         const top = calls[0]!;
-        if (top.call)
+        // Only a call made just now is news (2026-11-19). Joining a crew brings its older calls into the feed with ids
+        // above `last`; they still count as unread, but a toast saying "made a call" about one from yesterday is false.
+        const fresh = Date.now() - Date.parse(top.createdAt) < FRESH_MS;
+        if (top.call && fresh)
           toast.info(
             `${top.crew.name}: ${callTitle(top.call)}`,
             `${top.author.walletShort} made a call`,
