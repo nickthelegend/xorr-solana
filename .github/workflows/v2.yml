@@ -1,0 +1,181 @@
+# XORR v2 (branch mono-proto): everything that can be checked without a secret or a paid API, on every push and pull
+# request (2026-11-19). Each step is a command that passed on the Mac that day (docs/v2/LOAD-TEST-2026-11-19.md §4 lists
+# them with their results and times). ci.yml keeps the older Base-era jobs and its on-demand live suites; this is v2's.
+#
+# No secrets: Privy is required at boot, so the image job passes labelled placeholders (the server only verifies tokens
+# when a real Privy bearer arrives; the smoke signs in with the developer bearer, which is honoured only off mainnet and
+# outside NODE_ENV=production). Steps that need a paid key or mainnet venues (quotes, predict, memes, the agent) are not
+# run here; scripts/e2e/smoke.mjs runs them locally against the Docker stack.
+name: v2
+
+on:
+  push:
+    branches: [mono-proto]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Phone app — typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts
+      # The root tsconfig skips web/, landing/ and server/, which have their own.
+      - name: Typecheck
+        run: npx tsc --noEmit
+      # Not yet: the root `npm test` did not pass on the Mac on 2026-11-19 (8 failures in 6 files: three app suites —
+      # src/chain.test.ts, src/data/repositories.test.ts, src/ui/design-system.test.ts — and three server suites that
+      # pass under `cd server && npm test` but time out or differ from the root config). Add it here once it is green;
+      # the server's own suite runs in the `server` job.
+
+  server:
+    name: Server — typecheck and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # Both installs: a few server tests read the app's modules (`@/`), and the suite's global setup compiles against
+      # the root tsconfig, which extends expo/tsconfig.base.
+      - name: Install
+        run: |
+          npm ci --ignore-scripts
+          (cd server && npm ci --ignore-scripts)
+      - name: Typecheck
+        run: npx tsc --noEmit -p server/tsconfig.json
+      - name: Unit tests (live tests excluded by name)
+        working-directory: server
+        env:
+          XORR_TEST_NO_ENV_FILE: '1'
+        run: npm test
+
+  web:
+    name: Web — typecheck, lint, unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+
+  landing:
+    name: Landing — typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: landing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+  image:
+    name: Server image — build, migrate, boot, smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: xorr
+          POSTGRES_DB: xorr
+          POSTGRES_PASSWORD: xorr-ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U xorr -d xorr" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://xorr:xorr-ci@127.0.0.1:5432/xorr
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Build the image
+        run: docker build -t xorr-server:ci server
+
+      # The server's critical health dependencies are Postgres and the chain RPC, so the job runs a plain local
+      # validator (the official installer; there is no setup action for the Anza toolchain).
+      - name: Start a local Solana validator
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+          solana-test-validator --version
+          nohup solana-test-validator --quiet --reset --ledger "$RUNNER_TEMP/ledger" > "$RUNNER_TEMP/validator.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' \
+              http://127.0.0.1:8899 && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/validator.log"
+          echo "::error::the validator never answered"
+          exit 1
+
+      - name: Migrate (the image's own migrate command)
+        run: |
+          docker run --rm --network host -e DATABASE_URL -e DATABASE_URL_UNPOOLED="$DATABASE_URL" \
+            -e PRIVY_APP_ID=ci-placeholder-not-a-real-app -e PRIVY_APP_SECRET=ci-placeholder-not-a-secret \
+            -e XORR_CHAIN=solana-localnet -e SOLANA_RPC_URL=http://127.0.0.1:8899 \
+            xorr-server:ci node --import /opt/tsx/node_modules/tsx/dist/loader.mjs src/db/migrate.ts
+
+      - name: Boot the server (XORR_ROLE=all)
+        run: |
+          docker run -d --name xorr --network host -e DATABASE_URL -e DATABASE_URL_UNPOOLED="$DATABASE_URL" \
+            -e PRIVY_APP_ID=ci-placeholder-not-a-real-app -e PRIVY_APP_SECRET=ci-placeholder-not-a-secret \
+            -e NODE_ENV=development -e XORR_DEV_AUTH=1 -e XORR_ROLE=all -e PORT=8742 \
+            -e XORR_CHAIN=solana-localnet -e SOLANA_RPC_URL=http://127.0.0.1:8899 \
+            xorr-server:ci
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8742/readyz && exit 0
+            sleep 2
+          done
+          docker logs xorr
+          echo "::error::/readyz never answered"
+          exit 1
+
+      - name: Install the smoke test's dependencies
+        working-directory: server
+        run: npm ci --ignore-scripts
+
+      - name: Smoke (probes, sign-in, crews, people)
+        run: node scripts/e2e/smoke.mjs --api http://127.0.0.1:8742 --sections probes,sign-in,crews,people --skip-llm --skip-chain
+
+      - name: Server log
+        if: always()
+        run: docker logs xorr 2>&1 | tail -200
