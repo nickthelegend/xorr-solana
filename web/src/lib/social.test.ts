@@ -266,3 +266,26 @@ describe("byAuthor", () => {
     expect(byAuthor(rows, "Other1111111111111111111111111111", true).map((r) => r.id)).toEqual(["2"]);
   });
 });
+
+describe("kill switch transaction", () => {
+  it("revokes every delegated account once, the USDC account first, under its own program", async () => {
+    const { PublicKey } = await import("@solana/web3.js");
+    const { ataOf, revokeInstructions, TOKEN_PROGRAM, TOKEN_2022_PROGRAM } = await import("@/components/social/revoke");
+    const owner = new PublicKey(W);
+    const usdc = new PublicKey("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+    const ata = ataOf(owner, usdc);
+    const other = new PublicKey("CsHK7Qw42HK6HEKGtvziRGscRSsbkWQ5sW4kCKeY91Mx");
+    const ixs = revokeInstructions(owner, usdc, [
+      { account: other, programId: TOKEN_2022_PROGRAM },
+      { account: ata, programId: TOKEN_PROGRAM },
+      { account: other, programId: TOKEN_2022_PROGRAM },
+    ]);
+    expect(ixs).toHaveLength(2);
+    expect(ixs[0]!.keys[0]!.pubkey.equals(ata)).toBe(true);
+    expect(ixs[0]!.programId.equals(TOKEN_PROGRAM)).toBe(true);
+    expect(ixs[1]!.programId.equals(TOKEN_2022_PROGRAM)).toBe(true);
+    expect([...ixs[0]!.data]).toEqual([5]);
+    expect(ixs[0]!.keys[1]).toMatchObject({ isSigner: true, isWritable: false });
+    expect(revokeInstructions(owner, usdc, [])).toEqual([]);
+  });
+});
