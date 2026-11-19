@@ -1,36 +1,31 @@
-"use client";
-
-import { MotionConfig, motion } from "motion/react";
 import type { ReactNode } from "react";
-
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 type RevealProps = {
   children?: ReactNode;
   className?: string;
+  /** Seconds before it starts. */
   delay?: number;
-  /** How far the block travels upward, in px. */
+  /** Kept for older callers; every reveal now rises the same 16 px. */
   y?: number;
-  /** Play on mount instead of when scrolled into view. */
+  /** Play on load instead of when scrolled into view. */
   immediate?: boolean;
 };
 
 /**
- * Blocks arrive the way the headings do: upward, out of a light blur. The first render is the same on the server and
- * the client (no branch on the motion preference), and MotionConfig drops the movement for anyone who asked for less.
+ * A block that fades in and rises 16 px, once: on load when `immediate`, otherwise when it scrolls into view
+ * (globals.css "Motion", components/motion/ScrollFX.tsx). Transform and opacity only, still under reduced motion.
  */
-export function Reveal({ children, className, delay = 0, y = 26, immediate = false }: RevealProps) {
-  const shown = { opacity: 1, y: 0, filter: "blur(0px)" };
-  return (
-    <MotionConfig reducedMotion="user">
-      <motion.div
-        className={className}
-        initial={{ opacity: 0, y, filter: "blur(8px)" }}
-        {...(immediate ? { animate: shown } : { whileInView: shown, viewport: { once: true, amount: 0.25 } })}
-        transition={{ duration: 1, ease: EASE, delay }}
-      >
+export function Reveal({ children, className = "", delay = 0, immediate = false }: RevealProps) {
+  if (immediate) {
+    return (
+      <div className={`animate-rise ${className}`} style={delay ? { animationDelay: `${delay}s` } : undefined}>
         {children}
-      </motion.div>
-    </MotionConfig>
+      </div>
+    );
+  }
+  return (
+    <div data-reveal data-reveal-delay={delay ? Math.round(delay * 1000) : undefined} className={className}>
+      {children}
+    </div>
   );
 }

@@ -85,7 +85,7 @@ export function Hero() {
           delay={0.4}
         />
         <Art
-          src="/art/scenes/kill-switch.webp"
+          src="/art/scenes/l-limits.webp"
           size={720}
           sizes="(min-width: 1024px) 340px, 40vw"
           className="absolute -right-[12%] top-[40%] w-[46%] sm:right-[3%] sm:top-[30%] sm:w-[32%] lg:right-[6%] lg:top-[22%] lg:w-[28%]"

@@ -76,6 +76,7 @@ export function StrategiesSection() {
             ))}
           </ol>
           <LiveVerify />
+          <Art src="/art/scenes/filled.webp" size={560} sizes="160px" className="pointer-events-none absolute -bottom-4 -right-2 hidden w-[150px] opacity-90 lg:block" drift="slow" />
         </div>
       </div>
 

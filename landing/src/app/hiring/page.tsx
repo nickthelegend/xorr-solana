@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Reveal } from "@/components/motion/Reveal";
-import { BlurWords } from "@/components/motion/BlurWords";
+import { WordsIn } from "@/components/motion/WordsIn";
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { HIRING_TELEGRAM } from "@/lib/links";
@@ -65,7 +65,7 @@ export default function Hiring() {
             <Badge icon="users">We&apos;re hiring</Badge>
           </Reveal>
           <h1 className="mt-6 max-w-4xl text-balance text-[clamp(2.4rem,5.6vw,4.6rem)] font-semibold leading-[1.0] tracking-[-0.05em]">
-            <BlurWords immediate delay={0.2} text="Build one Solana app for every market" />
+            <WordsIn text="Build one Solana app for every market" start={150} />
           </h1>
           <Reveal immediate delay={0.7}>
             <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-ink/60">

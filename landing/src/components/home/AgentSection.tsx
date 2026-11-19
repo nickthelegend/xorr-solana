@@ -47,8 +47,8 @@ export function AgentSection() {
                 className="absolute right-0 top-0 w-[58%] max-w-[260px] sm:right-[4%]"
               />
               <Art
-                src="/art/scenes/new-agent.webp"
-                size={720}
+                src="/art/scenes/agent-thinking.webp"
+                size={560}
                 sizes="(min-width: 640px) 280px, 52vw"
                 className="absolute bottom-[-4%] left-[-6%] z-20 w-[58%] max-w-[290px] drop-shadow-[0_30px_40px_rgba(22,15,51,0.35)]"
               />

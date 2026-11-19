@@ -34,14 +34,14 @@ const STEPS = [
     body: "A daily cap, an end date, and the USDC it may use. One signature.",
     screen: "/screens/30-delegate.webp",
     alt: "The Let the agent trade screen, listing what the agent can and can't do and a Sign this permission button.",
-    art: "/art/scenes/onb-keys.webp",
+    art: "/art/scenes/l-limits.webp",
   },
   {
     title: "Hire the agent, copy a strategy, or join a crew.",
     body: "Tell the agent your goal and how much risk you can take. Or copy a strategy or a friend's call.",
     screen: "/screens/28-goals.webp",
     alt: "The agent setup screen: what should your agent aim for, with goals to pick, and how much drawdown you can sit through: Steady, Balanced or Aggressive.",
-    art: "/art/scenes/onb-copy.webp",
+    art: "/art/scenes/copy-trade.webp",
   },
   {
     title: "Read every reason. Stop in one tap.",

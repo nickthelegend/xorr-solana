@@ -46,7 +46,25 @@ export function LimitsDemo() {
     <div ref={ref} className="relative overflow-hidden rounded-[32px] bg-panel p-6 sm:p-8">
       <div aria-hidden className={`absolute -right-24 -top-24 size-72 rounded-full blur-3xl transition-opacity duration-700 ${on ? "bg-accent/25 opacity-100" : "bg-accent/10 opacity-60"}`} />
       <div className="relative flex items-center justify-between gap-3">
-        <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Your agent&apos;s limits</p>
+        <span className="flex items-center gap-3">
+          <span className="relative grid size-14 shrink-0" aria-hidden>
+            <Image
+              src="/art/scenes/agent-thinking.webp"
+              alt=""
+              width={560}
+              height={560}
+              className={`[grid-area:1/1] size-14 transition-opacity duration-500 ${on ? "opacity-100" : "opacity-0"}`}
+            />
+            <Image
+              src="/art/scenes/agent-paused.webp"
+              alt=""
+              width={560}
+              height={560}
+              className={`[grid-area:1/1] size-14 transition-opacity duration-500 ${on ? "opacity-0" : "opacity-100"}`}
+            />
+          </span>
+          <span className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Your agent&apos;s limits</span>
+        </span>
         <span className="rounded-full bg-raise px-3 py-1 text-[12px] font-semibold text-ink/60">Demo</span>
       </div>
 

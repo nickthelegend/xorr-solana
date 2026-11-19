@@ -16,7 +16,7 @@ const KINDS = [
     points: ["Trade at any hour", "Backing shown on every stock", "See the fee before you buy"],
     screen: "/screens/03-asset-stock.webp",
     alt: "A stock's page in the XORR app with its live price, a candle chart, key stats and a big Buy button.",
-    art: "/art/scenes/onb-markets.webp",
+    art: "/art/scenes/cat-stocks.webp",
     logos: ["xstocks", "jupiter", "pyth"],
   },
   {
@@ -27,7 +27,7 @@ const KINDS = [
     points: ["Best venue picked for you", "Liquidation price up front", "Take-profit and stop-loss built in"],
     screen: "/screens/04-asset-perp.webp",
     alt: "SOL-PERP in the XORR app: mark price, funding per hour, a candle chart, max leverage, and Long and Short buttons.",
-    art: "/art/scenes/stop-loss.webp",
+    art: "/art/scenes/cat-perps.webp",
     logos: ["phoenix", "jupperps", "pacifica", "velocity", "bullet", "bulk", "gmtrade"],
   },
   {
@@ -38,7 +38,7 @@ const KINDS = [
     points: ["Crypto, sports, politics, culture", "Claim winnings in one place", "Each venue's region rules shown"],
     screen: "/screens/45-predict-market.webp",
     alt: "A prediction market in the XORR app with each outcome's odds, a price chart, and Buy Yes and Buy No buttons.",
-    art: "/art/scenes/win.webp",
+    art: "/art/scenes/cat-predict.webp",
     logos: ["jupiter", "triad", "world"],
   },
   {
@@ -49,7 +49,7 @@ const KINDS = [
     points: ["Trending and brand-new coins", "Quick-buy in one tap", "Sell 25, 50 or 100% in one tap"],
     screen: "/screens/05-asset-meme.webp",
     alt: "A memecoin's page in the XORR app with its price, market stats and a Buy button.",
-    art: "/art/scenes/search.webp",
+    art: "/art/scenes/cat-memes.webp",
     logos: ["jupiter", "pumpfun", "geckoterminal"],
   },
 ] as const;
@@ -152,7 +152,7 @@ export function MarketsSection() {
           <div className="absolute bottom-[6%] left-0 z-20 grid w-[42%] max-w-[240px]">
             {KINDS.map((k, i) => (
               <div key={k.id} aria-hidden className={`[grid-area:1/1] transition-opacity duration-500 ${i === active ? "opacity-100" : "opacity-0"}`}>
-                <Art src={k.art} size={720} sizes="240px" drift="slow" />
+                <Art src={k.art} size={560} sizes="240px" drift="slow" />
               </div>
             ))}
           </div>

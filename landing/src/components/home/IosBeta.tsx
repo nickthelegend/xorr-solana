@@ -29,7 +29,7 @@ export function IosBeta() {
             </div>
           </div>
           <div className="relative flex min-h-[420px] items-end justify-center lg:min-h-[560px]">
-            <Art src="/art/scenes/onb-copy.webp" size={720} sizes="240px" className="absolute left-0 top-[4%] z-20 w-[42%] max-w-[240px]" drift="slow" />
+            <Art src="/art/scenes/l-phone.webp" size={507} height={760} sizes="200px" className="absolute left-[2%] top-[6%] z-20 w-[34%] max-w-[200px]" drift="slow" />
             <Phone
               src="/screens/01-home.webp"
               alt="The XORR iPhone app's Home tab: the balance card with Add money and Trade, and popular stocks to start with."
