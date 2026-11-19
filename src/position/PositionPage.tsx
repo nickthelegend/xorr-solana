@@ -134,10 +134,10 @@ export function PositionPage() {
           <ErrorState error={error} onRetry={reload} />
         </View>
       ) : !view ? (
-        <View style={{ paddingHorizontal: space.gutter, marginTop: space.s24, gap: space.s10 }}>
+        <View style={{ paddingHorizontal: space.gutter, marginTop: space.s24, gap: space.s6 }}>
           <Text variant="section">No open position here</Text>
           <Text variant="body" color={colors.ink55}>
-            {`${venueName(venue)} reports no open ${market ?? ''} position for ${mine ? 'your wallet' : shortAddress(owner ?? '')} right now. It may have closed.`}
+            It may have closed
           </Text>
         </View>
       ) : (
@@ -265,16 +265,14 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
           <Text variant="meta" color={roi ? tone : colors.ink55} style={{ marginTop: space.s2 }}>
             {roi
               ? `${percent(roi.pct, 2)} ROI · on ${roi.basis === 'margin' ? 'margin' : 'size'}${open ? ' · live' : ''}`
-              : v.source === 'fill'
-                ? 'One transaction; the venue keeps the running profit'
-                : 'The venue reports no profit for this position'}
+              : 'Profit not reported'}
           </Text>
         </Panel>
 
         <ChartPanel v={v} />
 
-        {/* Every detail, as the venue or the fill reported it. */}
-        <Panel>
+        {/* Every detail, as the venue or the fill reported it: Home's rows on black (2026-11-20). */}
+        <Panel plain title="Details">
           <PanelRow label="Entry price" value={v.entry != null ? price(v.entry) : 'Not reported'} tone={v.entry != null ? 'ink' : 'muted'} />
           {v.exit != null ? (
             <PanelRow label="Exit price" value={price(v.exit)} />
@@ -295,7 +293,7 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
           {perp ? (
             <PanelRow
               label="Margin"
-              value={v.marginUsd != null ? money(v.marginUsd) : v.cross ? 'Cross · the whole account' : 'Not reported'}
+              value={v.marginUsd != null ? money(v.marginUsd) : v.cross ? 'Cross' : 'Not reported'}
               tone={v.marginUsd != null ? 'ink' : 'muted'}
             />
           ) : null}
@@ -328,7 +326,7 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
         </Panel>
 
         {mine && open && perp ? (
-          <Panel>
+          <Panel plain>
             <PanelRow
               label="Take profit / stop loss"
               value="Set"
@@ -340,11 +338,6 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
           </Panel>
         ) : null}
 
-        {!mine && v.source === 'venue' ? (
-          <Text variant="footnote" color={colors.ink40} style={{ paddingHorizontal: space.s4 }}>
-            {`A public ${venueName(v.venue)} position, read from the venue. Copying opens the same side and leverage at today’s price, with your own size.`}
-          </Text>
-        ) : null}
       </ScrollView>
 
       <View style={{ flexDirection: 'row', gap: space.s10, paddingHorizontal: space.gutter, paddingTop: space.s8 }}>
@@ -405,19 +398,15 @@ function ChartPanel({ v }: { v: PositionView }) {
     [v.base, days],
   );
   const rows = useMemo(() => holdWindow(candles.data?.rows ?? [], v.openedAt, v.closedAt, now), [candles.data, v.openedAt, v.closedAt, now]);
-  const span = rows.length > 1 ? rows.at(-1)![0] - rows[0]![0] : 0;
   return (
-    <Panel
-      title="On the chart"
-      sub={rows.length > 1 ? `${rows.length} candles · ${heldFor(span)} · ${v.base} price` : undefined}
-    >
+    <Panel plain title="Chart">
       {candles.loading && !candles.data ? (
         <Placeholder height={240} style={{ borderRadius: radius.tile }} />
       ) : candles.error ? (
         <NoticeRow text={`No candles for ${v.base} right now`} onAction={candles.reload} />
       ) : rows.length < 2 ? (
         <Text variant="meta" style={{ paddingVertical: space.s20 }}>
-          {`No price history for ${v.base} over this window.`}
+          {`No price history for ${v.base}`}
         </Text>
       ) : (
         <>
@@ -434,9 +423,6 @@ function ChartPanel({ v }: { v: PositionView }) {
             ) : null}
             {v.status === 'open' && v.liq != null ? <Key color={colors.down} text={`Liq. ${price(v.liq)}`} /> : null}
           </View>
-          <Text variant="label" color={colors.ink40} style={{ marginTop: space.s6 }}>
-            Index price candles · touch the chart to read a candle
-          </Text>
         </>
       )}
     </Panel>
