@@ -250,7 +250,7 @@ export function CallsTab({ kind, market, onFindCrew }: { kind: Kind; market: str
     return (
       <EmptyLine
         title="No calls on this yet"
-        line="Callers in your crews post calls here"
+        line="Your crews’ calls land here"
         action="Find a crew"
         onAction={onFindCrew}
       />
@@ -289,9 +289,6 @@ export function VenuesTab({ market, current }: { market: string; current: string
           />
         );
       })}
-      <Text variant="meta" style={{ paddingTop: space.s12 }}>
-        The order sheet compares these at your size and routes to the best.
-      </Text>
     </View>
   );
 }
@@ -379,10 +376,10 @@ export function AuditTab({
       safety.top10AccountPct != null && safety.top10AccountPct < 30,
     ],
   ];
-  // Sanctum's profile card (2026-11-19): one grey card of readings, each behind a tick or a warning mark.
+  // The readings as Home's rows on black (2026-11-20), each behind a tick or a warning mark.
   return (
-    <View style={{ gap: space.s8, marginTop: space.s8 }}>
-      <Panel title="Safety" sub="Read from the chain and RugCheck" mark={<PanelIcon name="shield" />}>
+    <View style={{ gap: space.s8 }}>
+      <Panel plain title="Safety" mark={<PanelIcon name="shield" />}>
         {checks.map(([label, value, ok]) => (
           <PanelRow key={label} label={label} value={value} status={ok ? 'ok' : 'warn'} />
         ))}
@@ -419,7 +416,8 @@ export function StockAbout({ symbol, company, sector }: { symbol: string; compan
           ['Corporate action', notice.data?.status === 'scheduled' ? 'Scheduled' : notice.data?.status === 'none' ? 'None queued' : '\u2014'],
         ]}
       />
-      {sentence ? (
+      {/* Only a split or dividend that is really queued is said; "the mint did not answer" is the grid's dash. */}
+      {sentence?.kind === 'risk' ? (
         <Text variant="meta" style={{ paddingTop: space.s12 }}>
           {sentence.text}
         </Text>

@@ -172,7 +172,6 @@ export function PredictMarketView({
               ))}
             </View>
           </View>
-          {reading ? null : <Text variant="label">Marks after sampled fills, read from Triad on Solana</Text>}
         </Rise>
       ) : null}
 

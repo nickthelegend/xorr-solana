@@ -733,7 +733,7 @@ function SheetSession({
           ) : null}
           {!reviewed ? (
             <Text variant="secondary" color={colors.ink55} align="center">
-              Quote expired. Refresh to see a fresh price.
+              Quote expired
             </Text>
           ) : null}
           <Button
@@ -1102,7 +1102,7 @@ function SheetSession({
             />
           ) : isPerpOpen && movedFrom && !venueChosen && venue === bestReady ? (
             <Text variant="secondarySm" color={colors.ink55}>
-              {`${venueName(movedFrom)} needs setup first, so this is ${venueName(venue)}, ready now.`}
+              {`${venueName(movedFrom)} needs setup · using ${venueName(venue)}`}
             </Text>
           ) : null}
           {!docked && !special && !(asset.kind === 'memes' && action === 'sell') ? (

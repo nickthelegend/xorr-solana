@@ -326,9 +326,6 @@ function AssetPage() {
                       <Price variant="rowValue" figure="market">
                         {price(data.stock.sharePrice)}
                       </Price>
-                      {data.price ? (
-                        <Text variant="meta">{`${percent(((data.stock.sharePrice - data.price) / data.price) * 100)} vs token`}</Text>
-                      ) : null}
                     </View>
                   ) : null}
                 </Rise>
@@ -350,24 +347,22 @@ function AssetPage() {
                   ) : tab === 'about' ? (
                     <StockAbout symbol={market} company={data.stock?.company ?? data.stat} sector={data.stock?.sector ?? '\u2014'} />
                   ) : (
-                    // Sanctum's detail layout (2026-11-19): two figures as stat cards, then the profile as one grey card.
+                    // Two figures as stat cards, then the profile as Home's rows on black (2026-11-20).
                     <View style={{ gap: space.s10 }}>
                       <StatPair>
                         <StatPanel
                           label="24h move"
                           value={data.change != null ? percent(data.change) : '\u2014'}
                           tone={data.change == null ? 'muted' : data.change >= 0 ? 'up' : 'down'}
-                          caption={`${market} on Solana`}
                         />
                         <StatPanel
                           label="Liquidity"
                           value={data.stock?.liquidity != null ? compactMoney(data.stock.liquidity) : '\u2014'}
-                          caption={`Pool depth \u00B7 ${venueName(data.asset.venue)}`}
                         />
                       </StatPair>
                       <Panel
+                        plain
                         title={data.stock?.company ?? data.stat ?? market}
-                        sub="Profile"
                         mark={
                           <AssetMark gradient={assetGradient(name)} {...logoProps(logos, name)} size={32} />
                         }
@@ -422,7 +417,7 @@ function AssetPage() {
                     ) : null}
                   </View>
                 </Rise>
-                <PriceChart kind="perps" symbol={base.toUpperCase()} height={240} bleed fills={fills} onMove={onMove} caption="Spot reference price" />
+                <PriceChart kind="perps" symbol={base.toUpperCase()} height={240} bleed fills={fills} onMove={onMove} />
                 {perpPosition ? (
                   <PerpPositionRow side={perpPosition.side} pnl={perpPosition.unrealizedPnlUsd} venue={venue} />
                 ) : null}
@@ -441,7 +436,7 @@ function AssetPage() {
                   ) : tab === 'calls' ? (
                     <CallsTab kind="perps" market={market} onFindCrew={findCrew} />
                   ) : (
-                    // Sanctum's detail layout (2026-11-19): funding and leverage as stat cards, the market as one grey card.
+                    // Funding and leverage as stat cards, the market as Home's rows on black (2026-11-20).
                     <View style={{ gap: space.s10 }}>
                       <StatPair>
                         <StatPanel
@@ -451,19 +446,10 @@ function AssetPage() {
                               ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%`
                               : 'Not reported'
                           }
-                          caption={
-                            data.funding
-                              ? `Per ${data.funding.interval} \u00B7 ${data.funding.ratePercent >= 0 ? 'longs pay shorts' : 'shorts pay longs'}`
-                              : undefined
-                          }
                         />
-                        <StatPanel
-                          label="Max leverage"
-                          value={`${data.asset.maxLeverage ?? '\u2014'}\u00D7`}
-                          caption={`On ${venueName(data.asset.venue)}`}
-                        />
+                        <StatPanel label="Max leverage" value={`${data.asset.maxLeverage ?? '\u2014'}\u00D7`} />
                       </StatPair>
-                      <Panel title={`${base}-PERP`} sub="Perpetual" mark={mark ? <AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={32} /> : undefined}>
+                      <Panel plain title={`${base}-PERP`} mark={mark ? <AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={32} /> : undefined}>
                         <PanelRow
                           label="Funding, yearly"
                           value={
@@ -508,11 +494,10 @@ function AssetPage() {
                   <StatPanel
                     label="Liquidity"
                     value={data.meme?.liquidity != null ? compactMoney(data.meme.liquidity) : '\u2014'}
-                    caption="In the pool"
                   />
                 </StatPair>
                 {data.pool ? (
-                  <PriceChart kind="memes" symbol={data.pool} height={240} bleed fills={fills} caption={'Pool trades \u00B7 GeckoTerminal'} />
+                  <PriceChart kind="memes" symbol={data.pool} height={240} bleed fills={fills} />
                 ) : null}
                 {holding ? <PositionRow holding={holding} symbol={data.meme?.symbol ?? name} /> : null}
                 <TextTabs
@@ -773,9 +758,6 @@ function BookTable({
           </Price>
         </View>
       ))}
-      <Text variant="label" style={{ paddingTop: space.s6 }}>
-        Best resting orders, before the venue fee
-      </Text>
     </View>
   );
 }
@@ -788,7 +770,7 @@ function PredictActivity({ market }: { market: string }) {
   if (fills.loading) return <LoadingRows count={2} />;
   if (fills.error) return <NoticeRow text="Your fills didn’t load" onAction={fills.reload} style={{ marginTop: space.s8 }} />;
   // No venue publishes a public trade feed through this server, so the tab carries the person's own fills only.
-  if (!mine.length) return <EmptyLine title="No recent activity" line="Your fills in this market land here" />;
+  if (!mine.length) return <EmptyLine title="No recent activity" line="Your fills land here" />;
   return (
     <View>
       {mine.map((f) => (
