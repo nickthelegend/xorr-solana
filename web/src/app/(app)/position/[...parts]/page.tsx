@@ -17,7 +17,7 @@ import { PerpTicket } from "@/components/PerpTicket";
 import { VenueLogo } from "@/components/VenueLogo";
 import { Empty, Failure, Skeleton, TokenAvatar, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { Page, PersonAvatar, Pill, PillLink, BackButton } from "@/components/social/parts";
+import { Page, PersonAvatar, Pill, PillLink, BackButton, rise } from "@/components/social/parts";
 import { PositionChart } from "@/components/social/PositionChart";
 import { useAuth } from "@/lib/auth";
 import { pct, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
@@ -61,7 +61,7 @@ function PositionInner() {
   }, [fillMode, fill.data, raw, path]);
 
   if (!path)
-    return <Empty art="search" title="No position at this address" detail="A position page is /position/<venue>/<market>, or /position/fill/<signature> for one of your trades." action={{ label: "Your portfolio", href: "/portfolio" }} />;
+    return <Empty art="search" title="Position not found" detail="Open a position from a profile or your portfolio." action={{ label: "Your portfolio", href: "/portfolio" }} />;
 
   const loading = fillMode ? fill.loading && !fill.data : book.loading && !book.data;
   const error = fillMode ? fill.error : book.error;
@@ -82,16 +82,16 @@ function PositionInner() {
       ) : error && !view ? (
         <Failure error={error} onRetry={fillMode ? fill.reload : book.reload} />
       ) : fillMode && fill.data === null ? (
-        <Empty art="search" title="No trade with that signature in this wallet" detail="A booked trade opens here from its signature, for the wallet that made it." action={{ label: "Your portfolio", href: "/portfolio" }} />
+        <Empty art="search" title="Trade not found" detail="Only trades from your own wallet open here." action={{ label: "Your portfolio", href: "/portfolio" }} />
       ) : !view ? (
         <Empty
           art="empty-positions"
           title="No open position here"
-          detail={`${venueLabel(venue)} reports no open ${market ?? ""} position for ${mine ? "your wallet" : shortAddress(owner)} right now. It may have closed.`}
+          detail={`${venueLabel(venue)} shows no open ${market ?? ""} position for ${mine ? "you" : shortAddress(owner)}. It may have closed.`}
           action={{ label: base ? `Trade ${base}` : "Discover", href: base ? `/m/perps/${encodeURIComponent(base)}` : "/" }}
         />
       ) : (
-        <Body v={view} mine={mine} venueLabel={venueLabel(view.venue)} owner={owner} />
+        <Body v={view} mine={mine} venueLabel={venueLabel(view.venue)} />
       )}
     </>
   );
@@ -120,7 +120,7 @@ function Header({ base, perp, market, venue, venueLabel, owner }: { base: string
   );
 }
 
-function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; venueLabel: string; owner: string | null }) {
+function Body({ v, mine, venueLabel }: { v: PositionView; mine: boolean; venueLabel: string }) {
   const now = useNow();
   const [copying, setCopying] = useState(false);
   const open = v.status === "open";
@@ -158,7 +158,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
 
   return (
     <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="min-w-0 space-y-3">
+      <div {...rise(1, "min-w-0 space-y-3")}>
         <ChartPanel v={v} />
         <section className="overflow-hidden rounded-panel bg-panel">
           <h2 className="px-4 pt-4 text-[14px] font-semibold">Details</h2>
@@ -190,7 +190,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
         </section>
       </div>
 
-      <aside className="min-w-0 space-y-3">
+      <aside {...rise(0, "min-w-0 space-y-3")}>
         {/* The result */}
         <section className={cx("relative overflow-hidden rounded-panel p-5", v.pnlUsd == null ? "bg-panel" : v.pnlUsd >= 0 ? "bg-up/[0.08]" : "bg-down/[0.08]")}>
           {v.pnlUsd != null && v.pnlUsd !== 0 && (
@@ -206,7 +206,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
           <p className="mt-4 text-[12px] text-mute">{heading}</p>
           <p className={cx("num mt-0.5 text-[36px] font-semibold leading-tight tracking-[-0.03em]", tone)}>{figure}</p>
           <p className={cx("mt-1 text-[12px]", roi ? tone : "text-mute")}>
-            {roi ? `${pct(roi.pct)} ROI · on ${roi.basis}${open ? " · live" : ""}` : v.source === "fill" ? "One transaction; the venue keeps the running profit" : "The venue reports no profit for this position"}
+            {roi ? `${pct(roi.pct)} return on ${roi.basis}${open ? " · live" : ""}` : v.source === "fill" ? "One trade. The venue tracks the running profit." : "The venue shows no profit for this yet"}
           </p>
         </section>
 
@@ -216,7 +216,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
             <>
               <div className="flex items-center gap-3">
                 <img src="/art/scenes/stop-loss.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
-                <p className="text-[12px] leading-relaxed text-mute">Close, or set a take-profit and stop-loss, from the {v.base} market’s order ticket.</p>
+                <p className="text-[12px] leading-relaxed text-mute">Close it or set a stop-loss on the {v.base} market.</p>
               </div>
               <PillLink href={`/m/perps/${encodeURIComponent(v.base)}`} className="mt-3 w-full">
                 Manage on the {v.base} market
@@ -230,7 +230,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
                 </Pill>
               )}
               {perp && copying && (
-                <div>
+                <div className="sx-fade">
                   <div className="flex items-center justify-between">
                     <h2 className="text-[14px] font-semibold">Copy this trade</h2>
                     <button type="button" onClick={() => setCopying(false)} aria-label="Close the copy ticket" className="inline-flex h-9 w-9 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
@@ -245,7 +245,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
                         at <b className="text-ink">{Math.round(v.leverage * 10) / 10}×</b>
                       </>
                     ) : null}
-                    {v.entry != null ? ` (they entered at ${price(v.entry)})` : ""}. Pick the same side and leverage below, at your own size and today’s price.
+                    {v.entry != null ? ` (they entered at ${price(v.entry)})` : ""}. Pick the same below. You choose the size.
                   </p>
                   <div className="-mx-4 mt-1 border-t border-line">
                     <PerpTicket market={v.base} />
@@ -257,7 +257,7 @@ function Body({ v, mine, venueLabel, owner }: { v: PositionView; mine: boolean; 
               </PillLink>
               {!mine && v.source === "venue" && (
                 <p className="mt-3 text-[11px] leading-relaxed text-faint">
-                  A public {venueLabel} position{owner ? ` of ${shortAddress(owner)}` : ""}, read from the venue. Copying opens the same side and leverage at today’s price, with your own size, from your own wallet.
+                  A public {venueLabel} position. Copying opens the same side at today’s price, with your own size.
                 </p>
               )}
             </>

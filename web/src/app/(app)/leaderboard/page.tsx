@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Change, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { Page, PageHead, PersonAvatar, PillLink, RowsSkeleton, useLivePrices } from "@/components/social/parts";
+import { Page, PageHead, PersonAvatar, PillLink, RowsSkeleton, rise, useLivePrices } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
 import { pct } from "@/lib/format";
 import { leaderRows, personName, personSub, plural, podium, traderRecord, type Leader, type LeaderSort, type Profile } from "@/lib/social";
@@ -20,6 +20,8 @@ import { useApi } from "@/lib/useApi";
 
 const MEDAL = { 1: "medal-gold", 2: "medal-silver", 3: "medal-bronze" } as const;
 const STEP = { 1: "h-[92px] sm:h-[112px]", 2: "h-[64px] sm:h-[80px]", 3: "h-[48px] sm:h-[60px]" } as const;
+/** The podium rises third, then second, then first; each medal pops once its step has landed. */
+const DELAY = { 3: 0, 2: 140, 1: 280 } as const;
 
 function usePerson(wallet: string) {
   return useApi<Profile | null>(`social:person:${wallet}`, () => social.person(wallet), { staleMs: 300_000 }).data ?? null;
@@ -31,13 +33,13 @@ function PodiumPlace({ place, leader, me }: { place: 1 | 2 | 3; leader: Leader |
   return (
     <div className="flex min-w-0 flex-1 flex-col items-center justify-end">
       {leader ? <PodiumPerson leader={leader} place={place} size={size} me={me} /> : (
-        <div className="flex flex-col items-center gap-1.5 pb-3" aria-label={`Rank ${place} is open`}>
+        <div className="sx-fade flex flex-col items-center gap-1.5 pb-3" style={{ animationDelay: `${DELAY[place] + 220}ms` }} aria-label={`Rank ${place} is open`}>
           <span className="rounded-full border-[1.5px] border-dashed border-white/25" style={{ width: size, height: size }} />
           <span className="mt-1 text-[13px] font-medium text-faint">Open spot</span>
           <span className="text-[11px] text-faint">Get a call copied</span>
         </div>
       )}
-      <div className={cx("flex w-full items-start justify-center rounded-t-[14px] pt-2", STEP[place], first ? "bg-raise" : "bg-white/[0.035]")}>
+      <div className={cx("sx-step flex w-full items-start justify-center rounded-t-[14px] pt-2", STEP[place], first ? "bg-raise" : "bg-white/[0.035]")} style={{ animationDelay: `${DELAY[place]}ms` }}>
         <span className={cx("num text-[22px] font-bold", first ? "text-[#e8c64a]" : "text-mute")}>{place}</span>
       </div>
     </div>
@@ -51,11 +53,12 @@ function PodiumPerson({ leader, place, size, me }: { leader: Leader; place: 1 | 
     <Link
       href={`/u/${leader.wallet}`}
       aria-label={`Rank ${place}, ${name}, ${plural(leader.copies, "copy", "copies")}. Open their profile`}
-      className="group flex w-full min-w-0 flex-col items-center gap-1 rounded-[14px] px-1 pb-3 pt-1 transition-colors hover:bg-white/[0.03]"
+      className="sx-fade sx-lift group flex w-full min-w-0 flex-col items-center gap-1 rounded-[14px] px-1 pb-3 pt-1 hover:bg-white/[0.03]"
+      style={{ animationDelay: `${DELAY[place] + 220}ms` }}
     >
       <span className="relative">
         <PersonAvatar wallet={leader.wallet} avatar={p?.avatar} size={size} className={place === 1 ? "shadow-[0_0_0_3px_rgb(232_198_74/0.55)]" : undefined} />
-        <img src={`/art/icons/${MEDAL[place]}.png`} alt="" width={place === 1 ? 38 : 32} height={place === 1 ? 38 : 32} className="absolute -bottom-2 -right-3 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]" style={{ width: place === 1 ? 38 : 32, height: place === 1 ? 38 : 32 }} />
+        <img src={`/art/icons/${MEDAL[place]}.png`} alt="" width={place === 1 ? 38 : 32} height={place === 1 ? 38 : 32} className="sx-pop absolute -bottom-2 -right-3 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]" style={{ width: place === 1 ? 38 : 32, height: place === 1 ? 38 : 32, animationDelay: `${DELAY[place] + 420}ms` }} />
       </span>
       <span className="mt-2 flex max-w-full items-center gap-1">
         <span className="truncate text-[14px] font-semibold group-hover:text-white">{name}</span>
@@ -67,14 +70,14 @@ function PodiumPerson({ leader, place, size, me }: { leader: Leader; place: 1 | 
   );
 }
 
-function LeaderRow({ l, me, nowOf }: { l: Leader; me: string | null; nowOf: ReturnType<typeof useLivePrices> }) {
+function LeaderRow({ l, me, nowOf, i }: { l: Leader; me: string | null; nowOf: ReturnType<typeof useLivePrices>; i: number }) {
   const p = usePerson(l.wallet);
   const trader = useApi(`social:trader:${l.wallet}`, () => social.trader(l.wallet), { staleMs: 60_000 });
   const rec = trader.data ? traderRecord(trader.data.calls, nowOf) : null;
   const name = personName(p, l.wallet);
   const mine = me === l.wallet;
   return (
-    <li>
+    <li {...rise(i)}>
       <Link
         href={`/u/${l.wallet}`}
         className={cx(
@@ -142,7 +145,7 @@ export default function LeaderboardPage() {
 
   return (
     <Page width={1180}>
-      <PageHead title="Top callers" sub="The callers people copy most in public crews" />
+      <PageHead title="Top callers" sub="Most copied callers in public crews" />
       <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
           {/* The podium */}
@@ -161,7 +164,7 @@ export default function LeaderboardPage() {
                 ))}
               </div>
             ) : all.length === 0 ? (
-              <Empty art="leaderboard" title="No callers ranked yet" detail="The first caller whose call is copied in a public crew tops the board." action={{ label: "Find a crew", href: "/crews" }} />
+              <Empty art="leaderboard" title="No callers ranked yet" detail="The first call someone copies tops the board." action={{ label: "Find a crew", href: "/crews" }} />
             ) : (
               <div className="mx-auto flex max-w-[560px] items-end gap-2 sm:gap-4">
                 <PodiumPlace place={2} leader={top[0]} me={address} />
@@ -194,7 +197,7 @@ export default function LeaderboardPage() {
               <span>Caller</span>
               <span className={cx("text-right", sort === "calls" && "text-ink")}>Calls</span>
               <span className={cx("text-right", sort === "crews" && "text-ink")}>Crews</span>
-              <span className="text-right" title="Of their calls that can be priced now, how many are in the caller's favour at today's price, and the middle move">
+              <span className="text-right" title="Calls in profit at today's price">
                 Up now
               </span>
               <span className={cx("text-right", sort === "copies" && "text-ink")}>Copies</span>
@@ -203,8 +206,8 @@ export default function LeaderboardPage() {
               <RowsSkeleton rows={5} mark={36} />
             ) : rows.length ? (
               <ul className="divide-y divide-line">
-                {rows.map((l) => (
-                  <LeaderRow key={l.userId} l={l} me={address} nowOf={nowOf} />
+                {rows.map((l, i) => (
+                  <LeaderRow key={l.userId} i={i} l={l} me={address} nowOf={nowOf} />
                 ))}
               </ul>
             ) : all.length ? (
@@ -213,7 +216,7 @@ export default function LeaderboardPage() {
               <p className="px-4 py-8 text-center text-[13px] text-mute">The table fills as calls in public crews are copied.</p>
             )}
             <p className="border-t border-line px-4 py-2.5 text-[11px] text-faint">
-              Ranked by copies in public crews, then calls. Up now is each caller’s calls at today’s price, live. {leaders.data ? `${plural(all.length, "caller")} ranked.` : ""} Invite-only crews stay out of it.
+              Ranked by copies, then calls. {leaders.data ? `${plural(all.length, "caller")} ranked.` : ""} Invite-only crews stay out of it.
             </p>
           </section>
         </div>
@@ -224,7 +227,7 @@ export default function LeaderboardPage() {
             {!leaders.data ? (
               <Skeleton className="mt-3 h-12 w-full" />
             ) : mine ? (
-              <Link href={`/u/${mine.wallet}`} className="mt-3 flex items-center gap-3 rounded-[12px] bg-raise px-3 py-2.5 hover:bg-[#24222c]">
+              <Link href={`/u/${mine.wallet}`} className="sx-lift mt-3 flex items-center gap-3 rounded-[12px] bg-raise px-3 py-2.5 hover:bg-[#24222c]">
                 <span className="num text-[22px] font-bold">#{mine.rank}</span>
                 <span className="min-w-0 flex-1 text-[12px] text-mute">
                   {plural(mine.copies, "copy", "copies")} · {plural(mine.calls, "call")} · {plural(mine.crews, "crew")}
@@ -232,20 +235,20 @@ export default function LeaderboardPage() {
                 <Icon name="chevronRight" size={15} className="text-faint" />
               </Link>
             ) : (
-              <p className="mt-2 text-[12px] leading-relaxed text-mute">Not ranked yet. Post a call in a public crew; once someone copies it you’re on the board.</p>
+              <p className="mt-2 text-[12px] leading-relaxed text-mute">Not ranked yet. Post a call in a public crew. One copy puts you on the board.</p>
             )}
           </section>
           <section className="rounded-panel bg-panel p-4">
             <h2 className="text-[13px] font-semibold">How the board works</h2>
             <ul className="mt-2 space-y-2 text-[12px] leading-relaxed text-mute">
               <li className="flex gap-2">
-                <img src="/art/icons/medal-gold.png" alt="" width={18} height={18} className="mt-px h-[18px] w-[18px] shrink-0 object-contain" />A copy is someone opening the same trade from a call, at their own size, from their own wallet.
+                <img src="/art/icons/medal-gold.png" alt="" width={18} height={18} className="mt-px h-[18px] w-[18px] shrink-0 object-contain" />A copy is someone taking the same trade, at their own size.
               </li>
               <li className="flex gap-2">
-                <img src="/art/icons/chat.png" alt="" width={18} height={18} className="mt-px h-[18px] w-[18px] shrink-0 object-contain" />Only calls in public crews count. Invite-only rooms are for their members.
+                <img src="/art/icons/chat.png" alt="" width={18} height={18} className="mt-px h-[18px] w-[18px] shrink-0 object-contain" />Only public crews count.
               </li>
               <li className="flex gap-2">
-                <img src="/art/icons/pulse.png" alt="" width={18} height={18} className="mt-px h-[18px] w-[18px] shrink-0 object-contain" />Each caller’s profile shows every call’s move since it was posted, at today’s price.
+                <img src="/art/icons/pulse.png" alt="" width={18} height={18} className="mt-px h-[18px] w-[18px] shrink-0 object-contain" />Up now shows calls in profit at today’s price.
               </li>
             </ul>
             <PillLink href="/crews" kind="grey" className="mt-3 w-full">

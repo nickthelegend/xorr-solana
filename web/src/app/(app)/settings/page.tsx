@@ -17,7 +17,7 @@ import { VenueLogo } from "@/components/VenueLogo";
 import { CopyButton, Skeleton, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
 import { LEGAL } from "@/components/social/legal";
-import { Glass, Page, PageHead, PersonAvatar, Pill } from "@/components/social/parts";
+import { Glass, Page, PageHead, PersonAvatar, Pill, rise } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
 import { describe } from "@/lib/errors";
 import { duration, shortAddress, units, usd } from "@/lib/format";
@@ -50,7 +50,7 @@ function Row({ glass, mark, label, sub, value, href, onClick, tone, external }: 
       {(href || onClick) && <Icon name={external ? "external" : "chevronRight"} size={external ? 13 : 15} className="shrink-0 text-faint" />}
     </>
   );
-  const cls = "flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left";
+  const cls = "sx-press flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left";
   if (href)
     return external ? (
       <a href={href} target="_blank" rel="noreferrer" className={cx(cls, "transition-colors hover:bg-white/[0.03]")}>
@@ -71,8 +71,9 @@ function Row({ glass, mark, label, sub, value, href, onClick, tone, external }: 
 }
 
 function Group({ id, title, children, note }: { id: string; title: string; children: ReactNode; note?: ReactNode }) {
+  const enter = rise(Math.max(0, SECTIONS.findIndex((s) => s.id === id)));
   return (
-    <section id={id} className="scroll-mt-[120px]">
+    <section id={id} style={enter.style} className={cx("scroll-mt-[120px]", enter.className)}>
       <h2 className="mb-2 px-1 text-[13px] font-semibold text-ink-2">{title}</h2>
       <div className="divide-y divide-line overflow-hidden rounded-panel bg-panel">{children}</div>
       {note && <p className="mt-2 px-1 text-[11px] leading-relaxed text-faint">{note}</p>}
@@ -158,7 +159,7 @@ export default function SettingsPage() {
         </nav>
 
         <div className="min-w-0 space-y-6">
-          <Group id="account" title="Account" note="Your name, handle, bio and avatar are public to anyone signed in. Nothing else about your account is.">
+          <Group id="account" title="Account" note="Anyone on XORR can see your profile. Nothing else.">
             <Row
               href="/profile/edit"
               mark={address ? <PersonAvatar wallet={address} avatar={p?.avatar} size={44} /> : <span className="skeleton block h-11 w-11 rounded-full" />}
@@ -166,11 +167,11 @@ export default function SettingsPage() {
               sub={address ? personSub(p, address) : undefined}
               value="Edit profile"
             />
-            <Row glass="key" label="Signed in with" value={auth.mode === "dev" ? "Developer sign-in" : auth.email ?? "Privy"} sub={auth.mode === "dev" ? "A local session. It holds no key, so it can’t sign trades or the kill switch." : "Email, Google or a wallet, through Privy"} />
+            <Row glass="key" label="Signed in with" value={auth.mode === "dev" ? "Developer sign-in" : auth.email ?? "Privy"} sub={auth.mode === "dev" ? "A test session. It can’t sign trades." : "Email, Google or a wallet, through Privy"} />
             {address && <Row glass="star" label="Your public profile" href={`/u/${address}`} value="View" />}
           </Group>
 
-          <Group id="wallet" title="Wallet" note="Every trade is signed from this address. XORR never holds the key.">
+          <Group id="wallet" title="Wallet" note="Every trade is signed here. XORR never holds your key.">
             <Row
               mark={<VenueLogo venue="solana" size={28} round />}
               label="Address"
@@ -240,7 +241,7 @@ export default function SettingsPage() {
             />
           </Group>
 
-          <Group id="permission" title="Agent permission" note="The limits your agent trades inside, as the chain holds them. Stop it from Safety.">
+          <Group id="permission" title="Agent permission" note="Your agent’s limits, as signed on-chain.">
             <Row
               glass="shield"
               label="Status"
@@ -272,12 +273,12 @@ export default function SettingsPage() {
               glass="bell"
               label="Price alerts"
               href="/inbox?tab=notifications"
-              sub="Set with the bell on any stock or perp in the phone app; they go off on the server and show in your inbox."
+              sub="Set them in the phone app. They show up in your inbox."
               value={alerts.data ? plural(alerts.data.length, "alert") : alerts.error ? "Unavailable" : reading}
             />
           </Group>
 
-          <Group id="help" title="Help and legal" note="These documents are a first draft written to be specific about what XORR does. They are not legal advice.">
+          <Group id="help" title="Help and legal" note="A first draft in plain words. Not legal advice.">
             <Row glass="book" label="How XORR works" href="/help" />
             {(["terms", "privacy", "risk"] as const).map((k) => (
               <Row key={k} glass={k === "terms" ? "document" : k === "privacy" ? "lock" : "warning"} label={LEGAL[k]!.title} sub={`Updated ${LEGAL[k]!.updated}`} onClick={() => setDoc(k)} />
@@ -289,7 +290,7 @@ export default function SettingsPage() {
               glass="door"
               label={confirmOut ? "Press again to sign out" : "Sign out"}
               tone="down"
-              sub={confirmOut ? "This browser forgets your session. Your permission and funds are untouched." : "Your permission stays on. Stop it in Safety."}
+              sub={confirmOut ? "This browser forgets you. Your agent and money stay as they are." : "Your agent keeps running. Stop it in Safety."}
               onClick={() => void signOut()}
             />
             {confirmOut && (
@@ -307,7 +308,7 @@ export default function SettingsPage() {
           </Group>
 
           <Group id="about" title="About">
-            <Row glass="gauge" label="XORR web" sub="The trading terminal for the same account as the phone app." value={health.data?.version ?? "Development build"} />
+            <Row glass="gauge" label="XORR web" sub="Same account as the phone app." value={health.data?.version ?? "Development build"} />
             <Row glass="compass" label="Agent permission contract" sub={health.data?.delegation ? <span className="num break-all">{health.data.delegation}</span> : undefined} value={health.data?.delegation ? shortAddress(health.data.delegation, 4) : health.error ? "Unavailable" : reading} />
           </Group>
         </div>
@@ -333,7 +334,7 @@ function LegalDialog({ doc, onClose }: { doc: string; onClose: () => void }) {
   if (!d) return null;
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 sm:items-center sm:p-6" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={d.title} onMouseDown={(e) => e.stopPropagation()} className="flex max-h-[88dvh] w-full max-w-[680px] flex-col rounded-t-[22px] bg-panel sm:rounded-[22px]">
+      <div role="dialog" aria-modal="true" aria-label={d.title} onMouseDown={(e) => e.stopPropagation()} className="sx-bubble flex max-h-[88dvh] w-full max-w-[680px] flex-col rounded-t-[22px] bg-panel sm:rounded-[22px]">
         <div className="flex items-center gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-semibold">{d.title}</h2>

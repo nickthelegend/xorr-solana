@@ -6,7 +6,7 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Skeleton, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
@@ -16,6 +16,7 @@ import { load, prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import type { CrewCall } from "@/lib/types";
 import { social } from "./api";
+import "./motion.css";
 
 /* ───────── faces ───────── */
 
@@ -187,7 +188,7 @@ const PILL: Record<PillKind, string> = {
 };
 export const pillClass = (kind: PillKind = "primary", className?: string) =>
   cx(
-    "inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors sm:h-10",
+    "sx-press inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold sm:h-10",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 disabled:cursor-not-allowed disabled:opacity-45",
     PILL[kind],
     className,
@@ -213,7 +214,7 @@ export function PillLink({ href, kind = "primary", icon, className, children, ..
 
 export function RoundIcon({ icon, label, onClick, href, className }: { icon: IconName; label: string; onClick?: () => void; href?: string; className?: string }) {
   const cls = cx(
-    "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chip text-ink transition-colors hover:bg-[#26272a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 sm:h-10 sm:w-10",
+    "sx-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chip text-ink hover:bg-[#26272a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 sm:h-10 sm:w-10",
     className,
   );
   return href ? (
@@ -273,7 +274,7 @@ export function FollowButtons({ wallet, message = true, size = "md" }: { wallet:
           aria-label={`${action.label}: ${followHint(action)}`}
           className={pillClass(action.primary ? "primary" : "grey", cx("min-w-[104px]", small && "h-9 min-w-[88px] px-3 sm:h-9"))}
         >
-          {busy ? <span className="live-dot">·  ·  ·</span> : action.label}
+          {busy ? <span className="live-dot">·  ·  ·</span> : <span key={action.label} className="sx-swap">{action.label}</span>}
         </button>
         {message && <RoundIcon icon="chat" label="Message" href={`/dm/${wallet}`} className={small ? "h-9 w-9 sm:h-9 sm:w-9" : undefined} />}
       </div>
@@ -310,6 +311,86 @@ export function Page({ children, width = 1120, className }: { children: ReactNod
   return (
     <div className={cx("mx-auto w-full px-4 pb-10 pt-3 lg:px-6", className)} style={{ maxWidth: width }}>
       {children}
+    </div>
+  );
+}
+
+/* ───────── motion ───────── */
+
+/** The stagger a list row enters with: the first twelve rise in turn, the rest are simply there. */
+export function rise(i: number, className?: string): { className?: string; style?: CSSProperties } {
+  if (i >= 12) return { className };
+  return { className: cx("sx-rise", className), style: { ["--i" as string]: i } as CSSProperties };
+}
+
+/** Moves an element at a fraction of the page's scroll (the profile banner's art). Off under reduced motion. */
+export function useParallax<T extends HTMLElement>(factor = 0.18): RefObject<T | null> {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const el = ref.current;
+      if (el) el.style.transform = `translate3d(0, ${Math.min(80, window.scrollY * factor).toFixed(1)}px, 0)`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    apply();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [factor]);
+  return ref;
+}
+
+/**
+ * Text tabs whose underline slides from the old tab to the new one (transform only), the theme's underline tabs
+ * otherwise: white when active, muted when not, a 2px bar under the active label.
+ */
+export function SlideTabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: readonly { value: T; label: ReactNode }[]; className?: string }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = wrap.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (el) setBar({ x: el.offsetLeft + 8, w: Math.max(0, el.offsetWidth - 16) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (wrap.current) ro.observe(wrap.current);
+    return () => ro.disconnect();
+  }, [value, items]);
+  return (
+    <div ref={wrap} role="tablist" className={cx("relative flex items-center gap-1", className)}>
+      {items.map((it) => {
+        const on = it.value === value;
+        return (
+          <button
+            key={it.value}
+            role="tab"
+            type="button"
+            aria-selected={on}
+            onClick={() => onChange(it.value)}
+            className={cx(
+              "relative h-11 whitespace-nowrap px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri/50 sm:h-10",
+              on ? "text-ink" : "text-mute hover:text-ink",
+            )}
+          >
+            {it.label}
+          </button>
+        );
+      })}
+      {bar && (
+        <span
+          aria-hidden
+          className="sx-ink pointer-events-none absolute -bottom-px left-0 h-[2px] w-[100px] rounded bg-ink"
+          style={{ transform: `translateX(${bar.x}px) scaleX(${bar.w / 100})` }}
+        />
+      )}
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { load, useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { xorr } from "@/lib/xorr";
 import { social } from "./api";
-import { FollowButtons, PersonAvatar, Pill, RowsSkeleton, relKey } from "./parts";
+import { FollowButtons, PersonAvatar, Pill, RowsSkeleton, relKey, rise } from "./parts";
 
 const BUYS = ["long", "buy", "yes"];
 
@@ -76,18 +76,18 @@ export function Notifications() {
             tab === "calls"
               ? "Calls from your crews land here."
               : tab === "alerts"
-                ? "Set one with the bell on any stock or perp, on your phone."
+                ? "Set alerts in the phone app."
                 : tab === "agent"
-                  ? "Fills, limits that refused a run and asks before buying land here."
-                  : "Crew calls, alerts that went off and your agent’s asks land here."
+                  ? "Trades and questions from your agent show here."
+                  : "Crew calls, alerts and your agent show up here."
           }
           action={tab === "agent" ? { label: "Your agents", href: "/agents" } : { label: "Find a crew", href: "/crews" }}
         />
       ) : (
         <ul className="divide-y divide-line">
-          {items.map((it) =>
+          {items.map((it, i) =>
             it.type === "call" ? (
-              <li key={it.key}>
+              <li key={it.key} {...rise(i)}>
                 <Link href={`/crews?crew=${encodeURIComponent(it.call.crew.id)}`} className="flex min-h-[68px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
                   <CrewCrest name={it.call.crew.name} size={42} />
                   <span className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export function Notifications() {
                 </Link>
               </li>
             ) : it.type === "alert" ? (
-              <li key={it.key} className="flex min-h-[68px] items-center gap-3 px-4 py-3">
+              <li key={it.key} style={rise(i).style} className={cx("flex min-h-[68px] items-center gap-3 px-4 py-3", rise(i).className)}>
                 <span className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-raise">
                   <img src="/art/icons/bell.png" alt="" width={26} height={26} className="h-[26px] w-[26px] object-contain" />
                 </span>
@@ -121,7 +121,7 @@ export function Notifications() {
                 <span className="shrink-0 text-[11px] text-faint">{chatTime(it.alert.lastFiredAt!, now || undefined)}</span>
               </li>
             ) : (
-              <li key={it.key}>
+              <li key={it.key} {...rise(i)}>
                 <Link href={noticeHref(it.kind)} className="flex min-h-[68px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
                   <span className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-raise">
                     <img src={`/art/icons/${AGENT_ICON[it.kind]}.png`} alt="" width={26} height={26} className="h-[26px] w-[26px] object-contain" />
@@ -143,7 +143,7 @@ export function Notifications() {
   );
 }
 
-function RequestRow({ r, onDone }: { r: { wallet: string; displayName: string | null; handle: string | null; at: string }; onDone: (w: string, what: "accepted" | "declined") => void }) {
+function RequestRow({ r, onDone, i }: { i: number; r: { wallet: string; displayName: string | null; handle: string | null; at: string }; onDone: (w: string, what: "accepted" | "declined") => void }) {
   const p = useApi<Profile | null>(`social:person:${r.wallet}`, () => social.person(r.wallet), { staleMs: 300_000 });
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -166,7 +166,7 @@ function RequestRow({ r, onDone }: { r: { wallet: string; displayName: string | 
   }
 
   return (
-    <li className="px-4 py-3">
+    <li style={rise(i).style} className={cx("px-4 py-3", rise(i).className)}>
       <div className="flex flex-wrap items-center gap-3">
         <Link href={`/u/${r.wallet}`} className="flex min-w-0 flex-1 basis-[220px] items-center gap-3 rounded-[12px] transition-colors hover:bg-white/[0.02]">
           <PersonAvatar wallet={r.wallet} avatar={p.data?.avatar} size={48} />
@@ -208,17 +208,17 @@ export function FollowRequests() {
             <img src="/art/scenes/follow.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
             <div>
               <div className="text-[14px] font-semibold">{rows.length === 1 ? "1 person wants to follow you" : `${rows.length} people want to follow you`}</div>
-              <div className="text-[12px] text-mute">Accepting lets them message you and see you in their following.</div>
+              <div className="text-[12px] text-mute">Accept to let them message you.</div>
             </div>
           </div>
           <ul className="divide-y divide-line">
             {rows.map((r) => (
-              <RequestRow key={r.wallet} r={r} onDone={(w, what) => setDone((d) => ({ ...d, [w]: what }))} />
+              <RequestRow key={r.wallet} i={rows.indexOf(r)} r={r} onDone={(w, what) => setDone((d) => ({ ...d, [w]: what }))} />
             ))}
           </ul>
         </>
       ) : (
-        <Empty art="follow" title="No follow requests" detail="When someone asks to follow you, it waits here until you accept or decline." />
+        <Empty art="follow" title="No follow requests" detail="New requests to follow you show up here." />
       )}
       {decided.length > 0 && (
         <ul className="border-t border-line px-4 py-2">
@@ -260,9 +260,9 @@ export function InboxRail({ me }: { me: string | null }) {
         ) : !leaders.data ? (
           <RowsSkeleton rows={3} mark={36} />
         ) : top.length ? (
-          top.map((l) => <RailCaller key={l.userId} wallet={l.wallet} copies={l.copies} calls={l.calls} />)
+          top.map((l, i) => <RailCaller key={l.userId} i={i} wallet={l.wallet} copies={l.copies} calls={l.calls} />)
         ) : (
-          <p className="px-2.5 pb-3 pt-1 text-[12px] text-mute">Nobody is ranked yet. The first caller whose call is copied tops the board.</p>
+          <p className="px-2.5 pb-3 pt-1 text-[12px] text-mute">No one is ranked yet.</p>
         )}
       </section>
       <section className="rounded-panel bg-panel p-4">
@@ -274,11 +274,11 @@ export function InboxRail({ me }: { me: string | null }) {
           </li>
           <li className="flex gap-2.5">
             <img src="/art/icons/bell.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
-            Price alerts that went off, once each at their latest firing.
+            Price alerts when they go off.
           </li>
           <li className="flex gap-2.5">
             <img src="/art/icons/pulse.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
-            Your agent’s fills, the runs a limit refused and its asks before buying.
+            Your agent’s trades and questions.
           </li>
         </ul>
       </section>
@@ -286,10 +286,10 @@ export function InboxRail({ me }: { me: string | null }) {
   );
 }
 
-function RailCaller({ wallet, copies, calls }: { wallet: string; copies: number; calls: number }) {
+function RailCaller({ wallet, copies, calls, i }: { wallet: string; copies: number; calls: number; i: number }) {
   const p = useApi<Profile | null>(`social:person:${wallet}`, () => social.person(wallet), { staleMs: 300_000 });
   return (
-    <div className="flex min-h-[56px] items-center gap-3 rounded-[12px] px-2.5 py-2">
+    <div style={rise(i).style} className={cx("flex min-h-[56px] items-center gap-3 rounded-[12px] px-2.5 py-2", rise(i).className)}>
       <Link href={`/u/${wallet}`} className="flex min-w-0 flex-1 items-center gap-3">
         <PersonAvatar wallet={wallet} avatar={p.data?.avatar} size={36} />
         <span className="min-w-0">

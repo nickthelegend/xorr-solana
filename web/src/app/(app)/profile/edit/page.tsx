@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Failure, Skeleton, cx } from "@/components/ui";
-import { BackButton, Page, PersonAvatar, Pill, PillLink, WalletMark } from "@/components/social/parts";
+import { BackButton, Page, PersonAvatar, Pill, PillLink, WalletMark, rise } from "@/components/social/parts";
 import { social } from "@/components/social/api";
 import { useAuth } from "@/lib/auth";
 import { ApiError, describe } from "@/lib/errors";
@@ -111,9 +111,9 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
       }}
     >
       <div className="min-w-0 space-y-4">
-        <section className="rounded-panel bg-panel p-4 sm:p-5">
+        <section {...rise(0, "rounded-panel bg-panel p-4 sm:p-5")}>
           <h2 className="text-[14px] font-semibold">Avatar</h2>
-          <p className="mt-0.5 text-[12px] text-mute">One of XORR’s agents, or your wallet’s own face.</p>
+          <p className="mt-0.5 text-[12px] text-mute">Pick a mascot, or keep your wallet’s pattern.</p>
           <div role="radiogroup" aria-label="Avatar" className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9">
             <AvatarChoice on={draft.avatar === null} onPick={() => set("avatar", null)} label="Wallet">
               <WalletMark address={wallet || "wallet"} size={64} />
@@ -126,9 +126,9 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
           </div>
         </section>
 
-        <section className="space-y-4 rounded-panel bg-panel p-4 sm:p-5">
+        <section {...rise(1, "space-y-4 rounded-panel bg-panel p-4 sm:p-5")}>
           <h2 className="text-[14px] font-semibold">About you</h2>
-          <Field label="Name" hint="What people see first. Leave it empty to show your @handle." count={[draft.displayName.trim().length, LIMITS.name]} problem={problems.displayName ?? (refusal?.field === "displayName" ? refusal.text : undefined)}>
+          <Field label="Name" hint="What people see first." count={[draft.displayName.trim().length, LIMITS.name]} problem={problems.displayName ?? (refusal?.field === "displayName" ? refusal.text : undefined)}>
             {(id, describedBy) => (
               <input
                 id={id}
@@ -142,7 +142,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
               />
             )}
           </Field>
-          <Field label="Handle" hint="3 to 20 letters, digits or underscores. People find you by it." count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (takenBy ? `@${asked} is already taken.` : undefined) ?? (refusal?.field === "handle" ? refusal.text : undefined)} note={handleNote ?? undefined}>
+          <Field label="Handle" hint="3 to 20 letters, numbers or _. People find you by it." count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (takenBy ? `@${asked} is already taken.` : undefined) ?? (refusal?.field === "handle" ? refusal.text : undefined)} note={handleNote ?? undefined}>
             {(id, describedBy) => (
               <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-peri">
                 <span className="pl-3 text-[14px] text-mute">@</span>
@@ -161,7 +161,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
               </div>
             )}
           </Field>
-          <Field label="Bio" hint="A line about how you trade." count={[draft.bio.trim().length, LIMITS.bio]} problem={problems.bio ?? (refusal?.field === "bio" ? refusal.text : undefined)}>
+          <Field label="Bio" hint="One line about how you trade." count={[draft.bio.trim().length, LIMITS.bio]} problem={problems.bio ?? (refusal?.field === "bio" ? refusal.text : undefined)}>
             {(id, describedBy) => (
               <textarea
                 id={id}
@@ -207,14 +207,16 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
       </div>
 
       {/* The preview: the profile header as people will see it. */}
-      <aside className="min-w-0 lg:sticky lg:top-[68px] lg:self-start">
+      <aside {...rise(2, "min-w-0 lg:sticky lg:top-[68px] lg:self-start")}>
         <div className="overflow-hidden rounded-panel bg-panel">
           <div className="relative h-[104px] bg-raise">
             <img src="/art/scenes/profile-banner.png" alt="" className="absolute inset-0 m-auto h-[90%] w-[90%] object-contain" draggable={false} />
           </div>
           <div className="px-4 pb-4">
             <div className="relative z-10 -mt-9 flex items-end justify-between">
-              <PersonAvatar wallet={wallet || "wallet"} avatar={draft.avatar} size={76} ring={4} />
+              <span key={draft.avatar ?? "wallet"} className="sx-pop inline-flex rounded-full">
+                <PersonAvatar wallet={wallet || "wallet"} avatar={draft.avatar} size={76} ring={4} />
+              </span>
               <span className="text-[11px] text-faint">Preview</span>
             </div>
             <div className="mt-2 truncate text-[17px] font-semibold">{personName(preview, wallet)}</div>
@@ -225,7 +227,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
         <PillLink href={`/u/${wallet}`} kind="grey" className="mt-3 w-full">
           Open your profile
         </PillLink>
-        <p className="mt-3 px-1 text-[11px] leading-relaxed text-faint">Your name, handle, bio and avatar are public to anyone signed in to XORR. Nothing else about your account is.</p>
+        <p className="mt-3 px-1 text-[11px] leading-relaxed text-faint">Anyone on XORR can see these. Nothing else about you is shown.</p>
       </aside>
     </form>
   );
@@ -240,14 +242,14 @@ function AvatarChoice({ on, onPick, label, children }: { on: boolean; onPick: ()
       aria-label={label}
       onClick={onPick}
       className={cx(
-        "group flex flex-col items-center gap-1.5 rounded-[14px] px-1 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
+        "sx-press group flex flex-col items-center gap-1.5 rounded-[14px] px-1 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
         on ? "bg-peri-tint" : "hover:bg-white/[0.04]",
       )}
     >
       <span className={cx("relative inline-flex rounded-full transition-shadow", on ? "shadow-[0_0_0_2px_var(--color-peri)]" : "shadow-[0_0_0_1px_var(--color-line-strong)]")}>
         {children}
         {on && (
-          <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-btn text-btn-ink shadow-[0_0_0_2px_var(--color-panel)]">
+          <span className="sx-pop absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-btn text-btn-ink shadow-[0_0_0_2px_var(--color-panel)]">
             <Icon name="check" size={12} strokeWidth={2.4} />
           </span>
         )}

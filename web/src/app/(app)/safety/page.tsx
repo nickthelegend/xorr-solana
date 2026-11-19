@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Failure, Skeleton, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { Glass, Page, PageHead, PillLink } from "@/components/social/parts";
+import { Glass, Page, PageHead, PillLink, rise } from "@/components/social/parts";
 import { stopOnSolana } from "@/components/social/revoke";
 import { useAuth } from "@/lib/auth";
 import { SOLANA_RPC } from "@/lib/env";
@@ -45,10 +45,14 @@ function Ring({ fraction, value, label, title }: { fraction: number | undefined;
   );
 }
 
-/** Held, not clicked: the fill runs for 1.4s and commits at the end; a key press (Enter or Space) commits at once. */
+/**
+ * Held, not clicked (the phone's HoldButton): a round switch whose ring fills for 1.4s and commits when it closes, with
+ * a small settle as it does. Enter or Space commits at once, for a keyboard or a screen reader.
+ */
 function HoldButton({ label, disabled, busy, onCommit }: { label: string; disabled?: boolean; busy?: boolean; onCommit: () => void }) {
   const [holding, setHolding] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [settled, setSettled] = useState(0);
   const commit = useRef(onCommit);
   useEffect(() => {
     commit.current = onCommit;
@@ -62,7 +66,7 @@ function HoldButton({ label, disabled, busy, onCommit }: { label: string; disabl
       setProgress(p);
       if (p >= 1) {
         setHolding(false);
-        setProgress(0);
+        setSettled((n) => n + 1);
         commit.current();
         return;
       }
@@ -75,32 +79,42 @@ function HoldButton({ label, disabled, busy, onCommit }: { label: string; disabl
     };
   }, [holding]);
   const stop = () => setHolding(false);
+  const R = 62;
+  const C = 2 * Math.PI * R;
   return (
-    <button
-      type="button"
-      disabled={disabled || busy}
-      onPointerDown={(e) => {
-        if (disabled || busy || e.button !== 0) return;
-        setHolding(true);
-      }}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && !disabled && !busy) {
-          e.preventDefault();
-          onCommit();
-        }
-      }}
-      aria-label={`${label}. Hold to confirm, or press Enter.`}
-      className="relative h-14 w-full select-none overflow-hidden rounded-full bg-down/12 text-[15px] font-semibold text-down transition-colors hover:bg-down/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-down/50 disabled:cursor-not-allowed disabled:opacity-45"
-    >
-      <span className="absolute inset-y-0 left-0 bg-down/25" style={{ width: `${progress * 100}%` }} aria-hidden />
-      <span className="relative inline-flex items-center gap-2">
-        <Icon name="lock" size={17} />
-        {busy ? "Stopping…" : progress > 0 ? "Keep holding…" : label}
-      </span>
-    </button>
+    <div className="flex flex-col items-center gap-3">
+      <button
+        type="button"
+        disabled={disabled || busy}
+        onPointerDown={(e) => {
+          if (disabled || busy || e.button !== 0) return;
+          setHolding(true);
+        }}
+        onPointerUp={stop}
+        onPointerLeave={stop}
+        onPointerCancel={stop}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          if ((e.key === "Enter" || e.key === " ") && !disabled && !busy) {
+            e.preventDefault();
+            setSettled((n) => n + 1);
+            onCommit();
+          }
+        }}
+        aria-label={`${label}. Hold to confirm, or press Enter.`}
+        className="sx-press relative flex h-[148px] w-[148px] touch-none select-none items-center justify-center rounded-full bg-down/10 text-down hover:bg-down/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-down/50 disabled:cursor-not-allowed disabled:opacity-45"
+      >
+        <svg key={settled} viewBox="0 0 148 148" className={cx("pointer-events-none absolute inset-0", settled > 0 && "sx-commit")} aria-hidden>
+          <circle cx="74" cy="74" r={R} fill="none" stroke="rgb(255 69 58 / 0.16)" strokeWidth="7" />
+          <circle cx="74" cy="74" r={R} fill="none" stroke="var(--color-down)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${C}`} strokeDashoffset={C * (1 - progress)} transform="rotate(-90 74 74)" opacity={progress > 0 ? 1 : 0} />
+        </svg>
+        <span className="relative flex flex-col items-center gap-1.5">
+          <Icon name="lock" size={30} />
+          <span className="text-[13px] font-semibold">{busy ? "Stopping…" : progress > 0 ? "Keep holding" : "Hold"}</span>
+        </span>
+      </button>
+      <span className="text-[15px] font-semibold text-ink">{label}</span>
+    </div>
   );
 }
 
@@ -160,10 +174,10 @@ export default function SafetyPage() {
 
   return (
     <Page width={1080}>
-      <PageHead title="Safety" sub="What your agent may do, and the switch that stops it" />
+      <PageHead title="Safety" sub="What your agent may do, and how to stop it" />
       <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* The state and the stop */}
-        <section className="flex flex-col items-center rounded-panel bg-panel px-5 pb-6 pt-6 text-center sm:px-8">
+        <section className="sx-fade flex flex-col items-center rounded-panel bg-panel px-5 pb-6 pt-6 text-center sm:px-8">
           <img src="/art/scenes/kill-switch.png" alt="" width={150} height={150} className={cx("h-[150px] w-[150px] object-contain transition-opacity", live ? "opacity-100" : "opacity-70")} />
           <span className="mt-3 inline-flex h-7 items-center gap-2 rounded-full bg-raise px-3 text-[12px] font-semibold">
             <span className={cx("h-[7px] w-[7px] rounded-full", DOT[state])} aria-hidden />
@@ -175,7 +189,7 @@ export default function SafetyPage() {
             <h2 className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">{stopped ? "Trading is stopped" : permissionTitle(state)}</h2>
           )}
           <p className="mt-1.5 max-w-[420px] text-[14px] leading-relaxed text-mute">
-            {stopped ? "Signed by you and confirmed on Solana. The agent can no longer move anything from your wallet." : permissionLine(state, running)}
+            {stopped ? "Signed by you and confirmed on Solana. Your agent can’t move anything now." : permissionLine(state, running)}
           </p>
 
           {live && !stopped ? (
@@ -200,7 +214,7 @@ export default function SafetyPage() {
                     ? { reading: "Reading which accounts name the agent…", signing: "Sign the stop in your wallet…", landing: "Landing it on Solana…", recording: "Confirmed. Telling XORR…" }[stage]
                     : auth.cannotSign
                       ? auth.cannotSign
-                      : "Stops all trading, stop-losses too. Your funds stay in your wallet. You’ll sign to confirm."}
+                      : "Stops all trading, stop-losses too. Your money stays put."}
                 </p>
               </>
             ) : state === "asking" ? (
@@ -208,12 +222,12 @@ export default function SafetyPage() {
             ) : (
               <div className="rounded-[14px] bg-raise px-4 py-3 text-left text-[12px] leading-relaxed text-mute">
                 {state === "none"
-                  ? "Nothing to stop. Setting the limits an agent trades inside is signed from your wallet in the XORR phone app."
+                  ? "Nothing to stop. Set your agent’s limits in the XORR phone app."
                   : state === "stopped"
-                    ? "Resuming re-signs the cap and length you chose, from your wallet, in the XORR phone app."
+                    ? "Resume it from the XORR phone app. Your limits stay the same."
                     : state === "expired"
-                      ? "A new permission is signed from your wallet in the XORR phone app. Your funds are untouched."
-                      : "The agent key moved. Reconnecting re-signs the permission in the XORR phone app. Your funds are untouched."}
+                      ? "Sign a new one in the XORR phone app. Your money is safe."
+                      : "The agent key changed. Reconnect in the XORR phone app. Your money is safe."}
               </div>
             )}
             {problem && (
@@ -240,7 +254,7 @@ export default function SafetyPage() {
                 <Skeleton className="h-4 w-2/3" />
               </div>
             ) : d === null ? (
-              <p className="px-4 pb-4 pt-3 text-[13px] leading-relaxed text-mute">No permission has been signed from this wallet, so no agent can touch it.</p>
+              <p className="px-4 pb-4 pt-3 text-[13px] leading-relaxed text-mute">You haven’t signed one, so no agent can touch your wallet.</p>
             ) : (
               <dl className="mt-2 divide-y divide-line text-[13px]">
                 {[
@@ -258,7 +272,7 @@ export default function SafetyPage() {
                 ))}
               </dl>
             )}
-            <p className="px-4 pb-4 pt-2 text-[11px] leading-relaxed text-faint">The agent key can spend your approved USDC and sell your stock tokens, and nothing else in your wallet.</p>
+            <p className="px-4 pb-4 pt-2 text-[11px] leading-relaxed text-faint">The agent can spend approved USDC and sell your stocks. Nothing else.</p>
           </section>
 
           {/* What can trade, and where money may go */}
@@ -268,7 +282,7 @@ export default function SafetyPage() {
             <Line
               glass="lock"
               label="Withdrawal allowlist"
-              sub={allow.data ? `Money leaves only to these. A new one unlocks after ${allow.data.coolingOffHours} hours.` : undefined}
+              sub={allow.data ? `Money can only go here. New ones wait ${allow.data.coolingOffHours} hours.` : undefined}
               value={allow.data ? plural(allow.data.addresses.length, "address", "addresses") : allow.error ? "Unavailable" : null}
             />
           </section>
@@ -284,11 +298,11 @@ export default function SafetyPage() {
                 <Skeleton className="h-4 w-3/4" />
               </div>
             ) : events.length === 0 ? (
-              <p className="px-4 pb-4 pt-2 text-[12px] text-mute">Nothing yet. Grants, stops and limits that refused a run show here.</p>
+              <p className="px-4 pb-4 pt-2 text-[12px] text-mute">Nothing yet. Grants, stops and blocked trades show here.</p>
             ) : (
               <ul className="mt-1 divide-y divide-line">
-                {events.map((e) => (
-                  <li key={e.id} className="flex items-start gap-3 px-4 py-3">
+                {events.map((e, i) => (
+                  <li key={e.id} style={rise(i).style} className={cx("flex items-start gap-3 px-4 py-3", rise(i).className)}>
                     <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "block" ? "bg-down" : "bg-peri")} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">{e.action}</span>

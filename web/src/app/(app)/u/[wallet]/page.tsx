@@ -18,7 +18,7 @@ export default function TraderPage() {
   if (!SOLANA_ADDRESS.test(wallet))
     return (
       <Page>
-        <Empty art="search" title="That is not a Solana address" detail={`“${wallet.slice(0, 60)}” can’t name a wallet, so there is no profile to show.`} action={{ label: "Top callers", href: "/leaderboard" }} />
+        <Empty art="search" title="That is not a Solana address" detail="Check the link and try again." action={{ label: "Top callers", href: "/leaderboard" }} />
       </Page>
     );
   return (

@@ -6,11 +6,10 @@
  */
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Tabs } from "@/components/ui";
 import { social } from "@/components/social/api";
 import { FollowRequests, InboxRail, Notifications } from "@/components/social/InboxParts";
 import { MessengerFrame, NoConversation } from "@/components/social/Messenger";
-import { Page, PageHead } from "@/components/social/parts";
+import { Page, PageHead, RoundIcon, SlideTabs } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
 
@@ -31,8 +30,7 @@ function InboxInner() {
 
   const tabs = (
     <div className="scroll overflow-x-auto">
-      <Tabs
-        kind="underline"
+      <SlideTabs
         value={tab}
         onChange={go}
         items={[
@@ -46,14 +44,14 @@ function InboxInner() {
 
   return (
     <Page width={1240}>
-      <PageHead title="Inbox" sub="Messages, notifications and follow requests" />
+      <PageHead title="Inbox" sub="Messages, alerts and follow requests" actions={<RoundIcon icon="search" label="Find people" href="/u" />} />
       <div className="mb-3 border-b border-line">{tabs}</div>
       {tab === "messages" ? (
-        <MessengerFrame>
+        <MessengerFrame key="messages">
           <NoConversation />
         </MessengerFrame>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div key={tab} className="sx-fade grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 self-start overflow-hidden rounded-panel bg-panel">{tab === "notifications" ? <Notifications /> : <FollowRequests />}</div>
           <InboxRail me={address} />
         </div>

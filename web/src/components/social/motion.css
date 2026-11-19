@@ -1,0 +1,199 @@
+/*
+ * The people pages' motion (2026-11-19, Nick: "do a lot of animations, all nicely done"). Transform and opacity only,
+ * short and eased out, and every one of them off under prefers-reduced-motion. Prefixed sx- so nothing else in the app
+ * picks them up.
+ */
+
+/* Rows and cards entering: a short rise with a stagger set by --i (the first twelve only; see `rise()` in parts.tsx). */
+@keyframes sx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sx-rise {
+  animation: sx-rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* A tab's content changing: a quick cross-fade with a hint of rise. */
+@keyframes sx-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sx-fade {
+  animation: sx-fade 200ms ease-out backwards;
+}
+
+/* A new message: slides up from the composer and fades in. */
+@keyframes sx-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sx-bubble {
+  animation: sx-bubble 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform-origin: bottom right;
+}
+.sx-bubble-in {
+  transform-origin: bottom left;
+}
+
+/* The podium: each step grows from the floor, third, then second, then first. */
+@keyframes sx-step {
+  from {
+    transform: scaleY(0.05);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.sx-step {
+  transform-origin: bottom center;
+  animation: sx-step 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* A medal pops once when its step lands. */
+@keyframes sx-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.18) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sx-pop {
+  animation: sx-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+/* Cards that open something lift 2px on hover. */
+.sx-lift {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease;
+}
+@media (hover: hover) {
+  .sx-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Buttons press in. */
+.sx-press {
+  transition:
+    transform 120ms ease-out,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.sx-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A label swapping (Follow → Requested): the new one fades and settles in. */
+@keyframes sx-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sx-swap {
+  display: inline-block;
+  animation: sx-swap 200ms ease-out backwards;
+}
+
+/* The sliding tab underline (SlideTabs). */
+.sx-ink {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+  transform-origin: left center;
+}
+
+/* The kill switch's ring settling once the hold commits. */
+@keyframes sx-commit {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.sx-commit {
+  animation: sx-commit 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* An unread dot or a live badge breathing gently. */
+@keyframes sx-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+.sx-breathe {
+  animation: sx-breathe 2.4s ease-in-out infinite;
+}
+
+/* The banner's art drifts with the page as it scrolls (set by useParallax). */
+.sx-parallax {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sx-rise,
+  .sx-fade,
+  .sx-bubble,
+  .sx-step,
+  .sx-pop,
+  .sx-swap,
+  .sx-commit,
+  .sx-breathe {
+    animation: none !important;
+  }
+  .sx-lift,
+  .sx-press,
+  .sx-ink {
+    transition: none !important;
+  }
+  .sx-lift:hover,
+  .sx-press:active:not(:disabled) {
+    transform: none !important;
+  }
+  .sx-parallax {
+    transform: none !important;
+  }
+}

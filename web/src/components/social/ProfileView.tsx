@@ -38,7 +38,7 @@ import {
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { social, type Listing } from "./api";
-import { FollowButtons, PersonAvatar, PillLink, RoundIcon, RowsSkeleton, StatTile, useLivePrices } from "./parts";
+import { FollowButtons, PersonAvatar, PillLink, RoundIcon, RowsSkeleton, SlideTabs, StatTile, rise, useLivePrices, useParallax } from "./parts";
 
 type Tab = "positions" | "calls" | "crews" | "strategies";
 type Read<T> = { data?: T; error?: unknown; loading: boolean; reload: () => void };
@@ -77,6 +77,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
   const asks = requests.data?.requests.length ?? 0;
   const nowOf = useLivePrices();
   const [tab, setTab] = useState<Tab>("positions");
+  const banner = useParallax<HTMLImageElement>(0.16);
 
   const p = profile.data ?? null;
   const t = trader.data ?? null;
@@ -93,7 +94,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
       <div className="min-w-0">
         {/* Banner and identity */}
         <div className="relative h-[132px] overflow-hidden rounded-panel bg-raise sm:h-[184px]">
-          <img src="/art/scenes/profile-banner.png" alt="" className="absolute inset-0 m-auto h-[92%] w-[92%] object-contain" draggable={false} />
+          <img ref={banner} src="/art/scenes/profile-banner.png" alt="" className="sx-parallax absolute inset-0 m-auto h-[92%] w-[92%] object-contain" draggable={false} />
         </div>
         <div className="flex items-end justify-between gap-3 px-1 sm:px-4">
           <div className="relative z-10 -mt-11 sm:-mt-14">
@@ -144,7 +145,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
             <p className="mt-3 max-w-[560px] whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{p.bio}</p>
           ) : isMe && !loadingIdentity && !p?.handle ? (
             <p className="mt-3 text-[13px] text-faint">
-              Pick a name and a handle so people can find you.{" "}
+              Add a name and handle so people can find you.{" "}
               <Link href="/profile/edit" className="text-peri hover:underline">
                 Edit profile
               </Link>
@@ -185,8 +186,8 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
         {nobody ? (
           <Empty
             art="search"
-            title="Nobody you can see trades from this wallet yet"
-            detail="No profile is set on it, and it has no calls or crews you can open. Positions on Solana venues are still public; they are listed below if it has any."
+            title="No activity on this wallet"
+            detail="No profile or calls yet. Any open positions still show below."
             className="mt-4"
           />
         ) : null}
@@ -195,32 +196,43 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
         {/* The record: only figures a source gave */}
         <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
           {isMe ? (
-            <StatTile
+            <div {...rise(0)}>
+          <StatTile
               label="P&L"
               loading={realised.loading && !realised.data}
               value={realised.data ? signedUsd(realised.data.total) : "—"}
               tone={realised.data ? (realised.data.total > 0 ? "up" : realised.data.total < 0 ? "down" : "ink") : "mute"}
               sub={realised.error ? "Didn’t load" : "Realised, all time"}
             />
+          </div>
           ) : (
-            <StatTile
+            <div {...rise(0)}>
+          <StatTile
               label="Open P&L"
               loading={perps.loading && !perps.data}
               value={openPnl == null ? "—" : signedUsd(openPnl)}
               tone={openPnl == null ? "mute" : openPnl > 0 ? "up" : openPnl < 0 ? "down" : "ink"}
               sub={perps.error ? "Didn’t load" : openPnl == null ? "No open perps" : "Open perps, live"}
             />
+          </div>
           )}
+          <div {...rise(1)}>
           <StatTile
             label="Win rate"
             loading={trader.loading && !trader.data}
             value={record?.winRate != null ? `${Math.round(record.winRate)}%` : "—"}
             tone={record?.winRate != null ? (record.winRate >= 50 ? "up" : "down") : "mute"}
             sub={record && record.priced ? `${record.up}/${record.priced} calls up now` : "No call priced yet"}
-            title="Of their calls that can be priced now, the share in the caller's favour at today's price"
+            title="Calls in profit at today's price"
           />
+          </div>
+          <div {...rise(2)}>
           <StatTile label="Streak" value={streak} sub={streak === 1 ? "Day" : "Days in a row"} art="/art/scenes/streak.png" />
+          </div>
+          <div {...rise(3)}>
           <StatTile label="Calls" loading={trader.loading && !trader.data} value={t ? t.stats.calls : "—"} tone={t ? "ink" : "mute"} sub={t ? `In ${plural(t.stats.crews, "crew")}` : "None you can see"} />
+          </div>
+          <div {...rise(4)}>
           <StatTile
             label="Copies"
             loading={trader.loading && !trader.data}
@@ -228,13 +240,13 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
             tone={t ? "ink" : "mute"}
             sub={t ? plural(t.stats.copiers, "copier") : "None yet"}
           />
+          </div>
         </div>
         {trader.error && !trader.data ? <Failure error={trader.error} onRetry={trader.reload} compact className="mt-2" /> : null}
 
         {/* Tabs */}
         <div className="scroll mt-5 overflow-x-auto border-b border-line">
-          <Tabs
-            kind="underline"
+          <SlideTabs
             value={tab}
             onChange={setTab}
             items={[
@@ -245,7 +257,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
             ]}
           />
         </div>
-        <div className="mt-2 rounded-panel bg-panel">
+        <div key={tab} className="sx-fade mt-2 rounded-panel bg-panel">
           {tab === "positions" ? (
             <Positions wallet={wallet} isMe={isMe} perps={perps} />
           ) : tab === "calls" ? (
@@ -266,7 +278,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
           <section className="rounded-panel bg-panel p-1.5">
             <h2 className="px-2.5 pb-1 pt-2.5 text-[13px] font-semibold">In {plural(t.crews.length, "crew")}</h2>
             {t.crews.slice(0, 4).map((c) => (
-              <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} className="flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 transition-colors hover:bg-white/[0.04]">
+              <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} className="sx-lift flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 hover:bg-white/[0.04]">
                 <CrewCrest name={c.name} size={30} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{c.name}</span>
@@ -282,7 +294,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
         {!isMe && !nobody ? (
           <section className="flex items-center gap-3 rounded-panel bg-panel p-4">
             <img src="/art/scenes/follow.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
-            <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-mute">Follow to see their calls first. A follow either of you accepts opens messages.</p>
+            <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-mute">Follow to chat and see their calls.</p>
           </section>
         ) : null}
         {isMe ? (
@@ -292,7 +304,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
               { href: "/leaderboard", glass: "star", label: "Top callers", sub: "Ranked by copies in public crews" },
               { href: "/safety", glass: "shield", label: "Safety", sub: "Your agent's limits and the kill switch" },
             ].map((l) => (
-              <Link key={l.href} href={l.href} className="flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 transition-colors hover:bg-white/[0.04]">
+              <Link key={l.href} href={l.href} className="sx-lift flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 hover:bg-white/[0.04]">
                 <img src={`/art/icons/${l.glass}.png`} alt="" width={26} height={26} className="h-[26px] w-[26px] object-contain" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-medium">{l.label}</span>
@@ -357,7 +369,7 @@ function NetWorth() {
         ) : points.length >= 2 && points.some((x) => x.totalUsd > 0) ? (
           <ValueChart points={points} className="h-[140px] w-full overflow-hidden rounded-[12px]" />
         ) : (
-          <p className="rounded-[12px] bg-bg/40 px-3 py-6 text-center text-[12px] leading-relaxed text-mute">No value recorded yet. The server records it every 15 minutes once you hold something.</p>
+          <p className="rounded-[12px] bg-bg/40 px-3 py-6 text-center text-[12px] leading-relaxed text-mute">No value yet. It updates every 15 minutes once you hold something.</p>
         )}
       </div>
     </section>
@@ -371,7 +383,7 @@ function RecordCard({ record, trader, loading, isMe }: { record: ReturnType<type
         <img src="/art/scenes/leaderboard.png" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
         <div>
           <h2 className="text-[13px] font-semibold">{isMe ? "Your record" : "Their record"}</h2>
-          <p className="text-[11px] text-mute">Calls at today’s price, live</p>
+          <p className="text-[11px] text-mute">Live, at today’s prices</p>
         </div>
       </div>
       {loading ? (
@@ -380,7 +392,7 @@ function RecordCard({ record, trader, loading, isMe }: { record: ReturnType<type
           <Skeleton className="h-4 w-2/3" />
         </div>
       ) : !trader ? (
-        <p className="mt-3 text-[12px] leading-relaxed text-mute">{isMe ? "Post a call in a crew and its move since you called it shows here." : "No calls in a crew you can see."}</p>
+        <p className="mt-3 text-[12px] leading-relaxed text-mute">{isMe ? "Post a call in a crew to start your record." : "No calls in a crew you can see."}</p>
       ) : (
         <dl className="mt-3 divide-y divide-line text-[13px]">
           <div className="flex items-center justify-between py-2">
@@ -407,7 +419,7 @@ function RecordCard({ record, trader, loading, isMe }: { record: ReturnType<type
           </div>
         </dl>
       )}
-      <p className="mt-2 text-[11px] leading-snug text-faint">No outcome is stored: a call that was right last week and is under water now reads as under water.</p>
+      <p className="mt-2 text-[11px] leading-snug text-faint">Live, at today’s prices. Nothing is frozen at its best.</p>
     </section>
   );
 }
@@ -431,8 +443,8 @@ function Positions({ wallet, isMe, perps }: { wallet: string; isMe: boolean; per
         </div>
       )}
       <ul className="divide-y divide-line">
-        {rows.map((r) => (
-          <li key={`${r.venue}:${r.market}:${r.rawSide}`}>
+        {rows.map((r, i) => (
+          <li key={`${r.venue}:${r.market}:${r.rawSide}`} {...rise(i)}>
             <Link
               href={positionHref({ venue: r.venue, market: r.market, owner: isMe ? null : wallet, side: r.rawSide })}
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03] sm:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_minmax(0,1fr)]"
@@ -465,8 +477,8 @@ function Positions({ wallet, isMe, perps }: { wallet: string; isMe: boolean; per
             </Link>
           </li>
         ))}
-        {stocks.map((h) => (
-          <li key={h.symbol}>
+        {stocks.map((h, i) => (
+          <li key={h.symbol} {...rise(rows.length + i)}>
             <Link
               href={`/m/stocks/${encodeURIComponent(h.symbol)}`}
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03] sm:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_minmax(0,1fr)]"
@@ -487,7 +499,7 @@ function Positions({ wallet, isMe, perps }: { wallet: string; isMe: boolean; per
         ))}
       </ul>
       {!rows.length && !stocks.length && !perps.error ? (
-        <Empty art="empty-positions" title={isMe ? "Nothing open right now" : "No open perps on this wallet"} detail="Open perps are read from each Solana venue by wallet; they are public on-chain." action={isMe ? { label: "Find a market", href: "/" } : undefined} />
+        <Empty art="empty-positions" title={isMe ? "Nothing open right now" : "No open perps on this wallet"} detail="Open perps show here. Positions on Solana are public." action={isMe ? { label: "Find a market", href: "/" } : undefined} />
       ) : null}
       {perps.data?.failed.length ? <p className="border-t border-line px-4 py-2.5 text-[11px] text-faint">{perps.data.failed.join(", ")} didn’t answer</p> : null}
       {perps.error ? <Failure error={perps.error} onRetry={perps.reload} /> : null}
@@ -503,19 +515,19 @@ function Calls({ trader, isMe, nowOf }: { trader: TraderRead; isMe: boolean; now
     return (
       <Empty
         art="crew"
-        title={isMe ? "You have not posted a call in a crew yet" : "No calls you can see"}
-        detail="Calls are a market, a side and a size posted in a crew. Each one here shows its move since it was called, at today's price."
+        title={isMe ? "No calls posted yet" : "No calls you can see"}
+        detail="Each call shows how it’s doing since it was posted."
         action={isMe ? { label: "Open Crews", href: "/crews" } : undefined}
       />
     );
   return (
     <ul className="divide-y divide-line">
-      {t.calls.map((m) => {
+      {t.calls.map((m, i) => {
         const call = m.call!;
         const move = callMove(call, nowOf(call));
         const buy = BUYS.includes(call.side);
         return (
-          <li key={m.id}>
+          <li key={m.id} {...rise(i)}>
             <Link href={call.kind === "predict" ? "/predict" : `/m/${call.kind}/${encodeURIComponent(call.market)}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
               <span className={cx("inline-flex h-7 min-w-[52px] items-center justify-center rounded-full bg-chip px-2 text-[11px] font-semibold uppercase", buy ? "text-up" : "text-down")}>{call.side}</span>
               <span className="min-w-0 flex-1">
@@ -554,11 +566,11 @@ function Crews({ trader, isMe }: { trader: TraderRead; isMe: boolean }) {
   if (trader.loading && !t) return <RowsSkeleton rows={2} />;
   if (trader.error && !t) return <Failure error={trader.error} onRetry={trader.reload} />;
   if (!t || !t.crews.length)
-    return <Empty art="crew" title={isMe ? "You are not in a crew yet" : "No crews you can see"} detail="Crews chat and post calls. Public crews are open to anyone." action={{ label: "Find a crew", href: "/crews" }} />;
+    return <Empty art="crew" title={isMe ? "Not in a crew yet" : "No crews you can see"} detail="Crews chat and post calls. Public crews are open to anyone." action={{ label: "Find a crew", href: "/crews" }} />;
   return (
     <ul className="divide-y divide-line">
-      {t.crews.map((c) => (
-        <li key={c.id}>
+      {t.crews.map((c, i) => (
+        <li key={c.id} {...rise(i)}>
           <Link href={`/crews?crew=${encodeURIComponent(c.id)}`} className="flex min-h-[64px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
             <CrewCrest name={c.name} size={40} />
             <span className="min-w-0 flex-1">
@@ -592,18 +604,18 @@ function Strategies({ wallet, isMe }: { wallet: string; isMe: boolean }) {
     return (
       <Empty
         art="strategy-market"
-        title={isMe ? "You have not listed a strategy" : "No strategies listed by this wallet"}
-        detail="The Strategy Market lists each strategy with its record since listing and a luck verdict."
+        title={isMe ? "No strategies listed yet" : "No strategies listed"}
+        detail="Strategies show their live record and a luck check."
         action={{ label: "Browse strategies", href: "/strategies" }}
       />
     );
   return (
     <ul className="divide-y divide-line">
-      {mine.map((s) => {
+      {mine.map((s, i) => {
         const v = VERDICT[s.luck?.verdict ?? ""];
         const ret = s.forward?.returnPct;
         return (
-          <li key={s.id}>
+          <li key={s.id} {...rise(i)}>
             <Link href={`/strategies/${encodeURIComponent(s.id)}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
               <TokenAvatar name={s.instrument.label} size={38} />
               <span className="min-w-0 flex-1">

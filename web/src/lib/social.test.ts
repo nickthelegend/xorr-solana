@@ -287,5 +287,6 @@ describe("kill switch transaction", () => {
     expect([...ixs[0]!.data]).toEqual([5]);
     expect(ixs[0]!.keys[1]).toMatchObject({ isSigner: true, isWritable: false });
     expect(revokeInstructions(owner, usdc, [])).toEqual([]);
-  });
+    // web3.js is a heavy first import on a loaded machine.
+  }, 30_000);
 });

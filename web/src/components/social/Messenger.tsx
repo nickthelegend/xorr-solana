@@ -33,7 +33,7 @@ import { load, useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { xorr } from "@/lib/xorr";
 import { social } from "./api";
-import { FollowButtons, PersonAvatar, RowsSkeleton } from "./parts";
+import { FollowButtons, PersonAvatar, RowsSkeleton, rise } from "./parts";
 
 /** A box that fills the window from where it starts down to the status bar, whatever the frame above it is. */
 export function useFillHeight<T extends HTMLElement>(gap = 12) {
@@ -65,7 +65,7 @@ function usePersonAvatar(wallet: string | null) {
   return p.data?.avatar ?? null;
 }
 
-function ThreadRow({ t, active }: { t: Thread; active: boolean }) {
+function ThreadRow({ t, active, i }: { t: Thread; active: boolean; i: number }) {
   const wallet = t.with.wallet;
   const avatar = usePersonAvatar(wallet);
   const now = useNow();
@@ -92,16 +92,20 @@ function ThreadRow({ t, active }: { t: Thread; active: boolean }) {
       ) : null}
     </>
   );
+  const enter = rise(i);
   const cls = cx(
     "flex min-h-[68px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors",
     active ? "bg-white/[0.07]" : "hover:bg-white/[0.04]",
+    enter.className,
   );
   return wallet ? (
-    <Link href={`/dm/${wallet}`} aria-current={active ? "page" : undefined} aria-label={`Conversation with ${name}${t.unread ? `, ${t.unread} unread` : ""}`} className={cls}>
+    <Link href={`/dm/${wallet}`} style={enter.style} aria-current={active ? "page" : undefined} aria-label={`Conversation with ${name}${t.unread ? `, ${t.unread} unread` : ""}`} className={cls}>
       {inner}
     </Link>
   ) : (
-    <div className={cls}>{inner}</div>
+    <div className={cls} style={enter.style}>
+      {inner}
+    </div>
   );
 }
 
@@ -117,17 +121,18 @@ function CrewRooms() {
         <img src="/art/scenes/crew.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-ink-2">Join a crew</span>
-          <span className="block truncate text-[12px]">Crews post calls you can copy at your own size</span>
+          <span className="block truncate text-[12px]">Copy calls from traders you trust</span>
         </span>
         <Icon name="chevronRight" size={15} className="text-faint" />
       </Link>
     );
   return (
     <div className="px-1">
-      {mine.data.crews.map((c) => {
+      {mine.data.crews.map((c, i) => {
         const last = c.lastMessage;
+        const enter = rise(i + 2);
         return (
-          <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} className="flex min-h-[64px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]">
+          <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} style={enter.style} className={cx("flex min-h-[64px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]", enter.className)}>
             <CrewCrest name={c.name} size={44} />
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-1.5">
@@ -187,16 +192,16 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
         ) : !threads.data ? (
           <RowsSkeleton rows={3} mark={48} />
         ) : rows.length ? (
-          rows.map((t) => <ThreadRow key={t.with.wallet ?? personName(t.with)} t={t} active={!!selected && t.with.wallet === selected} />)
+          rows.map((t, i) => <ThreadRow key={t.with.wallet ?? personName(t.with)} i={i} t={t} active={!!selected && t.with.wallet === selected} />)
         ) : q.trim() ? (
           <p className="px-3 py-4 text-[12px] text-mute">No conversation matches “{q.trim()}”.</p>
         ) : (
           <div className="mx-1 flex items-center gap-3 rounded-[14px] px-3 py-3">
             <img src="/art/scenes/follow.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
             <p className="text-[12px] leading-snug text-mute">
-              No conversations yet. Open someone’s profile and press Message; a follow one of you accepted opens it.{" "}
-              <Link href="/leaderboard" className="text-peri hover:underline">
-                Top callers
+              No chats yet. Open a profile and press Message.{" "}
+              <Link href="/u" className="text-peri hover:underline">
+                Find people
               </Link>
             </p>
           </div>
@@ -209,8 +214,8 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
             ) : !people.data ? (
               <RowsSkeleton rows={2} mark={44} />
             ) : found.length ? (
-              found.map((p) => (
-                <Link key={p.wallet!} href={`/dm/${p.wallet}`} className="flex min-h-[60px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]">
+              found.map((p, i) => (
+                <Link key={p.wallet!} href={`/dm/${p.wallet}`} style={rise(i).style} className="sx-rise flex min-h-[60px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]">
                   <PersonAvatar wallet={p.wallet!} avatar={p.avatar} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium">{personName(p)}</span>
@@ -220,7 +225,7 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
                 </Link>
               ))
             ) : (
-              <p className="px-3 py-3 text-[12px] text-mute">Nobody new goes by “{words}”. People are found by the start of their handle or a word of their name.</p>
+              <p className="px-3 py-3 text-[12px] text-mute">Nobody new matches “{words}”.</p>
             )}
           </>
         )}
@@ -261,6 +266,8 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  // A message that arrives while the conversation is open slides in; the history it opened with is simply there.
+  const [openedAt] = useState(() => Date.now());
 
   const data = thread.data;
   const messages = useMemo(() => mergeThread(data?.messages ?? [], sent), [data, sent]);
@@ -343,7 +350,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
             <Skeleton className="h-10 w-1/3 rounded-[18px]" />
           </div>
         ) : noAccount ? (
-          <Empty art="search" title="No XORR account uses this wallet" detail="Messages go to people on XORR. This address has no account, so there is nobody to write to." action={{ label: "Back to the inbox", href: "/inbox" }} />
+          <Empty art="search" title="No XORR account uses this wallet" detail="Nobody on XORR uses this address." action={{ label: "Back to the inbox", href: "/inbox" }} />
         ) : (
           <>
             {/* The top of the conversation, as Instagram opens one: who it is, and how to see more of them. */}
@@ -356,7 +363,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
               </Link>
               {messages.length === 0 && (
                 <p className="mt-4 max-w-[340px] text-[12px] leading-relaxed text-mute">
-                  {closed ? "Follow each other first: a message needs a follow one of you has accepted." : `This is the start of your conversation with ${name}.`}
+                  {closed ? "Follow each other to start chatting." : `This is the start of your conversation with ${name}.`}
                 </p>
               )}
             </div>
@@ -368,7 +375,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
                       {day} · {clockTime(m.at)}
                     </div>
                   )}
-                  <div className={cx("flex", m.fromMe ? "justify-end" : "justify-start", startOfRun && !day && "mt-3")}>
+                  <div className={cx("flex", m.fromMe ? "justify-end" : "justify-start", startOfRun && !day && "mt-3", !m.fromMe && Date.parse(m.at) > openedAt - 1500 && "sx-bubble sx-bubble-in")}>
                     <div
                       title={new Date(m.at).toLocaleString("en-US")}
                       className={cx(
@@ -391,7 +398,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
                 </li>
               ))}
               {pending.map((p) => (
-                <li key={p.key} className="pt-2">
+                <li key={p.key} className="sx-bubble pt-2">
                   <div className="flex justify-end">
                     <div className={cx("max-w-[78%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-[6px] px-3.5 py-2 text-[14px] leading-[1.4] sm:max-w-[62%]", p.failed ? "bg-down/12 text-ink" : "bg-btn/60 text-btn-ink")}>
                       {p.body}
@@ -422,7 +429,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
       {/* The composer, or why there is none */}
       {noAccount ? null : closed ? (
         <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
-          <p className="min-w-0 flex-1 text-[12px] leading-snug text-mute">Follow each other first to message. A follow either of you accepted opens the conversation.</p>
+          <p className="min-w-0 flex-1 text-[12px] leading-snug text-mute">Follow each other to start chatting.</p>
           <FollowButtons wallet={wallet} message={false} size="sm" />
         </div>
       ) : (
@@ -499,9 +506,9 @@ export function NoConversation() {
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <img src="/art/scenes/empty-inbox.png" alt="" width={140} height={140} className="h-[140px] w-[140px] object-contain" />
       <h2 className="mt-3 text-[18px] font-semibold">Your messages</h2>
-      <p className="mt-1 max-w-[320px] text-[13px] leading-relaxed text-mute">Pick a conversation on the left, or open a trader’s profile and press Message.</p>
-      <Link href="/leaderboard" className="mt-4 inline-flex h-10 items-center rounded-full bg-btn px-4 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover">
-        Find traders
+      <p className="mt-1 max-w-[320px] text-[13px] leading-relaxed text-mute">Pick a chat, or message a trader from their profile.</p>
+      <Link href="/u" className="sx-press mt-4 inline-flex h-10 items-center rounded-full bg-btn px-4 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover">
+        Find people
       </Link>
     </div>
   );
