@@ -50,8 +50,8 @@ function applyLink(role?: string) {
 
 export default function Hiring() {
   return (
-    <main className="pb-3">
-      <div className="relative mx-auto mt-2 max-w-7xl overflow-hidden rounded-[40px] bg-panel sm:mt-4">
+    <main className="px-2 pb-3 sm:px-4 lg:px-8">
+      <div className="relative mx-auto mt-2 max-w-7xl overflow-hidden rounded-[32px] bg-panel sm:mt-4 sm:rounded-[40px]">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(85%_45%_at_50%_-8%,rgba(171,159,242,0.32)_0%,rgba(125,111,217,0.12)_45%,transparent_75%)]"

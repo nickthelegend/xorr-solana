@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, type Variants } from "motion/react";
+import { MotionConfig, motion, type Variants } from "motion/react";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -20,17 +20,16 @@ type BlurWordsProps = {
  * Lines split on "\n", so where a headline breaks is authored rather than left to the viewport.
  */
 export function BlurWords({ text, className = "", delay = 0, stagger = 0.07, immediate = false }: BlurWordsProps) {
-  const reduce = useReducedMotion();
   const lines = text.split("\n").map((line) => line.split(" "));
   const starts = lines.map((_, i) => lines.slice(0, i).reduce((n, words) => n + words.length, 0));
 
   const word: Variants = {
-    hidden: reduce ? { opacity: 0 } : { opacity: 0, filter: "blur(12px)", y: "0.28em" },
+    hidden: { opacity: 0, filter: "blur(12px)", y: "0.28em" },
     shown: (i: number) => ({
       opacity: 1,
       filter: "blur(0px)",
       y: "0em",
-      transition: { duration: reduce ? 0.5 : 1.05, ease: EASE, delay: delay + i * stagger },
+      transition: { duration: 1.05, ease: EASE, delay: delay + i * stagger },
     }),
   };
 
@@ -39,6 +38,7 @@ export function BlurWords({ text, className = "", delay = 0, stagger = 0.07, imm
     : { whileInView: "shown", viewport: { once: true, amount: 0.5 } };
 
   return (
+    <MotionConfig reducedMotion="user">
     <motion.span className={`block ${className}`} initial="hidden" {...play}>
       {lines.map((words, l) => (
         <span key={l} className="block">
@@ -53,5 +53,6 @@ export function BlurWords({ text, className = "", delay = 0, stagger = 0.07, imm
         </span>
       ))}
     </motion.span>
+    </MotionConfig>
   );
 }

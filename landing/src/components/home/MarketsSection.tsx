@@ -148,8 +148,25 @@ export function MarketsSection() {
         </div>
         <div className="relative flex min-h-[440px] justify-end sm:min-h-[520px] lg:pr-[6%]">
           <div aria-hidden className="absolute left-1/2 top-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-[90px]" />
-          <Art key={`art-${kind.id}`} src={kind.art} size={720} sizes="240px" className="absolute bottom-[6%] left-0 z-20 w-[42%] max-w-[240px]" drift="slow" />
-          <Phone key={kind.screen} src={kind.screen} alt={kind.alt} sizes="(min-width: 1024px) 270px, 56vw" className="relative z-10 w-[56%] max-w-[270px] animate-rise" />
+          {/* Every kind's art and screen are stacked and cross-faded, so a tab shows its phone already loaded. */}
+          <div className="absolute bottom-[6%] left-0 z-20 grid w-[42%] max-w-[240px]">
+            {KINDS.map((k, i) => (
+              <div key={k.id} aria-hidden className={`[grid-area:1/1] transition-opacity duration-500 ${i === active ? "opacity-100" : "opacity-0"}`}>
+                <Art src={k.art} size={720} sizes="240px" drift="slow" />
+              </div>
+            ))}
+          </div>
+          <div className="relative z-10 grid w-[56%] max-w-[270px]">
+            {KINDS.map((k, i) => (
+              <div
+                key={k.id}
+                aria-hidden={i !== active}
+                className={`[grid-area:1/1] transition-[opacity,transform] duration-500 ease-out ${i === active ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`}
+              >
+                <Phone src={k.screen} alt={k.alt} sizes="(min-width: 1024px) 270px, 56vw" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
