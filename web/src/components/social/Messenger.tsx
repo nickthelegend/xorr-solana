@@ -119,10 +119,7 @@ function CrewRooms() {
     return (
       <Link href="/crews" className="mx-1 flex min-h-[60px] items-center gap-3 rounded-[14px] px-3 py-2 text-[13px] text-mute transition-colors hover:bg-white/[0.04]">
         <img src="/art/scenes/crew.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium text-ink-2">Join a crew</span>
-          <span className="block truncate text-[12px]">Copy calls from traders you trust</span>
-        </span>
+        <span className="min-w-0 flex-1 font-medium text-ink-2">Join a crew</span>
         <Icon name="chevronRight" size={15} className="text-faint" />
       </Link>
     );
@@ -350,7 +347,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
             <Skeleton className="h-10 w-1/3 rounded-[18px]" />
           </div>
         ) : noAccount ? (
-          <Lost title="No one here" detail="Nobody on XORR uses this address." action={{ label: "Back to the inbox", href: "/inbox" }} />
+          <Lost title="No one here" action={{ label: "Back to the inbox", href: "/inbox" }} />
         ) : (
           <>
             {/* The top of the conversation, as Instagram opens one: who it is, and how to see more of them. */}
@@ -361,11 +358,6 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
               <Link href={`/u/${wallet}`} className="mt-3 inline-flex h-8 items-center rounded-full bg-chip px-3.5 text-[12px] font-semibold text-ink hover:bg-[#26272a]">
                 View profile
               </Link>
-              {messages.length === 0 && (
-                <p className="mt-4 max-w-[340px] text-[12px] leading-relaxed text-mute">
-                  {closed ? "Follow each other to start chatting." : `This is the start of your conversation with ${name}.`}
-                </p>
-              )}
             </div>
             <ol className="space-y-1">
               {lines.map(({ m, day, startOfRun, endOfRun }) => (
@@ -476,7 +468,6 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
             </button>
           </div>
           <div className="mt-1.5 flex items-center justify-between px-2 text-[11px] text-faint">
-            <span className="hidden sm:inline">Enter to send · Shift+Enter for a new line</span>
             <span className={cx("num ml-auto", tooLong ? "text-down" : draft.length > LIMITS.dm * 0.8 ? "text-ink-2" : "")}>
               {draft.trim().length > LIMITS.dm * 0.8 ? `${draft.trim().length}/${LIMITS.dm}` : ""}
             </span>
@@ -506,7 +497,6 @@ export function NoConversation() {
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <img src="/art/scenes/empty-inbox.png" alt="" width={140} height={140} className="h-[140px] w-[140px] object-contain" />
       <h2 className="mt-3 text-[18px] font-semibold">Your messages</h2>
-      <p className="mt-1 max-w-[320px] text-[13px] leading-relaxed text-mute">Pick a chat, or message a trader from their profile.</p>
       <Link href="/u" className="sx-press mt-4 inline-flex h-10 items-center rounded-full bg-btn px-4 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover">
         Find people
       </Link>

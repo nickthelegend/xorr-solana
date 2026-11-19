@@ -79,7 +79,6 @@ function Checklist() {
                 </span>
                 <p className={cx("text-[12px] font-medium", s.done && "text-mute line-through decoration-white/20")}>{s.title}</p>
               </div>
-              <p className="line-clamp-2 text-[11px] leading-snug text-faint">{s.detail}</p>
               {action && <div className="mt-auto pt-1">{action}</div>}
             </li>
           );
@@ -217,11 +216,6 @@ export default function PortfolioPage() {
               <Empty
                 art="portfolio"
                 title={flat ? "Nothing to chart yet" : "No value history yet"}
-                detail={
-                  flat
-                    ? "Your balance is $0 here. The line starts with your first deposit."
-                    : "Your line starts after the next balance snapshot."
-                }
                 action={{ label: "Deposit", onClick: openDeposit }}
                 className="py-6"
               />
@@ -232,17 +226,17 @@ export default function PortfolioPage() {
             )}
           </div>
           {history.data?.everyMinutes && !flat && pts.length > 1 ? (
-            <p className="px-4 pb-2 text-[11px] text-faint">Snapshot every {history.data.everyMinutes} min and at each fill</p>
+            <p className="px-4 pb-2 text-[11px] text-faint">Every {history.data.everyMinutes} min and at each fill</p>
           ) : null}
         </section>
 
         {/* The account's figures, Hyperliquid's summary column. */}
         <section className="rise-in flex flex-col gap-3 rounded-panel bg-panel p-4 [--i:2]">
           <div className="grid grid-cols-2 gap-2">
-            <Stat label="Cash" sub="Tradeable in your wallet">
+            <Stat label="Cash">
               {bal.data?.cashUsd != null ? usd(bal.data.cashUsd) : "—"}
             </Stat>
-            <Stat label="With agents" sub="Inside the limits you signed">
+            <Stat label="With agents">
               {bal.data?.agentsUsd != null ? usd(bal.data.agentsUsd) : "—"}
             </Stat>
             <Stat label="Unrealized P&L">
@@ -349,7 +343,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : positions.data.length === 0 ? (
-              <Empty art="empty-positions" title="No open positions" detail="What you hold shows here, with live P&L." action={{ label: "Find a market", href: "/" }} />
+              <Empty art="empty-positions" title="No open positions" action={{ label: "Find a market", href: "/" }} />
             ) : (
               <Table head={["Market", "Size", "Entry", "Mark", "Value", "P&L"]}>
                 {positions.data.map((p) => (
@@ -381,7 +375,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : fills.data.fills.length === 0 ? (
-              <Empty art="empty-positions" title="No trades yet" detail="Every trade shows here with its receipt." action={{ label: "Make your first trade", href: "/" }} />
+              <Empty art="empty-positions" title="No trades yet" action={{ label: "Make your first trade", href: "/" }} />
             ) : (
               <Table head={["Market", "Side", "Amount", "Venue", "Age", "Receipt"]}>
                 {fills.data.fills.map((f) => (
@@ -412,7 +406,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : activity.data.length === 0 ? (
-              <Empty art="empty-inbox" title="No activity yet" detail="Trades and agent moves show here." />
+              <Empty art="empty-inbox" title="No activity yet" />
             ) : (
               <ul>
                 {activity.data.map((a) => (

@@ -140,7 +140,7 @@ export default function SettingsPage() {
 
   return (
     <Page width={1080}>
-      <PageHead title="Settings" sub={address ? `Signed in as ${personName(p, address)}` : undefined} />
+      <PageHead title="Settings" />
       <div className="mt-2 grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
           <ul className="sticky top-[72px] space-y-0.5">
@@ -159,7 +159,7 @@ export default function SettingsPage() {
         </nav>
 
         <div className="min-w-0 space-y-6">
-          <Group id="account" title="Account" note="Anyone on XORR can see your profile. Nothing else.">
+          <Group id="account" title="Account">
             <Row
               href="/profile/edit"
               mark={address ? <PersonAvatar wallet={address} avatar={p?.avatar} size={44} /> : <span className="skeleton block h-11 w-11 rounded-full" />}
@@ -167,11 +167,11 @@ export default function SettingsPage() {
               sub={address ? personSub(p, address) : undefined}
               value="Edit profile"
             />
-            <Row glass="key" label="Signed in with" value={auth.mode === "dev" ? "Developer sign-in" : auth.email ?? "Privy"} sub={auth.mode === "dev" ? "A test session. It can’t sign trades." : "Email, Google or a wallet, through Privy"} />
+            <Row glass="key" label="Signed in with" value={auth.mode === "dev" ? "Developer sign-in" : auth.email ?? "Privy"} sub={auth.mode === "dev" ? "Can’t sign trades" : undefined} />
             {address && <Row glass="star" label="Your public profile" href={`/u/${address}`} value="View" />}
           </Group>
 
-          <Group id="wallet" title="Wallet" note="Every trade is signed here. XORR never holds your key.">
+          <Group id="wallet" title="Wallet">
             <Row
               mark={<VenueLogo venue="solana" size={28} round />}
               label="Address"
@@ -219,7 +219,6 @@ export default function SettingsPage() {
             <Row
               mark={<VenueLogo venue="solana" size={28} round />}
               label="Solana"
-              sub={chain ? `This server settles on ${chain}` : undefined}
               value={chain ?? (wallet.error && health.error ? "Unavailable" : reading)}
             />
             <Row
@@ -241,7 +240,7 @@ export default function SettingsPage() {
             />
           </Group>
 
-          <Group id="permission" title="Agent permission" note="Your agent’s limits, as signed on-chain.">
+          <Group id="permission" title="Agent permission">
             <Row
               glass="shield"
               label="Status"
@@ -261,7 +260,7 @@ export default function SettingsPage() {
             <Row
               glass="key"
               label="Withdrawal allowlist"
-              sub={allow.data ? `A new address unlocks after ${allow.data.coolingOffHours} hours` : undefined}
+              sub={allow.data ? `New ones wait ${allow.data.coolingOffHours}h` : undefined}
               value={allow.data ? plural(allow.data.addresses.length, "address", "addresses") : allow.error ? "Unavailable" : reading}
             />
           </Group>
@@ -273,12 +272,11 @@ export default function SettingsPage() {
               glass="bell"
               label="Price alerts"
               href="/settings/alerts"
-              sub="Get told when a price crosses a level."
               value={alerts.data ? plural(alerts.data.length, "alert") : alerts.error ? "Unavailable" : reading}
             />
           </Group>
 
-          <Group id="help" title="Help and legal" note="A first draft in plain words. Not legal advice.">
+          <Group id="help" title="Help and legal" note="Draft · not legal advice">
             <Row glass="book" label="How XORR works" href="/help" />
             {(["terms", "privacy", "risk"] as const).map((k) => (
               <Row key={k} glass={k === "terms" ? "document" : k === "privacy" ? "lock" : "warning"} label={LEGAL[k]!.title} sub={LEGAL[k]!.updated} onClick={() => setDoc(k)} />
@@ -290,7 +288,7 @@ export default function SettingsPage() {
               glass="door"
               label={confirmOut ? "Press again to sign out" : "Sign out"}
               tone="down"
-              sub={confirmOut ? "This browser forgets you. Your agent and money stay as they are." : "Your agent keeps running. Stop it in Safety."}
+              sub={confirmOut ? "Your agent and money stay as they are" : "Your agent keeps running"}
               onClick={() => void signOut()}
             />
             {confirmOut && (
@@ -308,7 +306,7 @@ export default function SettingsPage() {
           </Group>
 
           <Group id="about" title="About">
-            <Row glass="gauge" label="XORR web" sub="Same account as the phone app." value={health.data?.version ?? "Development build"} />
+            <Row glass="gauge" label="XORR web" value={health.data?.version ?? "Development build"} />
             <Row glass="compass" label="Agent permission contract" sub={health.data?.delegation ? <span className="num break-all">{health.data.delegation}</span> : undefined} value={health.data?.delegation ? shortAddress(health.data.delegation, 4) : health.error ? "Unavailable" : reading} />
           </Group>
         </div>

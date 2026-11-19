@@ -186,7 +186,6 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
         {nobody ? (
           <Lost
             title="No activity on this wallet"
-            detail="No profile or calls yet. Any open positions still show below."
             className="mt-4"
           />
         ) : null}
@@ -290,25 +289,16 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
             ))}
           </section>
         ) : null}
-        {!isMe && !nobody ? (
-          <section className="flex items-center gap-3 rounded-panel bg-panel p-4">
-            <img src="/art/scenes/follow.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
-            <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-mute">Follow to chat and see their calls.</p>
-          </section>
-        ) : null}
         {isMe ? (
           <div className="rounded-panel bg-panel p-1.5">
             {[
-              { href: "/inbox", glass: "chat", label: "Inbox", sub: "Messages, notifications and requests" },
-              { href: "/leaderboard", glass: "star", label: "Top callers", sub: "Ranked by copies in public crews" },
-              { href: "/safety", glass: "shield", label: "Safety", sub: "Your agent's limits and the kill switch" },
+              { href: "/inbox", glass: "chat", label: "Inbox" },
+              { href: "/leaderboard", glass: "star", label: "Top callers" },
+              { href: "/safety", glass: "shield", label: "Safety" },
             ].map((l) => (
               <Link key={l.href} href={l.href} className="sx-lift flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 hover:bg-white/[0.04]">
                 <img src={`/art/icons/${l.glass}.png`} alt="" width={26} height={26} className="h-[26px] w-[26px] object-contain" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium">{l.label}</span>
-                  <span className="block truncate text-[11px] text-mute">{l.sub}</span>
-                </span>
+                <span className="min-w-0 flex-1 text-[13px] font-medium">{l.label}</span>
                 <Icon name="chevronRight" size={15} className="text-faint" />
               </Link>
             ))}
@@ -368,7 +358,7 @@ function NetWorth() {
         ) : points.length >= 2 && points.some((x) => x.totalUsd > 0) ? (
           <ValueChart points={points} className="h-[140px] w-full overflow-hidden rounded-[12px]" />
         ) : (
-          <p className="rounded-[12px] bg-bg/40 px-3 py-6 text-center text-[12px] leading-relaxed text-mute">No value yet. It updates every 15 minutes once you hold something.</p>
+          <p className="rounded-[12px] bg-bg/40 px-3 py-6 text-center text-[12px] text-mute">No value yet</p>
         )}
       </div>
     </section>
@@ -380,10 +370,8 @@ function RecordCard({ record, trader, loading, isMe }: { record: ReturnType<type
     <section className="rounded-panel bg-panel p-4">
       <div className="flex items-center gap-2">
         <img src="/art/scenes/leaderboard.png" alt="" width={36} height={36} className="h-9 w-9 object-contain" />
-        <div>
-          <h2 className="text-[13px] font-semibold">{isMe ? "Your record" : "Their record"}</h2>
-          <p className="text-[11px] text-mute">Live, at today’s prices</p>
-        </div>
+        <h2 className="text-[13px] font-semibold">{isMe ? "Your record" : "Their record"}</h2>
+        <span className="ml-auto text-[11px] text-mute">Live</span>
       </div>
       {loading ? (
         <div className="mt-3 space-y-2">
@@ -391,7 +379,7 @@ function RecordCard({ record, trader, loading, isMe }: { record: ReturnType<type
           <Skeleton className="h-4 w-2/3" />
         </div>
       ) : !trader ? (
-        <p className="mt-3 text-[12px] leading-relaxed text-mute">{isMe ? "Post a call in a crew to start your record." : "No calls in a crew you can see."}</p>
+        <p className="mt-3 text-[12px] text-mute">No calls yet</p>
       ) : (
         <dl className="mt-3 divide-y divide-line text-[13px]">
           <div className="flex items-center justify-between py-2">
@@ -418,7 +406,6 @@ function RecordCard({ record, trader, loading, isMe }: { record: ReturnType<type
           </div>
         </dl>
       )}
-      <p className="mt-2 text-[11px] leading-snug text-faint">Live, at today’s prices. Nothing is frozen at its best.</p>
     </section>
   );
 }
@@ -498,7 +485,7 @@ function Positions({ wallet, isMe, perps }: { wallet: string; isMe: boolean; per
         ))}
       </ul>
       {!rows.length && !stocks.length && !perps.error ? (
-        <Empty art="empty-positions" title={isMe ? "Nothing open right now" : "No open perps on this wallet"} detail="Open perps show here. Positions on Solana are public." action={isMe ? { label: "Find a market", href: "/" } : undefined} />
+        <Empty art="empty-positions" title={isMe ? "Nothing open right now" : "No open perps on this wallet"} action={isMe ? { label: "Find a market", href: "/" } : undefined} />
       ) : null}
       {perps.data?.failed.length ? <p className="border-t border-line px-4 py-2.5 text-[11px] text-faint">{perps.data.failed.join(", ")} didn’t answer</p> : null}
       {perps.error ? <Failure error={perps.error} onRetry={perps.reload} /> : null}
@@ -515,7 +502,6 @@ function Calls({ trader, isMe, nowOf }: { trader: TraderRead; isMe: boolean; now
       <Empty
         art="call-megaphone"
         title={isMe ? "No calls posted yet" : "No calls you can see"}
-        detail="Each call shows how it’s doing since it was posted."
         action={isMe ? { label: "Open Crews", href: "/crews" } : undefined}
       />
     );
@@ -565,7 +551,7 @@ function Crews({ trader, isMe }: { trader: TraderRead; isMe: boolean }) {
   if (trader.loading && !t) return <RowsSkeleton rows={2} />;
   if (trader.error && !t) return <Failure error={trader.error} onRetry={trader.reload} />;
   if (!t || !t.crews.length)
-    return <Empty art="crew" title={isMe ? "Not in a crew yet" : "No crews you can see"} detail="Crews chat and post calls. Public crews are open to anyone." action={{ label: "Find a crew", href: "/crews" }} />;
+    return <Empty art="crew" title={isMe ? "Not in a crew yet" : "No crews you can see"} action={{ label: "Find a crew", href: "/crews" }} />;
   return (
     <ul className="divide-y divide-line">
       {t.crews.map((c, i) => (
@@ -604,7 +590,6 @@ function Strategies({ wallet, isMe }: { wallet: string; isMe: boolean }) {
       <Empty
         art="strategy-market"
         title={isMe ? "No strategies listed yet" : "No strategies listed"}
-        detail="Strategies show their live record and a luck check."
         action={{ label: "Browse strategies", href: "/strategies" }}
       />
     );

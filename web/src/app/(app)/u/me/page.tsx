@@ -15,7 +15,7 @@ export default function MyProfile() {
   return (
     <Page>
       {ready && !address ? (
-        <Empty icon="wallet" art="deposit" title="Your wallet is still being made" detail="Your profile shows up as soon as your wallet is ready." />
+        <Empty icon="wallet" art="deposit" title="Your wallet is still being made" />
       ) : (
         <div className="space-y-3" aria-busy="true" aria-label="Opening your profile">
           <Skeleton className="h-[184px] w-full rounded-panel" />

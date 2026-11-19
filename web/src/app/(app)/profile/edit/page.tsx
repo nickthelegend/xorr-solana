@@ -113,7 +113,6 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
       <div className="min-w-0 space-y-4">
         <section {...rise(0, "rounded-panel bg-panel p-4 sm:p-5")}>
           <h2 className="text-[14px] font-semibold">Avatar</h2>
-          <p className="mt-0.5 text-[12px] text-mute">Pick a mascot, or keep your wallet’s pattern.</p>
           <div role="radiogroup" aria-label="Avatar" className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9">
             <AvatarChoice on={draft.avatar === null} onPick={() => set("avatar", null)} label="Wallet">
               <WalletMark address={wallet || "wallet"} size={64} />
@@ -128,7 +127,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
 
         <section {...rise(1, "space-y-4 rounded-panel bg-panel p-4 sm:p-5")}>
           <h2 className="text-[14px] font-semibold">About you</h2>
-          <Field label="Name" hint="What people see first." count={[draft.displayName.trim().length, LIMITS.name]} problem={problems.displayName ?? (refusal?.field === "displayName" ? refusal.text : undefined)}>
+          <Field label="Name" count={[draft.displayName.trim().length, LIMITS.name]} problem={problems.displayName ?? (refusal?.field === "displayName" ? refusal.text : undefined)}>
             {(id, describedBy) => (
               <input
                 id={id}
@@ -142,7 +141,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
               />
             )}
           </Field>
-          <Field label="Handle" hint="3 to 20 letters, numbers or _. People find you by it." count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (takenBy ? `@${asked} is already taken.` : undefined) ?? (refusal?.field === "handle" ? refusal.text : undefined)} note={handleNote ?? undefined}>
+          <Field label="Handle" hint="3 to 20 letters, numbers or _" count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (takenBy ? `@${asked} is already taken.` : undefined) ?? (refusal?.field === "handle" ? refusal.text : undefined)} note={handleNote ?? undefined}>
             {(id, describedBy) => (
               <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-lavender">
                 <span className="pl-3 text-[14px] text-mute">@</span>
@@ -161,7 +160,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
               </div>
             )}
           </Field>
-          <Field label="Bio" hint="One line about how you trade." count={[draft.bio.trim().length, LIMITS.bio]} problem={problems.bio ?? (refusal?.field === "bio" ? refusal.text : undefined)}>
+          <Field label="Bio" count={[draft.bio.trim().length, LIMITS.bio]} problem={problems.bio ?? (refusal?.field === "bio" ? refusal.text : undefined)}>
             {(id, describedBy) => (
               <textarea
                 id={id}
@@ -227,7 +226,6 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
         <PillLink href={`/u/${wallet}`} kind="grey" className="mt-3 w-full">
           Open your profile
         </PillLink>
-        <p className="mt-3 px-1 text-[11px] leading-relaxed text-faint">Anyone on XORR can see these. Nothing else about you is shown.</p>
       </aside>
     </form>
   );
@@ -259,7 +257,7 @@ function AvatarChoice({ on, onPick, label, children }: { on: boolean; onPick: ()
   );
 }
 
-function Field({ label, hint, count, problem, note, children }: { label: string; hint: string; count: [number, number]; problem?: string; note?: string; children: (id: string, describedBy: string) => React.ReactNode }) {
+function Field({ label, hint, count, problem, note, children }: { label: string; hint?: string; count: [number, number]; problem?: string; note?: string; children: (id: string, describedBy: string) => React.ReactNode }) {
   const id = useId();
   const over = count[0] > count[1];
   return (

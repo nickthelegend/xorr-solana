@@ -72,15 +72,6 @@ export function Notifications() {
         <Empty
           art={tab === "calls" ? "call-megaphone" : "alerts-empty"}
           title={tab === "calls" ? "No calls yet" : tab === "alerts" ? "No alert has gone off" : tab === "agent" ? "Your agent hasn’t needed you" : "Nothing needs you"}
-          detail={
-            tab === "calls"
-              ? "Calls from your crews land here."
-              : tab === "alerts"
-                ? "Set alerts in the phone app."
-                : tab === "agent"
-                  ? "Trades and questions from your agent show here."
-                  : "Crew calls, alerts and your agent show up here."
-          }
           action={tab === "agent" ? { label: "Your agents", href: "/agents" } : { label: "Find a crew", href: "/crews" }}
         />
       ) : (
@@ -206,10 +197,7 @@ export function FollowRequests() {
         <>
           <div className="flex items-center gap-3 border-b border-line px-4 py-3">
             <img src="/art/scenes/follow.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
-            <div>
-              <div className="text-[14px] font-semibold">{rows.length === 1 ? "1 person wants to follow you" : `${rows.length} people want to follow you`}</div>
-              <div className="text-[12px] text-mute">Accept to let them message you.</div>
-            </div>
+            <div className="text-[14px] font-semibold">{rows.length === 1 ? "1 person wants to follow you" : `${rows.length} people want to follow you`}</div>
           </div>
           <ul className="divide-y divide-line">
             {rows.map((r) => (
@@ -218,7 +206,7 @@ export function FollowRequests() {
           </ul>
         </>
       ) : (
-        <Empty art="follow" title="No follow requests" detail="New requests to follow you show up here." />
+        <Empty art="follow" title="No follow requests" />
       )}
       {decided.length > 0 && (
         <ul className="border-t border-line px-4 py-2">
@@ -242,7 +230,7 @@ export function FollowRequests() {
   );
 }
 
-/** Beside Notifications and Requests on a wide screen: callers worth following, from the real board, and where notices come from. */
+/** Beside Notifications and Requests on a wide screen: callers worth following, from the real board. */
 export function InboxRail({ me }: { me: string | null }) {
   const leaders = useApi("social:leaders", social.leaders, { staleMs: 60_000 });
   const top = (leaders.data?.leaders ?? []).filter((l) => l.wallet !== me).slice(0, 4);
@@ -262,25 +250,8 @@ export function InboxRail({ me }: { me: string | null }) {
         ) : top.length ? (
           top.map((l, i) => <RailCaller key={l.userId} i={i} wallet={l.wallet} copies={l.copies} calls={l.calls} />)
         ) : (
-          <p className="px-2.5 pb-3 pt-1 text-[12px] text-mute">No one is ranked yet.</p>
+          <p className="px-2.5 pb-3 pt-1 text-[12px] text-mute">No one ranked yet</p>
         )}
-      </section>
-      <section className="rounded-panel bg-panel p-4">
-        <h2 className="text-[13px] font-semibold">What lands here</h2>
-        <ul className="mt-2 space-y-2.5 text-[12px] leading-relaxed text-mute">
-          <li className="flex gap-2.5">
-            <img src="/art/icons/chat.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
-            Calls posted in your crews, newest first.
-          </li>
-          <li className="flex gap-2.5">
-            <img src="/art/icons/bell.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
-            Price alerts when they go off.
-          </li>
-          <li className="flex gap-2.5">
-            <img src="/art/icons/pulse.png" alt="" width={20} height={20} className="h-5 w-5 shrink-0 object-contain" />
-            Your agent’s trades and questions.
-          </li>
-        </ul>
       </section>
     </aside>
   );

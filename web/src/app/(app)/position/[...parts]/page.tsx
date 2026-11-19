@@ -61,7 +61,7 @@ function PositionInner() {
   }, [fillMode, fill.data, raw, path]);
 
   if (!path)
-    return <Lost title="Position not found" detail="Open a position from a profile or your portfolio." action={{ label: "Your portfolio", href: "/portfolio" }} />;
+    return <Lost title="Position not found" action={{ label: "Your portfolio", href: "/portfolio" }} />;
 
   const loading = fillMode ? fill.loading && !fill.data : book.loading && !book.data;
   const error = fillMode ? fill.error : book.error;
@@ -82,12 +82,12 @@ function PositionInner() {
       ) : error && !view ? (
         <Failure error={error} onRetry={fillMode ? fill.reload : book.reload} />
       ) : fillMode && fill.data === null ? (
-        <Lost title="Trade not found" detail="Only trades from your own wallet open here." action={{ label: "Your portfolio", href: "/portfolio" }} />
+        <Lost title="Trade not found" action={{ label: "Your portfolio", href: "/portfolio" }} />
       ) : !view ? (
         <Empty
           art="empty-positions"
           title="No open position here"
-          detail={`${venueLabel(venue)} shows no open ${market ?? ""} position for ${mine ? "you" : shortAddress(owner)}. It may have closed.`}
+          detail={`${venueLabel(venue)} · ${mine ? "you" : shortAddress(owner)}`}
           action={{ label: base ? `Trade ${base}` : "Discover", href: base ? `/m/perps/${encodeURIComponent(base)}` : "/" }}
         />
       ) : (
@@ -206,7 +206,7 @@ function Body({ v, mine, venueLabel }: { v: PositionView; mine: boolean; venueLa
           <p className="mt-4 text-[12px] text-mute">{heading}</p>
           <p className={cx("num mt-0.5 text-[36px] font-semibold leading-tight tracking-[-0.03em]", tone)}>{figure}</p>
           <p className={cx("mt-1 text-[12px]", roi ? tone : "text-mute")}>
-            {roi ? `${pct(roi.pct)} return on ${roi.basis}${open ? " · live" : ""}` : v.source === "fill" ? "One trade. The venue tracks the running profit." : "The venue shows no profit for this yet"}
+            {roi ? `${pct(roi.pct)} return on ${roi.basis}${open ? " · live" : ""}` : v.source === "fill" ? "One trade" : "No profit shown yet"}
           </p>
         </section>
 

@@ -132,21 +132,18 @@ export default function LoginPage() {
       <section className="hidden lg:block" aria-label="What XORR does">
         <Wordmark height={22} />
         <h2 className="mt-6 max-w-[520px] text-[40px] font-semibold leading-[1.05] tracking-[-0.03em]">
-          Every Solana market. <span className="text-ink">One wallet you own.</span>
+          Every Solana market. <span className="text-mute">One wallet you own.</span>
         </h2>
         <ul className="mt-8 grid max-w-[560px] grid-cols-2 gap-3">
           {[
-            { art: "onb-markets", title: "Every market", detail: "Memes, xStocks, perps on five venues and predictions, in one terminal." },
-            { art: "onb-agent", title: "Agents inside your limits", detail: "An agent trades for you only within the limits you sign." },
-            { art: "onb-copy", title: "Copy with receipts", detail: "Follow strategies and crew calls; every fill links to Solscan." },
-            { art: "onb-keys", title: "Your keys", detail: "Your embedded wallet signs every trade. XORR never holds the key." },
+            { art: "onb-markets", title: "Every market" },
+            { art: "onb-agent", title: "Agents inside your limits" },
+            { art: "onb-copy", title: "Copy with receipts" },
+            { art: "onb-keys", title: "Your keys" },
           ].map((f) => (
-            <li key={f.title} className="flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-black/40 p-3 backdrop-blur">
+            <li key={f.title} className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-black/40 p-3 backdrop-blur">
               <img src={`/art/scenes/${f.art}.png`} alt="" width={56} height={56} className="h-14 w-14 shrink-0 object-contain" />
-              <div>
-                <p className="text-[13px] font-semibold">{f.title}</p>
-                <p className="mt-0.5 text-[12px] leading-snug text-mute">{f.detail}</p>
-              </div>
+              <p className="text-[13px] font-semibold">{f.title}</p>
             </li>
           ))}
         </ul>
@@ -155,10 +152,7 @@ export default function LoginPage() {
         <div className="mb-6 flex items-center gap-2.5">
           {/* The app icon: the X made of a lavender and a white candlestick (2026-11-19). */}
           <img src="/art/app-icon.png" alt="XORR" width={40} height={40} className="h-10 w-10 rounded-[11px]" />
-          <div>
-            <h1 className="text-[17px] font-semibold tracking-[-0.02em]">Sign in to XORR</h1>
-            <p className="text-[12px] text-mute">Memes, xStocks, perps and predictions. One Solana wallet you own.</p>
-          </div>
+          <h1 className="text-[17px] font-semibold tracking-[-0.02em]">Sign in to XORR</h1>
         </div>
         {!auth.ready ? (
           <div className="space-y-2">
@@ -178,13 +172,11 @@ export default function LoginPage() {
             <Button kind="grey" className="w-full" icon="lock" onClick={() => auth.startDev()}>
               Developer sign-in
             </Button>
-            <p className="mt-2 text-[11px] leading-snug text-faint">
-              Local testing only. Uses a throwaway address that cannot sign trades.
-            </p>
+            <p className="mt-2 text-[11px] text-faint">Local testing only · can’t sign trades</p>
           </div>
         )}
         <p className="mt-5 flex items-center gap-1.5 text-[11px] text-faint">
-          <Icon name="lock" size={11} /> Keys stay in your Privy wallet. XORR never holds them.
+          <Icon name="lock" size={11} /> XORR never holds your keys
         </p>
       </div>
       </div>

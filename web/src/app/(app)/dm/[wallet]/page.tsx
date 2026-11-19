@@ -19,13 +19,13 @@ export default function DirectThreadPage() {
   if (!SOLANA_ADDRESS.test(wallet))
     return (
       <Page>
-        <Lost title="That’s not a wallet address" detail="Open a chat from someone’s profile." action={{ label: "Back to the inbox", href: "/inbox" }} />
+        <Lost title="That’s not a wallet address" action={{ label: "Back to the inbox", href: "/inbox" }} />
       </Page>
     );
   if (address && wallet === address)
     return (
       <Page>
-        <Empty art="empty-inbox" title="This is your own wallet" detail="You can’t message yourself." action={{ label: "Back to the inbox", href: "/inbox" }} />
+        <Empty art="empty-inbox" title="This is your own wallet" action={{ label: "Back to the inbox", href: "/inbox" }} />
       </Page>
     );
   return (

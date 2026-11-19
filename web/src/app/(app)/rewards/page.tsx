@@ -5,7 +5,7 @@
  */
 import { useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icon";
-import { Badge, Button, CopyButton, Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Badge, Button, CopyButton, Empty, Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { duration } from "@/lib/format";
 import type { BetaInviteCode } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
@@ -67,7 +67,7 @@ export default function RewardsPage() {
               <span className="num">{me.data.joinedFromMyCodes}</span> <span className="text-mute">joined from your invites</span>
             </h1>
             <p className="relative mt-2 text-[13px] text-mute">
-              Each member can bring in <span className="num text-ink">{me.data.invitesPerMember}</span> people while XORR is invite-only.
+              <span className="num text-ink">{me.data.invitesPerMember}</span> invites each
             </p>
             <div className="relative mt-5 flex gap-2">
               {live ? (
@@ -81,7 +81,7 @@ export default function RewardsPage() {
                   </span>
                 </>
               ) : (
-                <p className="text-[12px] text-faint">{me.data.codes.length ? "All your codes are used or expired." : "Your invite codes appear here once you are a member."}</p>
+                <p className="text-[12px] text-faint">{me.data.codes.length ? "All codes used or expired" : "No codes yet"}</p>
               )}
             </div>
             {shared && <p className="relative mt-2 text-[12px] text-up">{shared}</p>}
@@ -90,21 +90,18 @@ export default function RewardsPage() {
       </section>
 
       {/* How it works, in three steps: only what the beta gate actually does. */}
-      <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <ol className="mt-3 grid grid-cols-3 gap-2">
         {[
-          { glass: "gem", title: "Share your code", detail: "Send your link or code to a friend." },
-          { glass: "key", title: "They redeem it", detail: "They sign in and enter the code." },
-          { glass: "star", title: "They are in", detail: "They join with their own wallet. You see them here." },
+          { glass: "gem", title: "Share your code" },
+          { glass: "key", title: "They redeem it" },
+          { glass: "star", title: "They are in" },
         ].map((st, i) => (
-          <li key={st.title} className="lift rise-in flex items-start gap-3 rounded-panel bg-panel p-4" style={{ ["--i" as string]: i + 2 }}>
+          <li key={st.title} className="lift rise-in flex flex-col items-center gap-2 rounded-panel bg-panel p-3 text-center sm:flex-row sm:p-4 sm:text-left" style={{ ["--i" as string]: i + 2 }}>
             <img src={`/art/icons/${st.glass}.png`} alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
-            <div>
-              <p className="text-[13px] font-semibold">
-                <span className="num mr-1.5 text-faint">{i + 1}</span>
-                {st.title}
-              </p>
-              <p className="mt-0.5 text-[12px] leading-relaxed text-mute">{st.detail}</p>
-            </div>
+            <p className="text-[12px] font-semibold sm:text-[13px]">
+              <span className="num mr-1.5 text-faint">{i + 1}</span>
+              {st.title}
+            </p>
           </li>
         ))}
       </ol>
@@ -112,14 +109,14 @@ export default function RewardsPage() {
       <section className="mt-3 overflow-hidden rounded-panel bg-panel">
         <header className="flex h-11 items-center justify-between border-b border-line px-4">
           <h2 className="text-[13px] font-semibold">Your invite codes</h2>
-          <span className="text-[11px] text-faint">A code works until its uses run out or it expires</span>
+          <InfoTip label="About codes" align="right">A code works until its uses run out or it expires.</InfoTip>
         </header>
         {!me.data ? (
           <div className="p-4">
             <Skeleton className="h-10" />
           </div>
         ) : me.data.codes.length === 0 ? (
-          <Empty icon="gift" art="follow" title="No invite codes yet" detail={me.data.gate ? "Codes are issued to members." : "This server has the beta gate off, so nobody needs a code to join."} />
+          <Empty icon="gift" art="follow" title="No invite codes yet" detail={me.data.gate ? "Codes go to members" : "No code needed on this server"} />
         ) : (
           <>
           {/* Phones get one card per code instead of a table that scrolls sideways. */}

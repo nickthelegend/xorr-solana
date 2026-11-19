@@ -55,10 +55,7 @@ function NewAlert() {
     >
       <div className="flex items-center gap-3">
         <img src="/art/icons/bell.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-        <div>
-          <h2 className="text-[15px] font-semibold">New price alert</h2>
-          <p className="text-[12px] text-mute">We tell you when it crosses.</p>
-        </div>
+        <h2 className="text-[15px] font-semibold">New price alert</h2>
       </div>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] sm:items-end">
         <label className="block">
@@ -204,10 +201,7 @@ export default function AlertsPage() {
     <Page width={820}>
       <div className="flex min-h-[52px] items-center gap-2">
         <BackButton fallback="/settings" />
-        <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.015em]">Price alerts</h1>
-          <p className="text-[12px] text-mute">Fired alerts land in your inbox.</p>
-        </div>
+        <h1 className="text-[20px] font-semibold tracking-[-0.015em]">Price alerts</h1>
       </div>
       <div className="mt-2 space-y-4">
         <NewAlert />
@@ -223,7 +217,7 @@ export default function AlertsPage() {
           ) : !alerts.data ? (
             <RowsSkeleton rows={3} />
           ) : price.length + other.length === 0 ? (
-            <Empty art="alerts-empty" title="No alerts yet" detail="Add one above. We’ll ping your inbox when it fires." />
+            <Empty art="alerts-empty" title="No alerts yet" />
           ) : (
             <ul className="divide-y divide-line">
               {[...price, ...other].map((a, i) => (

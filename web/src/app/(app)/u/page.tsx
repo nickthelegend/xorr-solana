@@ -37,7 +37,7 @@ function Suggested({ me }: { me: string | null }) {
   const top = useMemo(() => (leaders.data?.leaders ?? []).filter((l) => l.wallet !== me).slice(0, 8), [leaders.data, me]);
   if (leaders.error && !leaders.data) return <Failure error={leaders.error} onRetry={leaders.reload} />;
   if (!leaders.data) return <RowsSkeleton rows={3} mark={48} />;
-  if (!top.length) return <Empty art="follow" title="No one to suggest yet" detail="Callers show up here once their calls get copied." action={{ label: "Browse crews", href: "/crews" }} />;
+  if (!top.length) return <Empty art="follow" title="No one to suggest yet" action={{ label: "Browse crews", href: "/crews" }} />;
   return (
     <ul className="divide-y divide-line">
       {top.map((l, i) => (
@@ -65,14 +65,14 @@ export default function FindPeoplePage() {
 
   return (
     <Page width={880}>
-      <PageHead title="Find people" sub="Search by name or @handle" />
+      <PageHead title="Find people" />
       <label className="sx-fade mt-2 flex h-12 items-center gap-2.5 rounded-full bg-raise px-4 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
         <Icon name="search" size={17} />
         <input
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search traders"
+          placeholder="Search by name or @handle"
           aria-label="Search traders by name or handle"
           className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
         />
@@ -105,7 +105,7 @@ export default function FindPeoplePage() {
             ))}
           </ul>
         ) : (
-          <Empty art="search" title={`No one matches “${words}”`} detail="Try the start of their handle." />
+          <Empty art="search" title={`No one matches “${words}”`} />
         )}
       </section>
     </Page>

@@ -87,7 +87,7 @@ const FAQ: readonly [string, string][] = [
 const VENUES = ["xstocks", "jupiter", "phoenix", "jupperps", "pacifica", "adrena", "triad", "pumpfun", "geckoterminal", "solana"];
 
 export default function HelpPage() {
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <Page width={1080}>
       <PageHead title="Help" />
@@ -96,14 +96,13 @@ export default function HelpPage() {
         <img src="/art/scenes/help.png" alt="" width={150} height={150} className="h-[130px] w-[130px] shrink-0 object-contain sm:h-[150px] sm:w-[150px]" />
         <div className="min-w-0">
           <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] sm:text-[32px]">How XORR works</h2>
-          <p className="mt-2 max-w-[560px] text-[15px] leading-relaxed text-ink-2">Stocks, perps, predictions and memes in one Solana app. An agent trades inside limits you sign.</p>
           <nav aria-label="Help sections" className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
             {SECTIONS.map((s) => (
-              <a key={s.key} href={`#${s.key}`} className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#26272a]">
+              <a key={s.key} href={`#${s.key}`} className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#28282d]">
                 {s.title}
               </a>
             ))}
-            <a href="#questions" className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#26272a]">
+            <a href="#questions" className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#28282d]">
               Questions
             </a>
           </nav>
@@ -128,13 +127,6 @@ export default function HelpPage() {
                 ))}
               </div>
             )}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {s.tags.map((t) => (
-                <span key={t} className="inline-flex h-7 items-center rounded-full bg-raise px-2.5 text-[12px] text-ink">
-                  {t}
-                </span>
-              ))}
-            </div>
             {s.link && (
               <Link href={s.link.href} className="mt-auto inline-flex items-center gap-1 self-start pt-4 text-[13px] font-semibold text-ink hover:underline">
                 {s.link.label} <Icon name="chevronRight" size={14} />

@@ -17,7 +17,7 @@ export default function TraderPage() {
   if (!SOLANA_ADDRESS.test(wallet))
     return (
       <Page>
-        <Lost title="That’s not a wallet address" detail="Check the link and try again." action={{ label: "Find people", href: "/u" }} />
+        <Lost title="That’s not a wallet address" action={{ label: "Find people", href: "/u" }} />
       </Page>
     );
   return (

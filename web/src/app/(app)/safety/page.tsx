@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Failure, Skeleton, cx } from "@/components/ui";
+import { Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
 import { Glass, Page, PageHead, PillLink, SceneArt, rise } from "@/components/social/parts";
 import { stopOnSolana } from "@/components/social/revoke";
@@ -20,7 +20,7 @@ import { useAuth } from "@/lib/auth";
 import { SOLANA_RPC } from "@/lib/env";
 import { describe } from "@/lib/errors";
 import { age, shortAddress, usd } from "@/lib/format";
-import { PERMISSION_LABEL, capUsed, permissionLine, permissionState, permissionTitle, plural, termLeft, timeLeft, type PermissionState } from "@/lib/social";
+import { PERMISSION_LABEL, capUsed, permissionState, permissionTitle, plural, termLeft, timeLeft, type PermissionState } from "@/lib/social";
 import { load, useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
 import { xorr } from "@/lib/xorr";
@@ -142,8 +142,6 @@ export default function SafetyPage() {
 
   const d = delegation.data;
   const state = permissionState(d, { error: delegation.error, now: now || undefined });
-  const running =
-    agents.data && strategies.data ? { agents: agents.data.filter((a) => a.hired).length, strategies: strategies.data.filter((s) => s.state === "live").length } : undefined;
   const live = state === "live";
   const spent = capUsed(d);
   const term = termLeft(d, now);
@@ -174,7 +172,7 @@ export default function SafetyPage() {
 
   return (
     <Page width={1080}>
-      <PageHead title="Safety" sub="What your agent may do, and how to stop it" />
+      <PageHead title="Safety" />
       <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* The state and the stop */}
         <section className="sx-fade flex flex-col items-center rounded-panel bg-panel px-5 pb-6 pt-6 text-center sm:px-8">
@@ -188,9 +186,6 @@ export default function SafetyPage() {
           ) : (
             <h2 className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">{stopped ? "Trading is stopped" : permissionTitle(state)}</h2>
           )}
-          <p className="mt-1.5 max-w-[420px] text-[14px] leading-relaxed text-mute">
-            {stopped ? "Signed by you and confirmed on Solana. Your agent can’t move anything now." : permissionLine(state, running)}
-          </p>
 
           {live && !stopped ? (
             <div className="mt-6 flex w-full max-w-[360px] justify-around">
@@ -209,25 +204,27 @@ export default function SafetyPage() {
             ) : live ? (
               <>
                 <HoldButton label="Stop all trading" disabled={!!auth.cannotSign} busy={stage !== null} onCommit={() => void stop()} />
-                <p className="mt-3 text-[12px] leading-relaxed text-mute">
-                  {stage
-                    ? { reading: "Reading which accounts name the agent…", signing: "Sign the stop in your wallet…", landing: "Landing it on Solana…", recording: "Confirmed. Telling XORR…" }[stage]
-                    : auth.cannotSign
-                      ? auth.cannotSign
-                      : "Stops all trading, stop-losses too. Your money stays put."}
+                <p className="mt-2 flex items-center justify-center gap-1 text-[12px] text-mute">
+                  {stage ? (
+                    { reading: "Reading the agent’s accounts…", signing: "Sign in your wallet…", landing: "Landing on Solana…", recording: "Confirmed. Saving…" }[stage]
+                  ) : auth.cannotSign ? (
+                    auth.cannotSign
+                  ) : (
+                    <InfoTip label="What the stop does">Stops all trading, stop-losses too. Your money stays put.</InfoTip>
+                  )}
                 </p>
               </>
             ) : state === "asking" ? (
               <Skeleton className="mx-auto h-14 w-full rounded-full" />
             ) : (
-              <div className="rounded-[14px] bg-raise px-4 py-3 text-left text-[12px] leading-relaxed text-mute">
+              <div className="rounded-[14px] bg-raise px-4 py-3 text-[13px] text-ink-2">
                 {state === "none"
-                  ? "Nothing to stop. Set your agent’s limits in the XORR phone app."
+                  ? "Set limits in the XORR phone app"
                   : state === "stopped"
-                    ? "Resume it from the XORR phone app. Your limits stay the same."
+                    ? "Resume in the XORR phone app"
                     : state === "expired"
-                      ? "Sign a new one in the XORR phone app. Your money is safe."
-                      : "The agent key changed. Reconnect in the XORR phone app. Your money is safe."}
+                      ? "Sign a new one in the XORR phone app"
+                      : "Reconnect in the XORR phone app"}
               </div>
             )}
             {problem && (
@@ -237,19 +234,16 @@ export default function SafetyPage() {
             )}
           </div>
 
-          {/* How the permission works, in three lines. */}
-          <ul className="mt-auto w-full max-w-[420px] space-y-2 pt-8 text-left">
+          {/* The permission's three guards. */}
+          <ul className="mt-auto grid w-full max-w-[420px] grid-cols-3 gap-2 pt-8">
             {[
-              { glass: "gauge", title: "A daily cap", line: "The most your agent can spend in a day." },
-              { glass: "clock", title: "A run time", line: "It stops by itself when the time is up." },
-              { glass: "shield", title: "A kill switch", line: "Hold it here to stop everything at once." },
+              { glass: "gauge", title: "Daily cap" },
+              { glass: "clock", title: "Run time" },
+              { glass: "shield", title: "Kill switch" },
             ].map((x, i) => (
-              <li key={x.title} {...rise(i + 2, "sx-lift flex items-center gap-3 rounded-[14px] bg-raise/60 px-3.5 py-3")}>
+              <li key={x.title} {...rise(i + 2, "flex flex-col items-center gap-2 rounded-[14px] bg-raise/60 px-2 py-3")}>
                 <Glass name={x.glass} size={28} />
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold">{x.title}</span>
-                  <span className="block text-[12px] text-mute">{x.line}</span>
-                </span>
+                <span className="text-[12px] font-semibold">{x.title}</span>
               </li>
             ))}
           </ul>
@@ -260,20 +254,20 @@ export default function SafetyPage() {
           <section className="rounded-panel bg-panel">
             <div className="flex items-center gap-3 px-4 pt-4">
               <Glass name="key" size={30} />
-              <div>
-                <h2 className="text-[14px] font-semibold">Permission</h2>
-                <p className="text-[12px] text-mute">As the chain holds it</p>
-              </div>
+              <h2 className="flex items-center gap-1 text-[14px] font-semibold">
+                Permission
+                <InfoTip label="What the agent may do" align="left">The agent can spend approved USDC and sell your stocks. Nothing else.</InfoTip>
+              </h2>
             </div>
             {d === undefined && delegation.error ? (
-              <p className="px-4 pb-1 pt-3 text-[13px] leading-relaxed text-mute">Couldn’t read it right now. Anything you signed still holds.</p>
+              <p className="px-4 pb-4 pt-3 text-[13px] text-mute">Unavailable right now</p>
             ) : d === undefined ? (
               <div className="space-y-2 p-4">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-2/3" />
               </div>
             ) : d === null ? (
-              <p className="px-4 pb-4 pt-3 text-[13px] leading-relaxed text-mute">You haven’t signed one, so no agent can touch your wallet.</p>
+              <p className="px-4 pb-4 pt-3 text-[13px] text-mute">None signed</p>
             ) : (
               <dl className="mt-2 divide-y divide-line text-[13px]">
                 {[
@@ -291,7 +285,6 @@ export default function SafetyPage() {
                 ))}
               </dl>
             )}
-            <p className="px-4 pb-4 pt-2 text-[11px] leading-relaxed text-faint">The agent can spend approved USDC and sell your stocks. Nothing else.</p>
           </section>
 
           {/* What can trade, and where money may go */}
@@ -301,7 +294,7 @@ export default function SafetyPage() {
             <Line
               glass="lock"
               label="Withdrawal allowlist"
-              sub={allow.data ? `Money can only go here. New ones wait ${allow.data.coolingOffHours} hours.` : undefined}
+              sub={allow.data ? `New ones wait ${allow.data.coolingOffHours}h` : undefined}
               value={allow.data ? plural(allow.data.addresses.length, "address", "addresses") : allow.error ? "Unavailable" : null}
             />
           </section>
@@ -317,7 +310,7 @@ export default function SafetyPage() {
                 <Skeleton className="h-4 w-3/4" />
               </div>
             ) : events.length === 0 ? (
-              <p className="px-4 pb-4 pt-2 text-[12px] text-mute">Nothing yet. Grants, stops and blocked trades show here.</p>
+              <p className="px-4 pb-4 pt-2 text-[12px] text-mute">Nothing yet</p>
             ) : (
               <ul className="mt-1 divide-y divide-line">
                 {events.map((e, i) => (
@@ -325,7 +318,7 @@ export default function SafetyPage() {
                     <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "block" ? "bg-down" : "bg-mute")} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">{e.action}</span>
-                      <span className="block text-[12px] leading-snug text-mute">{e.detail}</span>
+                      <span className="block text-[12px] leading-snug text-mute [overflow-wrap:anywhere]">{e.detail}</span>
                     </span>
                     <span className="num shrink-0 text-[11px] text-faint">{e.at ? `${age(e.at)} ago` : e.t}</span>
                   </li>

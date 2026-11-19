@@ -280,7 +280,7 @@ function Room({ crew }: { crew: string }) {
             <Skeleton className="h-24 w-1/2" />
           </div>
         ) : messages.length === 0 ? (
-          <Empty icon="chat" art="call-megaphone" title="No messages yet" detail="Say hello, or post a call the crew can copy." />
+          <Empty icon="chat" art="call-megaphone" title="No messages yet" />
         ) : (
           messages.map((m, i) => {
             const mine = m.author.wallet === address;
@@ -491,7 +491,7 @@ function Crews() {
                 <Skeleton className="h-9" />
               </div>
             ) : mine.data.crews.length === 0 ? (
-              <p className="p-3 text-[12px] text-faint">You are in no crew yet.</p>
+              <p className="p-3 text-[12px] text-faint">No crews yet</p>
             ) : (
               <CrewList crews={mine.data.crews} active={tab === "room" ? current : null} onPick={(id) => { setActive(id); setTab("room"); }} />
             )}
@@ -541,7 +541,6 @@ function Crews() {
                 icon="users"
                 art="crew"
                 title="No crew room yet"
-                detail="Crews share trade calls you can copy. Join one or start your own."
                 action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}
               />
               {(discover.data?.crews.length ?? 0) > 0 && (

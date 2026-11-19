@@ -44,7 +44,7 @@ function InboxInner() {
 
   return (
     <Page width={1240}>
-      <PageHead title="Inbox" sub="Messages, alerts and follow requests" actions={<RoundIcon icon="search" label="Find people" href="/u" />} />
+      <PageHead title="Inbox" actions={<RoundIcon icon="search" label="Find people" href="/u" />} />
       <div className="mb-3 border-b border-line">{tabs}</div>
       {tab === "messages" ? (
         <MessengerFrame key="messages">
