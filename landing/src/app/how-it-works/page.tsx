@@ -25,8 +25,8 @@ const STEPS = [
   {
     title: "Add USDC, and a little SOL for fees.",
     body: "Send them to the address the app shows, or scan its Solana Pay code. Your balance is one number on Home.",
-    screen: "/screens/13-deposit.webp",
-    alt: "The Add money screen in the XORR app with the wallet address, a copy button and ways to fund it.",
+    screen: "/screens/01-home.webp",
+    alt: "The XORR app's Home tab: the balance as one number, Add money and Trade, and popular stocks to start with.",
     art: "/art/scenes/deposit.webp",
   },
   {
@@ -79,9 +79,9 @@ export default function HowItWorks() {
                   </h2>
                   <p className="mt-4 max-w-md text-[16px] leading-[1.65] text-ink/62">{s.body}</p>
                 </div>
-                <div className="relative flex h-[420px] items-start justify-center sm:h-[460px]">
+                <div className="relative flex h-[420px] items-start justify-end sm:h-[460px] md:pr-[4%]">
                   <div aria-hidden className="absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-[80px]" />
-                  <Art src={s.art} size={720} sizes="200px" className="absolute left-0 top-[10%] z-20 w-[38%] max-w-[200px]" drift="slow" delay={i * 0.5} />
+                  <Art src={s.art} size={720} sizes="200px" className="absolute bottom-[16%] left-0 z-30 w-[40%] max-w-[210px]" drift="slow" delay={i * 0.5} />
                   <Phone src={s.screen} alt={s.alt} sizes="260px" className="relative z-10 w-[58%] max-w-[260px]" />
                   <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-b from-transparent to-panel" />
                 </div>

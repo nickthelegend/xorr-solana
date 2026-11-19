@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { LiveNumber, LiveSummary } from "@/lib/live-types";
+import { Ticker } from "@/components/live/Ticker";
 import { timeUtc, useJson } from "@/components/live/useJson";
 
 type Tile = { key: keyof Omit<LiveSummary, "readAt" | "cluster">; label: string; note: string; href?: string };
@@ -86,6 +87,7 @@ export function LiveStrip() {
         {allFailed ? (
           <p className="px-6 pb-5 text-[12.5px] text-ink/40 sm:px-8">{(data!.perpsVenues as { reason: string }).reason}</p>
         ) : null}
+        <Ticker />
       </div>
     </section>
   );

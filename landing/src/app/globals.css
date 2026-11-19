@@ -31,6 +31,16 @@
   --animate-pulse-dot: pulse-dot 2.2s ease-out infinite;
   --animate-rise: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-marquee: marquee 70s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
 
   /* 2–6 px of drift: art that breathes rather than bounces. */
   @keyframes float {

@@ -46,3 +46,7 @@ export type VerifyAnswer =
       readAt: string;
     }
   | { error: string };
+
+/** One price on the ticker: a perps market's mark across its venues, or a tokenized stock's pool price. */
+export type Ticker = { symbol: string; kind: "perp" | "stock"; price: number; changePct: number | null; venues: number | null };
+export type TickersAnswer = { readAt: string; tickers: Ticker[] } | { error: string };
