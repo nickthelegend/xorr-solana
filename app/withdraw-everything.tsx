@@ -14,7 +14,7 @@
  * destination is chosen by a tap, never by default — this moves everything, and where it goes is not
  * a guess to make on someone's behalf.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
@@ -22,15 +22,17 @@ import {
   BackButton,
   Button,
   Fill,
+  InfoButton,
+  InfoSheet,
   NoteStrip,
   Panel,
-  PanelIcon,
   PanelRow,
   Press,
   Screen,
   Tag,
   Text,
   colors,
+  divider,
   money,
   size,
   space,
@@ -88,10 +90,26 @@ function WithdrawEverything() {
     exitsFigure,
   } = useWithdrawPlan();
 
+  const [info, setInfo] = useState(false);
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
       <BackButton onPress={() => goBack()} />
-      <Text variant="screenTitle">Withdraw everything</Text>
+      <Text variant="screenTitle" style={{ flex: 1 }} numberOfLines={1}>
+        Withdraw everything
+      </Text>
+      <InfoButton onPress={() => setInfo(true)} accessibilityLabel="How withdrawing everything works" />
+      {/* How it works, which used to sit on the screen as a subtitle and footnotes. */}
+      <InfoSheet
+        visible={info}
+        title="How it works"
+        onClose={() => setInfo(false)}
+        lines={[
+          'Sell everything, then send it all to one saved address on your allowlist.',
+          isSolana ? 'You sign each sale, each agent wallet’s return, and the send.' : 'The bot sells. Only you can send.',
+          isSolana ? 'SOL stays, for network fees.' : 'ETH stays, for network fees.',
+          'A finished step can’t be undone.',
+        ]}
+      />
     </View>
   );
 
@@ -110,7 +128,7 @@ function WithdrawEverything() {
       {header}
 
       <Text variant="meta" style={{ marginTop: space.s6 }}>
-        Sell everything, then send it all to one saved address.
+        Sells all, sends to one address
       </Text>
 
       <Fill style={{ marginTop: space.s14 }}>
@@ -120,17 +138,12 @@ function WithdrawEverything() {
           ) : (
             <View style={{ gap: space.s14 }}>
               {/* Send's layout (2026-11-19): where it goes as one grey card of choices, Manage on it. */}
-              <Panel
-                title="To"
-                sub="One saved address gets everything"
-                mark={<PanelIcon name="send" />}
-                action={{ label: 'Manage', onPress: () => router.push('/allowlist') }}
-              >
+              <Panel plain title="To" action={{ label: 'Manage', onPress: () => router.push('/allowlist') }}>
                 {allowlist.loading ? (
                   <Text variant="meta">Reading your allowlist…</Text>
                 ) : allowlist.error && allowlist.addresses.length === 0 ? (
                   <Text variant="meta" color={colors.down}>
-                    Your allowlist could not be read: {errorText(allowlist.error)}
+                    {`Couldn’t read your allowlist: ${errorText(allowlist.error)}`}
                   </Text>
                 ) : allowlist.addresses.length === 0 ? (
                   <PanelRow label="No saved addresses yet" value="Add one" tone="accent" onPress={() => router.push('/allowlist')} />
@@ -148,7 +161,7 @@ function WithdrawEverything() {
                             setChosen(a.address);
                             setConfirming(false);
                           }}
-                          style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
+                          style={[{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.s10 }, divider]}
                         >
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text variant="rowTitle" numberOfLines={1}>
@@ -183,15 +196,15 @@ function WithdrawEverything() {
                     ))}
                     {allowlist.usable.length === 0 ? (
                       <Text variant="meta" color={colors.warn}>
-                        None is unlocked yet.
+                        None unlocked yet
                       </Text>
                     ) : null}
                   </View>
                 )}
               </Panel>
 
-              <Panel title="In this order" mark={<PanelIcon name="history" />}>
-                <View style={{ gap: space.s14, marginTop: space.s6 }}>
+              <Panel plain title="In this order">
+                <View>
                   <PlanLine n={1} title="Sell every position" detail={sells} figure={sellsFigure} />
                   {isSolana ? (
                     <PlanLine
@@ -199,12 +212,12 @@ function WithdrawEverything() {
                       title="Bring your agents’ USDC home"
                       detail={
                         agentFunds.error
-                          ? 'Could not read your agents’ wallets.'
+                          ? 'Couldn’t read your agents’ wallets'
                           : agentFunds.data === undefined
                             ? 'Reading your agents’ wallets…'
                             : agentHeld.length === 0
-                              ? 'No agent holds any USDC.'
-                              : `${agentHeld.map((w) => `${money(w.usdc)} from ${w.name}`).join(', ')}. You sign each.`
+                              ? 'No agent holds any USDC'
+                              : agentHeld.map((w) => `${money(w.usdc)} from ${w.name}`).join(', ')
                       }
                     />
                   ) : (
@@ -213,19 +226,19 @@ function WithdrawEverything() {
                   <PlanLine
                     n={3}
                     title="Send your USDC"
-                    detail={`All of it, to ${destination ? destination.label : 'the address you choose'}. You sign it.`}
+                    detail={destination ? `To ${destination.label}` : 'Choose an address above'}
                   />
                 </View>
               </Panel>
-              <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
-                {preview.data?.skipped && preview.data.skipped.length > 0 && preview.data.dustBelowUsd !== undefined
-                  ? `${preview.data.skipped.join(', ')} ${preview.data.skipped.length === 1 ? 'stays' : 'stay'}: under ${money(preview.data.dustBelowUsd)}. `
-                  : ''}
-                {isSolana ? 'SOL stays, for network fees.' : 'ETH stays, for network fees.'}
-              </Text>
+              {/* What the plan leaves behind as dust is data, so it stays; the fee token's note is behind (i). */}
+              {preview.data?.skipped && preview.data.skipped.length > 0 && preview.data.dustBelowUsd !== undefined ? (
+                <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
+                  {`${preview.data.skipped.join(', ')} ${preview.data.skipped.length === 1 ? 'stays' : 'stay'}: under ${money(preview.data.dustBelowUsd)}`}
+                </Text>
+              ) : null}
 
               {confirming && destination ? (
-                <NoteStrip kind="risk">{`Everything goes to ${destination.label}. A finished step can’t be undone.`}</NoteStrip>
+                <NoteStrip kind="risk">A finished step can’t be undone</NoteStrip>
               ) : null}
             </View>
           )}
@@ -266,16 +279,13 @@ function WithdrawEverything() {
           />
         </>
       )}
-      <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s12 }}>
-        {isSolana ? "You sign each sale and the send." : "The bot sells. Only you can send."}
-      </Text>
     </Screen>
   );
 }
 
 function PlanLine({ n, title, detail, figure }: { n: number; title: string; detail: string; figure?: FigureKind }) {
   return (
-    <View style={{ flexDirection: 'row', gap: space.s12 }}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60, paddingVertical: space.s8 }, divider]}>
       <View
         style={{
           width: 24,

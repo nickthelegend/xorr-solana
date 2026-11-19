@@ -16,9 +16,10 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  InfoButton,
+  InfoSheet,
   LoadingRows,
   Panel,
-  PanelIcon,
   PanelRow,
   Placeholder,
   Press,
@@ -80,13 +81,34 @@ function Deposit() {
   } = useDeposit();
 
   const status = faucet.data;
+  const [info, setInfo] = useState(false);
 
   const header = (
     <View style={{ paddingHorizontal: space.gutter }}>
       <HeaderBar
         onBack={goBack}
         title={<Text variant="screenTitle">Add money</Text>}
-        right={<NetworkChip />}
+        right={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+            <NetworkChip />
+            <InfoButton onPress={() => setInfo(true)} accessibilityLabel="About this network and adding money" />
+          </View>
+        }
+      />
+      {/* What sat under the card and at the foot as footnotes: which money this network takes, and the card route. */}
+      <InfoSheet
+        visible={info}
+        title="Adding money"
+        onClose={() => setInfo(false)}
+        lines={[
+          // On Solana the note also asks for SOL: without it no fee can be paid, and mainnet has no faucet.
+          depositQrWorks && !isSolana ? `Send only USDC on ${chainLabel}.` : depositQrNote,
+          address && !cardsReachHere
+            ? 'A card pays in on the real network, not on this copy of it.'
+            : address && moonPay.data && !moonPay.data.configured
+              ? 'No card deposits here yet. Send USDC from any Solana wallet or exchange to this address.'
+              : null,
+        ]}
       />
     </View>
   );
@@ -155,12 +177,6 @@ function Deposit() {
               </Press>
             ) : null}
           </Rise>
-          <Rise index={1}>
-            <Text variant="footnote" color={colors.ink55} align="center" style={{ paddingHorizontal: space.s8 }}>
-              {/* On Solana the note also asks for SOL: without it no fee can be paid, and mainnet has no faucet. */}
-              {depositQrWorks && !isSolana ? `Send only USDC on ${chainLabel}.` : depositQrNote}
-            </Text>
-          </Rise>
 
           {address && cardsReachHere && moonPay.data?.configured ? (
             <Button label="Buy with card · MoonPay Sandbox" variant="secondary" loading={openingMoonPay} onPress={buyWithMoonPay} />
@@ -182,9 +198,10 @@ function Deposit() {
             <Placeholder height={size.button} style={{ borderRadius: radius.card }} />
           ) : status.available && status.usdc !== null ? (
             <Rise index={3}>
-              <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
+              <Panel plain title="Test money">
                 <Button
                   label={`Get ${quantity(status.usdc, 0)} test USDC`}
+                  variant="secondary"
                   loading={asking}
                   disabled={!status.wallet?.canAsk}
                   onPress={ask}
@@ -193,7 +210,7 @@ function Deposit() {
                 {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
                 {status.wallet === null ? (
                   <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
-                    Set up your wallet first.
+                    Set up your wallet first
                   </Text>
                 ) : status.wallet?.nextAt ? (
                   <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
@@ -205,16 +222,8 @@ function Deposit() {
             </Rise>
           ) : null}
 
-          {address && !cardsReachHere ? (
-            <Text variant="footnote" color={colors.ink40} align="center">
-              A card pays in on the real network, not on this copy of it.
-            </Text>
-          ) : address && moonPay.data && !moonPay.data.configured ? (
-            // Not a fault to report (2026-09-25): there is simply no card route, and the address above is the way in.
-            <Text variant="footnote" color={colors.ink40} align="center">
-              No card deposits here yet. Send USDC from any Solana wallet or exchange to this address.
-            </Text>
-          ) : address && moonPay.error ? (
+          {/* No card route here is not a fault (2026-09-25): it is said behind the (i) button. A failed read still shows. */}
+          {address && cardsReachHere && moonPay.error ? (
             <Text variant="footnote" color={colors.ink40} align="center">
               {errorText(moonPay.error)}
             </Text>
@@ -263,7 +272,7 @@ function Funds({
   }, [arrivals.count]);
 
   return (
-    <Panel title="Balance" sub={error && data ? `Couldn’t refresh · last read ${clock(dataAt)}` : 'Read from the chain every few seconds'} mark={<PanelIcon name="deposit" />}>
+    <Panel plain title="Balance" sub={error && data ? `Couldn’t refresh · last read ${clock(dataAt)}` : undefined}>
       {data ? (
         <View>
           <PanelRow label="USDC" mark={<TokenLogo symbol="USDC" />} value={<Holding figure={quantity(data.usdc.amount, USDC_DIGITS)} arrivals={arrivals.usdc} />} />

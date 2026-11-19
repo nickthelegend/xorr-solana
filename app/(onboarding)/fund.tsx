@@ -22,8 +22,10 @@ import {
   Button,
   ErrorState,
   Fill,
+  InfoButton,
+  InfoSheet,
   Panel,
-  PanelIcon,
+  PanelRow,
   Placeholder,
   Press,
   Progress,
@@ -83,6 +85,7 @@ export default function Fund() {
   const [openingMoonPay, setOpeningMoonPay] = useState(false);
   const [moonPayError, setMoonPayError] = useState<string>();
   const [outcome, setOutcome] = useState<FaucetOutcome>();
+  const [info, setInfo] = useState(false);
   // One key per claim, kept through a timeout, as Deposit's claim does: a retry asks after the first, never sends twice.
   const keys = useIntentKeys();
 
@@ -140,11 +143,23 @@ export default function Fund() {
           </Text>
           {/* The network, named where money moves, and the way to every network xorr runs on. */}
           <NetworkChip />
+          <InfoButton onPress={() => setInfo(true)} accessibilityLabel="About this network and its funds" />
         </View>
         <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
           Send USDC to your address.
         </Text>
       </Rise>
+
+      {/* What sat under the card as footnotes: which money this network takes, and why test money may be unavailable. */}
+      <InfoSheet
+        visible={info}
+        title="Funding this wallet"
+        onClose={() => setInfo(false)}
+        lines={[
+          depositQrWorks ? `Send only USDC on ${chainLabel}.` : depositQrNote,
+          status && !status.available && status.reason && status.reason !== 'real_money' ? status.detail : null,
+        ]}
+      />
 
       {/*
         Scrolls. The code made this screen taller than a short phone.
@@ -176,7 +191,7 @@ export default function Fund() {
                 ) : null}
                 <View style={{ gap: space.s4 }}>
                   <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
-                    Send USDC to
+                    {depositQrWorks ? `Send only USDC on ${chainLabel}` : 'Send test USDC to'}
                   </Text>
                   <Text variant="rowTitle" color={colors.brandCardInk} selectable>
                     {address ?? 'Setting up your wallet…'}
@@ -204,9 +219,6 @@ export default function Fund() {
                   </Press>
                 ) : null}
               </View>
-              <Text variant="footnote" color={colors.ink55} align="center">
-                {depositQrWorks ? `Send only USDC on ${chainLabel}.` : depositQrNote}
-              </Text>
               {address && moonPay.data?.configured ? (
                 <Button label="Buy with card · MoonPay Sandbox" variant="secondary" loading={openingMoonPay} onPress={buyWithMoonPay} />
               ) : null}
@@ -225,9 +237,10 @@ export default function Fund() {
             <Placeholder height={size.button} style={{ borderRadius: radius.card }} />
           ) : status.available && status.usdc !== null ? (
             <Rise index={2}>
-              <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
+              <Panel plain title="Test money">
                 <Button
                   label={`Get ${quantity(status.usdc, 0)} test USDC`}
+                  variant="secondary"
                   loading={asking}
                   disabled={!status.wallet?.canAsk}
                   onPress={ask}
@@ -236,7 +249,7 @@ export default function Fund() {
                 {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
                 {status.wallet === null ? (
                   <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
-                    Set up your wallet first.
+                    Set up your wallet first
                   </Text>
                 ) : status.wallet?.nextAt ? (
                   <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
@@ -251,10 +264,9 @@ export default function Fund() {
               A test network whose faucet can't send right now says why (2026-11-19), instead of the section quietly
               not being there: e.g. a local chain started without XORR's bootstrap, whose USDC XORR cannot mint.
             */
-            <Panel title="Test money" sub="Not available on this chain right now" mark={<PanelIcon name="gift" />}>
-              <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s4 }}>
-                {status.detail}
-              </Text>
+            <Panel plain>
+              {/* Why, in full, is behind the (i) button. */}
+              <PanelRow label="Test money" value="Unavailable" tone="muted" onPress={() => setInfo(true)} />
             </Panel>
           ) : null}
         </ScrollView>

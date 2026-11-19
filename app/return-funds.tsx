@@ -21,11 +21,12 @@ import {
   Button,
   ErrorState,
   HeaderBar,
+  InfoButton,
+  InfoSheet,
   LoadingRows,
   NoteStrip,
   Press,
   Panel,
-  PanelIcon,
   PanelRow,
   Price,
   Screen,
@@ -116,6 +117,7 @@ export default function ReturnFunds() {
   const [typed, setTyped] = useState('');
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string>();
+  const [info, setInfo] = useState(false);
 
   const found = funder.data?.address ? funder.data : undefined;
   const custom = typing ? validKey(typed) : undefined;
@@ -167,7 +169,28 @@ export default function ReturnFunds() {
     router.push({ pathname: '/send', params: { to: destination, asset, amount } } as never);
   }
 
-  const header = <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Return funds</Text>} />;
+  const header = (
+    <HeaderBar
+      onBack={goBack}
+      title={<Text variant="screenTitle">Return funds</Text>}
+      right={<InfoButton onPress={() => setInfo(true)} accessibilityLabel="How returning funds works" />}
+    />
+  );
+  // What sat on the screen as a paragraph and step notes, kept one tap away.
+  const howItWorks = (
+    <InfoSheet
+      visible={info}
+      title="How it works"
+      onClose={() => setInfo(false)}
+      lines={[
+        'Everything in this wallet goes back to the wallet that funded it. You tap every sale and every send yourself; nothing here moves money on its own.',
+        `Send only goes to allowlisted addresses, after a ${allowlist.coolingOffHours !== undefined ? `${allowlist.coolingOffHours}-hour ` : ''}cooling-off.`,
+        'Sell your stocks first, so their USDC goes too.',
+        `SOL goes last, because it pays the fees for the steps above. ${SOL_FEE_RESERVE} SOL stays behind for its own send’s fee.`,
+        'Stop your agents first in Safety, so nothing buys back in while you empty the wallet.',
+      ]}
+    />
+  );
 
   if (signedOut) {
     return (
@@ -184,9 +207,9 @@ export default function ReturnFunds() {
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>
         {header}
+        {howItWorks}
         <Text variant="meta" style={{ marginTop: space.s6 }}>
-          Everything in this wallet, back to the wallet that funded it. You tap every sale and every send yourself —
-          nothing here moves money on its own.
+          Back to where it came from
         </Text>
       </View>
 
@@ -195,8 +218,8 @@ export default function ReturnFunds() {
         contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30 }}
       >
         {/* ── Where it goes back to ─────────────────────────────────────────── */}
-        {/* Sanctum's detail cards (2026-11-19): where it goes, what is here and the steps, one grey card each. */}
-        <Panel title="Sending back to" mark={<PanelIcon name="send" />} style={{ marginTop: space.s16 }}>
+        {/* Home's look (2026-11-20): where it goes, what is here and the steps, each a section of rows on black. */}
+        <Panel plain title="Sending back to" style={{ marginTop: space.s8 }}>
           <View style={{ marginTop: space.s4 }}>
             {typing ? null : funder.error ? (
               <ErrorState error={funder.error} onRetry={funder.reload} />
@@ -204,7 +227,7 @@ export default function ReturnFunds() {
               <LoadingRows count={1} height={size.rowLg} />
             ) : found ? (
               <View style={{ gap: space.s6 }}>
-                <Text variant="secondary">{shortAddress(found.address, 4, 4)}</Text>
+                <Text variant="rowTitle">{shortAddress(found.address, 4, 4)}</Text>
                 {/* The funding transaction itself, on Solscan, so the claim can be checked rather than taken. */}
                 <Press
                   onPress={() => void Linking.openURL(`https://solscan.io/tx/${found.signature}`)}
@@ -212,15 +235,17 @@ export default function ReturnFunds() {
                   accessibilityLabel="Open the funding transaction on Solscan"
                 >
                   <Text variant="secondarySm" color={colors.ink55}>
-                    it funded this wallet{found.at !== null ? ` on ${day(found.at)}` : ''} with{' '}
-                    {found.asset === 'USDC' ? `${quantity(found.amount, 2)} USDC` : `${quantity(found.amount)} SOL`} (tx{' '}
-                    {found.signature.slice(0, 4)}…) ›
+                    {[
+                      found.at !== null ? `Funded ${day(found.at)}` : 'Funded',
+                      found.asset === 'USDC' ? `${quantity(found.amount, 2)} USDC` : `${quantity(found.amount)} SOL`,
+                      `tx ${found.signature.slice(0, 4)}… ›`,
+                    ].join(' · ')}
                   </Text>
                 </Press>
               </View>
             ) : (
               <Text variant="secondary" color={colors.ink55}>
-                Nothing in this wallet’s history shows where it was funded from. Enter the address to send it back to.
+                No funder found · enter an address
               </Text>
             )}
 
@@ -252,7 +277,7 @@ export default function ReturnFunds() {
                 </View>
                 {typed.trim() && !custom ? (
                   <Text variant="footnote" color={colors.down} style={{ marginTop: space.s6 }}>
-                    That is not a Solana address.
+                    Not a Solana address
                   </Text>
                 ) : null}
               </View>
@@ -278,7 +303,7 @@ export default function ReturnFunds() {
               <View style={{ marginTop: space.s14, gap: space.s8 }}>
                 {toSelf ? (
                   <Text variant="secondarySm" color={colors.down}>
-                    That is this wallet’s own address.
+                    This wallet’s own address
                   </Text>
                 ) : allowlist.loading ? (
                   <Text variant="secondarySm" color={colors.ink55}>
@@ -290,15 +315,12 @@ export default function ReturnFunds() {
                   </Text>
                 ) : listed ? (
                   <Text variant="secondarySm" color={colors.ink55}>
-                    On your allowlist, cooling off — usable from {usableFromText(listed)}.
+                    {`Cooling off · usable from ${usableFromText(listed)}`}
                   </Text>
                 ) : (
                   <>
                     <Text variant="secondarySm" color={colors.ink55}>
-                      Not on your allowlist yet. Send only goes to allowlisted addresses
-                      {allowlist.coolingOffHours !== undefined
-                        ? `, after a ${allowlist.coolingOffHours}-hour cooling-off.`
-                        : ', after a cooling-off.'}
+                      Not on your allowlist yet
                     </Text>
                     <Button
                       label={adding ? 'Adding…' : 'Add to allowlist'}
@@ -319,7 +341,7 @@ export default function ReturnFunds() {
         </Panel>
 
         {/* ── What's in the wallet ─────────────────────────────────────────── */}
-        <Panel title="In this wallet" mark={<PanelIcon name="assets" />} style={{ marginTop: space.s14 }}>
+        <Panel plain title="In this wallet" style={{ marginTop: space.s14 }}>
           {tokens.error && !tokens.data ? (
             <ErrorState error={tokens.error} onRetry={tokens.reload} />
           ) : tokens.loading && !tokens.data ? (
@@ -339,13 +361,13 @@ export default function ReturnFunds() {
         </Panel>
 
         {/* ── Steps ─────────────────────────────────────────────────────────── */}
-        <Panel title="Steps" sub="You tap every sale and every send" mark={<PanelIcon name="history" />} style={{ marginTop: space.s14 }}>
+        <Panel plain title="Steps" style={{ marginTop: space.s14 }}>
           {tokens.data ? (
             <>
               <StepHead n={1} title="Sell your stocks back to USDC" done={stocks.length === 0} />
               {stocks.length === 0 ? (
                 <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s6 }}>
-                  No stocks held.
+                  No stocks held
                 </Text>
               ) : (
                 stocks.map((t) => (
@@ -374,11 +396,6 @@ export default function ReturnFunds() {
               <StepHead n={2} title="Send your USDC" done={usdc === 0} />
               {usdc > 0 ? (
                 <View style={{ marginTop: space.s8, gap: space.s6 }}>
-                  {stocks.length > 0 ? (
-                    <Text variant="secondarySm" color={colors.ink55}>
-                      Sell your stocks first, so their USDC goes too.
-                    </Text>
-                  ) : null}
                   <Button
                     label={`Send ${quantity(usdc, 2)} USDC`}
                     variant="secondary"
@@ -388,7 +405,7 @@ export default function ReturnFunds() {
                 </View>
               ) : (
                 <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s6 }}>
-                  No USDC left.
+                  No USDC left
                 </Text>
               )}
 
@@ -396,8 +413,7 @@ export default function ReturnFunds() {
               {solWorthIt ? (
                 <View style={{ marginTop: space.s8, gap: space.s6 }}>
                   <Text variant="secondarySm" color={colors.ink55}>
-                    Last, because it pays the fees for the steps above. {SOL_FEE_RESERVE} SOL stays behind for this send’s
-                    own fee.
+                    {`${SOL_FEE_RESERVE} SOL stays for the fee`}
                   </Text>
                   <Button
                     label={`Send ${floorTo(solToSend, 6)} SOL`}
@@ -408,19 +424,19 @@ export default function ReturnFunds() {
                 </View>
               ) : (
                 <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s6 }}>
-                  {sol > 0 ? 'Too little SOL left to be worth sending.' : 'No SOL left.'}
+                  {sol > 0 ? 'Too little SOL to send' : 'No SOL left'}
                 </Text>
               )}
 
               {!canSend && destination && !toSelf && (usdc > 0 || solWorthIt) ? (
                 <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s12 }}>
-                  The send buttons open once the address is usable on your allowlist.
+                  Sends open once the address is usable
                 </Text>
               ) : null}
             </>
           ) : (
             <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s6 }}>
-              The steps appear once the wallet’s balances are read.
+              Waiting on balances
             </Text>
           )}
         </Panel>
@@ -428,12 +444,10 @@ export default function ReturnFunds() {
         {/* ── Trading ───────────────────────────────────────────────────────── */}
         <View style={{ marginTop: space.s14, gap: space.s10 }}>
           {grant === undefined ? null : tradingStopped ? (
-            <NoteStrip kind="acted">Trading is stopped. No agent can trade from this wallet.</NoteStrip>
+            <NoteStrip kind="acted">Trading is stopped</NoteStrip>
           ) : (
             <>
-              <NoteStrip kind="risk">
-                Agents can still trade from this wallet. Stop them first so nothing buys back in while you empty it.
-              </NoteStrip>
+              <NoteStrip kind="risk">Agents can still trade here</NoteStrip>
               <Button label="Open Safety" variant="ghost" onPress={() => router.push('/safety')} />
             </>
           )}

@@ -24,7 +24,6 @@ import {
   Fill,
   NoteStrip,
   Panel,
-  PanelIcon,
   PanelRow,
   Pill,
   Press,
@@ -32,6 +31,7 @@ import {
   Screen,
   Text,
   colors,
+  divider,
   money,
   quantity,
   size,
@@ -147,7 +147,7 @@ function Send() {
           */}
           {listed.error ? (
             <Text variant="meta" color={colors.down} align="center">
-              Couldn’t load tokens.
+              Couldn’t load tokens
             </Text>
           ) : listed.loading && !listed.data ? (
             <Text variant="meta" align="center">
@@ -155,7 +155,7 @@ function Send() {
             </Text>
           ) : sendable.length === 0 ? (
             <Text variant="meta" align="center">
-              Nothing to send here.
+              Nothing to send here
             </Text>
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s8 }}>
@@ -176,12 +176,8 @@ function Send() {
           )}
 
           <Rise index={2}>
-            <Panel
-              title="To"
-              sub="Only addresses on your allowlist"
-              mark={<PanelIcon name="send" />}
-              action={{ label: 'Manage', onPress: () => router.push('/allowlist') }}
-            >
+            {/* Only allowlisted addresses can be chosen; Manage is the way to the list. */}
+            <Panel plain title="To" action={{ label: 'Manage', onPress: () => router.push('/allowlist') }}>
               {listLoading ? (
                 <Text variant="meta">Loading…</Text>
               ) : listError && addresses.length === 0 ? (
@@ -202,7 +198,7 @@ function Send() {
                         accessibilityState={{ selected: on }}
                         accessibilityLabel={`${a.label}, ${a.address}`}
                         onPress={() => setChosen(a.address)}
-                        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
+                        style={[{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.s10 }, divider]}
                       >
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text variant="rowTitle" numberOfLines={1}>
@@ -230,7 +226,7 @@ function Send() {
                   {/* A linked destination that cannot be sent to yet is named, never swapped for another (2026-09-26). */}
                   {linkedNotUsable && linkedTo ? (
                     <Text variant="meta" color={colors.down} style={{ marginTop: space.s6 }}>
-                      {shortAddress(linkedTo)} is not usable on your allowlist yet. Add it, or choose one above.
+                      {`${shortAddress(linkedTo)} isn’t usable yet`}
                     </Text>
                   ) : null}
                   {/* Pending addresses are shown and cannot be chosen: when each becomes usable is the executor's answer. */}
@@ -248,7 +244,7 @@ function Send() {
           </Rise>
 
           <Rise index={3}>
-            <Panel>
+            <Panel plain>
               {/* The network's price for sending, not the person's money: it stays while balances are hidden. */}
               <PanelRow
                 label="Network fee"
@@ -258,7 +254,6 @@ function Send() {
                   </Price>
                 }
               />
-              <PanelRow label="New addresses" value="Usable after a wait" tone="muted" />
             </Panel>
           </Rise>
 
