@@ -589,7 +589,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
               href={n.href}
               aria-current={isActive(path, n.href) ? "page" : undefined}
               className={cx(
-                "rounded-md px-2.5 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-peri/60",
+                "rounded-md px-2 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-peri/60 xl:px-2.5",
                 isActive(path, n.href) ? "text-peri" : "text-ink hover:text-white/70",
               )}
             >
@@ -619,10 +619,12 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
           <button
             type="button"
             onClick={onDeposit}
+            aria-label="Deposit"
             className="inline-flex h-8 items-center gap-1.5 rounded-full bg-btn px-2.5 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover sm:px-3"
           >
             <Icon name="wallet" size={14} />
-            <span className="hidden sm:inline">Deposit</span>
+            {/* The label makes room for the eight nav items between 1024 and 1280px. */}
+            <span className="hidden sm:inline lg:hidden xl:inline">Deposit</span>
           </button>
           <WalletMenu open={menu === "wallet"} onToggle={() => setMenu(menu === "wallet" ? null : "wallet")} onClose={() => setMenu(null)} onDeposit={onDeposit} />
           <div className="relative hidden xl:block">
