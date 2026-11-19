@@ -94,7 +94,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
           <img src="/art/scenes/profile-banner.png" alt="" className="absolute inset-0 m-auto h-[92%] w-[92%] object-contain" draggable={false} />
         </div>
         <div className="flex items-end justify-between gap-3 px-1 sm:px-4">
-          <div className="-mt-11 sm:-mt-14">
+          <div className="relative z-10 -mt-11 sm:-mt-14">
             {loadingIdentity ? (
               <span className="skeleton block h-[88px] w-[88px] rounded-full sm:h-[120px] sm:w-[120px]" />
             ) : (
@@ -251,9 +251,32 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
       </div>
 
       {/* Rail */}
-      <aside className="min-w-0 space-y-3 lg:pt-[140px]">
+      <aside className="min-w-0 space-y-3">
         {isMe ? <NetWorth /> : null}
         <RecordCard record={record} trader={t} loading={trader.loading && !trader.data} isMe={isMe} />
+        {!isMe && t && t.crews.length > 0 ? (
+          <section className="rounded-panel bg-panel p-1.5">
+            <h2 className="px-2.5 pb-1 pt-2.5 text-[13px] font-semibold">In {plural(t.crews.length, "crew")}</h2>
+            {t.crews.slice(0, 4).map((c) => (
+              <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} className="flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 transition-colors hover:bg-white/[0.04]">
+                <CrewCrest name={c.name} size={30} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium">{c.name}</span>
+                  <span className="block truncate text-[11px] text-mute">
+                    {c.role === "owner" ? "Owner" : c.role === "caller" ? "Caller" : "Member"} · {plural(c.memberCount, "member")}
+                  </span>
+                </span>
+                {c.mine ? <Badge tone="peri">You’re in</Badge> : null}
+              </Link>
+            ))}
+          </section>
+        ) : null}
+        {!isMe && !nobody ? (
+          <section className="flex items-center gap-3 rounded-panel bg-panel p-4">
+            <img src="/art/scenes/follow.png" alt="" width={48} height={48} className="h-12 w-12 object-contain" />
+            <p className="min-w-0 flex-1 text-[12px] leading-relaxed text-mute">Follow to see their calls first. A follow either of you accepts opens messages.</p>
+          </section>
+        ) : null}
         {isMe ? (
           <div className="rounded-panel bg-panel p-1.5">
             {[

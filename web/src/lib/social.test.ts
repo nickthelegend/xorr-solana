@@ -55,7 +55,7 @@ describe("names", () => {
   it("leaves out of the sub-line whatever the name already says", () => {
     expect(personSub({ wallet: W, displayName: "Local tester", handle: "local_tester" }, W)).toBe("@local_tester · 5qqn…opwe");
     expect(personSub({ wallet: W, displayName: null, handle: "local_tester" }, W)).toBe("5qqn…opwe");
-    expect(personSub(null, W)).toBe("5qqn…opwe");
+    expect(personSub(null, W)).toBe("5qqnbM…rJopwe");
   });
 });
 

@@ -22,7 +22,8 @@ import { social } from "./api";
 /** A wallet's own face: the phone's mirrored 5×5 field, drawn in the one accent on the raised grey. */
 export function WalletMark({ address, size = 36, className }: { address: string; size?: number; className?: string }) {
   const field = useMemo(() => walletField(address), [address]);
-  const cell = 100 / 7;
+  const cell = 100 / 8.4;
+  const pad = (100 - cell * 5) / 2;
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" className={cx("shrink-0 rounded-full", className)} aria-hidden>
       <rect width="100" height="100" fill={THEME.raise} />
@@ -31,8 +32,8 @@ export function WalletMark({ address, size = 36, className }: { address: string;
           on ? (
             <rect
               key={`${r}-${c}`}
-              x={cell * (c + 1)}
-              y={cell * (r + 1)}
+              x={pad + cell * c}
+              y={pad + cell * r}
               width={cell + 0.4}
               height={cell + 0.4}
               rx={2.2}

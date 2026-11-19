@@ -66,7 +66,9 @@ export function personSub(p: Person | null | undefined, wallet: string): string 
   const name = personName(p, wallet);
   const handle = p?.handle && name !== `@${p.handle}` ? `@${p.handle}` : null;
   const short = shortWallet(wallet);
-  return [handle, name === short ? null : short].filter(Boolean).join(" · ") || short;
+  // A wallet with no name shows the 4…4 form as its name, so the line under it gives more of the address.
+  const longer = wallet.length > 13 ? `${wallet.slice(0, 6)}…${wallet.slice(-6)}` : wallet;
+  return [handle, name === short ? longer : short].filter(Boolean).join(" · ");
 }
 
 /* ───────────────────────── profile edits ───────────────────────── */

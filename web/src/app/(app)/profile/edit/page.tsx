@@ -103,7 +103,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
           <h2 className="text-[14px] font-semibold">Avatar</h2>
           <p className="mt-0.5 text-[12px] text-mute">One of XORR’s agents, or your wallet’s own face.</p>
           <div role="radiogroup" aria-label="Avatar" className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 xl:grid-cols-9">
-            <AvatarChoice on={draft.avatar === null} onPick={() => set("avatar", null)} label="Wallet face">
+            <AvatarChoice on={draft.avatar === null} onPick={() => set("avatar", null)} label="Wallet">
               <WalletMark address={wallet || "wallet"} size={64} />
             </AvatarChoice>
             {AVATAR_KEYS.map((k) => (
@@ -170,7 +170,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="sticky bottom-[34px] z-20 -mx-1 flex flex-wrap items-center gap-3 bg-bg/95 px-1 py-3 backdrop-blur">
           <Pill type="submit" disabled={!canSave} className="min-w-[132px]">
             {saving ? "Saving…" : "Save changes"}
           </Pill>
@@ -201,7 +201,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
             <img src="/art/scenes/profile-banner.png" alt="" className="absolute inset-0 m-auto h-[90%] w-[90%] object-contain" draggable={false} />
           </div>
           <div className="px-4 pb-4">
-            <div className="-mt-9 flex items-end justify-between">
+            <div className="relative z-10 -mt-9 flex items-end justify-between">
               <PersonAvatar wallet={wallet || "wallet"} avatar={draft.avatar} size={76} ring={4} />
               <span className="text-[11px] text-faint">Preview</span>
             </div>
