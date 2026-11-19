@@ -54,7 +54,7 @@ function LegalDoc() {
         </View>
         <Fill style={{ marginTop: space.s18 }}>
           <EmptyState
-            text={`There is no legal document called "${doc ?? ''}". The ones that exist are the terms, the privacy policy and the risk disclosure.`}
+            text={`No document called "${doc ?? ''}"`}
             actionLabel="Read the terms"
             onAction={() => router.replace('/legal/terms')}
           />

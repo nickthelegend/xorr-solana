@@ -8,6 +8,9 @@
  *
  * The server owns the labels and the explanations, because it owns which kinds exist. Hardcoding
  * them here would let the list drift from what actually sends.
+ *
+ * 2026-11-20 (Home's look): a switch row is its label and the switch, on black with a thin divider. What each kind is
+ * for, and why "a trade was stopped" is worth keeping on, sit behind the (i) beside the heading.
  */
 import React, { useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -18,16 +21,18 @@ import {
   ErrorState,
   Fill,
   HeaderBar,
+  InfoButton,
+  InfoSheet,
   LoadingRows,
-  Panel,
-  PanelIcon,
   Screen,
-  SwitchRow,
+  Switch,
   Text,
   colors,
+  divider,
   size,
   space,
 } from '@/ui';
+import { Icon } from '@/design/Icon';
 import { useAsync } from '@/data/useAsync';
 import { errorText } from '@/data/apiError';
 import { system, type NotificationPref } from '@/data/system';
@@ -64,6 +69,8 @@ function PhoneNotifications() {
     on: {},
   });
   const [saveError, setSaveError] = useState<string>();
+  /** Which explanation is open: what each kind is for, or why this device cannot be reached. */
+  const [info, setInfo] = useState<'kinds' | 'device' | null>(null);
   const enabledFor = (p: NotificationPref) =>
     (pending.at === settledAt ? pending.on[p.kind] : undefined) ?? p.enabled;
 
@@ -103,21 +110,19 @@ function PhoneNotifications() {
               all, which is a fact about the platform rather than a failure, and says so.
             */}
             {device && !device.ok ? (
-              <Panel
-                title={
-                  device.reason === 'denied'
-                    ? 'Notifications are turned off for this app'
+              <View style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12, marginBottom: space.s8 }, divider]}>
+                <Icon name="warning" size={18} color={colors.warn} />
+                <Text variant="body" numberOfLines={2} style={{ flex: 1 }}>
+                  {device.reason === 'denied'
+                    ? 'Turned off for this app'
                     : device.reason === 'unsupported'
-                      ? 'This device cannot receive push'
+                      ? 'This device can’t receive push'
                       : device.reason === 'unconfigured'
-                        ? 'Push is not configured in this build'
-                        : 'This device could not be registered'
-                }
-                mark={<PanelIcon name="warning" tone="muted" />}
-                style={{ marginBottom: space.s14 }}
-              >
-                <Text variant="meta">{`${device.detail} Nothing below will arrive until that is fixed.`}</Text>
-              </Panel>
+                        ? 'Push isn’t set up in this build'
+                        : 'This device didn’t register'}
+                </Text>
+                <InfoButton accessibilityLabel="Why notifications won’t arrive" onPress={() => setInfo('device')} />
+              </View>
             ) : null}
 
             {saveError ? (
@@ -126,33 +131,44 @@ function PhoneNotifications() {
               </Text>
             ) : null}
 
-            {/* Sanctum's settings card (2026-11-19): a section title over one grey card of switches. */}
-            <Rise index={0}>
-              <Text variant="section" style={{ marginBottom: space.s8 }}>
+            {/* A section heading over switch rows on black (2026-11-20, Home's look); what each is for is behind the (i). */}
+            <Rise index={0} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, minHeight: size.headerButton }}>
+              <Text variant="section" style={{ flex: 1 }}>
                 What your agent tells you
               </Text>
+              <InfoButton accessibilityLabel="What each notification is for" onPress={() => setInfo('kinds')} />
             </Rise>
             <Rise index={1}>
-              <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
-                {data.map((p, i) => (
-                  <ListRise key={p.kind} index={i} from={1}>
-                    <SwitchRow label={p.label} on={enabledFor(p)} caption={() => p.detail} onChange={(on) => void save(p, on)} />
-                  </ListRise>
-                ))}
-              </Panel>
-            </Rise>
-            <Rise index={2}>
-              <Text variant="footnote" color={colors.ink40} style={{ marginTop: space.s14, paddingHorizontal: space.s4 }}>
-                {/*
-                  Said out loud because it is the one people turn off first and regret. The trade that
-                  did not happen is the one you need to hear about.
-                */}
-                Turn off &quot;a trade was stopped&quot; and a refused trade waits until you open the app.
-              </Text>
+              {data.map((p, i) => (
+                <ListRise key={p.kind} index={i} from={1}>
+                  <View style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}>
+                    <Text variant="body" numberOfLines={2} style={{ flex: 1 }}>
+                      {p.label}
+                    </Text>
+                    <Switch on={enabledFor(p)} onChange={(on) => void save(p, on)} accessibilityLabel={p.label} />
+                  </View>
+                </ListRise>
+              ))}
             </Rise>
           </ScrollView>
         )}
       </Fill>
+      <InfoSheet
+        visible={info === 'kinds'}
+        title="What your agent tells you"
+        lines={[
+          ...(data ?? []).map((p) => `${p.label}: ${p.detail}`),
+          // Said because it is the one people turn off first and regret: the trade that did not happen is the one to hear about.
+          'Turn off "a trade was stopped" and a refused trade waits until you open the app.',
+        ]}
+        onClose={() => setInfo(null)}
+      />
+      <InfoSheet
+        visible={info === 'device'}
+        title="Notifications won’t arrive"
+        lines={device && !device.ok ? [device.detail, 'Nothing here will arrive until that is fixed.'] : []}
+        onClose={() => setInfo(null)}
+      />
     </Screen>
   );
 }

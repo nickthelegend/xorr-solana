@@ -3,6 +3,8 @@
  *
  * Every member gets a few single-use codes (`XORR_BETA_INVITES_PER_MEMBER` on the server). A used code does not come
  * back: the counts are read off the server each time, never kept here.
+ *
+ * 2026-11-20 (Home's look): no paragraphs. Each code is a row on black, its status under it and two round buttons.
  */
 import React from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -24,13 +26,13 @@ import {
   ErrorState,
   HeaderBar,
   LoadingRows,
-  Panel,
   Press,
   Screen,
   StatPair,
   StatPanel,
   Text,
   colors,
+  divider,
   radius,
   size,
   space,
@@ -67,15 +69,11 @@ function PhoneInvite() {
         ) : !d.member ? (
           // Sanctum's reward sheet (2026-11-19): the art, one title, one line and the one thing to do.
           d.gate ? (
-            <ArtHero art={INVITE_ART} title="Join the beta first" line="Once you are in, you get codes of your own to share here.">
+            <ArtHero art={INVITE_ART} title="Join the beta first" line="Then share codes of your own">
               <Button label="Enter a code" onPress={() => router.push('/beta')} />
             </ArtHero>
           ) : (
-            <ArtHero
-              art={INVITE_ART}
-              title="Anyone can join right now"
-              line="XORR is open, so friends join without a code. Your codes appear here if that changes."
-            >
+            <ArtHero art={INVITE_ART} title="Anyone can join right now" line="No code needed">
               <Button label="Share XORR" onPress={() => void Share.share({ message: openInviteMessage() })} />
             </ArtHero>
           )
@@ -87,17 +85,16 @@ function PhoneInvite() {
                 <StatPanel label={d.joinedFromMyCodes === 1 ? 'Friend joined' : 'Friends joined'} value={String(d.joinedFromMyCodes)} tone={d.joinedFromMyCodes > 0 ? 'up' : 'ink'} rolling />
               </StatPair>
             </Rise>
-            <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
-              Each code lets one person in. Send it to someone you’d trust with your feedback.
-            </Text>
             {d.codes.length === 0 ? (
-              <EmptyState text="No invite codes on your account yet. Pull to refresh." art={INVITE_ART} />
+              <EmptyState text="No invite codes yet" art={INVITE_ART} />
             ) : (
-              d.codes.map((c, i) => (
-                <ListRise key={c.code} index={i} from={1}>
-                  <CodeRow code={c} />
-                </ListRise>
-              ))
+              <View>
+                {d.codes.map((c, i) => (
+                  <ListRise key={c.code} index={i} from={1}>
+                    <CodeRow code={c} />
+                  </ListRise>
+                ))}
+              </View>
             )}
           </>
         )}
@@ -118,20 +115,16 @@ function CodeRow({ code }: { code: InviteCode }) {
         ? `${code.left} of ${code.maxUses} uses left`
         : 'Not used yet';
   return (
-    <Panel style={{ gap: space.s12, opacity: open ? 1 : 0.6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-        <View style={{ flex: 1, gap: space.s2 }}>
-          <Text variant="cardTitleLg" selectable style={{ letterSpacing: 1 }}>
-            {code.display}
-          </Text>
-          <Text variant="secondarySm" color={colors.ink55}>
-            {status}
-          </Text>
-        </View>
-        {open ? null : <Icon name="check" size={18} color={colors.ink45} />}
+    <View style={[{ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.s10, opacity: open ? 1 : 0.6 }, divider]}>
+      <View style={{ flex: 1, gap: space.s2 }}>
+        <Text variant="cardTitleLg" selectable style={{ letterSpacing: 1 }}>
+          {code.display}
+        </Text>
+        <Text variant="meta">{status}</Text>
       </View>
+      {open ? null : <Icon name="check" size={18} color={colors.ink45} />}
       {open ? (
-        <View style={{ flexDirection: 'row', gap: space.s10 }}>
+        <View style={{ flexDirection: 'row', gap: space.s8 }}>
           <Action
             icon="copy"
             label="Copy"
@@ -155,7 +148,7 @@ function CodeRow({ code }: { code: InviteCode }) {
           />
         </View>
       ) : null}
-    </Panel>
+    </View>
   );
 }
 
@@ -177,12 +170,12 @@ function Action({
       hitHeight={size.hit}
       onPress={onPress}
       style={{
-        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: space.s8,
-        height: size.hit,
+        gap: space.s6,
+        height: 40,
+        paddingHorizontal: space.s14,
         borderRadius: radius.full,
         backgroundColor: colors.control,
       }}

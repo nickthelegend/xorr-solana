@@ -117,8 +117,8 @@ function PhoneInbox() {
                   tab === 'calls'
                     ? 'Calls from your crews land here'
                     : tab === 'alerts'
-                      ? 'Set one with the bell on any stock or perp'
-                      : 'Crew calls, alerts and your agent’s asks land here'
+                      ? 'Set one on any stock or perp'
+                      : 'Calls, alerts and asks land here'
                 }
                 action={tab === 'agent' ? 'Open your agent' : tab === 'alerts' ? 'Your alerts' : 'Find a crew'}
                 onAction={() => router.push(tab === 'agent' ? '/agent-home' : tab === 'alerts' ? '/alerts' : '/crew')}

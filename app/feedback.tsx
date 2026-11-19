@@ -84,7 +84,7 @@ function PhoneFeedback() {
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s10, marginTop: space.s12 }}>
             <Text variant="meta" color={colors.ink38} style={{ flex: 1 }}>
-              {`Sent with app ${appVersion()} on ${Platform.OS}.`}
+              {`App ${appVersion()} · ${Platform.OS}`}
             </Text>
             <Text variant="meta" color={count > FEEDBACK_LIMIT ? colors.warn : colors.ink38}>
               {`${count.toLocaleString('en-US')} / ${FEEDBACK_LIMIT.toLocaleString('en-US')}`}

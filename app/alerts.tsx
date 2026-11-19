@@ -7,6 +7,10 @@
  *
  * Distilled 2026-09-14 (PLAN.md O3): a line per section. Signed out it asks for a sign-in, rather than counting
  * "0 of 0 on" and saying a wallet nobody named has no alerts.
+ *
+ * 2026-11-20 (Home's look): no caption under the title, switch rows on black with thin dividers. Your alerts keep their
+ * state line (when it went off, or Off); the agent's kinds are a label and a switch, with what each is for and the
+ * circuit-breaker note behind the (i).
  */
 import React, { useCallback, useRef, useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -18,14 +22,17 @@ import {
   Button,
   EmptyList,
   Fill,
+  InfoButton,
+  InfoSheet,
   LoadingRows,
-  NoteStrip,
-  Panel,
   Screen,
+  Switch,
   SwitchRow,
   Text,
   colors,
+  divider,
   radius,
+  size,
   space,
   ErrorState,
   SignInPrompt,
@@ -118,6 +125,8 @@ function PhoneAlerts() {
   const [alertSaves, setAlertSaves] = useState<Pending>(NOTHING_PENDING);
   const [prefSaves, setPrefSaves] = useState<Pending>(NOTHING_PENDING);
   const [saveError, setSaveError] = useState<string>();
+  /** What each of the agent's kinds is for, and the circuit-breaker note, open in a sheet. */
+  const [infoOpen, setInfoOpen] = useState(false);
   const alertOn = (a: Alert) =>
     (alertSaves.at === settledAt ? alertSaves.on[a.id] : undefined) ?? a.default;
   const prefOn = (p: Pref) =>
@@ -180,11 +189,7 @@ function PhoneAlerts() {
         ) : null}
       </View>
 
-      <Text variant="meta" style={{ marginTop: space.s4 }}>
-        The moments worth interrupting you for.
-      </Text>
-
-      <Fill style={{ marginTop: space.s14 }}>
+      <Fill style={{ marginTop: space.s8 }}>
         {signedOut ? (
           <SignInPrompt />
         ) : loading && !data ? (
@@ -203,16 +208,12 @@ function PhoneAlerts() {
               this app cannot trade, counted in the header as though the user had set them. An
               empty list now says it is empty; the button that fixes that is below the list.
             */}
-            {/* Sanctum's settings cards (2026-11-19): a section title over one grey card of switches, per group. */}
-            <Text variant="section" style={{ marginTop: space.s8, marginBottom: space.s8 }}>
+            {/* A section heading over switch rows on black, per group (2026-11-20, Home's look). */}
+            <Text variant="section" style={{ marginTop: space.s8, marginBottom: space.s4 }}>
               Your alerts
             </Text>
-            <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-              {(data ?? []).length === 0 ? (
-                <View style={{ paddingVertical: space.s12 }}>
-                  <EmptyList list="alerts" art={ALERTS_ART} />
-                </View>
-              ) : null}
+            <View>
+              {(data ?? []).length === 0 ? <EmptyList list="alerts" art={ALERTS_ART} /> : null}
               {(data ?? []).map((a, i) => (
                 <ListRise key={a.id} index={i}>
                   <SwitchRow
@@ -228,44 +229,45 @@ function PhoneAlerts() {
                   />
                 </ListRise>
               ))}
-            </Panel>
+            </View>
 
             {/*
               What the BOT interrupts you for, as opposed to what you asked it to watch: the app's own notifications,
               so muting the routine fills never also mutes "your cap stopped a trade".
             */}
-            <Text variant="section" style={{ marginTop: space.s20, marginBottom: space.s8 }}>
-              What your agent tells you
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, minHeight: size.headerButton, marginTop: space.s20 }}>
+              <Text variant="section" style={{ flex: 1 }}>
+                What your agent tells you
+              </Text>
+              <InfoButton accessibilityLabel="What each notification is for" onPress={() => setInfoOpen(true)} />
+            </View>
             {prefs.error && !prefs.data ? <ErrorState error={prefs.error} onRetry={prefs.reload} /> : null}
             {prefs.data?.length ? (
-              <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+              <View style={{ marginBottom: space.s20 }}>
                 {prefs.data.map((p) => (
-                  <SwitchRow
-                    key={p.kind}
-                    label={p.label}
-                    caption={() => p.detail}
-                    on={prefOn(p)}
-                    onChange={(next) =>
-                      void save(
-                        p.kind,
-                        next,
-                        prefs.settledAt,
-                        setPrefSaves,
-                        () => api.post('/notifications/prefs', { kind: p.kind, enabled: next }),
-                        p.label,
-                      )
-                    }
-                    height={ROW_H}
-                    compact
-                  />
+                  <View key={p.kind} style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}>
+                    <Text variant="body" numberOfLines={2} style={{ flex: 1 }}>
+                      {p.label}
+                    </Text>
+                    <Switch
+                      on={prefOn(p)}
+                      accessibilityLabel={p.label}
+                      compact
+                      onChange={(next) =>
+                        void save(
+                          p.kind,
+                          next,
+                          prefs.settledAt,
+                          setPrefSaves,
+                          () => api.post('/notifications/prefs', { kind: p.kind, enabled: next }),
+                          p.label,
+                        )
+                      }
+                    />
+                  </View>
                 ))}
-              </Panel>
+              </View>
             ) : null}
-
-            <NoteStrip kind="risk" style={{ marginTop: space.s14, marginBottom: space.s20 }}>
-              Muting never turns off the circuit breakers.
-            </NoteStrip>
           </ScrollView>
         )}
       </Fill>
@@ -280,6 +282,12 @@ function PhoneAlerts() {
       {signedOut ? null : (
         <Button label="Add custom alert" onPress={() => router.push('/alerts/new')} style={{ marginTop: space.s10 }} />
       )}
+      <InfoSheet
+        visible={infoOpen}
+        title="What your agent tells you"
+        lines={[...(prefs.data ?? []).map((p) => `${p.label}: ${p.detail}`), 'Muting never turns off the circuit breakers.']}
+        onClose={() => setInfoOpen(false)}
+      />
     </Screen>
   );
 }
