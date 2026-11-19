@@ -217,7 +217,17 @@ function History({ venue, ids, names }: { venue: Venue; ids: string[]; names: Re
           <div key={win} className="draw-in">
             <ChanceChart series={series} names={names} />
           </div>
-          <p className="mt-2 text-[11px] text-faint">{h.data.source}</p>
+          {/* The server's source line: its short label shows, the rest of the sentence sits behind an info tip. */}
+          <p className="mt-2 flex items-center gap-1 text-[11px] text-faint">
+            {h.data.source.includes(":") ? (
+              <>
+                {h.data.source.split(":")[0]}
+                <InfoTip label="About this line" align="left">{h.data.source}</InfoTip>
+              </>
+            ) : (
+              h.data.source
+            )}
+          </p>
         </>
       )}
     </section>

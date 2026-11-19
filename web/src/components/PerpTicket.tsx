@@ -168,7 +168,10 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
 
       <div>
         <div className="mb-1.5 flex items-center justify-between text-[12px] text-mute">
-          <span>Venues</span>
+          <span className="flex items-center gap-1">
+            Venues
+            {chosen?.quote?.collateralNote && <InfoTip label="About this venue's collateral" align="left">{chosen.quote.collateralNote}</InfoTip>}
+          </span>
           {quote.loading && quote.data && <span className="live-dot text-[11px]">Requoting</span>}
         </div>
         {!sized ? (
@@ -235,7 +238,6 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
         </span>
       </div>
 
-      {chosen?.quote?.collateralNote && <p className="text-[11px] leading-snug text-faint">{chosen.quote.collateralNote}</p>}
 
       {onboarding ? (
         <Steps o={onboarding} onDone={() => quote.reload()} />
