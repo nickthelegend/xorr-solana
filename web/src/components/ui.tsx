@@ -130,7 +130,11 @@ export function Tabs<T extends string>({
     if (kind !== "underline") return;
     const el = box.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!el) return;
-    const measure = () => setBar({ x: el.offsetLeft + 8, w: Math.max(0, el.offsetWidth - 16) });
+    const measure = () => {
+      const x = el.offsetLeft + 8;
+      const w = Math.max(0, el.offsetWidth - 16);
+      setBar((b) => (b && b.x === x && b.w === w ? b : { x, w }));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
