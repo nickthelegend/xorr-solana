@@ -14,7 +14,7 @@ import { Badge, Button, Change, CopyButton, Empty, Failure, Skeleton, Tabs, cx }
 import { useAuth } from "@/lib/auth";
 import { callMove, callTitle, handleFrom, mergeMessages } from "@/lib/crew";
 import { describe } from "@/lib/errors";
-import { age, pct, price } from "@/lib/format";
+import { pct, price } from "@/lib/format";
 import { marketHref } from "@/lib/markets";
 import type { CrewDetail, CrewMessage, CrewSummary } from "@/lib/types";
 import { prime, useApi } from "@/lib/useApi";
@@ -76,10 +76,20 @@ function NewCrew({ onDone, onClose }: { onDone: (d: CrewDetail) => void; onClose
   );
 }
 
+function dayLabel(at: number) {
+  const d = new Date(at);
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  if (d.toDateString() === today.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: d.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+}
+
 function CallCard({ m, now }: { m: CrewMessage; now: number | null }) {
   const c = m.call!;
   const move = callMove(c, now);
-  const href = c.kind === "predict" ? `/predict/${c.venue === "jupiter" ? "jupiter" : "pmamm"}/${encodeURIComponent(c.market)}` : marketHref(c.kind, c.market);
+  const predictVenue = ["jupiter", "triad", "world", "pmamm"].includes(c.venue) ? c.venue : "pmamm";
+  const href = c.kind === "predict" ? `/predict/${predictVenue}/${encodeURIComponent(c.market)}` : marketHref(c.kind, c.market);
   const buy = ["long", "buy", "yes"].includes(c.side);
   return (
     <div className="mt-1 w-full max-w-[420px] overflow-hidden rounded-[10px] border border-line-strong bg-raise">
@@ -251,7 +261,7 @@ function Room({ crew }: { crew: string }) {
           )}
         </div>
       )}
-      <div className="scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div className="scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 sm:px-4" role="log" aria-live="polite" aria-label="Crew messages">
         {error && messages.length === 0 ? (
           <Failure error={error} />
         ) : !loaded ? (
@@ -262,40 +272,87 @@ function Room({ crew }: { crew: string }) {
         ) : messages.length === 0 ? (
           <Empty icon="chat" art="empty-inbox" title="No messages yet" detail="Say hello, or post a call from the XORR app so the crew can copy it." />
         ) : (
-          messages.map((m) => {
+          messages.map((m, i) => {
             const mine = m.author.wallet === address;
-            if (m.kind === "system") return <p key={m.id} className="text-center text-[11px] text-faint">{m.text}</p>;
-            return (
-              <div key={m.id} className="group flex gap-2.5">
-                <span className={cx("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold", mine ? "bg-blue/30 text-white" : "bg-white/10 text-ink-2")}>
-                  {m.author.walletShort.slice(0, 2)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-[11px]">
-                    <span className="num font-semibold text-ink">{mine ? "You" : m.author.walletShort}</span>
-                    {m.author.role && m.author.role !== "member" && <span className="capitalize text-lavender">{m.author.role}</span>}
-                    <span className="text-faint">{age(m.createdAt)}</span>
-                    <span className="ml-auto flex gap-2 opacity-40 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                      <button type="button" onClick={() => setReplyTo(m)} className="text-mute hover:text-ink" aria-label="Reply">
-                        <Icon name="reply" size={13} />
-                      </button>
-                      {canPin && (
-                        <button type="button" onClick={() => void pin(m)} className="text-mute hover:text-ink" aria-label="Pin">
-                          <Icon name="pin" size={13} />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                  {m.replyTo && (
-                    <div className="mt-1 max-w-[420px] truncate border-l-2 border-line-strong pl-2 text-[11px] text-mute">
-                      <span className="num">{m.replyTo.walletShort}</span>: {m.replyTo.call ? callTitle(m.replyTo.call) : m.replyTo.text}
-                    </div>
-                  )}
-                  {m.text && <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed">{m.text}</p>}
-                  {m.call && <CallCard m={m} now={m.call.kind === "predict" ? null : priceOf(m.call.kind, m.call.market)} />}
-                </div>
+            const prev = messages[i - 1];
+            const at = Date.parse(m.createdAt);
+            const day = new Date(at).toDateString();
+            const newDay = !prev || new Date(Date.parse(prev.createdAt)).toDateString() !== day;
+            // Telegram's grouping: one header per run of messages from the same person within five minutes.
+            const cont = !newDay && !!prev && prev.kind !== "system" && prev.author.wallet === m.author.wallet && at - Date.parse(prev.createdAt) < 5 * 60_000;
+            const sep = newDay ? (
+              <div key={`day-${m.id}`} className="sticky top-0 z-10 flex justify-center py-1">
+                <span className="rounded-full bg-raise/90 px-2.5 py-0.5 text-[11px] text-mute backdrop-blur">{dayLabel(at)}</span>
               </div>
+            ) : null;
+            if (m.kind === "system")
+              return [
+                sep,
+                <p key={m.id} className="text-center text-[11px] text-faint">
+                  {m.text}
+                </p>,
+              ];
+            const actions = (
+              <span className={cx("flex shrink-0 items-center gap-0.5 self-center opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60", mine && "order-first")}>
+                <button type="button" onClick={() => setReplyTo(m)} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink" aria-label="Reply">
+                  <Icon name="reply" size={14} />
+                </button>
+                {canPin && (
+                  <button type="button" onClick={() => void pin(m)} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink" aria-label="Pin">
+                    <Icon name="pin" size={14} />
+                  </button>
+                )}
+              </span>
             );
+            return [
+              sep,
+              <div key={m.id} className={cx("group flex gap-2", mine ? "justify-end" : "justify-start", cont ? "-mt-2" : "")}>
+                {!mine &&
+                  (cont ? (
+                    <span className="w-8 shrink-0" />
+                  ) : (
+                    <Link href={`/u/${m.author.wallet}`} aria-label={`${m.author.walletShort}'s profile`} className="mt-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold text-ink-2 hover:ring-2 hover:ring-peri/50">
+                      {m.author.walletShort.slice(0, 2)}
+                    </Link>
+                  ))}
+                {mine && actions}
+                <div className={cx("flex min-w-0 max-w-[min(560px,85%)] flex-col", mine ? "items-end" : "items-start")}>
+                  <div className={cx("min-w-0 rounded-2xl px-3 py-2", m.call ? "bg-transparent p-0" : mine ? "rounded-br-md bg-peri-tint" : "rounded-bl-md bg-raise")}>
+                    {!cont && !mine && !m.call && (
+                      <div className="mb-0.5 flex items-center gap-2 text-[12px]">
+                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-peri hover:underline">
+                          {m.author.walletShort}
+                        </Link>
+                        {m.author.role && m.author.role !== "member" && <span className="text-[11px] capitalize text-mute">{m.author.role}</span>}
+                      </div>
+                    )}
+                    {m.replyTo && (
+                      <div className="mb-1 max-w-[420px] truncate rounded-md border-l-2 border-peri bg-black/20 px-2 py-1 text-[11px] text-mute">
+                        <span className="num text-ink-2">{m.replyTo.walletShort}</span>: {m.replyTo.call ? callTitle(m.replyTo.call) : m.replyTo.text}
+                      </div>
+                    )}
+                    {m.call && !cont && !mine && (
+                      <div className="mb-1 flex items-center gap-2 text-[12px]">
+                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-peri hover:underline">
+                          {m.author.walletShort}
+                        </Link>
+                        {m.author.role && m.author.role !== "member" && <span className="text-[11px] capitalize text-mute">{m.author.role}</span>}
+                      </div>
+                    )}
+                    {m.text && (
+                      <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
+                        {m.text}
+                        <span className="num float-right ml-3 mt-1.5 text-[10px] leading-none text-faint" title={new Date(at).toLocaleString()}>
+                          {new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </p>
+                    )}
+                    {m.call && <CallCard m={m} now={m.call.kind === "predict" ? null : priceOf(m.call.kind, m.call.market)} />}
+                  </div>
+                </div>
+                {!mine && actions}
+              </div>,
+            ];
           })
         )}
         <div ref={end} />
