@@ -20,6 +20,8 @@ const PAGES: { label: string; href: string; icon: IconName; words: string }[] = 
   { label: "Discover", href: "/", icon: "globe", words: "discover markets home top trending" },
   { label: "Trenches", href: "/trenches", icon: "flame", words: "trenches memes new pairs pump" },
   { label: "Predict", href: "/predict", icon: "target", words: "predict predictions markets odds polymarket" },
+  { label: "All xStocks", href: "/m/stocks", icon: "candles", words: "xstocks stocks shares equities list robinhood" },
+  { label: "All perps", href: "/m/perps", icon: "layers", words: "perps perpetuals futures funding leverage list hyperliquid" },
   { label: "Strategies", href: "/strategies", icon: "layers", words: "strategies copy trading receipts follow" },
   { label: "Crews", href: "/crews", icon: "users", words: "crews chat calls groups" },
   { label: "Portfolio", href: "/portfolio", icon: "chart", words: "portfolio pnl positions wallet balance history" },

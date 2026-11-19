@@ -581,6 +581,12 @@ export default function Discover() {
         {observed && <span>Memes observed {age(observed, now || undefined)} ago via GeckoTerminal</span>}
         {queued > 0 && <span title="GeckoTerminal allows a few chart reads a minute.">{queued} meme charts drawn from window changes until their 5-minute closes arrive</span>}
         <span>xStocks via Jupiter, perps via {perps.data ? new Set(perps.data.rows.flatMap((r) => r.venues)).size : "—"} venues</span>
+        <Link href="/m/stocks" className="text-peri hover:underline">
+          All xStocks
+        </Link>
+        <Link href="/m/perps" className="text-peri hover:underline">
+          All perps
+        </Link>
         {(trending.data?.stale || fresh.data?.stale) && <Badge tone="warn">Meme feed stale</Badge>}
         {fav.error ? <span className="text-down">Watchlist not saved</span> : null}
       </div>
