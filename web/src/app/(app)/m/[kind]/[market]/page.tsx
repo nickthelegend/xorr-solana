@@ -6,10 +6,11 @@
  * (`/memes/pools/:pool/chart`), `/market/ohlc` for an xStock, and for a perp the spot reference series of its base
  * asset on the same route, labelled as spot because the venues publish no history.
  */
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
-import { CandleChart, type Candle } from "@/components/CandleChart";
+import type { Candle } from "@/components/CandleChart";
 import { Holders, PoolTape, SocialLinks, TokenInfoPanel, TopTraders, WindowBar } from "@/components/MemePanels";
 import { Icon } from "@/components/Icon";
 import { OrderTicket } from "@/components/OrderTicket";
@@ -24,6 +25,16 @@ import { useFavourites, useMemeFeed, usePerps, useXStocks } from "@/lib/useMarke
 import type { MemePool, TokenInfo, TokenPage } from "@/lib/types";
 import { xorr } from "@/lib/xorr";
 import { VenueStack } from "@/components/VenueLogo";
+
+// The chart library (lightweight-charts) loads with the chart, after the terminal's frame has drawn.
+const CandleChart = dynamic(() => import("@/components/CandleChart").then((m) => m.CandleChart), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center">
+      <Skeleton className="h-[70%] w-[92%]" />
+    </div>
+  ),
+});
 
 type Range = "1D" | "1W" | "1M";
 const DAYS: Record<Range, number> = { "1D": 1, "1W": 7, "1M": 30 };
@@ -349,10 +360,11 @@ function Terminal() {
     return <Empty icon="alert" title="Unknown market type" action={{ label: "Back to Discover", href: "/" }} />;
 
   return (
-    <div className="grid min-h-[calc(100dvh-52px-30px-34px)] grid-cols-1 gap-2 p-2 lg:h-[calc(100dvh-52px-30px-34px)] lg:grid-cols-[minmax(0,1fr)_320px]">
+    <>
+    <div className="grid min-h-[calc(100dvh-52px-30px-34px)] grid-cols-1 gap-2 p-2 pb-[72px] lg:h-[calc(100dvh-52px-30px-34px)] lg:grid-cols-[minmax(0,1fr)_320px] lg:pb-2">
       <div className="flex min-h-0 flex-col gap-2">
         {/* Stats strip */}
-        <div className="flex min-h-[64px] flex-wrap items-center gap-x-6 gap-y-2 bg-bg px-3 py-2">
+        <div className="flex min-h-[64px] flex-wrap items-center gap-x-6 gap-y-2 bg-bg px-1 py-2 sm:px-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <TokenAvatar src={meta.image} name={meta.symbol || meta.name} size={40} ring={kind === "memes" ? "#6b5a2a" : "#2a2a2a"} />
             <div className="min-w-0">
@@ -385,8 +397,9 @@ function Terminal() {
               {meta.change == null ? <span className="text-faint">{kind === "memes" ? "Market cap" : kind === "perps" ? "Mark" : "Price"}</span> : `${pct(meta.change)} 24h`}
             </Change>
           </div>
+          <div className="scroll -mx-1 flex w-full gap-x-6 overflow-x-auto px-1 pb-1 lg:contents">
           {meta.stats.map((s) => (
-            <div key={s.label} className="min-w-0">
+            <div key={s.label} className="min-w-0 shrink-0 lg:shrink">
               <div className="text-[11px] text-mute">{s.label}</div>
               {s.label === "Venues" && meta.venues?.length ? (
                 // The venues listing it, as their real logos (2026-11-19).
@@ -398,8 +411,9 @@ function Terminal() {
               )}
             </div>
           ))}
+          </div>
           {kind === "memes" && (
-            <div className="ml-auto text-right">
+            <div className="ml-auto hidden text-right lg:block">
               <div className="text-[11px] text-mute">You hold</div>
               <div className="num text-[13px]">{held == null ? (balance.error ? "—" : "…") : `${units(held, 2)} ${meta.symbol}`}</div>
             </div>
@@ -433,7 +447,7 @@ function Terminal() {
           </>
         )}
       </div>
-      <aside className="scroll overflow-hidden rounded-panel bg-panel lg:overflow-y-auto">
+      <aside id="ticket" className="scroll scroll-mt-[60px] overflow-hidden rounded-panel bg-panel lg:overflow-y-auto">
         {kind === "memes" && <WindowBar pool={meme.pool} />}
         {meta.ok && kind === "perps" ? (
           <PerpTicket key={market} market={market} maxLeverage={meta.maxLeverage} />
@@ -461,6 +475,19 @@ function Terminal() {
         )}
       </aside>
     </div>
+    {/* On a phone the ticket sits below the chart; Robinhood's bottom bar keeps the price and the way to it in reach. */}
+    {meta.ok && (
+      <div className="fixed inset-x-0 bottom-[34px] z-30 flex items-center gap-3 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur lg:hidden">
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[12px] text-mute">{meta.symbol || meta.name}</div>
+          <div className="num truncate text-[15px] font-semibold">{meta.headline}</div>
+        </div>
+        <a href="#ticket" className="inline-flex h-11 items-center rounded-full bg-btn px-6 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover">
+          {kind === "perps" ? "Trade" : kind === "memes" ? "Buy / Sell" : "Trade"}
+        </a>
+      </div>
+    )}
+    </>
   );
 }
 
