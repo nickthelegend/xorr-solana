@@ -66,7 +66,7 @@ export default function FindPeoplePage() {
   return (
     <Page width={880}>
       <PageHead title="Find people" sub="Search by name or @handle" />
-      <label className="sx-fade mt-2 flex h-12 items-center gap-2.5 rounded-full bg-raise px-4 text-mute focus-within:ring-2 focus-within:ring-peri/50">
+      <label className="sx-fade mt-2 flex h-12 items-center gap-2.5 rounded-full bg-raise px-4 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
         <Icon name="search" size={17} />
         <input
           autoFocus
@@ -87,7 +87,7 @@ export default function FindPeoplePage() {
         <div className="flex items-center justify-between px-4 pb-1 pt-4">
           <h2 className="text-[14px] font-semibold">{words.length >= 2 ? "People" : "Top callers to follow"}</h2>
           {words.length < 2 && (
-            <Link href="/leaderboard" className="text-[12px] font-medium text-peri hover:underline">
+            <Link href="/leaderboard" className="text-[12px] font-medium text-ink hover:underline">
               See the board
             </Link>
           )}

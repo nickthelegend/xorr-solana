@@ -20,7 +20,7 @@ import "./motion.css";
 
 /* ───────── faces ───────── */
 
-/** A wallet's own face: the phone's mirrored 5×5 field, drawn in the one accent on the raised grey. */
+/** A wallet's own face: the phone's mirrored 5×5 field, drawn in white on the raised grey. */
 export function WalletMark({ address, size = 36, className }: { address: string; size?: number; className?: string }) {
   const field = useMemo(() => walletField(address), [address]);
   const cell = 100 / 8.4;
@@ -38,8 +38,8 @@ export function WalletMark({ address, size = 36, className }: { address: string;
               width={cell + 0.4}
               height={cell + 0.4}
               rx={2.2}
-              fill={THEME.lavender}
-              opacity={(r + c) % 3 === 0 ? 0.62 : 0.92}
+              fill={THEME.ink}
+              opacity={(r + c) % 3 === 0 ? 0.5 : 0.86}
             />
           ) : null,
         ),
@@ -92,7 +92,7 @@ export function BackButton({ fallback = "/", label = "Back" }: { fallback?: stri
       aria-label={label}
       title={label}
       onClick={() => (typeof window !== "undefined" && window.history.length > 1 ? router.back() : router.push(fallback))}
-      className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-white/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60"
+      className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-white/5 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60"
     >
       <Icon name="chevronLeft" size={20} />
     </button>
@@ -189,7 +189,7 @@ const PILL: Record<PillKind, string> = {
 export const pillClass = (kind: PillKind = "primary", className?: string) =>
   cx(
     "sx-press inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold sm:h-10",
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 disabled:cursor-not-allowed disabled:opacity-45",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 disabled:cursor-not-allowed disabled:opacity-45",
     PILL[kind],
     className,
   );
@@ -214,7 +214,7 @@ export function PillLink({ href, kind = "primary", icon, className, children, ..
 
 export function RoundIcon({ icon, label, onClick, href, className }: { icon: IconName; label: string; onClick?: () => void; href?: string; className?: string }) {
   const cls = cx(
-    "sx-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chip text-ink hover:bg-[#26272a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 sm:h-10 sm:w-10",
+    "sx-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chip text-ink hover:bg-[#26272a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 sm:h-10 sm:w-10",
     className,
   );
   return href ? (
@@ -384,7 +384,7 @@ export function SlideTabs<T extends string>({ value, onChange, items, className 
             aria-selected={on}
             onClick={() => onChange(it.value)}
             className={cx(
-              "relative h-11 whitespace-nowrap px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri/50 sm:h-10",
+              "relative h-11 whitespace-nowrap px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lavender/50 sm:h-10",
               on ? "text-ink" : "text-mute hover:text-ink",
             )}
           >

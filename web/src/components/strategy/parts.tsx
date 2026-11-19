@@ -1,7 +1,7 @@
 "use client";
 /**
  * The Strategy Market's shared pieces on the web (2026-11-19), in XORR's theme: grey panels on black, hairlines between
- * rows, one lavender accent for what is chosen or good, and green and red only on a return.
+ * rows, white for what is chosen or good, and green and red only on a return.
  */
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -31,7 +31,7 @@ export function Page({ children, className }: { children: ReactNode; className?:
   );
 }
 
-const TINTS = ["#2a2440", "#1f2a3a", "#2d2233", "#23302b", "#33291f", "#262636"];
+const TINTS = ["#232327", "#1c1c20", "#2a2a2f", "#202024", "#26262b", "#18181b"];
 
 /**
  * The mark for what a strategy trades: the share's or the coin's real logo (from `/market/logos`), with the venue its
@@ -76,7 +76,7 @@ export function InstrumentMark({
   );
 }
 
-const VERDICT_TONE: Record<Verdict, "peri" | "mute" | "warn"> = { robust: "peri", fragile: "mute", "likely luck": "warn" };
+const VERDICT_TONE: Record<Verdict, "ink" | "mute" | "warn"> = { robust: "ink", fragile: "mute", "likely luck": "warn" };
 
 export function VerdictBadge({ verdict, className }: { verdict: Verdict | null | undefined; className?: string }) {
   if (!verdict) return <Badge className={cx("shrink-0 whitespace-nowrap", className)}>Unscored</Badge>;
@@ -125,7 +125,7 @@ export function Fact({
 }: {
   label: ReactNode;
   value: ReactNode;
-  tone?: "up" | "down" | "flat" | "peri" | "warn";
+  tone?: "up" | "down" | "flat" | "ink" | "warn";
   hint?: string;
   last?: boolean;
   /** A value in words rather than a figure: no tabular digits. */
@@ -140,7 +140,7 @@ export function Fact({
         className={cx(
           "shrink-0 text-right text-[13px] font-medium",
           !text && "num",
-          tone === "up" ? "text-up" : tone === "down" ? "text-down" : tone === "peri" ? "text-peri" : tone === "warn" ? "text-warn" : "text-ink",
+          tone === "up" ? "text-up" : tone === "down" ? "text-down" : tone === "warn" ? "text-warn" : "text-ink",
         )}
       >
         {value}
@@ -249,8 +249,8 @@ export function Chips<T extends string>({
             title={it.title}
             onClick={() => onChange(it.value)}
             className={cx(
-              "xs-press relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
-              on ? "bg-peri-tint text-peri" : "bg-chip text-ink-2 hover:bg-[#26232f] hover:text-ink",
+              "xs-press relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60",
+              on ? "bg-select text-ink" : "bg-chip text-ink-2 hover:bg-[#28282d] hover:text-ink",
             )}
           >
             {it.label}
@@ -302,7 +302,7 @@ export function AmountField({
         aria-describedby={caption || error ? `${id}-c` : undefined}
         className={cx(
           "num h-11 w-full rounded-lg bg-raise px-3.5 text-[15px] text-ink outline-none transition-shadow placeholder:text-faint focus:ring-2",
-          error ? "ring-1 ring-down/50 focus:ring-down/60" : "focus:ring-peri/50",
+          error ? "ring-1 ring-down/50 focus:ring-down/60" : "focus:ring-lavender/50",
         )}
       />
       {(error || caption) && (
@@ -427,7 +427,7 @@ export function Crumbs({ items }: { items: { label: string; href?: string }[] })
         <span key={`${it.label}${i}`} className="flex min-w-0 items-center gap-1">
           {i > 0 && <Icon name="chevronRight" size={12} className="shrink-0 text-faint" />}
           {it.href ? (
-            <Link href={it.href} className="shrink-0 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
+            <Link href={it.href} className="shrink-0 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
               {it.label}
             </Link>
           ) : (

@@ -146,7 +146,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
           ) : isMe && !loadingIdentity && !p?.handle ? (
             <p className="mt-3 text-[13px] text-faint">
               Add a name and handle so people can find you.{" "}
-              <Link href="/profile/edit" className="text-peri hover:underline">
+              <Link href="/profile/edit" className="text-ink hover:underline">
                 Edit profile
               </Link>
             </p>
@@ -158,9 +158,9 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
                 <span className="text-ink-2">{plural(streak, "day")} streak</span>
               </span>
             )}
-            {caller && <Badge tone="peri">Caller</Badge>}
+            {caller && <Badge tone="ink">Caller</Badge>}
             {isMe && asks > 0 && (
-              <Link href="/inbox?tab=requests" className="inline-flex h-6 items-center gap-1.5 rounded-full bg-peri-tint px-2.5 text-[12px] font-medium text-peri hover:bg-peri/25">
+              <Link href="/inbox?tab=requests" className="inline-flex h-6 items-center gap-1.5 rounded-full bg-select px-2.5 text-[12px] font-medium text-ink hover:bg-white/[0.14]">
                 <Icon name="users" size={12} />
                 {asks === 1 ? "1 follow request" : `${asks} follow requests`}
               </Link>
@@ -285,7 +285,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
                     {c.role === "owner" ? "Owner" : c.role === "caller" ? "Caller" : "Member"} · {plural(c.memberCount, "member")}
                   </span>
                 </span>
-                {c.mine ? <Badge tone="peri">You’re in</Badge> : null}
+                {c.mine ? <Badge tone="ink">You’re in</Badge> : null}
               </Link>
             ))}
           </section>
@@ -579,7 +579,7 @@ function Crews({ trader, isMe }: { trader: TraderRead; isMe: boolean }) {
                 {c.privacy === "invite" ? " · invite only" : ""} · joined <Age at={c.joinedAt} /> ago
               </span>
             </span>
-            {c.mine && !isMe ? <Badge tone="peri">You’re in</Badge> : null}
+            {c.mine && !isMe ? <Badge tone="ink">You’re in</Badge> : null}
             <Icon name="chevronRight" size={15} className="text-faint" />
           </Link>
         </li>
@@ -588,8 +588,8 @@ function Crews({ trader, isMe }: { trader: TraderRead; isMe: boolean }) {
   );
 }
 
-const VERDICT: Record<string, { label: string; tone: "peri" | "mute" | "warn" }> = {
-  robust: { label: "Robust", tone: "peri" },
+const VERDICT: Record<string, { label: string; tone: "ink" | "mute" | "warn" }> = {
+  robust: { label: "Robust", tone: "ink" },
   fragile: { label: "Fragile", tone: "mute" },
   luck: { label: "Likely luck", tone: "warn" },
 };

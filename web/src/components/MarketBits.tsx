@@ -43,7 +43,7 @@ export function QuickBuyBox({ className, compact }: { className?: string; compac
             onClick={() => setQuickBuy({ preset: i as 0 | 1 | 2 })}
             className={cx(
               "h-6 rounded px-1.5 text-[12px] font-semibold transition-colors",
-              q.preset === i ? "bg-peri-tint text-peri" : "text-mute hover:text-ink",
+              q.preset === i ? "bg-select text-ink" : "text-mute hover:text-ink",
             )}
           >
             {p}
@@ -66,7 +66,7 @@ export function TimeframeChips({ value, onChange, className }: { value: Timefram
           onClick={() => onChange(t.value)}
           className={cx(
             "h-7 rounded px-2.5 text-[12px] font-medium transition-colors [@media(pointer:coarse)]:h-11",
-            value === t.value ? "bg-peri-tint text-peri" : "text-mute hover:text-ink",
+            value === t.value ? "bg-select text-ink" : "text-mute hover:text-ink",
           )}
         >
           {t.label}

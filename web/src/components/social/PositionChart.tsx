@@ -74,7 +74,7 @@ export function PositionChart({ rows, p, className }: { rows: OhlcRow[]; p: Char
       .filter((d) => (seen.has(d.time) ? false : (seen.add(d.time), true)));
     s.setData(data);
     const lines = [
-      p.entry != null && s.createPriceLine({ price: p.entry, color: THEME.lavender, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: "Entry" }),
+      p.entry != null && s.createPriceLine({ price: p.entry, color: THEME.ink, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: "Entry" }),
       p.exit != null && s.createPriceLine({ price: p.exit, color: p.pnl != null && p.pnl < 0 ? THEME.down : THEME.up, lineWidth: 2, lineStyle: LineStyle.Solid, axisLabelVisible: true, title: "Exit" }),
       p.exit == null && p.mark != null && s.createPriceLine({ price: p.mark, color: p.pnl != null && p.pnl < 0 ? THEME.down : THEME.up, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Now" }),
       p.liq != null && s.createPriceLine({ price: p.liq, color: THEME.down, lineWidth: 1, lineStyle: LineStyle.LargeDashed, axisLabelVisible: true, title: "Liq." }),
@@ -89,7 +89,7 @@ export function PositionChart({ rows, p, className }: { rows: OhlcRow[]; p: Char
     };
     const marks: SeriesMarker<Time>[] = [];
     const o = near(p.openedAt);
-    if (o != null) marks.push({ time: o, position: p.side === "short" ? "aboveBar" : "belowBar", color: THEME.lavender, shape: p.side === "short" ? "arrowDown" : "arrowUp", text: "Open" });
+    if (o != null) marks.push({ time: o, position: p.side === "short" ? "aboveBar" : "belowBar", color: THEME.ink, shape: p.side === "short" ? "arrowDown" : "arrowUp", text: "Open" });
     const x = near(p.closedAt);
     if (x != null) marks.push({ time: x, position: "aboveBar", color: THEME.ink, shape: "circle", text: "Close" });
     const m = createSeriesMarkers(s, marks.sort((a, b) => (a.time as number) - (b.time as number)));

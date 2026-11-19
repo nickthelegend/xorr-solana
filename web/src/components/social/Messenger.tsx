@@ -175,7 +175,7 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
     <div className="flex h-full min-h-0 flex-col">
       {header}
       <div className="px-3 pb-2">
-        <label className="flex h-10 items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-peri/50">
+        <label className="flex h-10 items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
           <Icon name="search" size={15} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations or people" aria-label="Search conversations or people" className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
           {q && (
@@ -200,7 +200,7 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
             <img src="/art/scenes/follow.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
             <p className="text-[12px] leading-snug text-mute">
               No chats yet. Open a profile and press Message.{" "}
-              <Link href="/u" className="text-peri hover:underline">
+              <Link href="/u" className="text-ink hover:underline">
                 Find people
               </Link>
             </p>
@@ -221,7 +221,7 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
                     <span className="block truncate text-[14px] font-medium">{personName(p)}</span>
                     <span className="num block truncate text-[12px] text-mute">{personSub(p, p.wallet!)}</span>
                   </span>
-                  <span className="shrink-0 text-[12px] font-semibold text-peri">Message</span>
+                  <span className="shrink-0 text-[12px] font-semibold text-ink">Message</span>
                 </Link>
               ))
             ) : (
@@ -441,7 +441,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
           }}
         >
           <div className="flex items-end gap-2">
-            <label className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] border border-line-strong bg-bg px-4 py-2.5 focus-within:border-peri">
+            <label className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] border border-line-strong bg-bg px-4 py-2.5 focus-within:border-lavender">
               <textarea
                 value={draft}
                 rows={1}
@@ -468,7 +468,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
               aria-label="Send"
               disabled={!draft.trim() || tooLong || !data}
               className={cx(
-                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60",
                 draft.trim() && !tooLong ? "bg-btn text-btn-ink hover:bg-btn-hover" : "bg-chip text-faint",
               )}
             >

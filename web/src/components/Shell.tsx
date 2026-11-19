@@ -87,7 +87,7 @@ function CountBadge({ n, className }: { n: number | null; className?: string }) 
   return (
     <span
       className={cx(
-        "num inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-peri px-1 text-[10px] font-bold leading-none text-btn-ink",
+        "num inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-btn px-1 text-[10px] font-bold leading-none text-btn-ink",
         className,
       )}
       aria-label={`${n} unread`}
@@ -156,7 +156,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
               {units(sol ?? 0, 3)}
             </span>
             <span className="num flex items-center gap-1 text-ink-2">
-              <span className="text-[10px] font-semibold text-lavender">USDC</span>
+              <span className="text-[10px] font-semibold text-mute">USDC</span>
               {units(usdc ?? 0, 2)}
             </span>
           </>
@@ -372,8 +372,8 @@ function MenuLink({ href, glass, label, onClose, right, active }: { href: string
       role="menuitem"
       aria-current={active ? "page" : undefined}
       className={cx(
-        "flex min-h-[40px] items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/[0.07] focus-visible:ring-1 focus-visible:ring-peri/60",
-        active && "text-peri",
+        "flex min-h-[40px] items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/[0.07] focus-visible:ring-1 focus-visible:ring-lavender/60",
+        active && "text-ink",
       )}
     >
       <Glass name={glass} />
@@ -469,7 +469,7 @@ function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void 
         <div className="space-y-2 p-3">
           {list.map((v, i) => (
             <label key={i} className="flex items-center gap-2 text-[12px]">
-              <span className="w-6 font-semibold text-preset">P{i + 1}</span>
+              <span className="w-6 font-semibold text-ink">P{i + 1}</span>
               <input
                 inputMode="decimal"
                 value={v}
@@ -479,14 +479,14 @@ function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void 
                   next[i] = e.target.value.replace(/[^0-9.]/g, "");
                   setQuickBuy({ amounts: next });
                 }}
-                className="num h-8 flex-1 rounded-md border border-line-strong bg-bg px-2 text-[12px] outline-none focus:border-peri"
+                className="num h-8 flex-1 rounded-md border border-line-strong bg-bg px-2 text-[12px] outline-none focus:border-lavender"
               />
               <span className="text-mute">SOL</span>
             </label>
           ))}
           <p className="text-[11px] leading-snug text-mute">Starts from the server&apos;s presets; edits stay on this device.</p>
           {q.amounts && (
-            <button type="button" className="text-[11px] text-peri hover:underline" onClick={() => setQuickBuy({ amounts: null })}>
+            <button type="button" className="text-[11px] text-ink hover:underline" onClick={() => setQuickBuy({ amounts: null })}>
               Reset to server presets
             </button>
           )}
@@ -516,7 +516,7 @@ function WatchStrip() {
             aria-current={path === href ? "page" : undefined}
             className={cx(
               "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-[11px] transition-colors",
-              path === href ? "bg-peri-tint text-peri" : "text-ink-2 hover:bg-white/5 hover:text-ink",
+              path === href ? "bg-select text-ink" : "text-ink-2 hover:bg-white/5 hover:text-ink",
             )}
           >
             <span className="font-semibold">{it.name}</span>
@@ -588,18 +588,19 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
               href={n.href}
               aria-current={isActive(path, n.href) ? "page" : undefined}
               className={cx(
-                "rounded-md px-2 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-peri/60 xl:px-2.5",
-                isActive(path, n.href) ? "text-peri" : "text-ink hover:text-white/70",
+                "relative rounded-md px-2 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-lavender/60 xl:px-2.5",
+                isActive(path, n.href) ? "text-ink" : "text-mute hover:text-ink",
               )}
             >
               {n.label}
+              {isActive(path, n.href) && <span aria-hidden className="absolute inset-x-2 -bottom-[11px] h-[2px] rounded-full bg-lavender xl:inset-x-2.5" />}
             </Link>
           ))}
           <Link
             href="/agents"
             className={cx(
               "ml-2 inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[12px] font-medium transition-colors",
-              isActive(path, "/agents") ? "border-peri/60 text-peri" : "border-line-strong text-ink hover:bg-white/5",
+              isActive(path, "/agents") ? "border-white/30 bg-select text-ink" : "border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink",
             )}
           >
             <Icon name="sparkle" size={12} /> Trade with AI
@@ -638,7 +639,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             title="Inbox"
             className={cx(
               "relative hidden h-8 w-8 items-center justify-center rounded-full bg-raise transition-colors hover:bg-hover hover:text-ink sm:flex",
-              isActive(path, "/inbox") || isActive(path, "/dm") ? "text-peri" : "text-ink-2",
+              isActive(path, "/inbox") || isActive(path, "/dm") ? "text-ink" : "text-ink-2",
             )}
           >
             <Icon name="chat" size={15} />
@@ -657,7 +658,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
               aria-haspopup="menu"
               aria-expanded={menu === "account"}
               onClick={() => setMenu(menu === "account" ? null : "account")}
-              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 ring-peri/60 hover:text-ink aria-expanded:ring-2"
+              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 ring-white/30 hover:text-ink aria-expanded:ring-2"
             >
               {myAvatar ? (
                 <img src={myAvatar} alt="" width={32} height={32} className="h-8 w-8" />
@@ -666,7 +667,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
               )}
             </button>
             {/* On a phone the inbox lives in this menu, so its count shows on the avatar. */}
-            {unread ? <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-peri ring-2 ring-bg sm:hidden" aria-hidden /> : null}
+            {unread ? <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-ink ring-2 ring-bg sm:hidden" aria-hidden /> : null}
             <AccountMenu open={menu === "account"} onClose={() => setMenu(null)} unread={unread} />
           </div>
         </div>
@@ -680,7 +681,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             aria-current={isActive(path, n.href) ? "page" : undefined}
             className={cx(
               "flex h-9 shrink-0 items-center rounded-md px-3 text-[13px] font-medium",
-              isActive(path, n.href) ? "bg-peri-tint text-peri" : "text-ink-2",
+              isActive(path, n.href) ? "bg-select text-ink" : "text-ink-2",
             )}
           >
             {n.label}
@@ -712,10 +713,10 @@ function StatusBar({ onChat, onKeys }: { onChat: () => void; onKeys: () => void 
         type="button"
         onClick={() => setQuickBuy({ preset: ((q.preset + 1) % 3) as 0 | 1 | 2 })}
         title="Quick Buy preset (click to cycle)"
-        className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded border border-preset/50 bg-preset/15 px-1.5 text-[11px] font-semibold text-preset"
+        className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded border border-line-strong bg-white/[0.04] px-1.5 text-[11px] font-semibold text-ink hover:bg-white/[0.08]"
       >
         <Icon name="list" size={11} /> PRESET {q.preset + 1}
-        {amount && <span className="num font-medium text-preset/80">· {amount}</span>}
+        {amount && <span className="num font-medium text-mute">· {amount}</span>}
       </button>
       <span className="hidden h-[22px] shrink-0 items-center gap-1.5 rounded border border-line-strong px-1.5 text-[11px] sm:inline-flex" title={address ?? ""}>
         <Icon name="wallet" size={11} className="text-mute" />
@@ -753,7 +754,7 @@ function StatusBar({ onChat, onKeys }: { onChat: () => void; onKeys: () => void 
         <button
           type="button"
           onClick={onChat}
-          className="inline-flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-md bg-chip px-2 text-[12px] font-medium text-ink hover:bg-[#26272a]"
+          className="inline-flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-md bg-chip px-2 text-[12px] font-medium text-ink hover:bg-[#28282d]"
         >
           <Icon name="chat" size={12} /> Chat hub
         </button>

@@ -73,7 +73,7 @@ export function CallComposer({ crew, onPosted, onClose }: { crew: string; onPost
       </div>
       {!picked ? (
         <>
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a market" className="h-9 w-full rounded-md border border-line-strong bg-bg px-3 text-[13px] outline-none focus:border-peri" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a market" className="h-9 w-full rounded-md border border-line-strong bg-bg px-3 text-[13px] outline-none focus:border-lavender" />
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {options.map((o) => (
               <button key={o.market} type="button" onClick={() => setMarket(o.market)} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-white/5">
@@ -101,7 +101,7 @@ export function CallComposer({ crew, onPosted, onClose }: { crew: string; onPost
               <input type="number" min={1} max={perp?.row.maxLeverage ?? 50} value={leverage} onChange={(e) => setLeverage(Math.max(1, Math.min(perp?.row.maxLeverage ?? 50, Number(e.target.value) || 1)))} className="num h-7 w-14 rounded-md border border-line-strong bg-bg px-2 text-ink outline-none" />
             </label>
           )}
-          <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} placeholder="Why (optional)" className="h-7 min-w-[160px] flex-1 rounded-md border border-line-strong bg-bg px-2 text-[12px] outline-none focus:border-peri" />
+          <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 200))} placeholder="Why (optional)" className="h-7 min-w-[160px] flex-1 rounded-md border border-line-strong bg-bg px-2 text-[12px] outline-none focus:border-lavender" />
           <Button size="sm" disabled={busy || picked.price == null} onClick={() => void post()}>
             {busy ? "Posting…" : picked.price == null ? "No live price" : `Call at ${price(picked.price)}`}
           </Button>

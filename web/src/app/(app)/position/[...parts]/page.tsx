@@ -180,7 +180,7 @@ function Body({ v, mine, venueLabel }: { v: PositionView; mine: boolean; venueLa
               <div className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2.5 sm:border-t sm:border-l sm:border-line">
                 <dt className="text-[13px] text-mute">Receipt</dt>
                 <dd>
-                  <a href={`https://solscan.io/tx/${v.signature}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-peri hover:underline">
+                  <a href={`https://solscan.io/tx/${v.signature}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-ink hover:underline">
                     On Solana <Icon name="external" size={12} />
                   </a>
                 </dd>
@@ -300,7 +300,7 @@ function ChartPanel({ v }: { v: PositionView }) {
       </div>
       {rows.length > 1 && (
         <div className="flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line px-4 py-3 text-[12px]">
-          {v.entry != null && <Key className="bg-lavender" text={`Entry ${price(v.entry)}`} />}
+          {v.entry != null && <Key className="bg-ink" text={`Entry ${price(v.entry)}`} />}
           {v.exit != null ? <Key className={pnlTone} text={`Exit ${price(v.exit)}`} /> : v.mark != null ? <Key className={pnlTone} text={`Now ${price(v.mark)}`} dashed /> : null}
           {v.status === "open" && v.liq != null && <Key className="bg-down" text={`Liq. ${price(v.liq)}`} dashed />}
           <span className="ml-auto text-faint">Index price candles</span>

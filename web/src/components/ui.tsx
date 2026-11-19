@@ -47,7 +47,7 @@ export function Wordmark({ height = 18, ground = THEME.bg, className }: { height
 type BtnKind = "primary" | "grey" | "ghost" | "outline" | "buy" | "danger";
 const BTN: Record<BtnKind, string> = {
   primary: "bg-btn text-btn-ink font-semibold hover:bg-btn-hover",
-  grey: "bg-chip text-ink font-semibold hover:bg-[#26272a]",
+  grey: "bg-chip text-ink font-semibold hover:bg-[#28282d]",
   ghost: "text-ink-2 hover:text-ink hover:bg-white/5",
   outline: "border border-line-strong text-ink-2 hover:text-ink hover:bg-white/5",
   buy: "bg-btn text-btn-ink font-semibold hover:bg-btn-hover",
@@ -109,7 +109,7 @@ export function IconButton({
   );
 }
 
-/** Text tabs. "pill": a dark-blue tint behind periwinkle text (timeframes); "plain": white when active (page tabs). */
+/** Text tabs. "pill": a white wash behind white text (timeframes); "plain": white when active (page tabs). */
 export function Tabs<T extends string>({
   value,
   onChange,
@@ -164,7 +164,7 @@ export function Tabs<T extends string>({
               // Touch screens get 44px targets; a mouse keeps the terminal's dense rows.
               "whitespace-nowrap transition-colors [@media(pointer:coarse)]:min-h-11",
               kind === "pill" && "h-7 rounded px-2.5 text-[12px] font-medium",
-              kind === "pill" && (on ? "bg-peri-tint text-peri" : "text-mute hover:text-ink"),
+              kind === "pill" && (on ? "bg-select text-ink" : "text-mute hover:text-ink"),
               kind === "plain" && "h-8 rounded-md px-3 text-[13px] font-medium",
               kind === "plain" && (on ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink"),
               kind === "underline" && "relative h-9 px-3 text-[13px] font-medium",
@@ -188,7 +188,7 @@ export function Change({ value, children, className }: { value: number | null | 
   );
 }
 
-const AVATAR_TINTS = ["#1d2b5c", "#173c33", "#3d1f3a", "#3b2d14", "#1f2f3d", "#2c1f4a"];
+const AVATAR_TINTS = ["#232327", "#1c1c20", "#2a2a2f", "#202024", "#26262b", "#18181b"];
 
 /** A token's image, or its initial on a tint chosen from its name, with an optional corner badge. */
 export function TokenAvatar({
@@ -389,7 +389,6 @@ export function Skeleton({ className }: { className?: string }) {
   return <span className={cx("skeleton block", className)} />;
 }
 
-/** Centred muted text, a circular icon, and at most one blue action. */
 /** The agent scenes (2026-11-19, public/art/scenes) an empty state can show in place of its icon. */
 export type SceneName =
   | "agent-paused"
@@ -423,6 +422,7 @@ export type SceneName =
   | "streak"
   | "win";
 
+/** An empty state: art or an icon, a title, at most one short line, and at most one white action. */
 export function Empty({
   icon = "chart",
   art,
@@ -448,13 +448,13 @@ export function Empty({
           <Icon name={icon} size={22} />
         </span>
       )}
-      <p className="text-[13px] font-medium text-ink-2">{title}</p>
-      {detail && <p className="max-w-sm text-[12px] leading-relaxed text-mute">{detail}</p>}
+      <p className="text-[14px] font-semibold text-ink">{title}</p>
+      {detail && <p className="max-w-xs text-[12px] leading-relaxed text-mute">{detail}</p>}
       {action &&
         (action.href ? (
           <Link
             href={action.href}
-            className="mt-1 inline-flex h-8 items-center rounded-full bg-btn px-3 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover"
+            className="mt-1 inline-flex h-8 items-center rounded-full bg-btn px-3 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:px-4"
           >
             {action.label}
           </Link>
@@ -527,14 +527,13 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
   );
 }
 
-export function Badge({ children, tone: t = "mute", className }: { children: ReactNode; tone?: "mute" | "up" | "down" | "warn" | "peri" | "cyan"; className?: string }) {
+export function Badge({ children, tone: t = "mute", className }: { children: ReactNode; tone?: "mute" | "up" | "down" | "warn" | "ink"; className?: string }) {
   const map = {
     mute: "bg-white/[0.06] text-ink-2",
     up: "bg-up/10 text-up",
     down: "bg-down/10 text-down",
     warn: "bg-warn/10 text-warn",
-    peri: "bg-peri-tint text-peri",
-    cyan: "bg-cyan/10 text-cyan",
+    ink: "bg-white/[0.1] text-ink",
   } as const;
   return (
     <span className={cx("inline-flex h-[18px] items-center gap-1 rounded px-1.5 text-[11px] font-medium leading-none", map[t], className)}>

@@ -91,7 +91,7 @@ function Arena() {
   return (
     <div className="space-y-px">
       <section className="relative overflow-hidden rounded-panel bg-panel px-4 pb-0 pt-6">
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[520px] -translate-x-1/2 rounded-full bg-blue/15 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
         {board.data && totalTrades === 0 && (
           <p className="relative mb-4 text-center text-[12px] text-mute">
             No agent has traded yet. Ranks come from real trades.
@@ -201,7 +201,7 @@ function Arena() {
                         <Link href={`/agents/${encodeURIComponent(a.id)}`} className="text-[11px] text-ink-2 hover:text-ink hover:underline">
                           History
                         </Link>
-                        <button type="button" onClick={() => openChat(undefined, a.id)} className="text-[11px] text-peri hover:underline">
+                        <button type="button" onClick={() => openChat(undefined, a.id)} className="text-[11px] text-ink hover:underline">
                           Ask
                         </button>
                       </span>
@@ -283,7 +283,7 @@ function Fleet() {
                     <div className="flex items-center gap-2">
                       <p className="text-[14px] font-semibold">{a.name}</p>
                       {a.hired ? <span className="rounded bg-up/15 px-1.5 text-[11px] font-medium text-up">Hired</span> : <span className="rounded bg-white/[0.06] px-1.5 text-[11px] text-mute">Not hired</span>}
-                      {a.custom && <span className="rounded bg-lavender/15 px-1.5 text-[11px] text-lavender">Yours</span>}
+                      {a.custom && <span className="rounded bg-white/[0.08] px-1.5 text-[11px] text-ink">Yours</span>}
                     </div>
                     <p className="mt-0.5 text-[12px] text-mute">{a.role}</p>
                   </div>
@@ -414,7 +414,7 @@ function AgentsInner() {
     <div className="grid min-h-[calc(100dvh-52px-34px)] grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_400px]">
       <aside className="flex flex-col border-b border-line p-2 lg:border-b-0 lg:border-r">
         <div className="mb-2 hidden items-center gap-2 px-2 py-2 lg:flex">
-          <Icon name="sparkle" size={16} className="text-peri" />
+          <Icon name="sparkle" size={16} className="text-ink" />
           <div>
             <p className="text-[14px] font-semibold leading-tight">Arena</p>
             <p className="text-[11px] text-mute">XORR agents</p>
@@ -440,7 +440,7 @@ function AgentsInner() {
         {/* Trade with AI starts with a conversation: inline here below 1280px, a column beside the arena above it. */}
         <section className="mb-3 overflow-hidden rounded-panel bg-panel xl:hidden">
           <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-            <Icon name="sparkle" size={15} className="text-peri" />
+            <Icon name="sparkle" size={15} className="text-ink" />
             <h1 className="text-[14px] font-semibold">Trade with AI</h1>
             <span className="hidden text-[12px] text-mute sm:inline">Ask an agent; it reads the live tape and shows its steps.</span>
           </header>
@@ -453,7 +453,7 @@ function AgentsInner() {
       </div>
       <aside className="hidden min-h-0 border-l border-line xl:flex xl:flex-col">
         <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-3">
-          <Icon name="sparkle" size={15} className="text-peri" />
+          <Icon name="sparkle" size={15} className="text-ink" />
           <h1 className="text-[14px] font-semibold">Trade with AI</h1>
           <span className="text-[11px] text-mute">reads the live tape, shows each step</span>
         </header>

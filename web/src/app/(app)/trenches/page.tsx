@@ -37,7 +37,7 @@ type CardProps = {
   sparkWindow: "h1" | "h6" | "h24";
   starred: boolean;
   onStar: (p: MemePool) => void;
-  /** Arrived since the column first drew: it rises in with a lavender wash. */
+  /** Arrived since the column first drew: it rises in with a white wash. */
   isNew?: boolean;
 };
 
@@ -58,10 +58,10 @@ const PoolCard = memo(
         <Link
           href={marketHref("memes", p.mint)}
           aria-label={`Open ${p.symbol} ${p.name}`}
-          className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri"
+          className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lavender"
         />
         <div className="flex shrink-0 flex-col items-center gap-1">
-          <TokenAvatar src={p.imageUrl} name={p.symbol} size={60} ring={p.dex === "pump-fun" ? `${THEME.up}55` : `${THEME.accent}55`} />
+          <TokenAvatar src={p.imageUrl} name={p.symbol} size={60} ring={p.dex === "pump-fun" ? `${THEME.up}55` : `${THEME.second}55`} />
           <span className="num text-[10px] text-faint">{shortAddress(p.mint, 4)}</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ const PoolCard = memo(
           <div className="num text-[12px] leading-[1.35]">
             <div>
               <span className="text-faint">MC </span>
-              <span className="font-semibold text-lavender">{compactUsd(mc)}</span>
+              <span className="font-semibold text-ink">{compactUsd(mc)}</span>
             </div>
             <div>
               <span className="text-faint">V </span>
@@ -295,7 +295,7 @@ export default function TrenchesPage() {
             role="tab"
             aria-selected={mobile === i}
             onClick={() => setMobile(i as 0 | 1 | 2)}
-            className={cx("h-8 flex-1 truncate rounded-md px-1 text-[12px] font-medium", mobile === i ? "bg-peri-tint text-peri" : "bg-white/[0.04] text-mute")}
+            className={cx("h-8 flex-1 truncate rounded-md px-1 text-[12px] font-medium", mobile === i ? "bg-select text-ink" : "bg-white/[0.04] text-mute")}
           >
             {c.title} <span className="num text-faint">{c.pools.length}</span>
           </button>

@@ -69,7 +69,7 @@ function NewAlert() {
             placeholder="SOL"
             autoCapitalize="characters"
             spellCheck={false}
-            className="h-11 w-full rounded-[12px] border border-line-strong bg-bg px-3 text-[14px] uppercase outline-none focus:border-peri"
+            className="h-11 w-full rounded-[12px] border border-line-strong bg-bg px-3 text-[14px] uppercase outline-none focus:border-lavender"
           />
         </label>
         <div role="radiogroup" aria-label="Direction" className="flex h-11 rounded-[12px] bg-raise p-1">
@@ -88,7 +88,7 @@ function NewAlert() {
         </div>
         <label className="block">
           <span className="mb-1.5 block text-[12px] text-mute">Price in USD</span>
-          <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-peri">
+          <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-lavender">
             <span className="pl-3 text-[14px] text-mute">$</span>
             <input
               value={d.level}
@@ -108,7 +108,7 @@ function NewAlert() {
           <span className="text-down">{problem}</span>
         ) : added ? (
           <span className="inline-flex items-center gap-1.5 text-ink-2">
-            <Icon name="check" size={13} className="text-peri" /> Added: {added}
+            <Icon name="check" size={13} className="text-ink" /> Added: {added}
           </span>
         ) : live.data?.price != null ? (
           <span className="text-mute">
@@ -214,7 +214,7 @@ export default function AlertsPage() {
         <section className="overflow-hidden rounded-panel bg-panel">
           <div className="flex items-center justify-between px-4 pb-1 pt-4">
             <h2 className="text-[14px] font-semibold">Your alerts</h2>
-            <Link href="/inbox?tab=notifications" className="text-[12px] font-medium text-peri hover:underline">
+            <Link href="/inbox?tab=notifications" className="text-[12px] font-medium text-ink hover:underline">
               See what fired
             </Link>
           </div>

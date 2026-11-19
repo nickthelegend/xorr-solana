@@ -35,7 +35,7 @@ function Ring({ fraction, value, label, title }: { fraction: number | undefined;
     <figure className="flex flex-col items-center gap-2" aria-label={title}>
       <svg width="112" height="112" viewBox="0 0 112 112" aria-hidden>
         <circle cx="56" cy="56" r={r} fill="none" stroke="rgb(247 247 248 / 0.07)" strokeWidth="9" />
-        {fraction != null && <circle cx="56" cy="56" r={r} fill="none" stroke="var(--color-peri)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 56 56)" />}
+        {fraction != null && <circle cx="56" cy="56" r={r} fill="none" stroke="var(--color-ink)" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${c * f} ${c}`} transform="rotate(-90 56 56)" />}
         <text x="56" y="61" textAnchor="middle" className="num" fill="var(--color-ink)" fontSize="20" fontWeight="600">
           {value}
         </text>
@@ -123,7 +123,7 @@ const DOT: Record<PermissionState, string> = {
   unknown: "bg-white/30",
   none: "bg-white/30",
   stopped: "bg-white/30",
-  live: "bg-peri live-dot",
+  live: "bg-up live-dot",
   expired: "bg-down",
   disconnected: "bg-down",
 };
@@ -322,7 +322,7 @@ export default function SafetyPage() {
               <ul className="mt-1 divide-y divide-line">
                 {events.map((e, i) => (
                   <li key={e.id} style={rise(i).style} className={cx("flex items-start gap-3 px-4 py-3", rise(i).className)}>
-                    <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "block" ? "bg-down" : "bg-peri")} aria-hidden />
+                    <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", e.kind === "block" ? "bg-down" : "bg-mute")} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium">{e.action}</span>
                       <span className="block text-[12px] leading-snug text-mute">{e.detail}</span>
@@ -344,7 +344,7 @@ export default function SafetyPage() {
 
 function Addr({ a }: { a: string }) {
   return (
-    <a href={`https://solscan.io/account/${a}`} target="_blank" rel="noreferrer" className="hover:text-peri" title={a}>
+    <a href={`https://solscan.io/account/${a}`} target="_blank" rel="noreferrer" className="hover:text-ink" title={a}>
       {shortAddress(a, 6)}
     </a>
   );

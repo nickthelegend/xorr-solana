@@ -182,7 +182,7 @@ export function Holders({ mint, info }: { mint: string; info: TokenInfo | undefi
 
 function Distribution({ h, className }: { h: NonNullable<TokenInfo["holders"]>; className?: string }) {
   const parts = [
-    { label: "Top 10", v: h.top10Pct, c: THEME.accent },
+    { label: "Top 10", v: h.top10Pct, c: THEME.ink },
     { label: "11-20", v: h.next10Pct, c: THEME.second },
     { label: "21-40", v: h.next20Pct, c: "#0dd87e" },
     { label: "Rest", v: h.restPct, c: "rgba(255,255,255,0.18)" },
@@ -238,7 +238,7 @@ export function WindowBar({ pool }: { pool: MemePool | undefined }) {
               role="radio"
               aria-checked={tf === t.value}
               onClick={() => setTf(t.value)}
-              className={cx("h-5 rounded px-1.5 text-[11px]", tf === t.value ? "bg-peri-tint text-peri" : "text-mute hover:text-ink")}
+              className={cx("h-5 rounded px-1.5 text-[11px]", tf === t.value ? "bg-select text-ink" : "text-mute hover:text-ink")}
             >
               {t.label}
             </button>

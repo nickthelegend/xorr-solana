@@ -1,7 +1,7 @@
 "use client";
 /**
  * Two or three backtests on one time axis, each as its move from its own first bar (2026-11-19). Lines take the theme's
- * own inks (lavender, white, grey) so green and red stay for gains and losses. TradingView Lightweight Charts™,
+ * own inks (white, grey, dark grey) so green and red stay for gains and losses. TradingView Lightweight Charts™,
  * Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/ (Apache-2.0); its attribution logo stays on.
  */
 import { useEffect, useRef } from "react";
@@ -9,7 +9,7 @@ import { ColorType, CrosshairMode, LineSeries, LineStyle, createChart, type ICha
 import { THEME } from "@/lib/theme";
 
 /** The line colours, in column order. */
-export const COMPARE_INKS = [THEME.accent, THEME.ink, THEME.second] as const;
+export const COMPARE_INKS = [THEME.ink, THEME.second, THEME.third] as const;
 
 const fmt = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${Math.abs(v).toFixed(2)}%`;
 

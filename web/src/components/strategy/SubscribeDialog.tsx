@@ -85,8 +85,8 @@ export function SubscribeDialog({
       >
         <div className="space-y-4">
           <img src="/art/scenes/filled.png" alt="" width={120} height={120} className="xs-pop mx-auto h-[120px] w-[120px] object-contain" />
-          <div className="flex items-start gap-3 rounded-xl bg-peri-tint p-3.5 text-[13px] leading-relaxed text-ink">
-            <Icon name="check" size={18} className="mt-0.5 shrink-0 text-peri" strokeWidth={2.2} />
+          <div className="flex items-start gap-3 rounded-xl bg-select p-3.5 text-[13px] leading-relaxed text-ink">
+            <Icon name="check" size={18} className="mt-0.5 shrink-0 text-ink" strokeWidth={2.2} />
             <p>
               {done.autoExecute
                 ? "Spot trades run inside your limits. Anything outside them asks you first."

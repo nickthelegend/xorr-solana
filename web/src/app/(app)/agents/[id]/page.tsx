@@ -75,7 +75,7 @@ export default function AgentPage() {
       />
     );
 
-  const c1 = agent?.c1 ?? row?.c1 ?? THEME.accent;
+  const c1 = agent?.c1 ?? row?.c1 ?? THEME.ink;
   const c2 = agent?.c2 ?? row?.c2 ?? "#1b44ce";
 
   return (
@@ -96,7 +96,7 @@ export default function AgentPage() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-[18px] font-semibold">{board.loading && !row && !agent ? <Skeleton className="h-5 w-40" /> : name}</h1>
             {agent && (agent.hired ? <span className="rounded bg-up/15 px-1.5 text-[11px] font-medium text-up">Hired</span> : <span className="rounded bg-white/[0.06] px-1.5 text-[11px] text-mute">Not hired</span>)}
-            {agent?.custom && <span className="rounded bg-lavender/15 px-1.5 text-[11px] text-lavender">Yours</span>}
+            {agent?.custom && <span className="rounded bg-white/[0.08] px-1.5 text-[11px] text-ink">Yours</span>}
           </div>
           <p className="mt-0.5 text-[12px] text-mute">{agent?.role ?? row?.role ?? ""}</p>
         </div>
@@ -192,7 +192,7 @@ export default function AgentPage() {
     {/* The agent is chat-driven: its conversation sits beside its record, with every step it takes shown. */}
     <section id="ask" className="flex h-[560px] min-h-0 flex-col overflow-hidden rounded-panel bg-panel xl:sticky xl:top-[68px] xl:h-[calc(100dvh-52px-34px-32px)]">
       <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
-        <Icon name="sparkle" size={15} className="text-peri" />
+        <Icon name="sparkle" size={15} className="text-ink" />
         <h2 className="text-[13px] font-semibold">Ask {name}</h2>
       </header>
       <AgentConversation key={id} agent={id} className="min-h-0 flex-1" />

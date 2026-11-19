@@ -63,7 +63,7 @@ function Row({ glass, mark, label, sub, value, href, onClick, tone, external }: 
     );
   if (onClick)
     return (
-      <button type="button" onClick={onClick} className={cx(cls, "transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri/50")}>
+      <button type="button" onClick={onClick} className={cx(cls, "transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lavender/50")}>
         {body}
       </button>
     );
@@ -251,7 +251,7 @@ export default function SettingsPage() {
                   reading
                 ) : (
                   <span className={cx("inline-flex items-center gap-1.5", state === "live" ? "text-up" : state === "expired" || state === "disconnected" ? "text-down" : "text-mute")}>
-                    <span className={cx("h-2 w-2 rounded-full", state === "live" ? "bg-peri" : state === "expired" || state === "disconnected" ? "bg-down" : "bg-white/25")} aria-hidden />
+                    <span className={cx("h-2 w-2 rounded-full", state === "live" ? "bg-ink" : state === "expired" || state === "disconnected" ? "bg-down" : "bg-white/25")} aria-hidden />
                     {PERMISSION_LABEL[state]}
                   </span>
                 )

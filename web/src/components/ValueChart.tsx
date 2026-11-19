@@ -21,9 +21,9 @@ export function ValueChart({ points, className }: { points: { at: number; totalU
       timeScale: { borderVisible: false, timeVisible: true },
     });
     series.current = c.addSeries(AreaSeries, {
-      lineColor: THEME.accent,
-      topColor: "rgba(171,159,242,0.28)",
-      bottomColor: "rgba(171,159,242,0)",
+      lineColor: THEME.ink,
+      topColor: "rgba(247,247,248,0.16)",
+      bottomColor: "rgba(247,247,248,0)",
       lineWidth: 2,
     });
     chart.current = c;

@@ -59,12 +59,12 @@ function NewCrew({ onDone, onClose }: { onDone: (d: CrewDetail) => void; onClose
           </button>
         </div>
         {mode === "join" ? (
-          <input autoFocus value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Invite code" className="num h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] tracking-wider outline-none focus:border-peri" />
+          <input autoFocus value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Invite code" className="num h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] tracking-wider outline-none focus:border-lavender" />
         ) : (
           <>
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} placeholder="Crew name" className="h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] outline-none focus:border-peri" />
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} placeholder="Crew name" className="h-10 w-full rounded-md border border-line-strong bg-bg px-3 text-[14px] outline-none focus:border-lavender" />
             {name && <p className="text-[11px] text-faint">Handle @{handleFrom(name) || "…"}</p>}
-            <textarea value={about} onChange={(e) => setAbout(e.target.value.slice(0, 200))} placeholder="What the crew trades (optional)" rows={2} className="w-full resize-none rounded-md border border-line-strong bg-bg px-3 py-2 text-[13px] outline-none focus:border-peri" />
+            <textarea value={about} onChange={(e) => setAbout(e.target.value.slice(0, 200))} placeholder="What the crew trades (optional)" rows={2} className="w-full resize-none rounded-md border border-line-strong bg-bg px-3 py-2 text-[13px] outline-none focus:border-lavender" />
             <Tabs kind="pill" value={privacy} onChange={setPrivacy} items={[{ value: "invite", label: "Invite only" }, { value: "public", label: "Public" }]} />
           </>
         )}
@@ -258,8 +258,8 @@ function Room({ crew }: { crew: string }) {
         )}
       </header>
       {pinned && (
-        <div className="flex items-start gap-2 border-b border-line bg-blue/[0.06] px-4 py-2 text-[12px]">
-          <Icon name="pin" size={13} className="mt-0.5 text-peri" />
+        <div className="flex items-start gap-2 border-b border-line bg-white/[0.03] px-4 py-2 text-[12px]">
+          <Icon name="pin" size={13} className="mt-0.5 text-ink" />
           <div className="min-w-0 flex-1">
             <span className="font-semibold">{pinned.author.walletShort}</span>{" "}
             <span className="text-ink-2">{pinned.call ? callTitle(pinned.call) : pinned.text}</span>
@@ -321,29 +321,29 @@ function Room({ crew }: { crew: string }) {
                   (cont ? (
                     <span className="w-8 shrink-0" />
                   ) : (
-                    <Link href={`/u/${m.author.wallet}`} aria-label={`${m.author.walletShort}'s profile`} className="mt-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold text-ink-2 hover:ring-2 hover:ring-peri/50">
+                    <Link href={`/u/${m.author.wallet}`} aria-label={`${m.author.walletShort}'s profile`} className="mt-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold text-ink-2 hover:ring-2 hover:ring-white/30">
                       {m.author.walletShort.slice(0, 2)}
                     </Link>
                   ))}
                 {mine && actions}
                 <div className={cx("flex min-w-0 max-w-[min(560px,85%)] flex-col", mine ? "items-end" : "items-start")}>
-                  <div className={cx("min-w-0 rounded-2xl px-3 py-2", m.call ? "bg-transparent p-0" : mine ? "rounded-br-md bg-peri-tint" : "rounded-bl-md bg-raise")}>
+                  <div className={cx("min-w-0 rounded-2xl px-3 py-2", m.call ? "bg-transparent p-0" : mine ? "rounded-br-md bg-select" : "rounded-bl-md bg-raise")}>
                     {!cont && !mine && !m.call && (
                       <div className="mb-0.5 flex items-center gap-2 text-[12px]">
-                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-peri hover:underline">
+                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-ink hover:underline">
                           {m.author.walletShort}
                         </Link>
                         {m.author.role && m.author.role !== "member" && <span className="text-[11px] capitalize text-mute">{m.author.role}</span>}
                       </div>
                     )}
                     {m.replyTo && (
-                      <div className="mb-1 max-w-[420px] truncate rounded-md border-l-2 border-peri bg-black/20 px-2 py-1 text-[11px] text-mute">
+                      <div className="mb-1 max-w-[420px] truncate rounded-md border-l-2 border-white/30 bg-black/20 px-2 py-1 text-[11px] text-mute">
                         <span className="num text-ink-2">{m.replyTo.walletShort}</span>: {m.replyTo.call ? callTitle(m.replyTo.call) : m.replyTo.text}
                       </div>
                     )}
                     {m.call && !cont && !mine && (
                       <div className="mb-1 flex items-center gap-2 text-[12px]">
-                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-peri hover:underline">
+                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-ink hover:underline">
                           {m.author.walletShort}
                         </Link>
                         {m.author.role && m.author.role !== "member" && <span className="text-[11px] capitalize text-mute">{m.author.role}</span>}
@@ -395,7 +395,7 @@ function Room({ crew }: { crew: string }) {
             onChange={(e) => setDraft(e.target.value.slice(0, 1000))}
             placeholder={myRole ? "Message the crew" : "Join this crew to post"}
             disabled={!myRole}
-            className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-bg px-3 text-[13px] outline-none placeholder:text-faint focus:border-peri disabled:opacity-50"
+            className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-bg px-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender disabled:opacity-50"
           />
           <Button type="submit" className="h-10" disabled={!draft.trim() || sending || !myRole} icon="send">
             Send
@@ -416,7 +416,7 @@ function CrewList({ crews, active, onPick }: { crews: CrewSummary[]; active: str
             onClick={() => onPick(c.id)}
             className={cx("relative flex w-full items-center gap-2 rounded-md px-2 py-2 text-left", active === c.id ? "bg-white/[0.07]" : "hover:bg-white/[0.04]")}
           >
-            {active === c.id && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded bg-blue" />}
+            {active === c.id && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded bg-lavender" />}
             <CrewCrest name={c.name} size={28} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[12px] font-medium">{c.name}</span>
@@ -545,7 +545,7 @@ function Crews() {
                 action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}
               />
               {(discover.data?.crews.length ?? 0) > 0 && (
-                <button type="button" onClick={() => setTab("discover")} className="-mt-6 text-[12px] text-peri hover:underline">
+                <button type="button" onClick={() => setTab("discover")} className="-mt-6 text-[12px] text-ink hover:underline">
                   Or browse {discover.data!.crews.length} public crew{discover.data!.crews.length === 1 ? "" : "s"}
                 </button>
               )}

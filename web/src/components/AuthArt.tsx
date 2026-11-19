@@ -1,7 +1,8 @@
 import { THEME } from "@/lib/theme";
 /**
- * The sign-in backdrop: XORR's own art, drawn here. Soft lavender light fields, a fine grid, and the mark (2026-11-19)
- * echoed huge behind the card: its lavender falling stroke, the white rising stroke over it, and the orbiting point.
+ * The sign-in backdrop: XORR's own art, drawn here. Soft white light fields, a fine grid, and the mark (2026-11-19)
+ * echoed huge and faint behind the card: its lavender falling stroke, the white rising stroke over it, and the orbiting
+ * point.
  */
 export function AuthArt() {
   return (
@@ -10,7 +11,7 @@ export function AuthArt() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(60% 55% at 18% 22%, rgb(171 159 242 / 0.22), transparent 70%), radial-gradient(50% 50% at 86% 82%, rgb(171 159 242 / 0.14), transparent 70%), radial-gradient(40% 40% at 70% 10%, rgb(183 166 255 / 0.14), transparent 70%), #000000",
+            "radial-gradient(60% 55% at 18% 22%, rgb(255 255 255 / 0.07), transparent 70%), radial-gradient(50% 50% at 86% 82%, rgb(255 255 255 / 0.045), transparent 70%), radial-gradient(40% 40% at 70% 10%, rgb(255 255 255 / 0.04), transparent 70%), #000000",
         }}
       />
       <div
@@ -25,8 +26,8 @@ export function AuthArt() {
       <svg className="absolute left-1/2 top-1/2 h-[140vmax] w-[140vmax] -translate-x-1/2 -translate-y-1/2 opacity-[0.16]" viewBox="0 0 100 100">
         <defs>
           <linearGradient id="bar" x1="0" x2="1">
-            <stop offset="0" stopColor={THEME.accent} stopOpacity="0" />
-            <stop offset="0.5" stopColor={THEME.accent} />
+            <stop offset="0" stopColor={THEME.lavender} stopOpacity="0" />
+            <stop offset="0.5" stopColor={THEME.lavender} />
             <stop offset="1" stopColor={THEME.second} stopOpacity="0" />
           </linearGradient>
         </defs>

@@ -53,7 +53,7 @@ type AgeWin = (typeof AGES)[number]["value"];
 const KIND_BADGE: Record<Kind, { label: string; color: string; title: string }> = {
   memes: { label: "M", color: "#f0be55", title: "Meme" },
   stocks: { label: "S", color: THEME.second, title: "xStock" },
-  perps: { label: "P", color: THEME.accent, title: "Perp" },
+  perps: { label: "P", color: THEME.ink, title: "Perp" },
 };
 
 const COLS = "grid-cols-[minmax(220px,2.2fr)_118px_minmax(96px,1fr)_minmax(80px,0.8fr)_minmax(80px,0.8fr)_minmax(84px,0.85fr)_minmax(156px,1.35fr)_88px]";
@@ -229,7 +229,7 @@ const Row = memo(
         <Link
           href={marketHref(r.kind, r.market)}
           aria-label={`Open ${r.symbol} ${r.name}`}
-          className="absolute inset-0 rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri"
+          className="absolute inset-0 rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lavender"
         />
         <PairInfo r={r} starred={p.starred} onStar={p.onStar} />
         <div className="flex items-center">
@@ -271,7 +271,7 @@ const Card = memo(function Card(p: RowProps) {
   const { r, stats, tf, amount } = p;
   return (
     <div className={cx("relative border-b border-line px-3 py-3 hover:bg-hover", (p.index ?? 99) < 10 && "rise-in")} style={{ ["--i" as string]: p.index ?? 0 }}>
-      <Link href={marketHref(r.kind, r.market)} aria-label={`Open ${r.symbol}`} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri" />
+      <Link href={marketHref(r.kind, r.market)} aria-label={`Open ${r.symbol}`} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lavender" />
       <div className="flex items-center justify-between gap-3">
         <PairInfo r={r} starred={p.starred} onStar={p.onStar} />
         <BuyButton r={r} amount={amount} />
@@ -435,7 +435,7 @@ export default function Discover() {
               onClick={() => setFilterOpen((o) => !o)}
               className={cx(
                 "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors",
-                filtered ? "bg-peri-tint text-peri" : "bg-white/[0.06] text-ink hover:bg-white/10",
+                filtered ? "bg-select text-ink" : "bg-white/[0.06] text-ink hover:bg-white/10",
               )}
             >
               <Icon name="filter" size={13} /> Filter
@@ -453,7 +453,7 @@ export default function Discover() {
                       type="button"
                       aria-pressed={minLiq === v}
                       onClick={() => setMinLiq(v)}
-                      className={cx("h-8 rounded-md text-[12px]", minLiq === v ? "bg-peri-tint text-peri" : "bg-white/[0.05] text-ink-2 hover:bg-white/10")}
+                      className={cx("h-8 rounded-md text-[12px]", minLiq === v ? "bg-select text-ink" : "bg-white/[0.05] text-ink-2 hover:bg-white/10")}
                     >
                       {v === 0 ? "Any" : compactUsd(v)}
                     </button>
@@ -470,7 +470,7 @@ export default function Discover() {
                           type="button"
                           aria-pressed={ageWin === a.value}
                           onClick={() => setAgeWin(a.value)}
-                          className={cx("h-8 rounded-md text-[12px]", ageWin === a.value ? "bg-peri-tint text-peri" : "bg-white/[0.05] text-ink-2 hover:bg-white/10")}
+                          className={cx("h-8 rounded-md text-[12px]", ageWin === a.value ? "bg-select text-ink" : "bg-white/[0.05] text-ink-2 hover:bg-white/10")}
                         >
                           {a.label}
                         </button>
@@ -489,7 +489,7 @@ export default function Discover() {
                   >
                     Clear
                   </button>
-                  <button type="button" className="text-[12px] font-medium text-peri hover:underline" onClick={() => setFilterOpen(false)}>
+                  <button type="button" className="text-[12px] font-medium text-ink hover:underline" onClick={() => setFilterOpen(false)}>
                     Done
                   </button>
                 </div>
@@ -581,10 +581,10 @@ export default function Discover() {
         {observed && <span>Memes observed {age(observed, now || undefined)} ago via GeckoTerminal</span>}
         {queued > 0 && <span title="GeckoTerminal allows a few chart reads a minute.">{queued} meme charts drawn from window changes until their 5-minute closes arrive</span>}
         <span>xStocks via Jupiter, perps via {perps.data ? new Set(perps.data.rows.flatMap((r) => r.venues)).size : "—"} venues</span>
-        <Link href="/m/stocks" className="text-peri hover:underline">
+        <Link href="/m/stocks" className="text-ink hover:underline">
           All xStocks
         </Link>
-        <Link href="/m/perps" className="text-peri hover:underline">
+        <Link href="/m/perps" className="text-ink hover:underline">
           All perps
         </Link>
         {(trending.data?.stale || fresh.data?.stale) && <Badge tone="warn">Meme feed stale</Badge>}

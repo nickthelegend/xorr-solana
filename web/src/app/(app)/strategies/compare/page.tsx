@@ -128,7 +128,7 @@ function Compare() {
                     setIds(compareIds(next.filter(Boolean).join(",")));
                   }}
                   disabled={!list.data}
-                  className="h-11 w-full cursor-pointer appearance-none truncate rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-peri/50 disabled:opacity-50"
+                  className="h-11 w-full cursor-pointer appearance-none truncate rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-lavender/50 disabled:opacity-50"
                 >
                   <option value="">{id ? "Remove from compare" : "Add a strategy"}</option>
                   {options.map((o) => (
@@ -243,7 +243,7 @@ function Compare() {
                               <span className="inline-flex items-center gap-1.5">
                                 {r.get(s)}
                                 {best.includes(i) && (
-                                  <span className="inline-flex h-[18px] items-center rounded bg-peri-tint px-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-peri">Best</span>
+                                  <span className="inline-flex h-[18px] items-center rounded bg-select px-1.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-ink">Best</span>
                                 )}
                               </span>
                             </td>

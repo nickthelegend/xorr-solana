@@ -63,7 +63,7 @@ function PrivyOptions() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@domain.com"
-            className="h-11 w-full rounded-md border border-line-strong bg-black/40 px-3 text-[14px] outline-none placeholder:text-faint focus:border-peri"
+            className="h-11 w-full rounded-md border border-line-strong bg-black/40 px-3 text-[14px] outline-none placeholder:text-faint focus:border-lavender"
           />
           <Button type="submit" size="lg" className="w-full" disabled={busy || !email.includes("@")}>
             {busy ? "Sending code…" : "Continue with email"}
@@ -87,7 +87,7 @@ function PrivyOptions() {
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="6-digit code"
-            className="num h-11 w-full rounded-md border border-line-strong bg-black/40 px-3 text-[16px] tracking-[0.3em] outline-none placeholder:tracking-normal placeholder:text-faint focus:border-peri"
+            className="num h-11 w-full rounded-md border border-line-strong bg-black/40 px-3 text-[16px] tracking-[0.3em] outline-none placeholder:tracking-normal placeholder:text-faint focus:border-lavender"
           />
           <Button type="submit" size="lg" className="w-full" disabled={busy || code.length < 6}>
             {busy || state.status === "submitting-code" ? "Checking…" : "Sign in"}
@@ -132,7 +132,7 @@ export default function LoginPage() {
       <section className="hidden lg:block" aria-label="What XORR does">
         <Wordmark height={22} />
         <h2 className="mt-6 max-w-[520px] text-[40px] font-semibold leading-[1.05] tracking-[-0.03em]">
-          Every Solana market. <span className="text-peri">One wallet you own.</span>
+          Every Solana market. <span className="text-ink">One wallet you own.</span>
         </h2>
         <ul className="mt-8 grid max-w-[560px] grid-cols-2 gap-3">
           {[

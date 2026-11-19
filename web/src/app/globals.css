@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /*
- * XORR's tokens, the phone's (src/ui/tokens.ts): grey rounded panels on black with space between them, one lavender
- * accent, lavender pill buttons, green/red for numbers and the trade sides.
+ * XORR's tokens: grey rounded panels on black with space between them, white type and white pill buttons, a little
+ * lavender, green/red for numbers and the trade sides.
  */
 @theme {
   /* XORR's own theme (src/ui/tokens.ts, src/ui/fonts.ts): Inter, black grounds. */
@@ -10,37 +10,34 @@
   --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   /*
-   * The phone's palette (2026-11-19, Nick: "web is the same UI and style as the app"): black ground, one grey card
-   * surface, a purple-grey for chips and controls, one lavender accent with dark ink on it, and green and red only for
-   * numbers and the trade sides. Same values as src/ui/tokens.ts (dark).
+   * Black and white first (2026-11-20, Nick: "the black and white combo and some amount of purple, but not that much
+   * purple"). Black ground, neutral grey surfaces, white type and white primary buttons with black ink. Lavender is a
+   * small accent only: the active nav marker, the keyboard focus ring and the XORR mark. Green and red stay for numbers
+   * and the trade sides.
    */
   --color-bg: #000000;
   --color-panel: #0f0f12;
-  --color-raise: #1e1c25;
-  --color-hover: #17161c;
+  --color-raise: #1d1d21;
+  --color-hover: #161619;
   --color-line: rgb(247 247 248 / 0.06);
   --color-line-strong: rgb(247 247 248 / 0.09);
   --color-ink: #f7f7f8;
   --color-ink-2: rgb(247 247 248 / 0.7);
   --color-mute: #a0a0aa;
   --color-faint: rgb(247 247 248 / 0.38);
-  /* Accent: active nav and tabs, selection and highlights. */
-  --color-peri: #ab9ff2;
-  --color-peri-tint: rgb(171 159 242 / 0.16);
-  --color-cyan: #ab9ff2;
-  --color-blue: #ab9ff2;
-  --color-blue-hover: #bdb3f5;
-  --color-preset: #ab9ff2;
-  /* Primary buttons are the phone's: lavender pills with dark ink. */
-  --color-btn: #ab9ff2;
-  --color-btn-hover: #bdb3f5;
-  --color-btn-ink: #160f33;
+  /* What is chosen (a segment, a chip, a tab): a quiet white wash behind white text. */
+  --color-select: rgb(247 247 248 / 0.1);
+  /* Primary buttons: white pills with black ink, pure white on hover. */
+  --color-btn: #f7f7f8;
+  --color-btn-hover: #ffffff;
+  --color-btn-ink: #000000;
   --color-up: #30d158;
   --color-down: #ff453a;
   --color-mint: #0dd87e;
+  /* The one accent, used sparingly. */
   --color-lavender: #ab9ff2;
   --color-warn: #e8c64a;
-  --color-chip: #1e1c25;
+  --color-chip: #1d1d21;
 
   /* Shapes: the phone's rounder cards and controls. Buttons are pills (rounded-full). */
   --radius-md: 10px;
@@ -86,7 +83,15 @@ body {
 }
 
 ::selection {
-  background: rgb(171 159 242 / 0.4);
+  background: rgb(247 247 248 / 0.22);
+}
+
+/*
+ * XORR's glass art (public/art) in silver: the same objects, rendered without their lavender, so a page stays black and
+ * white. The medals keep their gold, silver and bronze.
+ */
+img[src^="/art/"]:not([src*="medal-"]):not([src$="app-icon.png"]) {
+  filter: grayscale(1) brightness(1.04) contrast(1.06);
 }
 
 @layer components {
@@ -144,7 +149,7 @@ body {
   [role="radio"]:focus-visible,
   [role="menuitem"]:focus-visible,
   summary:focus-visible {
-    outline: 2px solid var(--color-peri);
+    outline: 2px solid var(--color-lavender);
     outline-offset: 2px;
   }
 }
@@ -159,9 +164,9 @@ body {
  *   .pop-in     a confirmation arriving: from 96% scale and transparent.
  *   .fade-in    a plain 150ms fade (route changes use it).
  *   .press      shrinks to 97% while pressed.
- *   .lift       rises 2px on hover with a soft lavender glow under it.
+ *   .lift       rises 2px on hover with a soft shadow under it.
  *   .flash-up / .flash-down   a live figure moved: a green or red wash that fades (useFlash in components/ui.tsx).
- *   .flash-new  a row that just arrived: a lavender wash that fades, after its rise.
+ *   .flash-new  a row that just arrived: a white wash that fades, after its rise.
  *   .draw-in    a chart revealed left to right by a panel-coloured cover sliding off (canvas or SVG alike).
  *   .sheet-in / .sheet-in-right / .pop-open   drawers and dialogs opening.
  *   .dot-typing three dots pulsing, for an agent that is writing.
@@ -226,7 +231,7 @@ body {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  box-shadow: 0 14px 32px -14px rgb(171 159 242 / 0.35);
+  box-shadow: 0 14px 32px -14px rgb(255 255 255 / 0.12);
   opacity: 0;
   transition: opacity 180ms ease-out;
   pointer-events: none;
@@ -274,7 +279,7 @@ body {
   animation: rise-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 .flash-new::after {
-  background: rgb(171 159 242 / 0.14);
+  background: rgb(247 247 248 / 0.08);
   animation-duration: 1.6s;
 }
 

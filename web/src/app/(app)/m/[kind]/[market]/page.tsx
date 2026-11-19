@@ -457,7 +457,7 @@ function Terminal() {
           <div className="flex-1 overflow-hidden rounded-panel bg-panel">
             <Failure error={meta.error} />
             <div className="flex justify-center pb-6">
-              <Link href="/" className="text-[12px] text-peri hover:underline">
+              <Link href="/" className="text-[12px] text-ink hover:underline">
                 Back to Discover
               </Link>
             </div>

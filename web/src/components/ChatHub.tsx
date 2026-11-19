@@ -71,7 +71,7 @@ function Step({ state, name, children, reveal }: { state: "done" | "running" | "
           state === "done" && "bg-up/15 text-up",
           state === "failed" && "bg-down/15 text-down",
           state === "skipped" && "bg-white/[0.06] text-faint",
-          state === "running" && "live-dot bg-peri/25 text-peri",
+          state === "running" && "live-dot bg-white/10 text-ink",
         )}
         aria-hidden
       >
@@ -133,7 +133,7 @@ function StreamText({ text, delayMs = 0 }: { text: string; delayMs?: number }) {
   return (
     <>
       {words.slice(0, n).join("")}
-      {n < words.length && <span aria-hidden className="ml-0.5 inline-block h-3 w-1.5 translate-y-0.5 rounded-sm bg-peri/70" />}
+      {n < words.length && <span aria-hidden className="ml-0.5 inline-block h-3 w-1.5 translate-y-0.5 rounded-sm bg-white/70" />}
     </>
   );
 }
@@ -259,7 +259,7 @@ export function AgentConversation({
                   disabled={busy}
                   data-q={q}
                   onClick={(e) => void send(e.currentTarget.dataset.q)}
-                  className="min-h-[40px] rounded-xl border border-line-strong px-3 py-2 text-left text-[12px] text-ink-2 transition-colors hover:border-peri/50 hover:text-ink disabled:opacity-50"
+                  className="min-h-[40px] rounded-xl border border-line-strong px-3 py-2 text-left text-[12px] text-ink-2 transition-colors hover:border-white/25 hover:text-ink disabled:opacity-50"
                 >
                   {q}
                 </button>
@@ -270,7 +270,7 @@ export function AgentConversation({
         {turns.map((t, i) =>
           t.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <p className={cx("max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-peri-tint px-3 py-2 text-[13px]", i === turns.length - 1 && "rise-in")}>{t.text}</p>
+              <p className={cx("max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-select px-3 py-2 text-[13px]", i === turns.length - 1 && "rise-in")}>{t.text}</p>
             </div>
           ) : (
             <div key={i} className="flex gap-2">
@@ -291,7 +291,7 @@ export function AgentConversation({
                         key={`${m.kind}:${m.market}`}
                         href={marketHref(m.kind, m.market)}
                         onClick={onNavigate}
-                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line-strong bg-panel py-1 pl-1 pr-2.5 text-[11px] transition-colors hover:border-peri/50"
+                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line-strong bg-panel py-1 pl-1 pr-2.5 text-[11px] transition-colors hover:border-white/25"
                       >
                         <TokenAvatar src={m.image} name={m.symbol} size={20} />
                         <span className="font-semibold">{m.symbol}</span>
@@ -341,7 +341,7 @@ export function AgentConversation({
           }}
           rows={2}
           placeholder={`Ask ${agent?.name ?? "the agent"}…`}
-          className="scroll min-h-[44px] flex-1 resize-none rounded-xl border border-line-strong bg-bg px-3 py-2 text-[13px] outline-none placeholder:text-faint focus:border-peri"
+          className="scroll min-h-[44px] flex-1 resize-none rounded-xl border border-line-strong bg-bg px-3 py-2 text-[13px] outline-none placeholder:text-faint focus:border-lavender"
         />
         <button
           type="submit"
@@ -370,7 +370,7 @@ export function ChatHub({ onClose, seed, agent }: { onClose: () => void; seed?: 
       className="sheet-in-right fixed bottom-[34px] right-0 top-0 z-[55] flex w-full max-w-[420px] flex-col border-l border-line-strong bg-[#0d0d0f] shadow-2xl shadow-black/70 sm:top-[52px]"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
-        <Icon name="chat" size={15} className="text-peri" />
+        <Icon name="chat" size={15} className="text-ink" />
         <span className="text-[13px] font-semibold">Chat hub</span>
         <span className="hidden text-[11px] text-mute sm:inline">Ask an agent about the tape</span>
         <Link href="/agents" onClick={onClose} className="ml-auto text-[11px] text-mute hover:text-ink">

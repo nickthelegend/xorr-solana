@@ -61,7 +61,7 @@ function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
                 </Button>
               )}
               {!s.done && s.kind === "venue" && s.url && (
-                <a href={s.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-peri hover:underline">
+                <a href={s.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] text-ink hover:underline">
                   Open {new URL(s.url).host} <Icon name="external" size={10} />
                 </a>
               )}
@@ -151,7 +151,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
         </label>
         <div className="grid grid-cols-4 border-t border-line-strong">
           {quickAmounts("perps", "buy").map((c) => (
-            <button key={c} type="button" onClick={() => setUsd(c)} className={cx("num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5", usd === c ? "text-peri" : "text-ink-2")}>
+            <button key={c} type="button" onClick={() => setUsd(c)} className={cx("num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5", usd === c ? "text-ink" : "text-ink-2")}>
               {c}
             </button>
           ))}
@@ -163,7 +163,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
           <span>Leverage</span>
           <span className="num text-ink">{leverage}{"×"}</span>
         </span>
-        <input type="range" min={1} max={Math.max(1, Math.min(maxLeverage ?? 10, 50))} value={leverage} onChange={(e) => setLeverage(Number(e.target.value))} className="w-full accent-peri" />
+        <input type="range" min={1} max={Math.max(1, Math.min(maxLeverage ?? 10, 50))} value={leverage} onChange={(e) => setLeverage(Number(e.target.value))} className="w-full accent-white" />
       </label>
 
       <div>
@@ -195,14 +195,14 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
                 title={v.error ?? ""}
                 className={cx(
                   "flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left text-[12px]",
-                  chosen?.venue === v.venue ? "border-blue bg-peri-tint" : "border-line hover:bg-white/[0.04]",
+                  chosen?.venue === v.venue ? "border-white/30 bg-select" : "border-line hover:bg-white/[0.04]",
                   !v.ok && "opacity-60",
                 )}
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-medium">
                     <VenueName venue={v.venue} name={label(v.venue)} size={16} />
-                    {v.best && <span className="rounded bg-blue/20 px-1 text-[10px] text-peri">Best</span>}
+                    {v.best && <span className="rounded bg-white/10 px-1 text-[10px] text-ink">Best</span>}
                   </span>
                   <span className={cx("block truncate text-[11px]", !v.ok ? "text-down" : v.ready ? "text-up" : v.needsSetup ? "text-warn" : "text-mute")}>
                     {!v.ok
@@ -228,7 +228,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
         <span>Slippage</span>
         <span className="flex gap-1">
           {[50, 100, 300].map((b) => (
-            <button key={b} type="button" onClick={() => setSlippage(b)} className={cx("num rounded px-1.5 py-0.5", slippage === b ? "bg-peri-tint text-peri" : "hover:text-ink")}>
+            <button key={b} type="button" onClick={() => setSlippage(b)} className={cx("num rounded px-1.5 py-0.5", slippage === b ? "bg-select text-ink" : "hover:text-ink")}>
               {b / 100}%
             </button>
           ))}

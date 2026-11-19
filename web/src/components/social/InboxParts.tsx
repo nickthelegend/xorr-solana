@@ -102,7 +102,7 @@ export function Notifications() {
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="text-[11px] text-faint">{chatTime(it.call.createdAt, now || undefined)}</span>
-                    {it.call.copiedByMe ? <span className="rounded bg-peri-tint px-1.5 py-0.5 text-[10px] font-semibold text-peri">Copied</span> : null}
+                    {it.call.copiedByMe ? <span className="rounded bg-select px-1.5 py-0.5 text-[10px] font-semibold text-ink">Copied</span> : null}
                   </span>
                 </Link>
               </li>
@@ -226,10 +226,10 @@ export function FollowRequests() {
             const r = all.find((x) => x.wallet === w);
             return (
               <li key={w} className="flex items-center gap-2 py-1.5 text-[12px] text-mute">
-                <Icon name={what === "accepted" ? "check" : "close"} size={13} className={what === "accepted" ? "text-peri" : "text-faint"} />
+                <Icon name={what === "accepted" ? "check" : "close"} size={13} className={what === "accepted" ? "text-ink" : "text-faint"} />
                 {what === "accepted" ? "Accepted" : "Declined"} {personName(r ?? null, w)}
                 {what === "accepted" && (
-                  <Link href={`/dm/${w}`} className="ml-auto font-semibold text-peri hover:underline">
+                  <Link href={`/dm/${w}`} className="ml-auto font-semibold text-ink hover:underline">
                     Message
                   </Link>
                 )}
@@ -251,7 +251,7 @@ export function InboxRail({ me }: { me: string | null }) {
       <section className="rounded-panel bg-panel p-1.5">
         <div className="flex items-center justify-between px-2.5 pb-1 pt-2.5">
           <h2 className="text-[13px] font-semibold">Top callers to follow</h2>
-          <Link href="/leaderboard" className="text-[12px] font-medium text-peri hover:underline">
+          <Link href="/leaderboard" className="text-[12px] font-medium text-ink hover:underline">
             See all
           </Link>
         </div>

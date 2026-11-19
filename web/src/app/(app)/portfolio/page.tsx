@@ -49,7 +49,7 @@ function Checklist() {
       <div className="flex items-center gap-3">
         <h2 className="text-[13px] font-semibold">Getting started</h2>
         <div className="h-1 max-w-[200px] flex-1 overflow-hidden rounded-full bg-white/[0.06]">
-          <div className="h-full rounded-full bg-peri transition-[width]" style={{ width: `${(p.done / p.total) * 100}%` }} />
+          <div className="h-full rounded-full bg-ink transition-[width]" style={{ width: `${(p.done / p.total) * 100}%` }} />
         </div>
         <span className="num text-[12px] text-mute">
           {p.done}/{p.total}
@@ -59,15 +59,15 @@ function Checklist() {
       <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
         {steps.map((s) => {
           const action = s.done ? null : s.action.href === "#deposit" ? (
-            <button type="button" onClick={openDeposit} className="text-[12px] font-semibold text-peri hover:underline">
+            <button type="button" onClick={openDeposit} className="text-[12px] font-semibold text-ink hover:underline">
               {s.action.label}
             </button>
           ) : s.action.href.startsWith("http") ? (
-            <a href={s.action.href} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-peri hover:underline">
+            <a href={s.action.href} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-ink hover:underline">
               {s.action.label}
             </a>
           ) : (
-            <Link href={s.action.href} className="text-[12px] font-semibold text-peri hover:underline">
+            <Link href={s.action.href} className="text-[12px] font-semibold text-ink hover:underline">
               {s.action.label}
             </Link>
           );
@@ -332,7 +332,7 @@ export default function PortfolioPage() {
                     <td className="num px-4">{units(h.units, h.symbol === "SOL" ? 4 : 2)}</td>
                     <td className="num px-4">{usd(h.usd)}</td>
                     <td className="px-4 text-right">
-                      <button type="button" onClick={openDeposit} className="text-[12px] font-medium text-peri hover:underline">
+                      <button type="button" onClick={openDeposit} className="text-[12px] font-medium text-ink hover:underline">
                         Deposit
                       </button>
                     </td>
@@ -417,7 +417,7 @@ export default function PortfolioPage() {
               <ul>
                 {activity.data.map((a) => (
                   <li key={a.id} className="flex items-start gap-3 border-b border-line px-4 py-3 last:border-0 hover:bg-hover">
-                    <span className={cx("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", a.kind === "trade" ? "bg-peri" : a.kind === "block" ? "bg-down" : a.kind === "yield" ? "bg-up" : "bg-warn")} />
+                    <span className={cx("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", a.kind === "trade" ? "bg-ink" : a.kind === "block" ? "bg-down" : a.kind === "yield" ? "bg-up" : "bg-warn")} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[13px] font-medium">{a.action}</p>
                       <p className="text-[12px] leading-snug text-mute">{a.detail}</p>

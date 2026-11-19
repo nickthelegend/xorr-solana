@@ -53,7 +53,7 @@ export default function RewardsPage() {
   return (
     <div className="mx-auto w-full max-w-[1100px] px-3 py-5 lg:px-5">
       <section className="rise-in relative flex flex-col items-center overflow-hidden rounded-panel bg-panel px-4 pb-8 pt-10 text-center">
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-blue/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-white/[0.06] blur-3xl" />
         {/* The rewards scene (2026-11-19 art), for bringing a friend in. */}
         <img src="/art/scenes/rewards.png" alt="" width={150} height={150} className="float pop-in relative h-[120px] w-[120px] object-contain sm:h-[150px] sm:w-[150px]" />
         {me.error && !me.data ? (
@@ -137,7 +137,7 @@ export default function RewardsPage() {
                     </div>
                   </div>
                   <Badge tone={s.tone}>{s.label}</Badge>
-                  <button type="button" aria-label={`Share ${c.display}`} disabled={s.tone !== "up"} onClick={() => void share(c.code)} className={cx("flex h-11 w-11 items-center justify-center rounded-full", s.tone === "up" ? "bg-raise text-peri" : "text-faint")}>
+                  <button type="button" aria-label={`Share ${c.display}`} disabled={s.tone !== "up"} onClick={() => void share(c.code)} className={cx("flex h-11 w-11 items-center justify-center rounded-full", s.tone === "up" ? "bg-raise text-ink" : "text-faint")}>
                     <Icon name="share" size={15} />
                   </button>
                 </li>
@@ -175,7 +175,7 @@ export default function RewardsPage() {
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </td>
                       <td className="px-4 text-right">
-                        <button type="button" disabled={s.tone !== "up"} onClick={() => void share(c.code)} className={cx("inline-flex items-center gap-1 text-[12px]", s.tone === "up" ? "text-peri hover:underline" : "text-faint")}>
+                        <button type="button" disabled={s.tone !== "up"} onClick={() => void share(c.code)} className={cx("inline-flex items-center gap-1 text-[12px]", s.tone === "up" ? "text-ink hover:underline" : "text-faint")}>
                           <Icon name="share" size={12} /> Link
                         </button>
                       </td>

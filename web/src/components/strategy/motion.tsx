@@ -20,7 +20,7 @@ const CSS = `
 .xs-draw { animation: xs-draw 700ms cubic-bezier(.35,.6,.2,1) backwards; }
 .xs-float { animation: xs-float 3.6s ease-in-out 600ms infinite alternate both; }
 .xs-lift { transition: transform 180ms ease-out, box-shadow 180ms ease-out, background-color 150ms ease-out; }
-.xs-lift:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 14px 32px -16px rgb(0 0 0 / .9), 0 6px 18px -10px rgb(171 159 242 / .18); }
+.xs-lift:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 14px 32px -16px rgb(0 0 0 / .9), 0 6px 18px -10px rgb(255 255 255 / .06); }
 .xs-press { transition: transform 110ms ease-out, background-color 150ms ease-out, color 150ms ease-out; }
 .xs-press:active:not(:disabled) { transform: scale(.97); }
 .xs-bar { transform-origin: 0 0; transition: transform 240ms cubic-bezier(.3,.7,.2,1); }
@@ -84,7 +84,7 @@ export function Ticker({ value, format, className, ms = 650 }: { value: number; 
 }
 
 /**
- * Text tabs whose lavender underline slides to the chosen one, with each panel fading in. `panels` renders the chosen
+ * Text tabs whose white underline slides to the chosen one, with each panel fading in. `panels` renders the chosen
  * tab's content; it is keyed by tab so the fade runs on every switch.
  */
 export function SlidingTabs<T extends string>({
@@ -138,7 +138,7 @@ export function SlidingTabs<T extends string>({
             tabIndex={value === t.value ? 0 : -1}
             onClick={() => onChange(t.value)}
             className={cx(
-              "relative inline-flex h-12 shrink-0 items-center gap-1.5 px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri/60",
+              "relative inline-flex h-12 shrink-0 items-center gap-1.5 px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lavender/60",
               value === t.value ? "text-ink" : "text-mute hover:text-ink",
             )}
           >
@@ -148,7 +148,7 @@ export function SlidingTabs<T extends string>({
         {pos && (
           <span
             aria-hidden
-            className="xs-bar pointer-events-none absolute -bottom-px left-0 h-[2px] rounded bg-peri"
+            className="xs-bar pointer-events-none absolute -bottom-px left-0 h-[2px] rounded bg-ink"
             style={{ width: 100, transform: `translate3d(${pos.x}px,0,0) scaleX(${pos.w / 100})` }}
           />
         )}

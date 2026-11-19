@@ -31,7 +31,7 @@ type Tab = "made" | "following" | "fees";
 
 const STATUS: Record<StrategyView["status"], { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-white/[0.06] text-mute" },
-  listed: { label: "Listed", cls: "bg-peri-tint text-peri" },
+  listed: { label: "Listed", cls: "bg-select text-ink" },
   unlisted: { label: "Unlisted", cls: "bg-white/[0.06] text-mute" },
 };
 
@@ -78,13 +78,13 @@ function Mine() {
           <h1 className="text-[24px] font-semibold leading-tight tracking-tight sm:text-[28px]">My strategies</h1>
           <p className="mt-1 text-[13px] text-mute">What you made, what it earns, and what you follow.</p>
         </div>
-        <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
+        <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
           <Icon name="plus" size={16} /> List a strategy
         </Link>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
-        <section aria-label="Earned as a creator" className="relative col-span-2 overflow-hidden rounded-panel bg-lavender p-5 text-btn-ink lg:col-span-1">
+        <section aria-label="Earned as a creator" className="relative col-span-2 overflow-hidden rounded-panel bg-ink p-5 text-btn-ink lg:col-span-1">
           <img src="/art/icons/gem.png" alt="" width={88} height={88} className="xs-pop pointer-events-none absolute -right-2 -top-2 h-[88px] w-[88px] object-contain opacity-90" />
           <p className="text-[12px] font-medium opacity-70">Earned as a creator</p>
           {earnings.error && !e ? (
@@ -359,7 +359,7 @@ function FollowRow({ s, logos, index }: { s: MySubscription; logos: Record<strin
                 </div>
               </>
             ) : (
-              <button type="button" onClick={() => setConfirm(true)} className="inline-flex h-11 items-center text-[12px] font-medium text-peri hover:underline sm:h-8">
+              <button type="button" onClick={() => setConfirm(true)} className="inline-flex h-11 items-center text-[12px] font-medium text-ink hover:underline sm:h-8">
                 Unsubscribe
               </button>
             )}
@@ -445,7 +445,7 @@ function Fees({ e }: { e: Earnings }) {
                     <td className="px-3 text-ink-2">{f.period.replace(/^month:/, "Month ")}</td>
                     <td className="num px-3 text-ink-2">{day(f.at)}</td>
                     <td className="px-3">
-                      <span className={cx("inline-flex h-[18px] items-center rounded px-1.5 text-[11px] font-medium capitalize", f.status === "settled" ? "bg-peri-tint text-peri" : "bg-warn/10 text-warn")}>{f.status}</span>
+                      <span className={cx("inline-flex h-[18px] items-center rounded px-1.5 text-[11px] font-medium capitalize", f.status === "settled" ? "bg-select text-ink" : "bg-warn/10 text-warn")}>{f.status}</span>
                     </td>
                     <td className="num pl-3 text-right font-medium">{usd(f.usdc)}</td>
                   </tr>

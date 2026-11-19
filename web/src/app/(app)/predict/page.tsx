@@ -114,7 +114,7 @@ function Footer({ volume, endsAt, now, source, extra }: { volume: number | null;
 }
 
 const CARD = "lift rise-in group relative flex h-full min-h-[184px] flex-col rounded-[14px] border border-line bg-panel p-3.5 transition-colors hover:border-line-strong hover:bg-hover";
-const OVERLAY = "absolute inset-0 rounded-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peri";
+const OVERLAY = "absolute inset-0 rounded-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lavender";
 
 function SideButtons({ r, size = "md" }: { r: PredictRow; size?: "sm" | "md" }) {
   if (r.venue === "world")
@@ -291,7 +291,7 @@ export default function PredictPage() {
             onChange={(e) => setQ(e.target.value)}
             aria-label="Search prediction markets"
             placeholder="Search markets"
-            className="h-9 w-full rounded-full border border-line-strong bg-transparent pl-8 pr-3 text-[13px] outline-none placeholder:text-faint focus:border-peri"
+            className="h-9 w-full rounded-full border border-line-strong bg-transparent pl-8 pr-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender"
           />
         </label>
       </div>
@@ -325,8 +325,8 @@ export default function PredictPage() {
               onClick={() => setChip(c)}
               title={v?.status === "blocked" ? v.error : undefined}
               className={cx(
-                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-peri [@media(pointer:coarse)]:h-11",
-                chip === c ? "border-peri/50 bg-peri-tint text-peri" : "border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink",
+                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-lavender [@media(pointer:coarse)]:h-11",
+                chip === c ? "border-white/25 bg-select text-ink" : "border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink",
               )}
             >
               {c === "all" ? null : <VenueGlyph source={c} size={15} />}
@@ -356,7 +356,7 @@ export default function PredictPage() {
       {chip === "world" && (
         <p className="mb-3 text-[12px] text-mute">
           World markets are view-only here. Trade them on{" "}
-          <a href={WORLD_URL} target="_blank" rel="noreferrer" className="text-peri hover:underline">
+          <a href={WORLD_URL} target="_blank" rel="noreferrer" className="text-ink hover:underline">
             world.xyz
           </a>
           .
@@ -371,7 +371,7 @@ export default function PredictPage() {
       ) : loading ? (
         <>
           <p className="mb-2 flex items-center gap-2 text-[12px] text-mute" role="status">
-            <span className="live-dot h-1.5 w-1.5 rounded-full bg-peri" /> Loading every venue. The first load can take a few seconds.
+            <span className="live-dot h-1.5 w-1.5 rounded-full bg-mute" /> Loading every venue. The first load can take a few seconds.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -419,7 +419,7 @@ export default function PredictPage() {
       {all.data && (
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-faint">
           <span className="flex items-center gap-1.5">
-            <span className={cx("h-1.5 w-1.5 rounded-full", all.loading ? "live-dot bg-peri" : "bg-up")} />
+            <span className={cx("h-1.5 w-1.5 rounded-full", all.loading ? "live-dot bg-mute" : "bg-up")} />
             {all.loading ? "Refreshing" : "Live"}
           </span>
           {all.updatedAt > 0 && now > 0 && <span>Prices read {duration(now - all.updatedAt)} ago</span>}
@@ -440,12 +440,12 @@ function TopicTab({ on, onClick, children }: { on: boolean; onClick: () => void;
       aria-pressed={on}
       onClick={onClick}
       className={cx(
-        "relative inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors [@media(pointer:coarse)]:h-11 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri",
+        "relative inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors [@media(pointer:coarse)]:h-11 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lavender",
         on ? "text-ink" : "text-mute hover:text-ink",
       )}
     >
       {children}
-      {on && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-peri" />}
+      {on && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-ink" />}
     </button>
   );
 }

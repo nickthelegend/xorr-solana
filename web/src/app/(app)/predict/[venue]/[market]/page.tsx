@@ -55,7 +55,7 @@ const num = (v: string | number | null | undefined) => {
   return Number.isFinite(n) ? n : null;
 };
 /** Line colours for the event's outcomes: the accent, then the phone's whites and greys (green and red stay for sides). */
-const SERIES = [THEME.lavender, THEME.ink, THEME.second, "#6f64b8"];
+const SERIES = [THEME.ink, THEME.second, THEME.third, "#d4d4d8"];
 
 async function loadMarket(venue: Venue, market: string): Promise<MarketView> {
   const blank = { event: null, eventTitle: null, category: null, yesLabel: null, noLabel: null, volume: null, feeBps: null, startsAt: null, endsAt: null, address: null, outcomes: [] };
@@ -300,7 +300,7 @@ function Detail() {
             <>
               <div className="flex items-start gap-3">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-raise">
-                  {devnetPreview ? <Icon name="target" size={24} className="text-peri" /> : <VenueLogo venue={venue} size={32} round />}
+                  {devnetPreview ? <Icon name="target" size={24} className="text-ink" /> : <VenueLogo venue={venue} size={32} round />}
                 </span>
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-mute">
@@ -313,7 +313,7 @@ function Detail() {
               </div>
               <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div>
-                  <Ticker value={d.yes == null ? null : Math.round(d.yes)} format={(n) => `${n}%`} className="text-[34px] font-semibold leading-none text-peri" />
+                  <Ticker value={d.yes == null ? null : Math.round(d.yes)} format={(n) => `${n}%`} className="text-[34px] font-semibold leading-none text-ink" />
                   <span className="ml-2 text-[13px] text-mute">chance</span>
                   <div className="mt-2 w-48">
                     <OddsBar yes={d.yes} />
@@ -359,7 +359,7 @@ function Detail() {
               {outcomes.map((o) => {
                 const here = o.market === market;
                 return (
-                  <li key={o.market} className={cx("flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0", here && "bg-peri-tint/40")}>
+                  <li key={o.market} className={cx("flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0", here && "bg-select/40")}>
                     <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}`} className="min-w-0 flex-1 hover:underline">
                       <span className="block truncate text-[13px] font-medium">{o.title}</span>
                       <span className="num text-[11px] text-faint">{o.volume != null ? `${compactUsd(o.volume)} Vol.` : "—"}</span>
@@ -459,7 +459,7 @@ function Detail() {
                 aria-checked={side === s}
                 onClick={() => setSide(s)}
                 className={cx(
-                  "h-12 rounded-xl text-[14px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-peri",
+                  "h-12 rounded-xl text-[14px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-lavender",
                   side === s ? (s === "yes" ? "bg-up text-black" : "bg-down text-white") : "bg-raise text-ink-2 hover:text-ink",
                 )}
               >
@@ -523,7 +523,7 @@ function Detail() {
               </>
             )}
             <label className="mt-2 flex min-h-[32px] items-center gap-2 text-[12px] text-ink-2">
-              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4 accent-[#ab9ff2]" />
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="h-4 w-4 accent-white" />
               I accept these eligibility terms
             </label>
           </div>

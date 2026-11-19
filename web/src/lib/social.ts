@@ -173,7 +173,7 @@ export function walletField(address: string): boolean[][] {
 export type FollowAction = { label: string; primary: boolean; run: "follow" | "unfollow" | "accept" };
 
 /**
- * Instagram's pill: Follow (lavender) becomes Requested until they accept, then Following; pressing Requested takes the
+ * Instagram's pill: Follow (white) becomes Requested until they accept, then Following; pressing Requested takes the
  * request back and Following unfollows. When they asked to follow you, Accept comes first; then Follow back.
  */
 export function followAction(r: Relationship): FollowAction | null {

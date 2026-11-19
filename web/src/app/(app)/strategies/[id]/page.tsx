@@ -219,7 +219,7 @@ function Hero({
   const live = fwd.daysLive > 0;
   return (
     <section className="relative isolate overflow-hidden rounded-panel bg-panel p-5 sm:p-6">
-      <div aria-hidden className="pointer-events-none absolute -left-24 -top-40 -z-10 h-80 w-[560px] rounded-full bg-peri/[0.10] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 -top-40 -z-10 h-80 w-[560px] rounded-full bg-white/[0.04] blur-3xl" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
           <div className="flex items-start gap-4">
@@ -246,7 +246,7 @@ function Hero({
             <div className="mt-4 max-w-[680px]">
               <p className={cx("text-[14px] leading-relaxed text-ink-2", !more && "line-clamp-2")}>{s.about}</p>
               {s.about.length > 180 && (
-                <button type="button" onClick={() => setMore(!more)} className="mt-1 text-[12px] text-peri hover:underline">
+                <button type="button" onClick={() => setMore(!more)} className="mt-1 text-[12px] text-ink hover:underline">
                   {more ? "Show less" : "Show more"}
                 </button>
               )}
@@ -272,11 +272,11 @@ function Hero({
                 Finish and list it
               </Link>
             ) : s.author.isYou ? (
-              <Link href="/strategies/me" className="inline-flex h-11 items-center rounded-full bg-chip px-5 text-[14px] font-semibold text-ink hover:bg-[#26232f]">
+              <Link href="/strategies/me" className="inline-flex h-11 items-center rounded-full bg-chip px-5 text-[14px] font-semibold text-ink hover:bg-[#28282d]">
                 My strategies and earnings
               </Link>
             ) : following ? (
-              <Link href="/strategies/me?tab=following" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-peri-tint px-5 text-[14px] font-semibold text-peri hover:bg-peri/25">
+              <Link href="/strategies/me?tab=following" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-select px-5 text-[14px] font-semibold text-ink hover:bg-white/[0.14]">
                 <Icon name="check" size={16} strokeWidth={2.2} /> Following
               </Link>
             ) : s.status === "listed" ? (
@@ -297,14 +297,14 @@ function Hero({
                 });
               }}
               aria-label={copied ? "Link copied" : "Copy link"}
-              className="xs-press inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-chip text-[13px] font-medium text-ink-2 hover:bg-[#26232f] hover:text-ink sm:w-auto sm:px-4"
+              className="xs-press inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-chip text-[13px] font-medium text-ink-2 hover:bg-[#28282d] hover:text-ink sm:w-auto sm:px-4"
             >
               <Icon name={copied ? "check" : "link"} size={15} /> <span className="hidden sm:inline">{copied ? "Copied" : "Copy link"}</span>
             </button>
             <Link
               href={`/strategies/compare?ids=${encodeURIComponent(s.id)}`}
               aria-label="Compare with others"
-              className="xs-press inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-chip text-[13px] font-medium text-ink-2 hover:bg-[#26232f] hover:text-ink sm:w-auto sm:px-4"
+              className="xs-press inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-chip text-[13px] font-medium text-ink-2 hover:bg-[#28282d] hover:text-ink sm:w-auto sm:px-4"
             >
               <Icon name="layers" size={15} /> <span className="hidden sm:inline">Compare</span>
             </Link>
@@ -332,11 +332,11 @@ function Curves({ s }: { s: StrategyDetail }) {
       aria-checked={curve === k}
       onClick={() => setCurve(k)}
       className={cx(
-        "min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
-        curve === k ? "bg-peri-tint" : "hover:bg-white/[0.04]",
+        "min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60",
+        curve === k ? "bg-select" : "hover:bg-white/[0.04]",
       )}
     >
-      <span className={cx("block text-[12px] font-medium", curve === k ? "text-peri" : "text-mute")}>{label}</span>
+      <span className={cx("block text-[12px] font-medium", curve === k ? "text-ink" : "text-mute")}>{label}</span>
       <span className={cx("num mt-0.5 block text-[20px] font-semibold leading-tight", tone)}>{value}</span>
       <span className="mt-0.5 block truncate text-[11px] text-mute">{sub}</span>
     </button>
@@ -408,7 +408,7 @@ function Trades({ s }: { s: StrategyDetail }) {
         </div>
       ) : (
         <div className="flex items-start gap-3 rounded-xl bg-raise p-4">
-          <Icon name="lock" size={18} className="mt-0.5 shrink-0 text-peri" />
+          <Icon name="lock" size={18} className="mt-0.5 shrink-0 text-ink" />
           <div className="min-w-0 text-[12px] leading-relaxed text-mute">
             <p className="text-[13px] font-semibold text-ink">Sealed rules</p>
             <p className="mt-1">{PLAIN.sealed}</p>
@@ -461,7 +461,7 @@ function Trades({ s }: { s: StrategyDetail }) {
                 <span
                   className={cx(
                     "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                    sig.kind === "entry" ? (sig.body.side === "short" ? "bg-down/10 text-down" : "bg-up/10 text-up") : sig.kind === "exit" ? "bg-white/[0.06] text-ink-2" : "bg-peri-tint text-peri",
+                    sig.kind === "entry" ? (sig.body.side === "short" ? "bg-down/10 text-down" : "bg-up/10 text-up") : sig.kind === "exit" ? "bg-white/[0.06] text-ink-2" : "bg-select text-ink",
                   )}
                 >
                   <Icon name={sig.kind === "entry" ? "arrowUpRight" : sig.kind === "exit" ? "close" : sig.kind === "listed" ? "check" : "dot"} size={14} />
@@ -477,7 +477,7 @@ function Trades({ s }: { s: StrategyDetail }) {
           </ol>
         )}
         {latest.length > 12 && (
-          <button type="button" onClick={() => setAll(!all)} className="mt-2 h-11 text-[12px] font-medium text-peri hover:underline">
+          <button type="button" onClick={() => setAll(!all)} className="mt-2 h-11 text-[12px] font-medium text-ink hover:underline">
             {all ? "Show the latest 12" : `Show all ${latest.length}`}
           </button>
         )}
@@ -593,7 +593,7 @@ function Costs({ bt }: { bt: BacktestReport | null }) {
         <ul className="mt-2 space-y-2">
           {c.assumptions.map((a) => (
             <li key={a} className="flex gap-2.5 text-[13px] leading-relaxed text-ink-2">
-              <span aria-hidden className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-peri" />
+              <span aria-hidden className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-mute" />
               {a}
             </li>
           ))}
@@ -668,7 +668,7 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
             <Fact
               label="Chain from genesis"
               value={v.chain.ok ? `${v.chain.length} signal${v.chain.length === 1 ? "" : "s"}, all hash correctly` : `Broken at ${v.chain.brokenAt ?? "?"}`}
-              tone={v.chain.ok ? "peri" : "down"}
+              tone={v.chain.ok ? "ink" : "down"}
               text
             />
             <Fact
@@ -715,7 +715,7 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
                         <span
                           className={cx(
                             "inline-flex h-[20px] items-center gap-1 rounded px-1.5 text-[11px] font-medium",
-                            st.tone === "ok" ? "bg-peri-tint text-peri" : st.tone === "bad" ? "bg-down/10 text-down" : "bg-white/[0.06] text-mute",
+                            st.tone === "ok" ? "bg-select text-ink" : st.tone === "bad" ? "bg-down/10 text-down" : "bg-white/[0.06] text-mute",
                           )}
                         >
                           <Icon name={st.tone === "ok" ? "check" : st.tone === "bad" ? "alert" : "history"} size={11} strokeWidth={2.2} />
@@ -727,7 +727,7 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
                           href={explorerTx(a)}
                           target="_blank"
                           rel="noreferrer"
-                          className="ml-auto inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] font-medium text-peri hover:bg-peri-tint"
+                          className="ml-auto inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] font-medium text-ink hover:bg-select"
                           aria-label={`Open the anchor for signal ${a.seq} on Solana Explorer`}
                         >
                           Explorer <Icon name="external" size={12} />
@@ -743,7 +743,7 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
               </ul>
             )}
             {v.anchors.length > 3 && (
-              <button type="button" onClick={() => setAllAnchors(!allAnchors)} className="mt-1 inline-flex h-11 items-center text-[12px] font-medium text-peri hover:underline">
+              <button type="button" onClick={() => setAllAnchors(!allAnchors)} className="mt-1 inline-flex h-11 items-center text-[12px] font-medium text-ink hover:underline">
                 {allAnchors ? "Show the newest 3" : `Show all ${v.anchors.length} anchors`}
               </button>
             )}
@@ -806,13 +806,13 @@ function SubscribeCard({
           </p>
         ) : following ? (
           <div className="space-y-2">
-            <p className="flex items-start gap-2 rounded-xl bg-peri-tint px-4 py-3 text-[12px] leading-relaxed text-ink">
-              <Icon name="check" size={14} className="mt-0.5 shrink-0 text-peri" strokeWidth={2.2} />
+            <p className="flex items-start gap-2 rounded-xl bg-select px-4 py-3 text-[12px] leading-relaxed text-ink">
+              <Icon name="check" size={14} className="mt-0.5 shrink-0 text-ink" strokeWidth={2.2} />
               <span>
                 You follow it with a {usd(following.budget)} budget since {day(following.since)}. {following.auto ? "Spot signals run in your limits." : "Every signal asks first."}
               </span>
             </p>
-            <Link href="/strategies/me?tab=following" className="inline-flex h-11 w-full items-center justify-center rounded-full bg-chip text-[14px] font-semibold text-ink hover:bg-[#26232f]">
+            <Link href="/strategies/me?tab=following" className="inline-flex h-11 w-full items-center justify-center rounded-full bg-chip text-[14px] font-semibold text-ink hover:bg-[#28282d]">
               Manage or unsubscribe
             </Link>
           </div>
@@ -851,7 +851,7 @@ function LuckCard({ s, onOpen }: { s: StrategyDetail; onOpen: () => void }) {
         <VerdictMedal verdict={s.luck.verdict} size={60} />
       </div>
       <p className="mt-3 text-[13px] leading-relaxed text-ink-2">{VERDICT_MEANING[s.luck.verdict]}</p>
-      <button type="button" onClick={onOpen} className="mt-2 inline-flex h-11 items-center gap-1 text-[12px] font-medium text-peri hover:underline">
+      <button type="button" onClick={onOpen} className="mt-2 inline-flex h-11 items-center gap-1 text-[12px] font-medium text-ink hover:underline">
         How it’s scored <Icon name="chevronRight" size={12} />
       </button>
     </section>
@@ -899,7 +899,7 @@ function ProofCard({ v, failed, loading, onOpen }: { v?: Verification; failed: b
           </div>
         )}
       </div>
-      <button type="button" onClick={onOpen} className="mt-2 inline-flex h-11 items-center gap-1 text-[12px] font-medium text-peri hover:underline">
+      <button type="button" onClick={onOpen} className="mt-2 inline-flex h-11 items-center gap-1 text-[12px] font-medium text-ink hover:underline">
         Check it yourself <Icon name="chevronRight" size={12} />
       </button>
     </section>
@@ -951,7 +951,7 @@ function MoreCard({ s }: { s: StrategyDetail }) {
     <section aria-label="More strategies" className="rounded-panel bg-panel p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-[14px] font-semibold">More strategies</h2>
-        <Link href="/strategies" className="inline-flex h-11 items-center text-[12px] font-medium text-peri hover:underline sm:h-auto">
+        <Link href="/strategies" className="inline-flex h-11 items-center text-[12px] font-medium text-ink hover:underline sm:h-auto">
           See the market
         </Link>
       </div>

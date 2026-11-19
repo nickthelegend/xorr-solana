@@ -106,7 +106,7 @@ function Market() {
                     setParam({ q: e.target.value.trim() || undefined });
                   }}
                   placeholder="Search a strategy, asset or author"
-                  className="h-11 w-full rounded-full bg-chip pl-10 pr-4 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-peri/50 lg:h-9"
+                  className="h-11 w-full rounded-full bg-chip pl-10 pr-4 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-lavender/50 lg:h-9"
                 />
               </label>
               <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ function Market() {
                     value={sort}
                     onChange={(e) => setParam({ sort: e.target.value })}
                     title={sortMeta.hint}
-                    className="h-11 w-full cursor-pointer appearance-none rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-peri/50 lg:h-9"
+                    className="h-11 w-full cursor-pointer appearance-none rounded-full bg-chip pl-4 pr-9 text-[13px] font-medium text-ink outline-none focus:ring-2 focus:ring-lavender/50 lg:h-9"
                   >
                     {SORTS.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -130,7 +130,7 @@ function Market() {
                 {rows.length >= 2 && (
                   <Link
                     href={`/strategies/compare?ids=${rows.slice(0, 3).map((r) => encodeURIComponent(r.id)).join(",")}`}
-                    className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#26232f] sm:self-auto lg:h-9"
+                    className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#28282d] sm:self-auto lg:h-9"
                     title="Compare the top three in this view"
                   >
                     <Icon name="layers" size={14} /> Compare
@@ -246,19 +246,19 @@ function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
   );
   return (
     <section className="relative overflow-hidden rounded-panel bg-panel">
-      <div aria-hidden className="pointer-events-none absolute -right-20 -top-32 h-80 w-[520px] rounded-full bg-peri/[0.13] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-20 -top-32 h-80 w-[520px] rounded-full bg-white/[0.04] blur-3xl" />
       <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-center">
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-peri">Strategy market</p>
+          <p className="text-[12px] font-medium text-ink">Strategy market</p>
           <h1 className="mt-1.5 max-w-[620px] text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]">Follow strategies with receipts</h1>
           <p className="mt-2.5 max-w-[560px] text-[15px] leading-relaxed text-ink-2">
             Every strategy shows its live record, its luck score and its proof. Your agent follows it inside the budget you set.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">
+            <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">
               <Icon name="plus" size={16} /> List a strategy
             </Link>
-            <Link href="/strategies/me" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-[#26232f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
+            <Link href="/strategies/me" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-[#28282d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
               My strategies and earnings
             </Link>
           </div>
@@ -294,7 +294,7 @@ function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) 
     {
       key: "live",
       mark: (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-peri-tint text-peri">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-select text-ink">
           <Icon name="pulse" size={18} />
         </span>
       ),
@@ -399,13 +399,13 @@ function Podium({
             <article
               key={s.id}
               className={cx(
-                "xs-lift xs-rise group relative isolate flex flex-col overflow-hidden rounded-panel bg-panel p-4 hover:bg-[#131217]",
+                "xs-lift xs-rise group relative isolate flex flex-col overflow-hidden rounded-panel bg-panel p-4 hover:bg-[#141417]",
                 first ? "md:order-2 md:pb-6 md:pt-6" : place === 2 ? "md:order-1" : "md:order-3",
                 place === 1 ? "order-1" : place === 2 ? "order-2" : "order-3",
               )}
               style={{ ["--xs-i" as string]: place - 1 }}
             >
-              {first && <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-48 w-72 -translate-x-1/2 rounded-full bg-peri/[0.12] blur-3xl" />}
+              {first && <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-48 w-72 -translate-x-1/2 rounded-full bg-white/[0.04] blur-3xl" />}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={44} />

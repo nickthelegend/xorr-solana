@@ -164,7 +164,7 @@ export function OrderTicket({
                       onClick={() => setVenue(v.id)}
                       className={cx(
                         "inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-[12px]",
-                        chosenVenue === v.id ? "bg-peri-tint text-peri" : "bg-white/[0.05] text-ink-2 hover:bg-white/10",
+                        chosenVenue === v.id ? "bg-select text-ink" : "bg-white/[0.05] text-ink-2 hover:bg-white/10",
                       )}
                       title={v.gated ? "This venue needs onboarding first" : v.label}
                     >
@@ -189,7 +189,7 @@ export function OrderTicket({
                     onClick={() => setPercent(p)}
                     className={cx(
                       "num h-9 rounded-md text-[13px] font-medium",
-                      percent === p ? "bg-peri-tint text-peri" : "bg-white/[0.05] text-ink-2 hover:bg-white/10",
+                      percent === p ? "bg-select text-ink" : "bg-white/[0.05] text-ink-2 hover:bg-white/10",
                     )}
                   >
                     {p}%
@@ -218,7 +218,7 @@ export function OrderTicket({
                     onClick={() => setAmount(c)}
                     className={cx(
                       "num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5",
-                      amount === c ? "text-peri" : "text-ink-2",
+                      amount === c ? "text-ink" : "text-ink-2",
                     )}
                   >
                     {c}
@@ -240,7 +240,7 @@ export function OrderTicket({
                 max={Math.max(1, Math.min(maxLeverage ?? 10, 50))}
                 value={leverage}
                 onChange={(e) => setLeverage(Number(e.target.value))}
-                className="w-full accent-peri"
+                className="w-full accent-white"
               />
             </label>
           )}
@@ -253,7 +253,7 @@ export function OrderTicket({
                   key={b}
                   type="button"
                   onClick={() => setSlippage(b)}
-                  className={cx("num rounded px-1.5 py-0.5", slippage === b ? "bg-peri-tint text-peri" : "hover:text-ink")}
+                  className={cx("num rounded px-1.5 py-0.5", slippage === b ? "bg-select text-ink" : "hover:text-ink")}
                 >
                   {b / 100}%
                 </button>

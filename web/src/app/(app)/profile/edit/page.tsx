@@ -138,13 +138,13 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
                 autoComplete="nickname"
                 placeholder="Your name"
                 onChange={(e) => set("displayName", e.target.value)}
-                className="h-11 w-full rounded-[12px] border border-line-strong bg-bg px-3 text-[14px] outline-none transition-colors placeholder:text-faint focus:border-peri"
+                className="h-11 w-full rounded-[12px] border border-line-strong bg-bg px-3 text-[14px] outline-none transition-colors placeholder:text-faint focus:border-lavender"
               />
             )}
           </Field>
           <Field label="Handle" hint="3 to 20 letters, numbers or _. People find you by it." count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (takenBy ? `@${asked} is already taken.` : undefined) ?? (refusal?.field === "handle" ? refusal.text : undefined)} note={handleNote ?? undefined}>
             {(id, describedBy) => (
-              <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-peri">
+              <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-lavender">
                 <span className="pl-3 text-[14px] text-mute">@</span>
                 <input
                   id={id}
@@ -170,7 +170,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
                 rows={4}
                 placeholder="Momentum on majors, small size, always with a stop."
                 onChange={(e) => set("bio", e.target.value)}
-                className="w-full resize-none rounded-[12px] border border-line-strong bg-bg px-3 py-2.5 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-faint focus:border-peri"
+                className="w-full resize-none rounded-[12px] border border-line-strong bg-bg px-3 py-2.5 text-[14px] leading-relaxed outline-none transition-colors placeholder:text-faint focus:border-lavender"
               />
             )}
           </Field>
@@ -192,8 +192,8 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
           <span aria-live="polite" className="text-[12px]">
             {saved && !edit ? (
               <span className="inline-flex items-center gap-1.5 text-ink-2">
-                <Icon name="check" size={14} className="text-peri" /> Saved.{" "}
-                <Link href={`/u/${wallet}`} className="text-peri hover:underline">
+                <Icon name="check" size={14} className="text-ink" /> Saved.{" "}
+                <Link href={`/u/${wallet}`} className="text-ink hover:underline">
                   View your profile
                 </Link>
               </span>
@@ -242,11 +242,11 @@ function AvatarChoice({ on, onPick, label, children }: { on: boolean; onPick: ()
       aria-label={label}
       onClick={onPick}
       className={cx(
-        "sx-press group flex flex-col items-center gap-1.5 rounded-[14px] px-1 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
-        on ? "bg-peri-tint" : "hover:bg-white/[0.04]",
+        "sx-press group flex flex-col items-center gap-1.5 rounded-[14px] px-1 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60",
+        on ? "bg-select" : "hover:bg-white/[0.04]",
       )}
     >
-      <span className={cx("relative inline-flex rounded-full transition-shadow", on ? "shadow-[0_0_0_2px_var(--color-peri)]" : "shadow-[0_0_0_1px_var(--color-line-strong)]")}>
+      <span className={cx("relative inline-flex rounded-full transition-shadow", on ? "shadow-[0_0_0_2px_var(--color-ink)]" : "shadow-[0_0_0_1px_var(--color-line-strong)]")}>
         {children}
         {on && (
           <span className="sx-pop absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-btn text-btn-ink shadow-[0_0_0_2px_var(--color-panel)]">
@@ -254,7 +254,7 @@ function AvatarChoice({ on, onPick, label, children }: { on: boolean; onPick: ()
           </span>
         )}
       </span>
-      <span className={cx("text-[11px]", on ? "font-medium text-peri" : "text-mute group-hover:text-ink-2")}>{label}</span>
+      <span className={cx("text-[11px]", on ? "font-medium text-ink" : "text-mute group-hover:text-ink-2")}>{label}</span>
     </button>
   );
 }
@@ -276,7 +276,7 @@ function Field({ label, hint, count, problem, note, children }: { label: string;
       <p id={`${id}-note`} className={cx("mt-1.5 text-[12px]", problem ? "text-down" : "text-faint")} role={problem ? "alert" : undefined}>
         {problem ?? (note ? (
           <span className="inline-flex items-center gap-1 text-ink-2">
-            {note.endsWith("free") && <Icon name="check" size={12} className="text-peri" />}
+            {note.endsWith("free") && <Icon name="check" size={12} className="text-ink" />}
             {note}
           </span>
         ) : hint)}

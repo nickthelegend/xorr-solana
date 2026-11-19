@@ -196,7 +196,7 @@ function NewStrategy() {
                 <span
                   className={cx(
                     "block h-1 rounded-full transition-colors",
-                    s.state === "done" ? "bg-peri" : s.state === "working" ? "bg-peri/50 live-dot" : s.state === "failed" ? "bg-warn" : "bg-raise",
+                    s.state === "done" ? "bg-ink" : s.state === "working" ? "bg-white/50 live-dot" : s.state === "failed" ? "bg-warn" : "bg-raise",
                   )}
                 />
                 <span className={cx("mt-1.5 block truncate text-[12px]", s.state === "waiting" ? "text-faint" : "text-ink")}>
@@ -217,7 +217,7 @@ function NewStrategy() {
             <label htmlFor="describe" className="text-[13px] text-ink-2">
               {composed ? "Describe it again" : "Your strategy"}
             </label>
-            <div className="mt-1.5 rounded-xl bg-raise focus-within:ring-2 focus-within:ring-peri/50">
+            <div className="mt-1.5 rounded-xl bg-raise focus-within:ring-2 focus-within:ring-lavender/50">
               <textarea
                 id="describe"
                 ref={box}
@@ -259,7 +259,7 @@ function NewStrategy() {
                       className="group flex min-h-[44px] w-full items-center gap-3 py-2.5 text-left text-[13px] leading-snug text-ink-2 transition-colors hover:text-ink"
                     >
                       <span className="flex-1">{t}</span>
-                      <Icon name="plus" size={14} className="shrink-0 text-peri opacity-70 group-hover:opacity-100" />
+                      <Icon name="plus" size={14} className="shrink-0 text-ink opacity-70 group-hover:opacity-100" />
                     </button>
                   </li>
                 ))}
@@ -279,7 +279,7 @@ function NewStrategy() {
             <Panel>
               <Failure error={resume.error} />
               <div className="flex justify-center">
-                <Link href="/strategies/new" className="text-[13px] font-medium text-peri hover:underline">
+                <Link href="/strategies/new" className="text-[13px] font-medium text-ink hover:underline">
                   Start a new one
                 </Link>
               </div>
@@ -297,7 +297,7 @@ function NewStrategy() {
           {composeState === "working" && (
             <Panel aria-busy>
               <p className="flex items-center gap-2 text-[13px] text-ink-2">
-                <Icon name="sparkle" size={14} className="live-dot text-peri" /> Turning that into rules…
+                <Icon name="sparkle" size={14} className="live-dot text-ink" /> Turning that into rules…
               </p>
               <div className="mt-4 space-y-2">
                 <Skeleton className="h-5 w-2/3" />
@@ -333,7 +333,7 @@ function NewStrategy() {
             <Panel>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[12px] font-medium text-peri">Rules</p>
+                  <p className="text-[12px] font-medium text-ink">Rules</p>
                   <h2 className="mt-0.5 text-[18px] font-semibold leading-snug">{composed.title}</h2>
                 </div>
                 <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-mute">Draft · only you see it</span>
@@ -371,7 +371,7 @@ function NewStrategy() {
 
           {tested && luck && (
             <Panel>
-              <p className="text-[12px] font-medium text-peri">Backtest</p>
+              <p className="text-[12px] font-medium text-ink">Backtest</p>
               <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
                 <p className={cx("num text-[30px] font-semibold leading-none tracking-tight", tested.backtest.metrics.totalReturnPct > 0 ? "text-up" : tested.backtest.metrics.totalReturnPct < 0 ? "text-down" : "text-ink")}>
                   {returnPct(tested.backtest.metrics.totalReturnPct)}
@@ -426,7 +426,7 @@ function NewStrategy() {
 
           {tested && luck && !listed && (
             <Panel>
-              <p className="text-[12px] font-medium text-peri">List it</p>
+              <p className="text-[12px] font-medium text-ink">List it</p>
               <h2 className="mt-0.5 text-[18px] font-semibold">Sealed or open, and a price</h2>
               {luck.verdict === "likely luck" && (
                 <div className="mt-4 flex items-start gap-3 rounded-xl bg-warn/[0.08] p-3.5">
@@ -487,7 +487,7 @@ function NewStrategy() {
                   onChange={(e) => setAbout(e.target.value.slice(0, 280))}
                   rows={2}
                   placeholder="What it is for, in a line"
-                  className="block w-full resize-none rounded-xl bg-raise px-3.5 py-3 text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-peri/50"
+                  className="block w-full resize-none rounded-xl bg-raise px-3.5 py-3 text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-lavender/50"
                 />
                 <p className="num text-right text-[11px] text-faint">{about.length}/280</p>
               </div>
@@ -511,7 +511,7 @@ function NewStrategy() {
                     <Link href={`/strategies/${encodeURIComponent(listed.id)}`} className="inline-flex h-11 items-center rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover">
                       Open the listing
                     </Link>
-                    <Link href="/strategies/me" className="inline-flex h-11 items-center rounded-full bg-chip px-5 text-[14px] font-semibold text-ink hover:bg-[#26232f]">
+                    <Link href="/strategies/me" className="inline-flex h-11 items-center rounded-full bg-chip px-5 text-[14px] font-semibold text-ink hover:bg-[#28282d]">
                       My strategies and earnings
                     </Link>
                   </div>
@@ -546,14 +546,14 @@ function Intro() {
   ];
   return (
     <section className="xs-rise relative isolate overflow-hidden rounded-panel bg-panel p-6 sm:p-8">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-[420px] rounded-full bg-peri/[0.12] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-[420px] rounded-full bg-white/[0.04] blur-3xl" />
       <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
         <div>
           <h2 className="text-[20px] font-semibold leading-tight">From a sentence to a listing</h2>
           <ol className="mt-5 space-y-4">
             {steps.map((s, i) => (
               <li key={s.title} className="flex gap-3.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-peri-tint text-peri">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-select text-ink">
                   <Icon name={s.icon} size={16} />
                 </span>
                 <div className="min-w-0">

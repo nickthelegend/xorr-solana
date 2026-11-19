@@ -62,7 +62,7 @@ function PodiumPerson({ leader, place, size, me }: { leader: Leader; place: 1 | 
       </span>
       <span className="mt-2 flex max-w-full items-center gap-1">
         <span className="truncate text-[14px] font-semibold group-hover:text-white">{name}</span>
-        {me === leader.wallet && <span className="shrink-0 rounded bg-peri-tint px-1 text-[10px] font-semibold text-peri">You</span>}
+        {me === leader.wallet && <span className="shrink-0 rounded bg-select px-1 text-[10px] font-semibold text-ink">You</span>}
       </span>
       <span className="num text-[12px] text-mute">{plural(leader.copies, "copy", "copies")}</span>
       <span className="num text-[11px] text-faint">{plural(leader.calls, "call")}</span>
@@ -82,7 +82,7 @@ function LeaderRow({ l, me, nowOf, i }: { l: Leader; me: string | null; nowOf: R
         href={`/u/${l.wallet}`}
         className={cx(
           "grid min-h-[60px] grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.03] sm:grid-cols-[48px_minmax(0,1fr)_72px_72px_minmax(96px,120px)_88px]",
-          mine && "bg-peri-tint/50",
+          mine && "bg-select/50",
         )}
       >
         <span className={cx("num text-[14px] font-semibold", l.rank <= 3 ? "text-ink" : "text-mute")}>
@@ -93,7 +93,7 @@ function LeaderRow({ l, me, nowOf, i }: { l: Leader; me: string | null; nowOf: R
           <span className="min-w-0">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-[14px] font-medium">{name}</span>
-              {mine && <span className="shrink-0 rounded bg-peri-tint px-1 text-[10px] font-semibold text-peri">You</span>}
+              {mine && <span className="shrink-0 rounded bg-select px-1 text-[10px] font-semibold text-ink">You</span>}
             </span>
             <span className="num block truncate text-[12px] text-mute">
               {personSub(p, l.wallet)}
@@ -177,7 +177,7 @@ export default function LeaderboardPage() {
           {/* The table */}
           <section className="overflow-hidden rounded-panel bg-panel">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-              <label className="flex h-10 min-w-0 flex-1 basis-[220px] items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-peri/50">
+              <label className="flex h-10 min-w-0 flex-1 basis-[220px] items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
                 <Icon name="search" size={15} />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by wallet" aria-label="Search callers by wallet" className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
               </label>
@@ -227,7 +227,7 @@ export default function LeaderboardPage() {
             {!leaders.data ? (
               <Skeleton className="mt-3 h-12 w-full" />
             ) : mine ? (
-              <Link href={`/u/${mine.wallet}`} className="sx-lift mt-3 flex items-center gap-3 rounded-[12px] bg-raise px-3 py-2.5 hover:bg-[#24222c]">
+              <Link href={`/u/${mine.wallet}`} className="sx-lift mt-3 flex items-center gap-3 rounded-[12px] bg-raise px-3 py-2.5 hover:bg-[#26262b]">
                 <span className="num text-[22px] font-bold">#{mine.rank}</span>
                 <span className="min-w-0 flex-1 text-[12px] text-mute">
                   {plural(mine.copies, "copy", "copies")} · {plural(mine.calls, "call")} · {plural(mine.crews, "crew")}

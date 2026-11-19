@@ -136,7 +136,7 @@ export default function HelpPage() {
               ))}
             </div>
             {s.link && (
-              <Link href={s.link.href} className="mt-auto inline-flex items-center gap-1 self-start pt-4 text-[13px] font-semibold text-peri hover:underline">
+              <Link href={s.link.href} className="mt-auto inline-flex items-center gap-1 self-start pt-4 text-[13px] font-semibold text-ink hover:underline">
                 {s.link.label} <Icon name="chevronRight" size={14} />
               </Link>
             )}
@@ -157,7 +157,7 @@ export default function HelpPage() {
                   aria-expanded={on}
                   aria-controls={`faq-${i}`}
                   onClick={() => setOpen(on ? null : i)}
-                  className="flex min-h-[56px] w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri/50"
+                  className="flex min-h-[56px] w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lavender/50"
                 >
                   <span className="flex-1 text-[14px] font-medium">{q}</span>
                   <Icon name="chevronDown" size={16} className={cx("shrink-0 text-mute transition-transform motion-reduce:transition-none", on && "rotate-180")} />

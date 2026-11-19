@@ -58,7 +58,7 @@ function Invite() {
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 40))}
           placeholder="Invite code"
-          className="num mt-4 h-11 w-full rounded-md border border-line-strong bg-black/40 px-3 text-[15px] tracking-wider outline-none placeholder:tracking-normal placeholder:text-faint focus:border-peri"
+          className="num mt-4 h-11 w-full rounded-md border border-line-strong bg-black/40 px-3 text-[15px] tracking-wider outline-none placeholder:tracking-normal placeholder:text-faint focus:border-lavender"
         />
         <Button type="submit" size="lg" className="mt-2 w-full" disabled={busy || code.trim().length < 4}>
           {busy ? "Checking…" : "Join XORR"}
