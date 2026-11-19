@@ -158,6 +158,8 @@ function usePerp(base: string): Meta {
 
 function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null; label: string }) {
   const [range, setRange] = useState<Range>("1D");
+  // An xStock opens on Robinhood's line; memes and perps on candles. Either can switch.
+  const [mode, setMode] = useState<"candles" | "line">(kind === "stocks" ? "line" : "candles");
   const data = useApi(
     chartKey ? `chart:${kind}:${chartKey}:${kind === "memes" ? "all" : range}` : null,
     async (): Promise<Candle[]> => {
@@ -183,9 +185,20 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
       <div className="flex h-9 items-center gap-2 border-b border-line px-3 text-[12px]">
         <Tabs kind="pill" value={range} onChange={setRange} items={["1D", "1W", "1M"] as const} />
         <span className="mx-1 h-4 w-px bg-line-strong" />
-        <span className="flex items-center gap-1 text-mute">
-          <Icon name="candles" size={13} /> Candles
-        </span>
+        <div role="radiogroup" aria-label="Chart style" className="flex items-center gap-0.5">
+          {(["candles", "line"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => setMode(m)}
+              className={cx("flex h-7 items-center gap-1 rounded px-2 text-[12px] [@media(pointer:coarse)]:h-10", mode === m ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink")}
+            >
+              <Icon name={m === "candles" ? "candles" : "chart"} size={13} /> {m === "candles" ? "Candles" : "Line"}
+            </button>
+          ))}
+        </div>
         {last && (
           <span className="num ml-2 hidden gap-2 text-[11px] text-mute md:flex">
             O <span className={last[4] >= last[1] ? "text-up" : "text-down"}>{price(last[1])}</span> H{" "}
@@ -206,7 +219,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
         ) : rows.length < 2 ? (
           <Empty icon="candles" title="Not enough history to draw" detail="Fewer than two candles in this range." />
         ) : (
-          <CandleChart rows={rows} className="absolute inset-0" />
+          <CandleChart key={mode} rows={rows} mode={mode} className="absolute inset-0" />
         )}
       </div>
       <div className="flex h-6 items-center justify-between border-t border-line px-3 text-[10px] text-faint">

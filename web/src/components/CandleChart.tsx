@@ -8,14 +8,18 @@
  */
 import { useEffect, useRef } from "react";
 import { THEME } from "@/lib/theme";
-import { CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { AreaSeries, CandlestickSeries, ColorType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 
 export type Candle = [t: number, o: number, h: number, l: number, c: number];
 
-export function CandleChart({ rows, className }: { rows: Candle[]; className?: string }) {
+/**
+ * `mode="line"` draws the same closes as Robinhood's area line (green when the range rose, red when it fell) instead of
+ * candles; the default stays candles.
+ */
+export function CandleChart({ rows, className, mode = "candles" }: { rows: Candle[]; className?: string; mode?: "candles" | "line" }) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
-  const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const series = useRef<ISeriesApi<"Candlestick"> | ISeriesApi<"Area"> | null>(null);
 
   useEffect(() => {
     if (!host.current) return;
@@ -39,15 +43,19 @@ export function CandleChart({ rows, className }: { rows: Candle[]; className?: s
         horzLine: { color: "rgba(255,255,255,0.25)", labelBackgroundColor: "#262626" },
       },
     });
-    series.current = c.addSeries(CandlestickSeries, {
-      upColor: THEME.up,
-      downColor: THEME.down,
-      borderUpColor: THEME.up,
-      borderDownColor: THEME.down,
-      wickUpColor: THEME.up,
-      wickDownColor: THEME.down,
-      priceFormat: { type: "custom", minMove: 1e-10, formatter: (p: number) => fmtAxis(p) },
-    });
+    const priceFormat = { type: "custom" as const, minMove: 1e-10, formatter: (p: number) => fmtAxis(p) };
+    series.current =
+      mode === "line"
+        ? c.addSeries(AreaSeries, { lineColor: THEME.up, topColor: "rgba(48,209,88,0.22)", bottomColor: "rgba(48,209,88,0)", lineWidth: 2, priceFormat })
+        : c.addSeries(CandlestickSeries, {
+            upColor: THEME.up,
+            downColor: THEME.down,
+            borderUpColor: THEME.up,
+            borderDownColor: THEME.down,
+            wickUpColor: THEME.up,
+            wickDownColor: THEME.down,
+            priceFormat,
+          });
     chart.current = c;
     // A chart first laid out at zero width (a stacked phone layout settling) fits its candles again once it has a size.
     let lastWidth = 0;
@@ -65,7 +73,7 @@ export function CandleChart({ rows, className }: { rows: Candle[]; className?: s
       chart.current = null;
       series.current = null;
     };
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     if (!series.current || !chart.current) return;
@@ -75,9 +83,18 @@ export function CandleChart({ rows, className }: { rows: Candle[]; className?: s
       .map((r) => ({ time: Math.floor(r[0] / 1000) as UTCTimestamp, open: r[1], high: r[2], low: r[3], close: r[4] }))
       .sort((a, b) => a.time - b.time)
       .filter((d) => (seen.has(d.time) ? false : (seen.add(d.time), true)));
-    series.current.setData(data);
+    if (mode === "line") {
+      const s = series.current as ISeriesApi<"Area">;
+      const rose = data.length > 1 && data[data.length - 1]!.close >= data[0]!.close;
+      s.applyOptions(
+        rose
+          ? { lineColor: THEME.up, topColor: "rgba(48,209,88,0.22)", bottomColor: "rgba(48,209,88,0)" }
+          : { lineColor: THEME.down, topColor: "rgba(255,69,58,0.22)", bottomColor: "rgba(255,69,58,0)" },
+      );
+      s.setData(data.map((d) => ({ time: d.time, value: d.close })));
+    } else (series.current as ISeriesApi<"Candlestick">).setData(data);
     chart.current.timeScale().fitContent();
-  }, [rows]);
+  }, [rows, mode]);
 
   return <div ref={host} className={className} />;
 }
