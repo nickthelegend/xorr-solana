@@ -1,0 +1,70 @@
+"use client";
+/**
+ * Inbox, `/inbox` (2026-11-19): the phone's Instagram inbox for traders. Messages (your conversations and your crews'
+ * rooms) beside the open conversation on a wide screen; Notifications (crew calls, alerts that went off, the agent's
+ * asks); and Follow requests to accept or decline. `?tab=` keeps the tab in the address.
+ */
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { Tabs } from "@/components/ui";
+import { social } from "@/components/social/api";
+import { FollowRequests, Notifications } from "@/components/social/InboxParts";
+import { MessengerFrame, NoConversation } from "@/components/social/Messenger";
+import { Page, PageHead } from "@/components/social/parts";
+import { useApi } from "@/lib/useApi";
+
+type Tab = "messages" | "notifications" | "requests";
+const TABS: readonly Tab[] = ["messages", "notifications", "requests"];
+
+function InboxInner() {
+  const search = useSearchParams();
+  const router = useRouter();
+  const raw = search.get("tab");
+  const tab: Tab = TABS.includes(raw as Tab) ? (raw as Tab) : "messages";
+  const threads = useApi("social:threads", social.threads, { refreshMs: 15_000, staleMs: 5_000 });
+  const requests = useApi("social:requests", social.requests, { refreshMs: 30_000 });
+  const unread = threads.data?.unread ?? 0;
+  const asks = requests.data?.requests.length ?? 0;
+  const go = (t: Tab) => router.replace(t === "messages" ? "/inbox" : `/inbox?tab=${t}`, { scroll: false });
+
+  const tabs = (
+    <div className="scroll overflow-x-auto">
+      <Tabs
+        kind="underline"
+        value={tab}
+        onChange={go}
+        items={[
+          { value: "messages", label: <span className="inline-flex items-center gap-1.5">Messages{unread ? <Count n={unread} /> : null}</span> },
+          { value: "notifications", label: "Notifications" },
+          { value: "requests", label: <span className="inline-flex items-center gap-1.5">Requests{asks ? <Count n={asks} /> : null}</span> },
+        ]}
+      />
+    </div>
+  );
+
+  return (
+    <Page width={1240}>
+      <PageHead title="Inbox" sub="Messages, notifications and follow requests" />
+      <div className="mb-3 border-b border-line">{tabs}</div>
+      {tab === "messages" ? (
+        <MessengerFrame>
+          <NoConversation />
+        </MessengerFrame>
+      ) : (
+        <div className="mx-auto max-w-[760px] overflow-hidden rounded-panel bg-panel">{tab === "notifications" ? <Notifications /> : <FollowRequests />}</div>
+      )}
+    </Page>
+  );
+}
+
+function Count({ n }: { n: number }) {
+  return <span className="num inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-btn px-1 text-[10px] font-bold text-btn-ink">{n > 99 ? "99+" : n}</span>;
+}
+
+export default function InboxPage() {
+  return (
+    <Suspense>
+      <InboxInner />
+    </Suspense>
+  );
+}
