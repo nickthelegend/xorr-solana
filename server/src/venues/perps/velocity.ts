@@ -5,18 +5,7 @@ import {
   VersionedTransaction,
   type TransactionInstruction,
 } from '@solana/web3.js';
-import {
-  VelocityClient,
-  BulkAccountLoader,
-  BN,
-  PositionDirection,
-  OrderType,
-  OrderTriggerCondition,
-  MarketType,
-  isVariant,
-  decodeName,
-  getUserAccountPublicKeySync,
-} from '@velocity-exchange/sdk';
+import type { VelocityClient } from '@velocity-exchange/sdk';
 import {
   mainnetConnection,
   prepareUnsigned,
@@ -33,11 +22,47 @@ export const id = 'velocity',
   label = 'Velocity';
 export const PROGRAM = new PublicKey('vELoC1audYbSYVRXn1vPaV8Axoa9oU6BYmNGZZBDZ1P');
 const probe = PublicKey.default;
+
+type Sdk = typeof import('@velocity-exchange/sdk');
+/**
+ * The Velocity SDK, loaded on first use rather than at import (2026-11-19).
+ *
+ * The SDK requires `@triton-one/yellowstone-grpc` at load, and that package ships native bindings for darwin and
+ * linux-x64 only: there is no linux-arm64 build (checked on npm 2026-11-19). A top-level import therefore killed the
+ * whole server at boot on any ARM Linux host, the Docker image on Apple Silicon included, before a single route
+ * answered. Loaded here, a host without the binding still boots and every other venue works; Velocity's own calls fail
+ * with this message, and the perps comparison lists Velocity as unavailable. The failure is cached: a missing binding
+ * does not appear while the process runs.
+ */
+let sdk: Sdk | undefined;
+let loading: Promise<Sdk> | undefined;
+export function velocitySdk(load: () => Promise<unknown> = () => import('@velocity-exchange/sdk')): Promise<Sdk> {
+  if (sdk) return Promise.resolve(sdk);
+  loading ??= load().then(
+    (m) => {
+      const mod = m as Sdk & { default?: Sdk };
+      sdk = mod.VelocityClient ? mod : mod.default;
+      if (!sdk?.VelocityClient) throw new Error('the SDK loaded without VelocityClient');
+      return sdk;
+    },
+    (e: unknown) => {
+      const why = (e instanceof Error ? e.message : String(e)).split('\n')[0];
+      throw new Error(`Velocity is unavailable on ${process.platform}-${process.arch}: ${why}`);
+    },
+  );
+  return loading;
+}
+/** The loaded SDK, for code that runs only after `velocitySdk()` resolved: everything inside `usingClient`. */
+function V(): Sdk {
+  if (!sdk) throw new Error('Velocity SDK used before it loaded');
+  return sdk;
+}
 async function usingClient<T>(
   owner: PublicKey,
   subaccountIndex: number,
   fn: (c: VelocityClient) => Promise<T>,
 ): Promise<T> {
+  const { VelocityClient, BulkAccountLoader } = await velocitySdk();
   const connection = await mainnetConnection('VELOCITY_RPC');
   const cannotSign = async (): Promise<never> => {
     throw new Error('Velocity signing requires the user wallet');
@@ -62,7 +87,7 @@ async function usingClient<T>(
   }
 }
 const symbolOf = (m: ReturnType<VelocityClient['getPerpMarketAccounts']>[number]) =>
-  decodeName(m.name).replace(/-PERP$/, '');
+  V().decodeName(m.name).replace(/-PERP$/, '');
 function marketOf(c: VelocityClient, market: string) {
   const m = c.getPerpMarketAccounts().find((m) => symbolOf(m) === market);
   if (!m) throw new Error('unknown Velocity market');
@@ -80,7 +105,7 @@ export async function perpMarkets() {
   return usingClient(probe, 0, async (c) =>
     c.getPerpMarketAccounts().map((m) => ({
       market: symbolOf(m),
-      name: decodeName(m.name),
+      name: V().decodeName(m.name),
       marketIndex: m.marketIndex,
       status: Object.keys(m.status)[0],
       markPrice: Number(c.getMMOracleDataForPerpMarket(m.marketIndex).price.toString()) / 1e6,
@@ -112,7 +137,7 @@ export async function funding(market: string) {
 }
 async function quoteWith(c: VelocityClient, input: OpenInput) {
   const m = marketOf(c, input.market);
-  if (!isVariant(m.status, 'active')) throw new Error('Velocity market is not active');
+  if (!V().isVariant(m.status, 'active')) throw new Error('Velocity market is not active');
   type Level = { price: string; size: string; sources: Record<string, string> };
   const book = await publicJson<{ slot: number; bids: Level[]; asks: Level[] }>(
     `https://dlob.velocity.exchange/l2?marketIndex=${m.marketIndex}&marketType=perp&depth=100&includeIndicative=false`,
@@ -157,7 +182,7 @@ function index(input: AccountInput) {
   return n;
 }
 async function loadUser(c: VelocityClient, owner: PublicKey, subaccount: number) {
-  const key = getUserAccountPublicKeySync(PROGRAM, owner, subaccount);
+  const key = V().getUserAccountPublicKeySync(PROGRAM, owner, subaccount);
   if (!(await c.connection.getAccountInfo(key)))
     throw new Error(
       'Setup required: VELOCITY_ACCOUNT (initialize and deposit USDT at velocity.exchange)',
@@ -171,7 +196,7 @@ export async function positions(owner: string, options: AccountInput = {}) {
   const authority = new PublicKey(walletKey(owner, 'VELOCITY_AUTHORITY')),
     subaccount = index(options);
   return usingClient(authority, subaccount, async (c) => {
-    const key = getUserAccountPublicKeySync(PROGRAM, authority, subaccount);
+    const key = V().getUserAccountPublicKeySync(PROGRAM, authority, subaccount);
     if (!(await c.connection.getAccountInfo(key))) return [];
     const user = await loadUser(c, authority, subaccount);
     return user.perpPositions
@@ -211,12 +236,12 @@ export async function buildOpen(input: OpenInput) {
     const ix = await c.getPlaceAndTakePerpOrderIx(
       {
         marketIndex: m.marketIndex,
-        marketType: MarketType.PERP,
-        orderType: OrderType.LIMIT,
+        marketType: V().MarketType.PERP,
+        orderType: V().OrderType.LIMIT,
         bitFlags: 1,
-        baseAssetAmount: new BN(Math.floor(q.baseUnits * 1e9).toString()),
-        direction: input.side === 'long' ? PositionDirection.LONG : PositionDirection.SHORT,
-        price: new BN(Math.floor(bound * 1e6).toString()),
+        baseAssetAmount: new (V().BN)(Math.floor(q.baseUnits * 1e9).toString()),
+        direction: input.side === 'long' ? V().PositionDirection.LONG : V().PositionDirection.SHORT,
+        price: new (V().BN)(Math.floor(bound * 1e6).toString()),
       },
       undefined,
       undefined,
@@ -246,13 +271,13 @@ export async function buildClose(input: CloseInput) {
     const ix = await c.getPlaceAndTakePerpOrderIx(
       {
         marketIndex: m.marketIndex,
-        marketType: MarketType.PERP,
-        orderType: OrderType.LIMIT,
+        marketType: V().MarketType.PERP,
+        orderType: V().OrderType.LIMIT,
         bitFlags: 1,
         reduceOnly: true,
         baseAssetAmount: p.baseAssetAmount.abs(),
-        direction: p.baseAssetAmount.isNeg() ? PositionDirection.LONG : PositionDirection.SHORT,
-        price: new BN(Math.floor(bound).toString()),
+        direction: p.baseAssetAmount.isNeg() ? V().PositionDirection.LONG : V().PositionDirection.SHORT,
+        price: new (V().BN)(Math.floor(bound).toString()),
       },
       undefined,
       undefined,
@@ -283,16 +308,16 @@ export async function buildTpsl(input: TriggerInput) {
         c.getPlacePerpOrderIx(
           {
             marketIndex: m.marketIndex,
-            marketType: MarketType.PERP,
-            orderType: OrderType.TRIGGER_MARKET,
+            marketType: V().MarketType.PERP,
+            orderType: V().OrderType.TRIGGER_MARKET,
             reduceOnly: true,
             baseAssetAmount: p.baseAssetAmount.abs(),
-            direction: side === 'long' ? PositionDirection.SHORT : PositionDirection.LONG,
-            triggerPrice: new BN(Math.floor(Number(t.triggerPrice) * 1e6).toString()),
+            direction: side === 'long' ? V().PositionDirection.SHORT : V().PositionDirection.LONG,
+            triggerPrice: new (V().BN)(Math.floor(Number(t.triggerPrice) * 1e6).toString()),
             triggerCondition:
               (t.requestType === 'tp') === (side === 'long')
-                ? OrderTriggerCondition.ABOVE
-                : OrderTriggerCondition.BELOW,
+                ? V().OrderTriggerCondition.ABOVE
+                : V().OrderTriggerCondition.BELOW,
           },
           subaccount,
         ),
@@ -310,7 +335,7 @@ export async function accountState(owner: string, options: AccountInput = {}) {
   const authority = new PublicKey(walletKey(owner, 'VELOCITY_AUTHORITY')),
     subaccount = index(options);
   return usingClient(authority, subaccount, async (c) => {
-    const key = getUserAccountPublicKeySync(PROGRAM, authority, subaccount);
+    const key = V().getUserAccountPublicKeySync(PROGRAM, authority, subaccount);
     if (!(await c.connection.getAccountInfo(key)))
       return { subaccountIndex: subaccount, initialized: false, usdtDeposit: 0, collateralUsd: 0 };
     await loadUser(c, authority, subaccount);
@@ -326,7 +351,7 @@ export async function accountState(owner: string, options: AccountInput = {}) {
 }
 function usdtAmount(usdt: number) {
   if (!Number.isFinite(usdt) || usdt <= 0 || usdt > 1e7) throw new Error('invalid usdt amount');
-  return new BN(Math.round(usdt * 1e6).toString());
+  return new (V().BN)(Math.round(usdt * 1e6).toString());
 }
 /**
  * Unsigned onboarding transaction: creates the Velocity user (and its stats account for
@@ -337,15 +362,16 @@ function usdtAmount(usdt: number) {
 export async function buildOnboardDeposit(input: { owner: string; usdt: number } & AccountInput) {
   const owner = walletKey(input.owner, 'VELOCITY_AUTHORITY'),
     authority = new PublicKey(owner),
-    subaccount = index(input),
-    amount = usdtAmount(input.usdt);
+    subaccount = index(input);
+  await velocitySdk();
+  const amount = usdtAmount(input.usdt);
   return usingClient(authority, subaccount, async (c) => {
     const spot = c.getSpotMarketAccount(USDT_MARKET_INDEX);
     if (!spot || spot.mint.toBase58() !== USDT_MINT)
       throw new Error('unexpected Velocity USDT spot market');
     const ata = await c.getAssociatedTokenAccount(USDT_MARKET_INDEX, false, undefined, authority);
     const exists = await c.connection.getAccountInfo(
-      getUserAccountPublicKeySync(PROGRAM, authority, subaccount),
+      V().getUserAccountPublicKeySync(PROGRAM, authority, subaccount),
     );
     if (exists) await loadUser(c, authority, subaccount);
     const instructions = exists
