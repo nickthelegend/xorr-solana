@@ -63,7 +63,7 @@ export default function Strategies() {
         <h2 id="board-title" className="text-[clamp(1.8rem,3.6vw,2.8rem)] font-semibold tracking-[-0.045em] text-ink">
           Listed right now
         </h2>
-        <p className="mt-3 max-w-2xl text-[16px] leading-[1.6] text-ink/60">Live numbers. Tap Verify to check any record yourself.</p>
+        <p className="mt-3 max-w-2xl text-[16px] leading-[1.6] text-ink/60">Live numbers. Tap Verify to check any record yourself. Skill score is the record after counting every version tried.</p>
         <div className="mt-8">
           <StrategyBoard />
         </div>
@@ -97,7 +97,7 @@ export default function Strategies() {
             <div aria-hidden className="absolute left-1/2 top-1/3 size-72 -translate-x-1/2 rounded-full bg-accent/20 blur-[90px]" />
             <Phone
               src="/screens/09-strategy.webp"
-              alt="A strategy in the XORR app: its forward return since listing, deflated Sharpe with a Fragile verdict, closed trades, the forward and backtest chart, and a Subscribe button priced at 20% of profit."
+              alt="A strategy in the XORR app: its live return since listing, skill score with a Fragile verdict, closed trades, the forward and backtest chart, and a Subscribe button priced at 20% of profit."
               sizes="300px"
               className="relative w-full max-w-[300px]"
             />

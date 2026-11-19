@@ -111,7 +111,7 @@ function Card({ s }: { s: StrategyListing }) {
       {s.about ? <p className="mt-4 text-[14.5px] leading-[1.6] text-ink/65">{s.about}</p> : null}
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Stat label="Since listing" value={fwd.text} tone={fwd.tone} sub={daysLive(s.forward?.daysLive)} />
-        <Stat label="Deflated Sharpe" value={s.luck ? s.luck.deflatedSharpe.toFixed(2) : "—"} sub={s.luck ? `${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? "" : "s"} tried` : undefined} />
+        <Stat label="Skill score" value={s.luck ? s.luck.deflatedSharpe.toFixed(2) : "—"} sub={s.luck ? `${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? "" : "s"} tried` : undefined} />
         <Stat label="Out of sample" value={oos.text} tone={oos.tone} sub="Last 30% of bars" />
         <Stat label="Backtest" value={bt.text} tone={bt.tone} sub={s.backtest ? `${s.backtest.metrics.trades} trades · max DD ${s.backtest.metrics.maxDrawdownPct.toFixed(1)}%` : undefined} />
       </div>

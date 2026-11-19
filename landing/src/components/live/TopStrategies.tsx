@@ -19,7 +19,7 @@ function Row({ s }: { s: StrategyListing }) {
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 block text-[15px] font-semibold leading-snug text-ink">{s.title}</span>
           <span className="mt-1 block text-[12.5px] leading-snug text-ink/50">
-            {s.instrument.label} · {v?.label ?? "No verdict"} · deflated Sharpe {s.luck ? s.luck.deflatedSharpe.toFixed(2) : "—"}
+            {s.instrument.label} · {v?.label ?? "No verdict"} · skill score {s.luck ? s.luck.deflatedSharpe.toFixed(2) : "—"}
             <span className="sm:hidden"> · {daysLive(s.forward?.daysLive)}</span>
           </span>
         </span>

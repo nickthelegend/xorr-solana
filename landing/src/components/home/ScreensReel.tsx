@@ -11,7 +11,7 @@ const SCREENS = [
   { src: "/screens/45-predict-market.webp", label: "A prediction", alt: "A prediction market with odds and Buy Yes and Buy No." },
   { src: "/screens/05-asset-meme.webp", label: "A meme", alt: "A memecoin page with its price and a Buy button." },
   { src: "/screens/08-strategies.webp", label: "Strategies", alt: "The Strategy Market: proven-live listings with their verdicts." },
-  { src: "/screens/09-strategy.webp", label: "A strategy", alt: "A strategy with its forward return, deflated Sharpe and Subscribe button." },
+  { src: "/screens/09-strategy.webp", label: "A strategy", alt: "A strategy with its live return, skill score and Subscribe button." },
   { src: "/screens/11-crew.webp", label: "A crew", alt: "A crew chat with a pinned call and a Copy button." },
   { src: "/screens/31-safety.webp", label: "Safety", alt: "Safety: the permission, the allowlist and recovery." },
 ];
