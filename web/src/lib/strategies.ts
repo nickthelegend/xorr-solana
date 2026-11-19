@@ -214,11 +214,11 @@ export type BacktestResult = { strategy: StrategyView; backtest: BacktestReport 
 // ── Labels ───────────────────────────────────────────────────────────────────
 
 export const SORTS: readonly { value: MarketSort; label: string; hint: string }[] = [
-  { value: "deflated_sharpe", label: "Deflated Sharpe", hint: "The backtest's Sharpe after counting every version tried" },
-  { value: "forward_return", label: "Forward return", hint: "What it made live, since it was listed" },
-  { value: "drawdown", label: "Shallowest drawdown", hint: "The smallest worst fall, live or in the backtest" },
-  { value: "newest", label: "Newest", hint: "Most recently listed first" },
-  { value: "subscribers", label: "Subscribers", hint: "Most people following it" },
+  { value: "deflated_sharpe", label: "Deflated Sharpe", hint: "Best record after counting every version tried" },
+  { value: "forward_return", label: "Forward return", hint: "Most made live since listing" },
+  { value: "drawdown", label: "Shallowest drawdown", hint: "Smallest worst fall" },
+  { value: "newest", label: "Newest", hint: "Most recently listed" },
+  { value: "subscribers", label: "Subscribers", hint: "Most followed" },
 ];
 
 export const KINDS: readonly { value: InstrumentKind; label: string }[] = [
@@ -236,15 +236,23 @@ export const VERDICTS: readonly { value: Verdict; label: string }[] = [
 export const KIND_LABEL: Record<InstrumentKind, string> = { xstock: "Stocks", perp: "Perps", sol: "SOL" };
 export const VERDICT_LABEL: Record<Verdict, string> = { robust: "Robust", fragile: "Fragile", "likely luck": "Likely luck" };
 
-/** What each verdict means, for someone who has never heard of a deflated Sharpe (the phone's words). */
+/** What each verdict means, in plain words, short enough to read at a glance. */
 export const VERDICT_MEANING: Record<Verdict, string> = {
-  robust:
-    "It still looks good after counting every version that was tried, and it made money on the part of history it was not tuned on. That is the most a backtest can say.",
-  fragile:
-    "There may be something here, but the record is too short or too close to chance to tell yet. Watch the live record before trusting it.",
-  "likely luck":
-    "A result like this is what trying enough versions produces by chance. Treat the backtest as noise until the live record says otherwise.",
+  robust: "Still strong after counting every version tried, and it won on data it never saw.",
+  fragile: "Maybe something here, but too few trades to tell. Watch the live record.",
+  "likely luck": "Trying this many versions gives a result like this by chance. Treat it as noise.",
 };
+
+/** The jargon, each in one plain line. */
+export const PLAIN = {
+  deflatedSharpe: "How good the record is after counting every version tried.",
+  forward: "What it made live, since the day it was listed.",
+  drawdown: "The worst fall from a high, as a share.",
+  backtest: "The rules replayed on real past prices, with fees.",
+  walkForward: "Tuned on the first 70% of history, then tested on the last 30%.",
+  sealed: "You see every trade, not the rules. A hash keeps the rules from changing.",
+  proof: "Each trade is hashed onto the last, and the latest hash is stamped on Solana.",
+} as const;
 
 /** The glass medallion each verdict wears beside its words (public/art/icons). */
 export const VERDICT_ART: Record<Verdict, string> = {
@@ -461,24 +469,28 @@ export function searchRows<T extends Pick<StrategyView, "title" | "about" | "ins
   });
 }
 
-/** The figure a listing is ranked by, as the podium shows it. */
+/** The figure a listing is ranked by, as the podium shows it: its words, and the number and format to roll it with. */
 export function sortFigure(
   s: Pick<ListedStrategy, "luck" | "forward" | "subscribers" | "backtest" | "firstListedAt">,
   sort: MarketSort,
-): { label: string; value: string; tone: "up" | "down" | "flat" } {
+): { label: string; value: string; tone: "up" | "down" | "flat"; n?: number; fmt?: (n: number) => string } {
   switch (sort) {
     case "deflated_sharpe":
-      return { label: "Deflated Sharpe", value: s.luck ? ratio(s.luck.deflatedSharpe) : DASH, tone: "flat" };
+      return s.luck
+        ? { label: "Deflated Sharpe", value: ratio(s.luck.deflatedSharpe), tone: "flat", n: s.luck.deflatedSharpe, fmt: (n) => ratio(n) }
+        : { label: "Deflated Sharpe", value: DASH, tone: "flat" };
     case "forward_return":
       return {
         label: "Forward return",
         value: returnPct(s.forward.returnPct),
         tone: s.forward.returnPct > 0 ? "up" : s.forward.returnPct < 0 ? "down" : "flat",
+        n: s.forward.returnPct,
+        fmt: (n) => returnPct(n),
       };
     case "drawdown":
-      return { label: "Worst drawdown", value: plainPct(worstDrawdown(s)), tone: "flat" };
+      return { label: "Worst drawdown", value: plainPct(worstDrawdown(s)), tone: "flat", n: worstDrawdown(s), fmt: (n) => plainPct(n) };
     case "subscribers":
-      return { label: "Subscribers", value: String(s.subscribers), tone: "flat" };
+      return { label: "Subscribers", value: String(s.subscribers), tone: "flat", n: s.subscribers, fmt: (n) => String(Math.round(n)) };
     case "days_live":
     case "newest":
       return { label: "Listed", value: day(s.firstListedAt), tone: "flat" };
@@ -630,4 +642,26 @@ export function asReturnSeries(equity: readonly [number, number][]): { at: numbe
   const first = equity[0]?.[1];
   if (!first) return [];
   return equity.filter(([, v]) => Number.isFinite(v)).map(([at, v]) => ({ at, value: ((v - first) / first) * 100 }));
+}
+
+// ── Compare ──────────────────────────────────────────────────────────────────
+
+/** The ids a compare link names: up to three, each once, in order. */
+export function compareIds(param: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const raw of (param ?? "").split(",")) {
+    const id = raw.trim();
+    if (id && /^[A-Za-z0-9_-]{1,40}$/.test(id) && !out.includes(id)) out.push(id);
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+/** Which columns hold the best figure in a row: the highest or the lowest, ignoring missing ones; none when all tie. */
+export function bestOf(values: readonly (number | null | undefined)[], better: "high" | "low"): number[] {
+  const known = values.map((v, i) => [v, i] as const).filter((p): p is readonly [number, number] => typeof p[0] === "number" && Number.isFinite(p[0]));
+  if (known.length < 2) return [];
+  const target = better === "high" ? Math.max(...known.map(([v]) => v)) : Math.min(...known.map(([v]) => v));
+  const best = known.filter(([v]) => v === target).map(([, i]) => i);
+  return best.length === known.length ? [] : best;
 }

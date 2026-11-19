@@ -25,6 +25,7 @@ import {
 } from "@/lib/strategies";
 import { KEYS, market, useLogos } from "@/components/strategy/api";
 import { Crumbs, InstrumentMark, Page, VerdictBadge } from "@/components/strategy/parts";
+import { SlidingTabs, Ticker, rise } from "@/components/strategy/motion";
 
 type Tab = "made" | "following" | "fees";
 
@@ -77,20 +78,20 @@ function Mine() {
           <h1 className="text-[24px] font-semibold leading-tight tracking-tight sm:text-[28px]">My strategies</h1>
           <p className="mt-1 text-[13px] text-mute">What you made, what it earns, and what you follow.</p>
         </div>
-        <Link href="/strategies/new" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
+        <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
           <Icon name="plus" size={16} /> List a strategy
         </Link>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <section aria-label="Earned as a creator" className="relative col-span-2 overflow-hidden rounded-panel bg-lavender p-5 text-btn-ink lg:col-span-1">
-          <img src="/art/icons/gem.png" alt="" width={88} height={88} className="pointer-events-none absolute -right-2 -top-2 h-[88px] w-[88px] object-contain opacity-90" />
+          <img src="/art/icons/gem.png" alt="" width={88} height={88} className="xs-pop pointer-events-none absolute -right-2 -top-2 h-[88px] w-[88px] object-contain opacity-90" />
           <p className="text-[12px] font-medium opacity-70">Earned as a creator</p>
           {earnings.error && !e ? (
             <p className="mt-2 text-[13px] font-medium">{describe(earnings.error).detail}</p>
           ) : (
             <>
-              <p className="num mt-1 text-[34px] font-semibold leading-none tracking-tight">{e ? usd(e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : <Skeleton className="h-8 w-32 bg-black/10" />}</p>
+              <p className="num mt-1 text-[34px] font-semibold leading-none tracking-tight">{e ? <Ticker value={e.asCreator.accruedUsdc + e.asCreator.settledUsdc} format={(n) => usd(n)} /> : <Skeleton className="h-8 w-32 bg-black/10" />}</p>
               <p className="num mt-2 text-[12px] font-medium opacity-70">{e ? `${usd(e.asCreator.settledUsdc)} settled · ${usd(e.asCreator.accruedUsdc)} accrued` : " "}</p>
             </>
           )}
@@ -105,36 +106,31 @@ function Mine() {
         />
       </div>
       <p className="mt-2 px-1 text-[12px] leading-relaxed text-faint">
-        Fees accrue as subscribers follow. Settling them is a USDC transfer the subscriber signs; nothing is sent for anyone.
+        Fees build up as people follow. Each is paid later by a USDC transfer the follower signs.
       </p>
 
       <section className="mt-5 overflow-hidden rounded-panel bg-panel">
-        <div role="tablist" aria-label="My strategies" className="scroll flex overflow-x-auto border-b border-line px-2">
-          {(
+        <SlidingTabs
+          label="My strategies"
+          idPrefix="mine"
+          value={tab}
+          onChange={setTab}
+          items={(
             [
               ["made", "Made", mine.data ? made.length : null],
               ["following", "Following", subs.data ? following.length : null],
               ["fees", "Fees", e ? fees.length + e.asCreator.byStrategy.length : null],
             ] as const
-          ).map(([v, label, n]) => (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={tab === v}
-              onClick={() => setTab(v)}
-              className={cx(
-                "relative inline-flex h-12 shrink-0 items-center gap-1.5 px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-peri/60",
-                tab === v ? "text-ink" : "text-mute hover:text-ink",
-              )}
-            >
-              {label}
-              {n !== null && <span className="num rounded-full bg-white/[0.06] px-1.5 text-[11px] text-ink-2">{n}</span>}
-              {tab === v && <span className="absolute inset-x-3 -bottom-px h-[2px] rounded bg-peri" />}
-            </button>
-          ))}
-        </div>
-
+          ).map(([v, label, n]) => ({
+            value: v,
+            label: (
+              <>
+                {label}
+                {n !== null && <span className="num rounded-full bg-white/[0.06] px-1.5 text-[11px] text-ink-2">{n}</span>}
+              </>
+            ),
+          }))}
+        >
         {tab === "made" ? (
           mine.error && !mine.data ? (
             <Failure error={mine.error} onRetry={mine.reload} />
@@ -144,7 +140,7 @@ function Mine() {
             <Empty
               art="strategy-market"
               title="Nothing made yet"
-              detail="Describe a strategy in a sentence, backtest it and list it. Its live record starts the moment it is listed."
+              detail="Describe one in a sentence, test it, list it. Its live record starts then."
               action={{ label: "List a strategy", href: "/strategies/new" }}
             />
           ) : (
@@ -159,13 +155,13 @@ function Mine() {
             <Empty
               art="follow"
               title="Not following anything"
-              detail="Subscribe to a listing and its signals come to you as proposals, inside the budget and limits you set."
+              detail="Follow a strategy and its trades come to you, inside the budget you set."
               action={{ label: "Browse the market", href: "/strategies" }}
             />
           ) : (
             <ul>
-              {following.map((s) => (
-                <FollowRow key={s.id} s={s} logos={logos} />
+              {following.map((s, i) => (
+                <FollowRow key={s.id} s={s} logos={logos} index={i} />
               ))}
             </ul>
           )
@@ -176,6 +172,7 @@ function Mine() {
         ) : (
           <Fees e={e} />
         )}
+        </SlidingTabs>
       </section>
     </Page>
   );
@@ -211,11 +208,16 @@ function MadeList({ rows, logos, earnedBy }: { rows: StrategyView[]; logos: Reco
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => {
+            {rows.map((s, i) => {
               const st = STATUS[s.status];
               const live = s.status !== "draft" && s.forward.daysLive > 0;
               return (
-                <tr key={s.id} onClick={() => router.push(`/strategies/${encodeURIComponent(s.id)}`)} className="h-[62px] cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-hover">
+                <tr
+                  key={s.id}
+                  onClick={() => router.push(`/strategies/${encodeURIComponent(s.id)}`)}
+                  className={cx("h-[62px] cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-hover", rise(i).className)}
+                  style={rise(i).style}
+                >
                   <td className="max-w-[380px] pl-4 pr-3">
                     <div className="flex items-center gap-3">
                       <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={34} />
@@ -248,11 +250,11 @@ function MadeList({ rows, logos, earnedBy }: { rows: StrategyView[]; logos: Reco
         </table>
       </div>
       <ul className="md:hidden">
-        {rows.map((s) => {
+        {rows.map((s, i) => {
           const st = STATUS[s.status];
           const live = s.status !== "draft" && s.forward.daysLive > 0;
           return (
-            <li key={s.id} className="relative border-b border-line px-4 py-3.5 last:border-b-0">
+            <li key={s.id} className={cx("relative border-b border-line px-4 py-3.5 last:border-b-0", rise(i).className)} style={rise(i).style}>
               <div className="flex items-start gap-3">
                 <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={40} />
                 <div className="min-w-0 flex-1">
@@ -280,7 +282,7 @@ function MadeList({ rows, logos, earnedBy }: { rows: StrategyView[]; logos: Reco
   );
 }
 
-function FollowRow({ s, logos }: { s: MySubscription; logos: Record<string, string | null> }) {
+function FollowRow({ s, logos, index }: { s: MySubscription; logos: Record<string, string | null>; index: number }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -302,7 +304,7 @@ function FollowRow({ s, logos }: { s: MySubscription; logos: Record<string, stri
   }
 
   return (
-    <li className="border-b border-line px-4 py-4 last:border-b-0 sm:px-5">
+    <li className={cx("border-b border-line px-4 py-4 last:border-b-0 sm:px-5", rise(index).className)} style={rise(index).style}>
       <div className="flex items-start gap-3">
         {s.instrument ? <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={40} /> : <span className="h-10 w-10 shrink-0 rounded-full bg-raise" />}
         <div className="min-w-0 flex-1">
@@ -346,7 +348,7 @@ function FollowRow({ s, logos }: { s: MySubscription; logos: Record<string, stri
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {confirm ? (
               <>
-                <span className="text-[12px] text-ink-2">Stop following? No more signals will come; anything already bought stays in your wallet.</span>
+                <span className="text-[12px] text-ink-2">Stop following? No more trades will come. What you hold stays yours.</span>
                 <div className="flex gap-2">
                   <Button kind="grey" className="h-11 px-4 sm:h-9" onClick={() => setConfirm(false)} disabled={busy}>
                     Keep it
@@ -376,7 +378,7 @@ function Fees({ e }: { e: Earnings }) {
       <Empty
         art="empty-inbox"
         title="No fees yet"
-        detail="A monthly price accrues when someone subscribes; a share of profit accrues on a closed trade above their high-water mark."
+        detail="Fees appear here when someone follows, or when a followed trade makes new profit."
       />
     );
   return (
@@ -452,7 +454,7 @@ function Fees({ e }: { e: Earnings }) {
             </table>
           </div>
         )}
-        <p className="mt-3 text-[11px] leading-relaxed text-faint">Paying an accrued fee is a USDC transfer to the creator that you sign in your own wallet. Nothing is sent for you.</p>
+        <p className="mt-3 text-[11px] leading-relaxed text-faint">You pay a fee with a USDC transfer you sign. Nothing is sent for you.</p>
       </div>
     </div>
   );

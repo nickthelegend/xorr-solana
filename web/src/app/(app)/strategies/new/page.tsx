@@ -187,8 +187,7 @@ function NewStrategy() {
             List a strategy
           </h1>
           <p className="mt-1.5 text-[13px] leading-relaxed text-mute">
-            Describe it in a sentence or two: what it trades, when it gets in, how big, and how it gets out. It becomes rules you can read, backtested on
-            real candles. Nothing is traded.
+            Say what it trades, when it buys, how much, and when it sells. We turn that into rules and test them on real prices. Nothing is traded.
           </p>
 
           <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Steps">
@@ -201,7 +200,8 @@ function NewStrategy() {
                   )}
                 />
                 <span className={cx("mt-1.5 block truncate text-[12px]", s.state === "waiting" ? "text-faint" : "text-ink")}>
-                  {i + 1}. {s.label} <span className="text-mute">· {STATE_WORD[s.state]}</span>
+                  {i + 1}. {s.label} <span className="hidden text-mute sm:inline">· {STATE_WORD[s.state]}</span>
+                  <span className="sr-only sm:hidden">, {STATE_WORD[s.state]}</span>
                 </span>
               </li>
             ))}
@@ -289,7 +289,7 @@ function NewStrategy() {
           ) : null}
 
           {asked && (
-            <div className="flex justify-end">
+            <div className="xs-rise flex justify-end">
               <p className="max-w-[86%] rounded-2xl rounded-br-md bg-chip px-4 py-2.5 text-[14px] leading-relaxed text-ink">{asked}</p>
             </div>
           )}
@@ -319,7 +319,7 @@ function NewStrategy() {
                   </span>
                   <div className="min-w-0">
                     <p className="text-[14px] font-semibold text-warn">Composing is not set up on this server</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-ink-2">Turning a sentence into rules needs the executor&apos;s language model, and it has no key.</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-ink-2">Turning words into rules needs the server&apos;s AI key, and it has none.</p>
                     <p className="num mt-1.5 text-[12px] text-mute">{composeFailure.detail}</p>
                   </div>
                 </div>
@@ -343,14 +343,14 @@ function NewStrategy() {
               </div>
               {composed.summary && <p className="mt-4 text-[13px] leading-relaxed text-ink-2">{composed.summary}</p>}
               <p className="mt-2 text-[11px] leading-relaxed text-faint">
-                {composed.model ? `Composed by ${composed.model}. ` : ""}Not happy with it? Describe it again on the left.
+                {composed.model ? `Written by ${composed.model}. ` : ""}Not right? Describe it again.
               </p>
               {testState !== "done" && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Button size="lg" icon="candles" onClick={() => void backtest()} disabled={testState === "working"}>
                     {testState === "working" ? "Backtesting…" : testState === "failed" ? "Try the backtest again" : "Backtest on real candles"}
                   </Button>
-                  {testState === "working" && <span className="text-[12px] text-mute">Replaying real closed bars with fees, slippage and funding, then the 70/30 walk-forward.</span>}
+                  {testState === "working" && <span className="text-[12px] text-mute">Replaying real prices with fees, then scoring it for luck.</span>}
                 </div>
               )}
               {testError ? <Failure error={testError} compact className="mt-3" /> : null}
@@ -382,7 +382,7 @@ function NewStrategy() {
               </div>
               {tested.backtest.equity.length > 1 && (
                 <div className="mt-4 h-[220px] overflow-hidden rounded-xl">
-                  <EquityChart points={asReturnSeries(tested.backtest.equity)} intraday={tested.backtest.timeframe !== "1d"} label="Backtest equity" className="h-full w-full" />
+                  <EquityChart points={asReturnSeries(tested.backtest.equity)} intraday={tested.backtest.timeframe !== "1d"} label="Backtest equity" className="xs-draw h-full w-full" />
                 </div>
               )}
               <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
@@ -400,7 +400,7 @@ function NewStrategy() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-[11px] leading-relaxed text-faint">Source: {tested.backtest.source}. Past performance says nothing about tomorrow.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-faint">Prices: {tested.backtest.source}. Past results are no promise.</p>
 
               <div className="mt-5 flex items-start gap-4 border-t border-line pt-5">
                 <VerdictMedal verdict={luck.verdict} size={64} />
@@ -432,8 +432,7 @@ function NewStrategy() {
                 <div className="mt-4 flex items-start gap-3 rounded-xl bg-warn/[0.08] p-3.5">
                   <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-warn" />
                   <p className="text-[12px] leading-relaxed text-ink-2">
-                    <b className="font-semibold text-warn">This looks like luck.</b> The backtest is what trying this many versions produces by chance. You can still
-                    list it, and buyers will see this same verdict beside it.
+                    <b className="font-semibold text-warn">This looks like luck.</b> You can still list it. Buyers will see this verdict.
                   </p>
                 </div>
               )}
@@ -450,9 +449,7 @@ function NewStrategy() {
                     ]}
                   />
                   <p className="text-[12px] leading-snug text-mute">
-                    {sealed === "sealed"
-                      ? "Buyers see every trade it signals, never the rules. A salted hash of them goes on the record, so you can prove later they never changed."
-                      : "Anyone can read the rules and fork them."}
+                    {sealed === "sealed" ? "Buyers see every trade, not the rules. A hash proves they never change." : "Anyone can read the rules and copy them."}
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -476,7 +473,7 @@ function NewStrategy() {
                     onChange={setPriceText}
                     placeholder={priceKind === "monthly" ? "10" : "20"}
                     error={priceText.trim() && !price.ok ? price.reason : null}
-                    caption={priceKind === "monthly" ? "Type 0 to list it free." : "Charged on a subscriber’s profit above their high-water mark."}
+                    caption={priceKind === "monthly" ? "Type 0 to list it free." : "Charged only on new profit."}
                   />
                 </div>
               </div>
@@ -508,8 +505,7 @@ function NewStrategy() {
                 <div className="min-w-0">
                   <p className="text-[18px] font-semibold">Listed</p>
                   <p className="mt-1 text-[13px] leading-relaxed text-ink-2">
-                    Its live record starts with the first bar that closes from now, hash-chained and anchored on Solana.
-                    {listed.sealed ? " Its rules are sealed." : " Its rules are open."}
+                    Its live record starts with the next closed bar, stamped on Solana. {listed.sealed ? "Its rules are sealed." : "Its rules are open."}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Link href={`/strategies/${encodeURIComponent(listed.id)}`} className="inline-flex h-11 items-center rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover">
@@ -535,7 +531,7 @@ function tone(n: number): "up" | "down" | "flat" {
 
 function Panel({ children, ...rest }: { children: ReactNode } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className="rounded-panel bg-panel p-5 sm:p-6" {...rest}>
+    <section className="xs-rise rounded-panel bg-panel p-5 sm:p-6" {...rest}>
       {children}
     </section>
   );
@@ -544,16 +540,16 @@ function Panel({ children, ...rest }: { children: ReactNode } & React.HTMLAttrib
 /** Before anything is described: the three steps, and what each one costs (nothing). */
 function Intro() {
   const steps = [
-    { icon: "sparkle" as const, title: "Describe", text: "A sentence becomes rules you can read: what it trades, when it enters, how big, how it exits." },
-    { icon: "candles" as const, title: "Backtest", text: "Replayed on real closed bars with the venue's fees, slippage and funding, then a 70/30 walk-forward and a luck score." },
-    { icon: "lock" as const, title: "List", text: "Sealed or open rules, a monthly price or a share of profit. The live record starts with the next bar." },
+    { icon: "sparkle" as const, title: "Describe", text: "One sentence becomes rules you can read." },
+    { icon: "candles" as const, title: "Test", text: "Replayed on real prices with fees, then scored for luck." },
+    { icon: "lock" as const, title: "List", text: "Set a price. Its live record starts right away." },
   ];
   return (
-    <section className="relative isolate overflow-hidden rounded-panel bg-panel p-6 sm:p-8">
+    <section className="xs-rise relative isolate overflow-hidden rounded-panel bg-panel p-6 sm:p-8">
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-[420px] rounded-full bg-peri/[0.12] blur-3xl" />
       <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_200px]">
         <div>
-          <h2 className="text-[20px] font-semibold leading-tight">From a sentence to a listing with receipts</h2>
+          <h2 className="text-[20px] font-semibold leading-tight">From a sentence to a listing</h2>
           <ol className="mt-5 space-y-4">
             {steps.map((s, i) => (
               <li key={s.title} className="flex gap-3.5">
@@ -569,9 +565,9 @@ function Intro() {
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-[12px] leading-relaxed text-faint">Nothing is traded and nothing is listed until you press List. A draft is yours alone.</p>
+          <p className="mt-5 text-[12px] leading-relaxed text-faint">Nothing is listed until you press List. Drafts are private.</p>
         </div>
-        <img src="/art/scenes/strategy-market.png" alt="" width={200} height={200} className="mx-auto hidden h-[200px] w-[200px] object-contain md:block" />
+        <img src="/art/scenes/strategy-market.png" alt="" width={200} height={200} className="xs-pop mx-auto hidden h-[200px] w-[200px] object-contain md:block" />
       </div>
     </section>
   );

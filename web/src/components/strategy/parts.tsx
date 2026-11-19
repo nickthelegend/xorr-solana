@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { VenueLogo } from "@/components/VenueLogo";
 import { Badge, cx } from "@/components/ui";
+import { MotionStyles } from "./motion";
 import {
   RULE_GROUPS,
   VERDICT_ART,
@@ -22,7 +23,12 @@ import {
 
 /** The page frame every Strategy Market route shares. */
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("mx-auto w-full max-w-[1400px] px-4 pb-10 pt-4 lg:px-6 lg:pt-5", className)}>{children}</div>;
+  return (
+    <div className={cx("mx-auto w-full max-w-[1400px] px-4 pb-10 pt-4 lg:px-6 lg:pt-5", className)}>
+      <MotionStyles />
+      {children}
+    </div>
+  );
 }
 
 const TINTS = ["#2a2440", "#1f2a3a", "#2d2233", "#23302b", "#33291f", "#262636"];
@@ -83,7 +89,7 @@ export function VerdictBadge({ verdict, className }: { verdict: Verdict | null |
 
 /** The verdict as its glass medallion. It sits beside the verdict's words, never in place of them. */
 export function VerdictMedal({ verdict, size = 40, className }: { verdict: Verdict; size?: number; className?: string }) {
-  return <img src={VERDICT_ART[verdict]} alt="" width={size} height={size} className={cx("shrink-0 select-none object-contain", className)} style={{ width: size, height: size }} />;
+  return <img src={VERDICT_ART[verdict]} alt="" width={size} height={size} className={cx("xs-pop shrink-0 select-none object-contain", className)} style={{ width: size, height: size }} />;
 }
 
 const MEDAL = { 1: "gold", 2: "silver", 3: "bronze" } as const;
@@ -97,8 +103,8 @@ export function RankMark({ place, size = 28 }: { place: number; size?: number })
         alt={`Place ${place}`}
         width={size}
         height={size}
-        className="shrink-0 select-none object-contain"
-        style={{ width: size, height: size }}
+        className="xs-pop shrink-0 select-none object-contain"
+        style={{ width: size, height: size, ["--xs-d" as string]: `${80 + place * 90}ms` }}
       />
     );
   return (
@@ -243,7 +249,7 @@ export function Chips<T extends string>({
             title={it.title}
             onClick={() => onChange(it.value)}
             className={cx(
-              "relative inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
+              "xs-press relative inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-medium after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60",
               on ? "bg-peri-tint text-peri" : "bg-chip text-ink-2 hover:bg-[#26232f] hover:text-ink",
             )}
           >
@@ -363,7 +369,7 @@ export function Modal({
   }, []);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <button type="button" aria-label="Close" data-close tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
+      <button type="button" aria-label="Close" data-close tabIndex={-1} onClick={onClose} className="xs-fade absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
       <div
         ref={box}
         role="dialog"
@@ -371,7 +377,7 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cx(
-          "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[22px] bg-panel shadow-2xl outline-none sm:rounded-[22px]",
+          "xs-rise relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[22px] bg-panel shadow-2xl outline-none sm:rounded-[22px]",
           wide ? "sm:max-w-[640px]" : "sm:max-w-[460px]",
         )}
       >

@@ -11,11 +11,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { VenueLogo } from "@/components/VenueLogo";
 import { Button, Empty, Failure, Skeleton, cx } from "@/components/ui";
 import { shortAddress } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import {
   KINDS,
+  PLAIN,
   SORTS,
   VERDICTS,
   day,
@@ -44,6 +46,7 @@ import {
 import { KEYS, market, useLogos } from "@/components/strategy/api";
 import { Chips, InstrumentMark, Page, RankMark, VerdictBadge, VerdictMedal } from "@/components/strategy/parts";
 import { SubscribeDialog } from "@/components/strategy/SubscribeDialog";
+import { Ticker, rise } from "@/components/strategy/motion";
 
 const DEFAULT_SORT: MarketSort = "deflated_sharpe";
 
@@ -96,7 +99,22 @@ function Market() {
               nowrap
               value={kind ?? "all"}
               onChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
-              items={[{ value: "all", label: "All markets" }, ...KINDS]}
+              items={[
+                { value: "all", label: "All markets" },
+                ...KINDS.map((k) => ({
+                  value: k.value,
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      {k.value === "sol" ? (
+                        <VenueLogo venue="solana" size={16} round />
+                      ) : (
+                        <img src={`/art/scenes/cat-${k.value === "xstock" ? "stocks" : "perps"}.png`} alt="" width={20} height={20} className="-my-1 h-5 w-5 object-contain" />
+                      )}
+                      {k.label}
+                    </span>
+                  ),
+                })),
+              ]}
             />
             <span aria-hidden className="h-5 w-px shrink-0 bg-line-strong" />
             <Chips
@@ -139,6 +157,15 @@ function Market() {
               </select>
               <Icon name="chevronDown" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-mute" />
             </label>
+            {rows.length >= 2 && (
+              <Link
+                href={`/strategies/compare?ids=${rows.slice(0, 3).map((r) => encodeURIComponent(r.id)).join(",")}`}
+                className="xs-press inline-flex h-11 shrink-0 items-center gap-1.5 self-start rounded-full bg-chip px-4 text-[13px] font-medium text-ink hover:bg-[#26232f] sm:self-auto lg:h-9"
+                title="Compare the top three in this view"
+              >
+                <Icon name="layers" size={14} /> Compare
+              </Link>
+            )}
           </div>
         </div>
 
@@ -167,7 +194,7 @@ function Market() {
               <Empty
                 art="strategy-market"
                 title="No strategies listed yet"
-                detail="Describe one in a sentence. It is backtested on real candles and scored for luck before anyone can follow it."
+                detail="Describe one in a sentence. It gets tested on real prices and scored for luck."
                 action={{ label: "List a strategy", href: "/strategies/new" }}
               />
             )}
@@ -177,7 +204,7 @@ function Market() {
             {podium.length === 3 && <Podium rows={podium} sort={sort} logos={logos} onSubscribe={setSubscribing} />}
             <Table rows={rows} sort={sort} logos={logos} onSubscribe={setSubscribing} podium={podium.length} />
             <p className="mt-3 text-[12px] leading-relaxed text-faint">
-              {`${rows.length} of ${list.data.total} listed${narrowed ? " in this view" : ""} · ${sortMeta.hint}. Backtests replay real candles with fees, slippage and funding. Past performance says nothing about tomorrow.`}
+              {`${rows.length} of ${list.data.total} listed${narrowed ? " in this view" : ""} · Sorted by: ${sortMeta.hint.toLowerCase()}. Past results are no promise.`}
             </p>
           </>
         )}
@@ -199,10 +226,18 @@ function Market() {
 
 function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
   const r = all ? receipts(all) : null;
-  const stat = (label: string, value: string | number | undefined) => (
+  const stat = (label: string, value: number | string | undefined) => (
     <div className="min-w-0">
       <dt className="text-[12px] text-mute">{label}</dt>
-      <dd className="num mt-0.5 text-[20px] font-semibold leading-tight">{r ? value : failed ? "—" : <Skeleton className="mt-1 h-5 w-12" />}</dd>
+      <dd className="num mt-0.5 text-[20px] font-semibold leading-tight">
+        {r && value !== undefined ? (
+          typeof value === "number" ? <Ticker value={value} format={(n) => String(Math.round(n))} /> : value
+        ) : failed ? (
+          "—"
+        ) : (
+          <Skeleton className="mt-1 h-5 w-12" />
+        )}
+      </dd>
     </div>
   );
   return (
@@ -211,74 +246,101 @@ function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
       <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-center">
         <div className="min-w-0">
           <p className="text-[12px] font-medium text-peri">Strategy market</p>
-          <h1 className="mt-1.5 max-w-[620px] text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]">Follow strategies that show their receipts</h1>
-          <p className="mt-2.5 max-w-[600px] text-[14px] leading-relaxed text-ink-2">
-            Each listing trades on a forward record that starts the minute it is listed, hash-chained and anchored on Solana, beside a luck score that
-            counts every version its author tried. Your agent follows inside the budget and limits you set.
+          <h1 className="mt-1.5 max-w-[620px] text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]">Follow strategies with receipts</h1>
+          <p className="mt-2.5 max-w-[560px] text-[15px] leading-relaxed text-ink-2">
+            Every strategy shows its live record, its luck score and its proof. Your agent follows it inside the budget you set.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/strategies/new" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">
+            <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">
               <Icon name="plus" size={16} /> List a strategy
             </Link>
-            <Link href="/strategies/me" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-[#26232f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
+            <Link href="/strategies/me" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-[#26232f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-peri/60">
               My strategies and earnings
             </Link>
           </div>
           <dl className="mt-6 grid max-w-[620px] grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-4">
             {stat("Listed", r?.listed)}
             {stat("Subscribers", r?.subscribers)}
-            {stat("Closed trades live", r?.closedTrades)}
-            {stat("Longest record", r ? (r.longestLiveDays > 0 ? daysShort(r.longestLiveDays) : "—") : undefined)}
+            {stat("Closed trades, live", r?.closedTrades)}
+            {stat("Longest live record", r ? (r.longestLiveDays > 0 ? daysShort(r.longestLiveDays) : "—") : undefined)}
           </dl>
         </div>
-        <img src="/art/scenes/strategy-market.png" alt="" width={240} height={240} className="mx-auto hidden h-[240px] w-[240px] object-contain lg:block" />
+        <div className="xs-pop mx-auto hidden lg:block">
+          <img src="/art/scenes/strategy-market.png" alt="" width={240} height={240} className="xs-float h-[240px] w-[240px] object-contain" />
+        </div>
       </div>
     </section>
   );
 }
 
-/** What a receipt is, in three parts, each counted over the whole market. */
+/** What a receipt is, in three parts: a plain line each, then the counts over the whole market. */
 function Receipts({ all }: { all?: ListedStrategy[] }) {
   const r = all ? receipts(all) : null;
-  const n = (v: number | undefined) => (r ? v : <Skeleton className="inline-block h-4 w-6 align-middle" />);
-  return (
-    <section aria-label="What a receipt is" className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-3">
-      <div className="flex gap-3.5 rounded-panel bg-panel p-4">
+  const n = (v: number | undefined, word: string, plural = `${word}s`) =>
+    r && v !== undefined ? (
+      <span className="whitespace-nowrap">
+        <b className="num font-semibold text-ink">{v}</b> {v === 1 ? word : plural}
+      </span>
+    ) : (
+      <Skeleton className="inline-block h-4 w-16 align-middle" />
+    );
+  const tiles = [
+    {
+      key: "live",
+      mark: (
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-peri-tint text-peri">
           <Icon name="pulse" size={18} />
         </span>
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold">Forward record</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-mute">
-            Every signal from the bar after listing, never edited or backfilled. {n(r?.live)} live record{r?.live === 1 ? "" : "s"}, {n(r?.signals)} trade
-            signal{r?.signals === 1 ? "" : "s"} and {n(r?.closedTrades)} closed trade{r?.closedTrades === 1 ? "" : "s"} so far.
-          </p>
-        </div>
-      </div>
-      <div className="flex gap-3.5 rounded-panel bg-panel p-4">
+      ),
+      title: "Live record",
+      line: "Every trade since listing. Never edited.",
+      counts: (
+        <>
+          {n(r?.live, "strategy live", "strategies live")} · {n(r?.signals, "trade signal")} · {n(r?.closedTrades, "closed trade")}
+        </>
+      ),
+    },
+    {
+      key: "luck",
+      mark: (
         <span className="flex shrink-0 -space-x-3">
           {(["robust", "fragile", "likely luck"] as const).map((v) => (
             <VerdictMedal key={v} verdict={v} size={32} />
           ))}
         </span>
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold">Luck score</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-mute">
-            The backtest’s Sharpe, deflated for all {n(r?.variantsTried)} versions their authors tried. Now {n(r?.verdicts.robust)} robust,{" "}
-            {n(r?.verdicts.fragile)} fragile, {n(r?.verdicts["likely luck"])} likely luck.
-          </p>
+      ),
+      title: "Luck score",
+      line: "Skill or luck? Judged after counting every version tried.",
+      counts: (
+        <>
+          {n(r?.verdicts.robust, "robust", "robust")} · {n(r?.verdicts.fragile, "fragile", "fragile")} · {n(r?.verdicts["likely luck"], "likely luck", "likely luck")}
+        </>
+      ),
+    },
+    {
+      key: "proof",
+      mark: <img src="/art/scenes/l-receipts.png" alt="" width={44} height={44} className="xs-pop -my-1 h-11 w-11 shrink-0 object-contain" />,
+      title: "Proof",
+      line: "Each trade is hashed and stamped on Solana.",
+      counts: (
+        <>
+          {n(r?.committed, "sealed rule set")} · check any on its page
+        </>
+      ),
+    },
+  ];
+  return (
+    <section aria-label="What a receipt is" className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-3">
+      {tiles.map((t, i) => (
+        <div key={t.key} className={cx("flex gap-3.5 rounded-panel bg-panel p-4", rise(i).className)} style={rise(i).style}>
+          {t.mark}
+          <div className="min-w-0">
+            <p className="text-[14px] font-semibold">{t.title}</p>
+            <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{t.line}</p>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-mute">{t.counts}</p>
+          </div>
         </div>
-      </div>
-      <div className="flex gap-3.5 rounded-panel bg-panel p-4">
-        <img src="/art/icons/shield.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
-        <div className="min-w-0">
-          <p className="text-[14px] font-semibold">Proof</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-mute">
-            Each signal hashes the one before it, and the head is written to Solana. {n(r?.committed)} of {n(r?.listed)} list sealed rules under a
-            hash. Check any record on its page.
-          </p>
-        </div>
-      </div>
+      ))}
     </section>
   );
 }
@@ -286,14 +348,14 @@ function Receipts({ all }: { all?: ListedStrategy[] }) {
 function SubscribeButton({ s, onSubscribe, className }: { s: ListedStrategy; onSubscribe: (s: ListedStrategy) => void; className?: string }) {
   if (s.author.isYou)
     return (
-      <Link href="/strategies/me" className={cx("inline-flex h-8 items-center justify-center rounded-full bg-chip px-3 text-[12px] font-medium text-ink-2 hover:text-ink", className)}>
+      <Link href="/strategies/me" className={cx("xs-press inline-flex h-8 items-center justify-center rounded-full bg-chip px-3 text-[12px] font-medium text-ink-2 hover:text-ink", className)}>
         Yours
       </Link>
     );
   return (
     <Button
       size="sm"
-      className={cx("h-8 px-3.5", className)}
+      className={cx("xs-press h-8 px-3.5", className)}
       onClick={(e) => {
         e.stopPropagation();
         onSubscribe(s);
@@ -331,10 +393,11 @@ function Podium({
             <article
               key={s.id}
               className={cx(
-                "group relative isolate flex flex-col overflow-hidden rounded-panel bg-panel p-4 transition-colors hover:bg-[#131217]",
+                "xs-lift xs-rise group relative isolate flex flex-col overflow-hidden rounded-panel bg-panel p-4 hover:bg-[#131217]",
                 first ? "md:order-2 md:pb-6 md:pt-6" : place === 2 ? "md:order-1" : "md:order-3",
                 place === 1 ? "order-1" : place === 2 ? "order-2" : "order-3",
               )}
+              style={{ ["--xs-i" as string]: place - 1 }}
             >
               {first && <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-48 w-72 -translate-x-1/2 rounded-full bg-peri/[0.12] blur-3xl" />}
               <div className="flex items-start justify-between gap-3">
@@ -352,7 +415,7 @@ function Podium({
               <div className="mt-5 flex items-end justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[12px] text-mute">{fig.label}</p>
-                  <p className={cx("num mt-0.5 text-[30px] font-semibold leading-none tracking-tight", fig.tone === "up" ? "text-up" : fig.tone === "down" ? "text-down" : "text-ink")}>{fig.value}</p>
+                  <p className={cx("num mt-0.5 text-[30px] font-semibold leading-none tracking-tight", fig.tone === "up" ? "text-up" : fig.tone === "down" ? "text-down" : "text-ink")}>{fig.n !== undefined && fig.fmt ? <Ticker value={fig.n} format={fig.fmt} /> : fig.value}</p>
                 </div>
                 {s.luck && (
                   <span className="flex items-center gap-2">
@@ -424,12 +487,14 @@ function Table({
               <th className={th}>Strategy</th>
               <th className={th}>Author</th>
               <th className={cx(th, active(["newest", "days_live"]))}>Live since</th>
-              <th className={cx(th, "text-right", active("forward_return"))}>Forward return</th>
+              <th className={cx(th, "text-right", active("forward_return"))} title={PLAIN.forward}>
+                Forward return
+              </th>
               <th className={cx(th, "text-right")}>Closed trades</th>
-              <th className={cx(th, "text-right", active("deflated_sharpe"))} title="The backtest's Sharpe after counting every version tried">
+              <th className={cx(th, "text-right", active("deflated_sharpe"))} title={PLAIN.deflatedSharpe}>
                 Deflated Sharpe
               </th>
-              <th className={cx(th, "text-right", active("drawdown"))} title="The deeper of the live and the backtest drawdowns">
+              <th className={cx(th, "text-right", active("drawdown"))} title={PLAIN.drawdown}>
                 Max drawdown
               </th>
               <th className={cx(th, "text-right", active("subscribers"))}>Subscribers</th>
@@ -441,7 +506,12 @@ function Table({
           </thead>
           <tbody>
             {rows.map((s, i) => (
-              <tr key={s.id} onClick={() => open(s)} className="h-[62px] cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-hover">
+              <tr
+                key={s.id}
+                onClick={() => open(s)}
+                className={cx("h-[62px] cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-hover", rise(i + 3).className)}
+                style={rise(i + 3).style}
+              >
                 <td className="pl-4">
                   <RankMark place={i + 1} size={26} />
                 </td>
@@ -501,7 +571,7 @@ function Table({
           {podium > 0 && <h3 className="border-b border-line px-4 py-3 text-[13px] font-semibold md:hidden">More strategies</h3>}
           <ul className="md:hidden">
             {rest.map((s, i) => (
-              <li key={s.id} className="relative border-b border-line px-4 py-4 last:border-b-0">
+              <li key={s.id} className={cx("relative border-b border-line px-4 py-4 last:border-b-0", rise(i + 3).className)} style={rise(i + 3).style}>
                 <div className="flex items-start gap-3">
                   <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={42} />
                   <div className="min-w-0 flex-1">

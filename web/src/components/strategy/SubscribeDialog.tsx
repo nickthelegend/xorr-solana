@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/ui";
-import { describe } from "@/lib/errors";
+import { ApiError, describe } from "@/lib/errors";
 import { usd } from "@/lib/format";
 import { load, useApi } from "@/lib/useApi";
 import { dayTime, leverageOf, priceLabel, sideText, subscribeBody, type StrategyView, type Subscription } from "@/lib/strategies";
@@ -84,12 +84,13 @@ export function SubscribeDialog({
         }
       >
         <div className="space-y-4">
+          <img src="/art/scenes/filled.png" alt="" width={120} height={120} className="xs-pop mx-auto h-[120px] w-[120px] object-contain" />
           <div className="flex items-start gap-3 rounded-xl bg-peri-tint p-3.5 text-[13px] leading-relaxed text-ink">
             <Icon name="check" size={18} className="mt-0.5 shrink-0 text-peri" strokeWidth={2.2} />
             <p>
               {done.autoExecute
-                ? "Spot signals run inside your existing permission and limits. Anything those refuse comes to you as a proposal instead."
-                : "Every signal comes to you as a proposal in chat. Nothing is placed until you approve it."}
+                ? "Spot trades run inside your limits. Anything outside them asks you first."
+                : "Every trade comes to you in chat first. Nothing runs until you say yes."}
             </p>
           </div>
           <div>
@@ -102,6 +103,8 @@ export function SubscribeDialog({
     );
 
   const failure = error ? describe(error) : null;
+  const code = error instanceof ApiError ? (error.body as { error?: string } | undefined)?.error : undefined;
+  const overLimit = code === "leverage_over_limit" || code === "kind_not_allowed" || (!!maxLeverage && !!leverage && leverage > maxLeverage);
   return (
     <Modal
       title="Subscribe"
@@ -117,23 +120,33 @@ export function SubscribeDialog({
               </span>
             </p>
           )}
-          <Button size="lg" className="w-full" disabled={!check.ok || busy} onClick={() => void commit()}>
+          <Button size="lg" className="xs-press w-full" disabled={!check.ok || busy} onClick={() => void commit()}>
             {busy ? "Subscribing…" : check.ok ? `Follow with ${usd(check.body.budgetUsdc)}` : check.reason}
           </Button>
           <p className="text-center text-[11px] leading-snug text-faint">
             {monthly
-              ? `${usd(monthly)} for the first month accrues when you subscribe. You settle it later with a USDC transfer you sign.`
+              ? `${usd(monthly)} for this month goes on your tab. You pay it later, in USDC.`
               : strategy.price?.kind === "performance"
-                ? `${strategy.price.pctOfProfit}% of profit above your high-water mark accrues as it is earned. Nothing is sent for you.`
-                : "Nothing is signed and no money moves when you subscribe."}
+                ? `${strategy.price.pctOfProfit}% of new profit goes on your tab. Nothing is charged now.`
+                : "Free. Nothing is signed and no money moves."}
           </p>
         </div>
       }
     >
       <div className="space-y-5">
-        <div>
-          <Fact label="Price" value={priceLabel(strategy.price)} text />
-          <Fact label="Trades" value={`${strategy.instrument.label} · ${sideText(strategy.side, leverage)}`} last text />
+        <div className="flex items-center gap-4">
+          <img
+            src={overLimit ? "/art/scenes/limit-reached.png" : "/art/scenes/copy-trade.png"}
+            alt=""
+            width={76}
+            height={76}
+            key={overLimit ? "limit" : "copy"}
+            className="xs-pop h-[76px] w-[76px] shrink-0 object-contain"
+          />
+          <div className="min-w-0 flex-1">
+            <Fact label="Price" value={priceLabel(strategy.price)} text />
+            <Fact label="Trades" value={`${strategy.instrument.label} · ${sideText(strategy.side, leverage)}`} last text />
+          </div>
         </div>
         <AmountField
           label="Budget"
@@ -141,13 +154,13 @@ export function SubscribeDialog({
           onChange={setBudget}
           placeholder="500"
           autoFocus
-          caption="Each signal is sized from this: the strategy's share of the budget, capped per trade."
+          caption="Each trade is sized from this."
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AmountField label="Max per trade" value={perTrade} onChange={setPerTrade} placeholder="No cap" />
           <AmountField label="Daily loss stop" value={lossStop} onChange={setLossStop} placeholder="None" />
         </div>
-        <p className="-mt-2 text-[12px] leading-snug text-mute">After losing the daily stop in a day, further signals that day are refused.</p>
+        <p className="-mt-2 text-[12px] leading-snug text-mute">Daily loss stop: lose this much in a day and it stops until tomorrow.</p>
         {perp && (
           <div className="space-y-2">
             <p className="text-[13px] text-ink-2">Max leverage</p>
@@ -158,7 +171,7 @@ export function SubscribeDialog({
               items={LEVERAGE_CAPS.map((l) => ({ value: l, label: l === "any" ? "Any" : `${l}x` }))}
             />
             {maxLeverage && leverage && leverage > maxLeverage ? (
-              <p className="text-[12px] text-warn">It trades at {leverage}x, over this cap, so the executor would refuse the subscription.</p>
+              <p className="text-[12px] text-warn">It trades at {leverage}x, over your cap, so it can’t be followed with this cap.</p>
             ) : null}
           </div>
         )}
@@ -175,10 +188,10 @@ export function SubscribeDialog({
           />
           <p className="text-[12px] leading-snug text-mute">
             {perp
-              ? "Perps are signed in your own wallet, so every perp signal asks first."
+              ? "Perps are signed in your own wallet, so they always ask first."
               : mode === "auto"
-                ? "Runs only inside the permission and daily cap you already granted. Anything they refuse is proposed instead."
-                : "Each signal is a proposal you approve or skip. It expires if you do not answer."}
+                ? "Spot trades run inside the limits you already set."
+                : "You approve or skip each trade. No answer means skip."}
           </p>
         </div>
       </div>
