@@ -13,7 +13,7 @@ type OrderInput = {
   slippage?: number;
   orderType?: { type: string; tif: string };
 };
-const { prepareOrderGroup } = createRequire(import.meta.url)('bulk-keychain') as {
+type Keychain = {
   prepareOrderGroup: (
     orders: OrderInput[],
     options: { account: string; signer: string; signatureDomain: 'mainnet'; nonce: string },
@@ -24,6 +24,27 @@ const { prepareOrderGroup } = createRequire(import.meta.url)('bulk-keychain') as
     orderId?: string;
   };
 };
+/**
+ * bulk-keychain, required on first use rather than at import (2026-11-19).
+ *
+ * It is a native addon that bundles darwin, linux-x64 and win32 builds and no linux-arm64 one, so requiring it at import
+ * killed the whole server at boot on ARM Linux (the Docker image on Apple Silicon). Only order preparation needs it:
+ * without it the server boots, Bulk's quotes and reads still work, and preparing a Bulk order fails with this message.
+ * The outcome is cached; a missing binary does not appear while the process runs.
+ */
+let keychain: Keychain | Error | undefined;
+export function bulkKeychain(load: () => Keychain = () => createRequire(import.meta.url)('bulk-keychain') as Keychain): Keychain {
+  if (keychain === undefined) {
+    try {
+      keychain = load();
+    } catch (e) {
+      const why = (e instanceof Error ? e.message : String(e)).split('\n')[0];
+      keychain = new Error(`Bulk order preparation is unavailable on ${process.platform}-${process.arch}: ${why}`);
+    }
+  }
+  if (keychain instanceof Error) throw keychain;
+  return keychain;
+}
 import {
   walletKey,
   slippage,
@@ -153,7 +174,7 @@ function candidate(
   quote: MessageCandidate['quote'],
 ): MessageCandidate {
   const now = Date.now(),
-    prepared = prepareOrderGroup(orders, {
+    prepared = bulkKeychain().prepareOrderGroup(orders, {
       account: owner,
       signer: owner,
       signatureDomain: 'mainnet',
