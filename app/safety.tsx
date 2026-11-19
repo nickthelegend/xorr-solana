@@ -7,7 +7,7 @@
  * device — and, since FEATURES.md #1, none to be offered: when the executor cannot be read, the chain is asked directly.
  * The stop is held, not tapped (FEATURES.md #3).
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { shownHere } from '@/nav/solanaRoutes';
 import { Image, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -18,9 +18,10 @@ import {
   signIn,
   Fill,
   HoldButton,
+  InfoButton,
+  InfoSheet,
   NoteStrip,
   Panel,
-  PanelIcon,
   PanelRow,
   Placeholder,
   Press,
@@ -35,7 +36,7 @@ import {
   space,
 } from '@/ui';
 import { shortAddress } from '@/format';
-import { capUsedFigure, expiryNote, expiryState, killCta, killExplanation, killTitle } from '@/state/derived';
+import { capUsedFigure, expiryNote, expiryState, killCta, killExplanation, killTitle, type RunningCount } from '@/state/derived';
 import { isSolana } from '@/chain';
 import { stoppedDetail, useKillSwitch } from '@/wallet/useKillSwitch';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -46,6 +47,27 @@ const KILL_SWITCH_ART = require('../assets/art/scenes/kill-switch.png');
 
 /** The state chip's dot. 7pt — screens.md gives this one exactly. */
 const DOT = 7;
+
+/**
+ * The one short line under the title (2026-11-20): the state in a few words, or the count of what can trade. The full
+ * sentence (`killExplanation`) is behind the (i) button with the rest of what the agent can and can't do.
+ */
+function stateLine(killed: boolean, running: RunningCount | undefined, unusable: boolean, granted: boolean, expired: boolean): string | null {
+  if (unusable) return 'Reconnect to trade again';
+  if (!granted) return null;
+  if (expired) return 'Grant again to continue';
+  if (killed) return 'Nothing trades until you resume';
+  if (!running) return 'Couldn’t count what is running';
+  const { agents, strategies } = running;
+  if (agents + strategies === 0) return 'Nothing running yet';
+  return [
+    agents > 0 ? `${agents} ${agents === 1 ? 'agent' : 'agents'}` : null,
+    strategies > 0 ? `${strategies} ${strategies === 1 ? 'strategy' : 'strategies'}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+    .concat(' running');
+}
 
 /** A desktop window gets the Safety page in the desktop app's parts (`src/web/safety`); a phone keeps this screen. */
 export default function SafetyRoute() {
@@ -93,13 +115,35 @@ function Safety() {
     setStopping,
     stopSignature,
   } = useKillSwitch();
+  const [info, setInfo] = useState(false);
+  const line =
+    signedOut || unreadable
+      ? 'Anything you granted stays in force'
+      : fromChain === 'live'
+        ? 'Server down · stopping still works'
+        : stateLine(killed, running, unusable, granted, expired);
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Safety</Text>
+        <Text variant="screenTitle" style={{ flex: 1 }}>
+          Safety
+        </Text>
+        <InfoButton onPress={() => setInfo(true)} accessibilityLabel="What your agent can and can’t do" />
       </View>
+      {/* What used to sit on the screen as paragraphs: what the agent may do, and what the stop does. */}
+      <InfoSheet
+        visible={info}
+        title="What your agent can do"
+        onClose={() => setInfo(false)}
+        lines={[
+          signedOut ? null : killExplanation(killed, running, unusable, granted, expired),
+          isSolana ? 'The agent key can spend your approved USDC and sell your stock tokens.' : 'The agent key can’t withdraw.',
+          'Stopping signs a revoke from your own wallet. It stops all trading, stop-losses too. Your funds stay in your wallet.',
+          'Stopping still works when our server isn’t answering.',
+        ]}
+      />
 
       {/* Scrolls on a short phone; the stop button stays pinned below rather than scrolling away. */}
       <Fill style={{ marginTop: space.s8 }}>
@@ -190,21 +234,17 @@ function Safety() {
           )}
           {!signedOut && (asking || (needsCount && counting)) ? (
             <Placeholder width={220} height={18} style={{ marginTop: space.s8, alignSelf: 'center' }} />
-          ) : (
+          ) : line ? (
             <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s8, paddingHorizontal: space.s12 }}>
-              {signedOut || unreadable
-                ? 'Anything you granted stays in force.'
-                : fromChain === 'live'
-                  ? 'Our server isn’t answering. Stopping still works.'
-                  : killExplanation(killed, running, unusable, granted, expired)}
+              {line}
             </Text>
-          )}
+          ) : null}
           </Rise>
           {/* Today's cap used and the time left, while the permission can trade: a stopped or ended one has neither. */}
           {live ? (
             <Rise index={2}>
-              <Panel>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+              <Panel plain>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: space.s8 }}>
                   <Ring
                     fraction={spent}
                     value={capUsedFigure(spent)}
@@ -232,7 +272,7 @@ function Safety() {
             <Placeholder height={110} style={{ borderRadius: radius.panel }} />
           ) : record || chainPolicy ? (
             <Rise index={3}>
-              <Panel title="Permission" sub="As the chain holds it" mark={<PanelIcon name="key" />}>
+              <Panel plain title="Permission">
                 <PanelRow
                   label="Your wallet"
                   value={
@@ -249,20 +289,13 @@ function Safety() {
                     </Text>
                   }
                 />
-                {/*
-                  On Solana the key holds an SPL approval: it can move the approved USDC, and only that (2026-09-19). Its own
-                  line in full (2026-09-25): cut to one line it lost the half that says what the key may sell.
-                */}
-                <Text variant="meta" color={colors.ink40}>
-                  {isSolana ? 'The agent key can spend your approved USDC and sell your stock tokens.' : 'The agent key can’t withdraw.'}
-                </Text>
+                {/* What the key may spend and sell (2026-09-19) is behind the (i) button now, in full. */}
               </Panel>
             </Rise>
           ) : unreadable ? null : (
             <Rise index={3}>
-              <Panel title="Permission" sub="Choose what your agent may spend, and for how long" mark={<PanelIcon name="key" />}>
-                <Button label="Set limits" variant="secondary" onPress={() => router.push('/delegate')} style={{ marginTop: space.s6 }} />
-              </Panel>
+              {/* Nothing granted: setting limits is the screen's one action, so it is the filled pill. */}
+              <Button label="Set limits" variant="primary" onPress={() => router.push('/delegate')} style={{ marginTop: space.s8 }} />
             </Rise>
           )}
 
@@ -276,7 +309,7 @@ function Safety() {
           {/* What the contract can still pull, and the way to take it back. Only when something is approved. */}
           {approvals && heldApprovals.length > 0 ? (
             <Rise index={4}>
-              <Panel title="Token approvals" mark={<PanelIcon name="receipt" />}>
+              <Panel plain title="Token approvals">
                 <View style={{ gap: space.s10, marginTop: space.s4 }}>
                   {heldApprovals.map((t) => (
                     <View
@@ -312,7 +345,7 @@ function Safety() {
 
           {signedOut ? null : (
             <Rise index={5}>
-              <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+              <Panel plain>
                 {/* The Privy wallet policy is the Base build's; Solana has no policy row (`src/nav/solanaRoutes.ts`). */}
                 {shownHere('/policy') ? (
                   <PanelRow
@@ -388,12 +421,6 @@ function Safety() {
               onCommit={toggle}
             />
           )}
-          <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s12 }}>
-            {killed || unusable || expired
-              ? 'You’ll sign to confirm.'
-              : /* A revoked policy refuses closePosition too (XorrDelegation.sol), so no stop-loss can fire after this. */
-                'Stops all trading, stop-losses too. Your funds stay in your wallet.'}
-          </Text>
         </>
       ) : null}
       {/*

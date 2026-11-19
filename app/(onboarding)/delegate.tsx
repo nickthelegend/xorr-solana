@@ -20,12 +20,16 @@ import {
   Fill,
   NoteStrip,
   Pill,
+  InfoButton,
+  InfoSheet,
   Panel,
   PanelIcon,
+  PanelRow,
   Screen,
   Stepper,
   Text,
   colors,
+  divider,
   money,
   size,
   space,
@@ -121,6 +125,10 @@ export default function GrantDelegation() {
     }
   }
 
+  // What each promise means, in full, behind the (i) button (2026-11-20): the screen keeps the promise and its figure.
+  const [info, setInfo] = useState(false);
+  const runForWords = RUN_FOR[runFor]!.toLowerCase();
+
   return (
     <Screen>
       {/*
@@ -129,118 +137,85 @@ export default function GrantDelegation() {
       */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Let the agent trade</Text>
+        <Text variant="screenTitle" style={{ flex: 1 }}>
+          Let the agent trade
+        </Text>
+        <InfoButton onPress={() => setInfo(true)} accessibilityLabel="What the agent can and can’t do, in full" />
       </View>
-      <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
-        What it can and can’t do.
+      <InfoSheet
+        visible={info}
+        title="What it can do"
+        onClose={() => setInfo(false)}
+        lines={
+          /*
+            On Solana the permission is an SPL token approval (2026-09-19), and these promises are said as the chain keeps
+            them. An approval does not choose where the tokens go and has no end date: what the chain enforces is the total
+            approved, on the USDC account alone; the daily cap, the venue and the end date are xorr's own rules.
+          */
+          isSolana
+            ? [
+                `It can place trades up to ${capLabel(cap)}. XORR counts every trade against it.`,
+                `It can spend only the USDC you approve: at most ${usd(cap * grantDays)} in all, and XORR only spends it on xStock and pre-IPO token buys through Jupiter.`,
+                'It can sell the stock tokens you hold (xStocks and pre-IPO tokens), so a stop-loss or take-profit can fire while you are away. XORR only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable.',
+                'xStocks are issued by Backed, which does not offer them to US persons. The issuer can pause or freeze the token. Settings → Risk disclosure has the rest.',
+                `XORR stops using it after ${runForWords}. The approval itself stays on your USDC until you take it back.`,
+                'You can take it back in one tap, from Safety, anytime.',
+                'Trading can lose money within these limits.',
+              ]
+            : [
+                `It can place trades up to ${capLabel(cap)}.`,
+                'It cannot move your money out: no transfers or withdrawals, ever.',
+                `It expires on its own after ${runForWords}.`,
+                'You can take it back in one tap, from Safety, anytime.',
+                'Trading can lose money within these limits.',
+              ]
+        }
+      />
+      <Text variant="body" color={colors.ink55} style={{ marginTop: space.s6 }}>
+        What it can and can’t do
       </Text>
 
       {/*
-        Scrolls, because the two things this screen exists to say were below the fold.
-
-        Measured on a 375×667 viewport — an iPhone SE, which is the shortest device the design
-        supports — the content runs to 865pt with `body` at `overflow: hidden`. Unreachable: the
-        risk warning ("a bot with permission to trade can lose money inside these limits") and the
-        sentence telling the user their wallet is about to ask for three signatures.
-
-        Both are on the screen where someone decides whether to give a bot access to their money,
-        and a consent screen whose warning cannot be read is not consent.
+        Scrolls, so the risk line and the signature count are reachable on an iPhone SE (375×667) as well: a consent
+        screen whose warning cannot be read is not consent.
       */}
-      <Fill style={{ marginTop: space.s16 }}>
+      <Fill style={{ marginTop: space.s8 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s16 }}>
         <Rise index={0}>
-          <Panel title="What it can do" sub="Said as the chain keeps it" padding={space.s16}>
-            {/*
-              On Solana the permission is an SPL token approval (2026-09-19), and these three promises are said as the chain
-              keeps them. An approval does not choose where the tokens go and has no end date, so "it cannot move your money
-              out" and "it expires on its own" — true of the Base contract — would be false here: what the chain enforces is
-              the total approved, on the USDC account alone; the daily cap, the venue and the end date are xorr's own rules.
-            */}
-            <ConsentRow
-              kind="can"
-              label="It can place trades"
-              detail={isSolana ? `Up to ${capLabel(cap)}. XORR counts every trade against it.` : `Up to ${capLabel(cap)}.`}
-            />
+          <Panel plain>
+            <ConsentRow kind="can" label="It can place trades" value={capLabel(cap)} />
             {isSolana ? (
               <>
-                <ConsentRow
-                  kind="limit"
-                  label="It can spend only the USDC you approve"
-                  detail={`At most ${usd(cap * grantDays)} in all, and XORR only spends it on xStock and pre-IPO token buys through Jupiter.`}
-                />
-                {/*
-                  The grant also approves the bot on your xStock accounts (2026-09-19), so a stop-loss can sell while you are
-                  away. Said plainly: the chain lets that approval move those shares; xorr only ever moves them into a sale that
-                  pays you USDC, and the stop revokes it with the rest.
-                */}
-                <ConsentRow
-                  kind="limit"
-                  label="It can sell the stock tokens you hold"
-                  detail="xStocks and pre-IPO tokens, so a stop-loss or take-profit can fire while you are away. XORR only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable."
-                />
-                {/* The one disclosure a new holder must see before granting (2026-09-19); the rest is in Risk disclosure. */}
-                <ConsentRow
-                  kind="warn"
-                  label="xStocks are not for US persons"
-                  detail="They are issued by Backed, which does not offer them to US persons. The issuer can pause or freeze the token. Settings → Risk disclosure has the rest."
-                />
+                <ConsentRow kind="limit" label="Spends only approved USDC" value={`${usd(cap * grantDays)} max`} />
+                {/* The grant also approves the bot on your xStock accounts (2026-09-19), so a stop-loss can sell while you are away. */}
+                <ConsentRow kind="limit" label="Can sell your stock tokens" value="Into USDC" />
+                {/* The one disclosure a new holder must see before granting (2026-09-19), in one line; the rest is behind (i). */}
+                <ConsentRow kind="warn" label="xStocks are not for US persons" />
               </>
             ) : (
-              <ConsentRow
-                kind="limit"
-                label="It cannot move your money out"
-                detail="No transfers or withdrawals, ever."
-              />
+              <ConsentRow kind="limit" label="It cannot move money out" value="Never" />
             )}
-            <ConsentRow
-              kind="time"
-              label={isSolana ? 'XORR stops using it on its own' : 'It expires on its own'}
-              detail={
-                isSolana
-                  ? `After ${RUN_FOR[runFor]!.toLowerCase()}. The approval itself stays on your USDC until you take it back.`
-                  : `After ${RUN_FOR[runFor]!.toLowerCase()}.`
-              }
-            />
-            <ConsentRow
-              kind="stop"
-              label="You can take it back in one tap"
-              detail="From Safety, anytime."
-            />
+            <ConsentRow kind="time" label={isSolana ? 'XORR stops using it' : 'It expires'} value={`After ${runForWords}`} />
+            <ConsentRow kind="stop" label="Take it back in one tap" value="Safety" />
           </Panel>
         </Rise>
 
         <Rise index={1}>
-          <Panel title="Your limits" sub="Signed into the permission" style={{ marginTop: space.s14 }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: space.s12,
-              }}
-            >
-              <Text variant="rowPrimary">Most it can spend a day</Text>
-              <Stepper
-                value={money(cap, { decimals: 0 })}
-                onDecrement={() => bumpCap(-1)}
-                onIncrement={() => bumpCap(1)}
-                canDecrement={cap > CAP_MIN}
-                canIncrement={cap < CAP_MAX}
-                valueMinWidth={size.stepperValueMinW}
-              />
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginTop: space.s14,
-                gap: space.s12,
-              }}
-            >
-              <Text variant="rowPrimary">For how long</Text>
-              <Pill label={RUN_FOR[runFor]!} selected onPress={cycleRunFor} />
-            </View>
+          <Panel plain title="Your limits" style={{ marginTop: space.s14 }}>
+            <PanelRow
+              label="Daily limit"
+              value={
+                <Stepper
+                  value={money(cap, { decimals: 0 })}
+                  onDecrement={() => bumpCap(-1)}
+                  onIncrement={() => bumpCap(1)}
+                  canDecrement={cap > CAP_MIN}
+                  canIncrement={cap < CAP_MAX}
+                  valueMinWidth={size.stepperValueMinW}
+                />
+              }
+            />
+            <PanelRow label="For how long" value={<Pill label={RUN_FOR[runFor]!} selected onPress={cycleRunFor} />} />
           </Panel>
         </Rise>
 
@@ -251,19 +226,18 @@ export default function GrantDelegation() {
         </Rise>
 
         {/*
-          The grant is the one signature this whole product depends on, so if the build cannot
-          take it the screen says so before asking — rather than letting Privy answer with a
-          revert about a balance on a chain the user is not looking at. See src/chain.ts.
+          How many signatures the grant will ask for, said first: a dozen wallet prompts with no warning reads as the app
+          having broken. A count that could not be read keeps the warning, as the rule.
         */}
         {signatures !== undefined ? (
           signatures > 2 ? (
             <NoteStrip kind="risk" style={{ marginTop: space.s10 }}>
-              You’ll sign {signatures} times. Nothing is granted until the last.
+              {`You’ll sign ${signatures} times`}
             </NoteStrip>
           ) : null
         ) : params.error ? (
           <NoteStrip kind="risk" style={{ marginTop: space.s10 }}>
-            You’ll sign once per token, then once more. Nothing is granted until the last.
+            One signature per token, plus one
           </NoteStrip>
         ) : null}
 
@@ -294,21 +268,16 @@ export default function GrantDelegation() {
       ) : (
         <>
           {/*
-           * What the wait is waiting on (2026-09-25). The button only spins until the wallet can sign; on a phone it spun
-           * with nothing to say why, and a wallet Privy could not connect looked like a slow one.
+           * What the wait is waiting on (2026-09-25), in a line: a wallet Privy could not connect must not look like a slow
+           * one. A developer sign-in says so on the button itself.
            */}
-          {devOnly ? (
-            <Text variant="footnote" color={colors.ink55} align="center" style={{ marginBottom: space.s8 }}>
-              A developer sign-in can read this permission but cannot sign it. Sign in with your wallet to give the agent
-              these limits.
-            </Text>
-          ) : !canSign && walletStatus && walletStatus !== 'connected' ? (
+          {!devOnly && !canSign && walletStatus && walletStatus !== 'connected' ? (
             <Text variant="footnote" color={colors.ink55} align="center" style={{ marginBottom: space.s8 }}>
               {walletStatus === 'needs-recovery'
-                ? 'Your wallet needs to be recovered on this device before it can sign.'
+                ? 'Recover your wallet on this device first'
                 : walletStatus === 'error'
-                  ? `Your wallet could not load: ${walletError ?? 'Privy gave no reason'}.`
-                  : `Your wallet is ${walletStatus.replace(/-/g, ' ')} — it signs as soon as it is connected.`}
+                  ? `Wallet didn’t load: ${walletError ?? 'no reason given'}`
+                  : `Wallet ${walletStatus.replace(/-/g, ' ')} · signs once connected`}
             </Text>
           ) : null}
           <Button
@@ -321,7 +290,7 @@ export default function GrantDelegation() {
         </>
       )}
       <Button
-        label="Not yet — look around first"
+        label="Not yet, look around"
         variant="ghost"
         style={{ marginTop: space.s10 }}
         onPress={() => router.replace('/(tabs)')}
@@ -331,20 +300,22 @@ export default function GrantDelegation() {
 }
 
 /**
- * One thing the permission does or does not let the agent do (2026-11-19, in place of a card each): a mark for its kind,
- * the promise in a line, and how the chain or xorr keeps it under it.
+ * One thing the permission does or does not let the agent do (2026-11-20, Home's rows): a mark for its kind, the
+ * promise in a line, and its figure on the right. How the chain or xorr keeps it is behind the (i) button.
  */
-function ConsentRow({ kind, label, detail }: { kind: 'can' | 'limit' | 'warn' | 'time' | 'stop'; label: string; detail: string }) {
+function ConsentRow({ kind, label, value }: { kind: 'can' | 'limit' | 'warn' | 'time' | 'stop'; label: string; value?: string }) {
   const icon = kind === 'can' ? 'check' : kind === 'limit' ? 'shield' : kind === 'warn' ? 'warning' : kind === 'time' ? 'history' : 'close';
   return (
-    <View style={{ flexDirection: 'row', gap: space.s12, paddingVertical: space.s10 }}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 }, divider]}>
       <PanelIcon name={icon} tone={kind === 'warn' ? 'muted' : kind === 'can' ? 'accent' : 'ink'} />
-      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
-        <Text variant="rowTitle" color={kind === 'warn' ? colors.warn : colors.ink}>
-          {label}
+      <Text variant="rowTitle" color={kind === 'warn' ? colors.warn : colors.ink} numberOfLines={1} style={{ flex: 1 }}>
+        {label}
+      </Text>
+      {value ? (
+        <Text variant="rowValue" color={colors.ink55} numberOfLines={1}>
+          {value}
         </Text>
-        <Text variant="meta">{detail}</Text>
-      </View>
+      ) : null}
     </View>
   );
 }
