@@ -54,7 +54,7 @@ const STEPS = [
 
 /** The parts, from README.md "How it works" and docs/v2/FEES.md "Shared execution". */
 const PARTS = [
-  { icon: "/art/icons/device.png", title: "The app", body: "Web and iPhone. Your own wallet signs everything that matters." },
+  { icon: "/art/icons/device.png", title: "The app", body: "Web and iPhone. Your wallet signs your limits, your stop and your withdrawals." },
   { icon: "/art/icons/gear.png", title: "XORR's server", body: "Runs your agent and checks your limits before every trade." },
   { icon: "/art/icons/compass.png", title: "Solana", body: "Every trade is a Solana transaction you can look up yourself." },
   { icon: "/art/icons/pulse.png", title: "Fast sends", body: "Fees tuned to the network, and the time to land measured on every trade." },
