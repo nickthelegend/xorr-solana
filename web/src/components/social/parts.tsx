@@ -387,7 +387,7 @@ export function SlideTabs<T extends string>({ value, onChange, items, className 
       {bar && (
         <span
           aria-hidden
-          className="sx-ink pointer-events-none absolute -bottom-px left-0 h-[2px] w-[100px] rounded bg-ink"
+          className="sx-ink pointer-events-none absolute bottom-0 left-0 h-[2px] w-[100px] rounded bg-ink"
           style={{ transform: `translateX(${bar.x}px) scaleX(${bar.w / 100})` }}
         />
       )}
