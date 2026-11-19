@@ -27,6 +27,7 @@ import {
   Dock,
   EmptyLine,
   ErrorState,
+  InfoSheet,
   InlineError,
   NoticeRow,
   Placeholder,
@@ -92,6 +93,8 @@ export default function StrategyDetailScreen() {
   const detail = useAsync(() => strategyMarket.get(id), [id]);
   useFreshOnReturn(detail);
   const s = detail.data;
+  // The author's description lives one tap away (2026-11-20), not as a paragraph under the title.
+  const [about, setAbout] = useState(false);
 
   return (
     <Screen gutter="none">
@@ -101,6 +104,7 @@ export default function StrategyDetailScreen() {
           <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
             Strategy
           </Text>
+          {s?.about ? <HeaderIcon name="document" label="About this strategy" onPress={() => setAbout(true)} /> : null}
           {s ? (
             <HeaderIcon
               name="external"
@@ -124,6 +128,7 @@ export default function StrategyDetailScreen() {
       ) : (
         <Body s={s} reload={detail.reload} />
       )}
+      {about && s?.about ? <InfoSheet title={s.title} lines={[s.about]} onClose={() => setAbout(false)} /> : null}
     </Screen>
   );
 }
@@ -157,7 +162,6 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
       ? 'unchecked'
       : 'checking';
   const [tab, setTab] = useState<'trades' | 'luck' | 'costs' | 'proof'>('trades');
-  const [more, setMore] = useState(false);
   const m = s.backtest?.metrics;
 
   return (
@@ -166,7 +170,7 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: DOCK_CLEARANCE, gap: space.s16 }}
       >
-        {/* §14 block 2: what it trades and who made it, the title, two lines of description. */}
+        {/* §14 block 2: what it trades and who made it, and the title; the description is behind the header's About. */}
         <Rise index={0} style={{ gap: space.s8, paddingTop: space.s8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
             <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={24} />
@@ -177,13 +181,6 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
           <Text variant="title" numberOfLines={2}>
             {s.title}
           </Text>
-          {s.about ? (
-            <Press accessibilityRole="button" accessibilityLabel={more ? 'Show less' : 'Show more'} onPress={() => setMore(!more)}>
-              <Text variant="body" color={colors.ink55} numberOfLines={more ? undefined : 2}>
-                {s.about}
-              </Text>
-            </Press>
-          ) : null}
         </Rise>
 
         {/* §14 block 3: the forward return as the hero figure (Sanctum's one big number), its digits rolling in. */}
@@ -223,15 +220,15 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
             <StatPanel
               label="Closed trades"
               value={String(fwd.closedTrades)}
-              caption={fwd.hitRatePct !== null ? `${plainPct(fwd.hitRatePct, 0)} won` : 'Since listing'}
+              caption={fwd.hitRatePct !== null ? `${plainPct(fwd.hitRatePct, 0)} won` : undefined}
               rolling
             />
           </StatPair>
         </Rise>
 
-        {/* §14 block 6: the curve in one grey panel, Forward or Backtest as a chip pair. */}
+        {/* §14 block 6: the curve on black (2026-11-20, Home's look), Forward or Backtest as a chip pair. */}
         <Rise index={3}>
-          <Panel padding={space.s12}>
+          <Panel plain>
             <ChipTabs
               options={[
                 { value: 'live', label: 'Live' },
@@ -255,10 +252,7 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
                   accessibilityLabel={curve === 'live' ? 'Forward equity' : 'Backtest equity'}
                 />
               ) : (
-                <EmptyLine
-                  title={curve === 'live' ? 'No closed trade yet' : 'No backtest of these rules'}
-                  line={curve === 'live' ? 'The line starts at its first closed trade' : undefined}
-                />
+                <EmptyLine title={curve === 'live' ? 'No closed trade yet' : 'No backtest of these rules'} />
               )}
             </View>
           </Panel>
@@ -268,8 +262,8 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
         <Rise index={4}>
           <Press testID="strategy-proof" accessibilityRole="button" accessibilityLabel="Open the proof" onPress={() => setTab('proof')}>
             <Panel
+              plain
               title={PROOF_LABEL[proofState]}
-              sub={proofState === 'unfindable' && proof.data?.anchors[0]?.detail ? proof.data.anchors[0].detail : 'Its record, checked against Solana'}
               mark={
                 proofState === 'verified' ? (
                   // Verified is earned: the seal settles in once, when the check comes back.
@@ -292,23 +286,21 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
           </Press>
         </Rise>
 
-        {/* §14 block 5: the luck verdict and its one sentence; the working is in the Luck tab. */}
+        {/* §14 block 5: the luck verdict and how many variants were tried; the why and the working are in the Luck tab. */}
         {s.luck ? (
           <Rise index={5}>
             <Press accessibilityRole="button" accessibilityLabel="Open the luck score" onPress={() => setTab('luck')}>
               <Panel
+                plain
                 title="Luck score"
                 mark={<Image source={LUCK} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 32, height: 32 }} resizeMode="contain" />}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
                   <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginBottom: space.s6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
                       <VerdictBadge verdict={s.luck.verdict} />
                       <Text variant="meta" figure="market">{`${s.luck.variantsTried} variant${s.luck.variantsTried === 1 ? '' : 's'} tried`}</Text>
                     </View>
-                    <Text variant="body" color={colors.ink55} numberOfLines={2}>
-                      {s.luck.why}
-                    </Text>
                   </View>
                   {/* The verdict's medallion settles in once, a beat after its card. */}
                   <PopIn index={6}>
@@ -323,7 +315,7 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
         {/* §14 block 7: the backtest's figures as label/value rows. */}
         {m ? (
           <Rise index={6}>
-            <Panel title="Backtest" sub={s.backtest ? `${s.backtest.range.bars} real ${s.backtest.timeframe} bars` : undefined}>
+            <Panel plain title="Backtest">
               <PanelRow label="Total return" value={returnPct(m.totalReturnPct)} tone={pnlTone(m.totalReturnPct, 1) === 'up' ? 'up' : pnlTone(m.totalReturnPct, 1) === 'down' ? 'down' : 'ink'} />
               <PanelRow label="Return per unit of risk" value={ratio(m.sharpe)} />
               <PanelRow label="Max drawdown" value={plainPct(m.maxDrawdownPct)} />
@@ -499,19 +491,18 @@ function VerifyPanel({ v }: { v: ReturnType<typeof useAsync<Verification>> }) {
                   </Text>
                   <Icon name="external" size={13} color={colors.accent} />
                 </View>
-                <Text variant="secondarySm" color={colors.ink55}>
-                  {a.detail}
-                </Text>
+                {/* The anchor's own detail only when it did not check out: the reason is the data then. */}
+                {a.ok ? null : (
+                  <Text variant="secondarySm" color={colors.ink55}>
+                    {a.detail}
+                  </Text>
+                )}
                 <Text variant="footnote" color={colors.ink45}>
                   {shortHash(a.signature, 10, 8)} · {a.cluster.replace('solana-', '')} · {when(Date.parse(a.recordedAt))}
                 </Text>
               </Press>
             ))}
           </View>
-          <Text variant="footnote" color={colors.ink45}>
-            Each signal hashes the one before it from a genesis fixed to this strategy, and the head is written to Solana as
-            a memo. An edit or a deletion breaks the chain; a rewrite stops matching the memo.
-          </Text>
         </>
       )}
     </View>

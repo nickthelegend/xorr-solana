@@ -29,7 +29,6 @@ import {
   InlineError,
   NavRow,
   Panel,
-  PanelIcon,
   PanelRow,
   Press,
   Screen,
@@ -83,10 +82,9 @@ function AgentHome() {
   useFreshOnReturn(strategies);
   const summary = strategySummary(strategies.data ?? []);
   const allowance = limits.data ? agentAllowance(limits.data, now) : undefined;
-  const line = tradingLine(
-    tradingNow(runs.data, { failed: !!runs.error, now }),
-    !look.error && look.data?.looked ? look.data : null,
-  );
+  // The state in a few words on screen; the agent's last look (why it is or isn't trading) is in the (i) sheet.
+  const line = tradingLine(tradingNow(runs.data, { failed: !!runs.error, now }), null);
+  const lastLook = !look.error && look.data?.looked ? look.data.headline : null;
   const [info, setInfo] = useState(false);
   const ask = useChatDrawer((st) => st.ask);
   // Signed out, every read here refuses alike: one invitation, not one per card.
@@ -100,7 +98,7 @@ function AgentHome() {
             An agent that trades inside your limits
           </Text>
           <Text variant="body" color={colors.ink55} align="center">
-            You set the strategy and the daily cap. Pause it, or revoke it on chain, any time.
+            Pause or revoke it any time
           </Text>
           <Button
             label="Sign in"
@@ -119,7 +117,7 @@ function AgentHome() {
         <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
           <InfoButton
             onPress={() => setInfo(true)}
-            accessibilityLabel="How pause and the kill switch work"
+            accessibilityLabel="What the agent is doing, and how pause and the kill switch work"
           />
           <IconButton name="gear" accessibilityLabel="Advanced" onPress={() => setAdvanced(true)} />
         </View>
@@ -159,7 +157,7 @@ function AgentHome() {
             color={colors.ink55}
             align="center"
             accessibilityLiveRegion="polite"
-            numberOfLines={3}
+            numberOfLines={2}
             style={{ maxWidth: 320 }}
           >
             {line}
@@ -181,7 +179,7 @@ function AgentHome() {
               <StatPanel
                 label="Daily limit"
                 value={limits.error ? 'Unavailable' : limits.data ? money(limits.data.dailyCapUsd) : '…'}
-                caption={allowance ? `${money(allowance.left)} left today` : ' '}
+                caption={allowance ? `${money(allowance.left)} left today` : undefined}
                 rolling={!!limits.data && !limits.error}
               />
             </Press>
@@ -194,7 +192,6 @@ function AgentHome() {
               <StatPanel
                 label="Spent today"
                 value={limits.error ? 'Unavailable' : spent != null ? money(spent) : '…'}
-                caption="Counted on chain"
                 rolling={spent != null && !limits.error}
               />
             </Press>
@@ -202,38 +199,35 @@ function AgentHome() {
         </Rise>
         {limits.error ? <InlineError error={limits.error} onRetry={() => void limits.refresh()} /> : null}
         <Rise index={3}>
-          <Panel
-            title="Strategy"
-            sub={summary.total ? `${summary.active} active · ${summary.paused} paused` : 'Nothing chosen yet'}
-            mark={<PanelIcon name="strategies" />}
-            action={{ label: 'Manage', onPress: () => router.push('/strategies') }}
-          >
+          <Panel plain title="Strategy" action={{ label: 'Manage', onPress: () => router.push('/strategies') }}>
             <PanelRow
               label="Running now"
               value={strategies.error ? 'Unavailable' : strategies.loading ? '…' : (summary.label ?? 'None set')}
             />
-            <PanelRow label="Strategy Market" value="Hire or sell" onPress={() => router.push('/market')} />
+            {summary.total ? <PanelRow label="Active" value={`${summary.active} of ${summary.total}`} /> : null}
+            <PanelRow label="Strategy Market" onPress={() => router.push('/market')} />
           </Panel>
         </Rise>
         {strategies.error ? <InlineError error={strategies.error} onRetry={strategies.reload} /> : null}
         <Rise index={4}>
-          <Panel title="Safety" sub="You can stop it at any time" mark={<PanelIcon name="shield" />}>
+          <Panel plain title="Safety">
             <PanelRow
               label="Trading permission"
               value={limits.data ? (allowance?.permission ?? 'Granted') : '…'}
               status={limits.data ? (allowance?.permission ? 'bad' : 'ok') : undefined}
               onPress={() => router.push('/delegation')}
             />
-            <PanelRow label="Limits" value="Caps and allowlist" onPress={() => router.push('/limits')} />
-            <PanelRow label="Kill switch" value="Revoke on chain" onPress={() => router.push('/safety')} />
+            <PanelRow label="Limits" onPress={() => router.push('/limits')} />
+            <PanelRow label="Kill switch" onPress={() => router.push('/safety')} />
           </Panel>
         </Rise>
       </ScrollView>
       <Button label="Chat with the agent" variant="primary" onPress={() => ask(DEFAULT_AGENT.name, '')} />
       {info ? (
         <InfoSheet
-          title="Pause and kill switch"
+          title="Your agent"
           lines={[
+            lastLook,
             'Pause stops the agent loop. Nothing is signed while it is paused.',
             'The kill switch revokes the agent’s trading permission on chain, with your wallet. Open positions are left as they are.',
           ]}

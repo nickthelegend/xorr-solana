@@ -130,7 +130,7 @@ export default function StrategyMarket() {
           <View style={{ paddingHorizontal: space.gutter }}>
             <EmptyLine
               title={filtered ? 'Nothing matches' : 'No strategies listed yet'}
-              line={filtered ? undefined : 'Describe one in a sentence; it is backtested on real candles'}
+              line={filtered ? undefined : 'Describe one in a sentence'}
               action={filtered ? 'Clear filters' : 'Make a strategy'}
               onAction={filtered ? () => setFilter({}) : make}
               art={filtered ? CANDLES : DEALER}
@@ -163,9 +163,6 @@ export default function StrategyMarket() {
                   <MarketRow s={s} logos={logos} last={i === rest.length - 1} onPress={() => router.push(`/market/${s.id}`)} />
                 </ListRise>
               ))}
-              <Text variant="label" color={colors.ink45} style={{ marginTop: space.s16 }}>
-                {`${list.data?.total ?? rows.length} listed \u00B7 Past performance says nothing about tomorrow.`}
-              </Text>
             </View>
           </ScrollView>
         )}
@@ -176,6 +173,7 @@ export default function StrategyMarket() {
           lines={[
             'Each strategy runs on a sealed live record anchored on Solana, scored for luck.',
             'You see its trades, never its rules. The rules are sealed when it is listed.',
+            'Past performance says nothing about tomorrow.',
           ]}
           onClose={() => setAbout(false)}
         />
