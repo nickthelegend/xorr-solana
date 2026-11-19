@@ -159,7 +159,8 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 onMouseMove={() => i !== cursor && setCursor(i)}
                 onClick={() => open(i)}
-                className={cx("flex min-h-[44px] w-full items-center gap-3 px-3 py-2 text-left", i === cursor && "bg-white/[0.06]")}
+                className={cx("flex min-h-[44px] w-full items-center gap-3 px-3 py-2 text-left", i < 10 && "rise-in", i === cursor && "bg-white/[0.06]")}
+                style={{ ["--i" as string]: i }}
               >
                 {h.type === "market" ? (
                   <>
