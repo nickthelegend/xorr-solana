@@ -22,6 +22,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shownHere } from '@/nav/solanaRoutes';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -57,6 +58,7 @@ import { Composer } from './Composer';
 import { GlassOrb } from './GlassOrb';
 import { Thinking } from './Thinking';
 import { MessageIn, useArrivals } from '@/ui/MessageIn';
+import { Float } from '@/ui/Float';
 import { XorrMark } from './XorrMark';
 import type { ChatAgent } from './agents';
 import { conversationOf } from './conversations';
@@ -64,6 +66,10 @@ import { AgentAvatar, GLASS, GlassButton } from './parts';
 import { chat, chatShadow, chatType } from './theme';
 import { useDictation } from './useDictation';
 import { useVoice } from './voice';
+
+/** The agent at work (2026-11-19 ChatGPT scene), beside its dots while a reply is on its way. */
+const THINKING_ART = require('../../assets/art/scenes/agent-thinking.png');
+const THINKING_ART_SIZE = 36;
 
 /** Thread gutter. */
 const THREAD_PAD_H = space.s16;
@@ -664,7 +670,17 @@ function ThinkingTurn({ agentName, accent }: { agentName: string; accent: string
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s8 }}>
       <AgentAvatar name={agentName} size={AVATAR} />
-      <View style={[card(), { paddingVertical: space.s14, borderBottomLeftRadius: 6 }]}>
+      <View style={[card(), { paddingVertical: space.s8, borderBottomLeftRadius: 6, flexDirection: 'row', alignItems: 'center', gap: space.s10 }]}>
+        {/* Small, and drifting while the request is actually in flight; it goes when the answer lands. */}
+        <Float>
+          <Image
+            source={THINKING_ART}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: THINKING_ART_SIZE, height: THINKING_ART_SIZE }}
+            resizeMode="contain"
+          />
+        </Float>
         <Thinking color={accent} />
       </View>
     </View>

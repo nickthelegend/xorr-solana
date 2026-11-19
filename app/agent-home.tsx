@@ -17,6 +17,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { Image } from 'expo-image';
 import { useChatDrawer } from '@/chat/chatDrawer';
 import { DEFAULT_AGENT } from '@/chat/agents';
+import { PopIn } from '@/ui/PopIn';
 import { Rise } from '@/ui/Rise';
 import {
   AgentMark,
@@ -43,6 +44,8 @@ import {
 } from '@/ui';
 
 const AGENT_ART = require('../assets/art/agent-avatar.png');
+/** The agent stopped (2026-11-19 ChatGPT scene), in the same circle while it is paused. */
+const PAUSED_ART = require('../assets/art/scenes/agent-paused.png');
 
 const ADVANCED = [
   ['Messages', '/bot', 'chat'],
@@ -139,7 +142,14 @@ function AgentHome() {
               justifyContent: 'center',
             }}
           >
-            <Image source={AGENT_ART} style={{ width: 88, height: 88 }} contentFit="cover" accessibilityIgnoresInvertColors />
+            {/* Paused, the circle shows the agent stopped; the change of state settles in (PopIn keyed by it). */}
+            <PopIn key={status.label === 'Paused' ? 'paused' : 'agent'}>
+              {status.label === 'Paused' ? (
+                <Image source={PAUSED_ART} style={{ width: 88, height: 88 }} contentFit="contain" accessibilityIgnoresInvertColors />
+              ) : (
+                <Image source={AGENT_ART} style={{ width: 88, height: 88 }} contentFit="cover" accessibilityIgnoresInvertColors />
+              )}
+            </PopIn>
           </View>
           <Text variant="title" style={{ marginTop: space.s6 }}>
             XORR Agent

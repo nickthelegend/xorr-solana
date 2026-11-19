@@ -54,7 +54,7 @@ import { Rise } from '@/ui/Rise';
 import { RollingNumber } from '@/ui/RollingNumber';
 import { TabFade } from '@/ui/TabFade';
 
-const EMPTY_WALLET = require('../assets/art/empty-wallet.png');
+const EMPTY_WALLET = require('../assets/art/scenes/portfolio.png');
 
 type Range = '1D' | '1W' | '1M' | 'ALL';
 const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;

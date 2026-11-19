@@ -20,7 +20,7 @@
  * saying which part is missing. A moment that celebrates is worth nothing unless it is capable of staying silent.
  */
 import React, { useEffect, useRef } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { profitClose, UNMEASURED_REASON, type CloseOutcome } from '@/state/profitClose';
 import { money, percent } from './format';
@@ -39,6 +39,10 @@ export interface CloseResultProps {
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
+
+/** The filled scene (2026-11-19 ChatGPT art), small in the corner; it scales in with the result, never on its own. */
+const FILLED_ART = require('../../assets/art/scenes/filled.png');
+const FILLED_ART_SIZE = 44;
 
 export function CloseResult({ outcome, symbol, style, testID }: CloseResultProps) {
   const reduced = useReducedMotion();
@@ -78,6 +82,13 @@ export function CloseResult({ outcome, symbol, style, testID }: CloseResultProps
         arriving,
       ]}
     >
+      <Image
+        source={FILLED_ART}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', top: space.s10, right: space.s10, width: FILLED_ART_SIZE, height: FILLED_ART_SIZE }}
+        resizeMode="contain"
+      />
       <Text variant="footnote" color={colors.ink55}>
         {measured ? 'REALISED ON THIS SALE' : 'SOLD'}
       </Text>
@@ -94,13 +105,13 @@ export function CloseResult({ outcome, symbol, style, testID }: CloseResultProps
               </Price>
             ) : null}
           </View>
-          <Text variant="footnote" color={colors.ink45} style={{ marginTop: space.s6 }} figure="own">
+          <Text variant="footnote" color={colors.ink45} style={{ marginTop: space.s6, paddingRight: FILLED_ART_SIZE }} figure="own">
             {`Against what these ${symbol} units cost.`}
           </Text>
         </>
       ) : (
         /* No figure, no colour, no claim — only which part is missing. The sale still happened. */
-        <Text variant="body" color={colors.ink55} style={{ marginTop: space.s4 }}>
+        <Text variant="body" color={colors.ink55} style={{ marginTop: space.s4, paddingRight: FILLED_ART_SIZE }}>
           {UNMEASURED_REASON[result.why]}
         </Text>
       )}

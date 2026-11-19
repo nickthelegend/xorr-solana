@@ -39,6 +39,9 @@ import { useRefreshControl } from '@/ui/useRefreshControl';
 import type { Alert } from '@/data/types';
 import { useGoBack } from '@/nav/useGoBack';
 
+/** The empty list's scene (2026-11-19 ChatGPT art). */
+const ALERTS_ART = require('../assets/art/scenes/alerts-empty.png');
+
 const ROW_H = 70;
 
 /**
@@ -206,7 +209,7 @@ function PhoneAlerts() {
             <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
               {(data ?? []).length === 0 ? (
                 <View style={{ paddingVertical: space.s12 }}>
-                  <EmptyList list="alerts" />
+                  <EmptyList list="alerts" art={ALERTS_ART} />
                 </View>
               ) : null}
               {(data ?? []).map((a) => (

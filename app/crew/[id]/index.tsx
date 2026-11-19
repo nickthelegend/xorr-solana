@@ -62,7 +62,8 @@ import {
   typeScale,
 } from '@/ui';
 
-const EMPTY_CREW = require('../../../assets/art/empty-crew.png');
+/** A room with no calls yet: the megaphone scene (2026-11-19 ChatGPT art). */
+const NO_CALLS = require('../../../assets/art/scenes/call-megaphone.png');
 
 /** A desktop window gets the three-pane crews page (`src/web/crews`); a phone keeps this screen. */
 export default function CrewRoomRoute() {
@@ -244,7 +245,7 @@ function CrewRoom() {
           {!loaded ? (
             <LoadingRows count={4} />
           ) : messages.length === 0 && !error ? (
-            <EmptyLine title="No messages yet" line="Say hi, or post the first call" art={EMPTY_CREW} />
+            <EmptyLine title="No messages yet" line="Say hi, or post the first call" art={NO_CALLS} />
           ) : null}
           {messages.map((m, i) => {
             const joined = (x: (typeof messages)[number] | undefined) => !!x && x.kind === 'system' && / joined\b/.test(x.text ?? '');

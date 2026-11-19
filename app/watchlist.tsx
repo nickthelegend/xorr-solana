@@ -49,8 +49,9 @@ import {
   size,
   space,
 } from '@/ui';
+import { ListRise } from '@/ui/ListRise';
 
-const WATCH_ART = require('../assets/art/strategy-candles.png');
+const WATCH_ART = require('../assets/art/scenes/watchlist-empty.png');
 
 const ROW_H = 66;
 const kindLabel = { stocks: 'xStock', perps: 'Perp', memes: 'Meme' } as const;
@@ -140,67 +141,68 @@ function PhoneWatchlist() {
               const name = p?.name ?? w.name;
               const alertable = alertSymbol(w);
               return (
-                <Row
-                  key={watchKey(w)}
-                  left={
-                    <AssetMark
-                      gradient={assetGradient(w.kind === 'perps' ? base(w.market) : name)}
-                      {...mark}
-                      size={size.listMark}
-                    />
-                  }
-                  title={name}
-                  secondary={kindLabel[w.kind]}
-                  middle={
-                    p?.spark && p.spark.length > 1 ? (
-                      <View style={{ marginHorizontal: space.s10 }}>
-                        <Sparkline data={p.spark} />
-                      </View>
-                    ) : loading && w.kind !== 'memes' && !p?.spark ? (
-                      <View style={{ marginHorizontal: space.s10 }}>
-                        <Placeholder height={chart.spark.height} width={chart.spark.width} />
-                      </View>
-                    ) : undefined
-                  }
-                  value={
-                    p?.price != null ? (
-                      fmtPrice(p.price)
-                    ) : loading ? (
-                      <Placeholder height={12} width={64} />
-                    ) : (
-                      <Price variant="rowPrimary" color={colors.ink55} figure="market">
-                        —
-                      </Price>
-                    )
-                  }
-                  figure="market"
-                  delta={p?.change != null ? percent(p.change, 2) : undefined}
-                  deltaTone={p?.change != null ? pnlTone(p.change) : 'neutral'}
-                  height={ROW_H}
-                  onPress={arranging ? undefined : () => open(w)}
-                  right={
-                    arranging ? (
-                      <MoveControls
-                        name={name}
-                        canUp={i > 0}
-                        canDown={i < items.length - 1}
-                        onUp={() => void useWatchlist.getState().move(w, -1).catch(() => undefined)}
-                        onDown={() => void useWatchlist.getState().move(w, 1).catch(() => undefined)}
-                        onRemove={() => void useWatchlist.getState().remove(w).catch(() => undefined)}
+                <ListRise key={watchKey(w)} index={i}>
+                  <Row
+                    left={
+                      <AssetMark
+                        gradient={assetGradient(w.kind === 'perps' ? base(w.market) : name)}
+                        {...mark}
+                        size={size.listMark}
                       />
-                    ) : alertable ? (
-                      <Press
-                        onPress={() => setAlertFor(w)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Set an alert on ${name}`}
-                        hitHeight={size.hit}
-                        hitWidth={size.hit}
-                      >
-                        <Icon name="bell" size={16} color={colors.ink40} />
-                      </Press>
-                    ) : undefined
-                  }
-                />
+                    }
+                    title={name}
+                    secondary={kindLabel[w.kind]}
+                    middle={
+                      p?.spark && p.spark.length > 1 ? (
+                        <View style={{ marginHorizontal: space.s10 }}>
+                          <Sparkline data={p.spark} />
+                        </View>
+                      ) : loading && w.kind !== 'memes' && !p?.spark ? (
+                        <View style={{ marginHorizontal: space.s10 }}>
+                          <Placeholder height={chart.spark.height} width={chart.spark.width} />
+                        </View>
+                      ) : undefined
+                    }
+                    value={
+                      p?.price != null ? (
+                        fmtPrice(p.price)
+                      ) : loading ? (
+                        <Placeholder height={12} width={64} />
+                      ) : (
+                        <Price variant="rowPrimary" color={colors.ink55} figure="market">
+                          —
+                        </Price>
+                      )
+                    }
+                    figure="market"
+                    delta={p?.change != null ? percent(p.change, 2) : undefined}
+                    deltaTone={p?.change != null ? pnlTone(p.change) : 'neutral'}
+                    height={ROW_H}
+                    onPress={arranging ? undefined : () => open(w)}
+                    right={
+                      arranging ? (
+                        <MoveControls
+                          name={name}
+                          canUp={i > 0}
+                          canDown={i < items.length - 1}
+                          onUp={() => void useWatchlist.getState().move(w, -1).catch(() => undefined)}
+                          onDown={() => void useWatchlist.getState().move(w, 1).catch(() => undefined)}
+                          onRemove={() => void useWatchlist.getState().remove(w).catch(() => undefined)}
+                        />
+                      ) : alertable ? (
+                        <Press
+                          onPress={() => setAlertFor(w)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Set an alert on ${name}`}
+                          hitHeight={size.hit}
+                          hitWidth={size.hit}
+                        >
+                          <Icon name="bell" size={16} color={colors.ink40} />
+                        </Press>
+                      ) : undefined
+                    }
+                  />
+                </ListRise>
               );
             })}
           </ScrollView>

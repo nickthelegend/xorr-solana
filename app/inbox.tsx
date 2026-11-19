@@ -40,6 +40,8 @@ import { Chats } from './(tabs)/agent';
 import { DmThreads, FollowRequests } from '@/social/InboxParts';
 
 const BELL = require('../assets/art/notifications-bell.png');
+/** No alert has gone off: the alerts scene (2026-11-19 ChatGPT art). */
+const ALERTS_ART = require('../assets/art/scenes/alerts-empty.png');
 
 function PhoneInbox() {
   const router = useRouter();
@@ -120,7 +122,7 @@ function PhoneInbox() {
                 }
                 action={tab === 'agent' ? 'Open your agent' : tab === 'alerts' ? 'Your alerts' : 'Find a crew'}
                 onAction={() => router.push(tab === 'agent' ? '/agent-home' : tab === 'alerts' ? '/alerts' : '/crew')}
-                art={BELL}
+                art={tab === 'alerts' ? ALERTS_ART : BELL}
               />
             ) : (
               items.map((it, i) => (

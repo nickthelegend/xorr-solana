@@ -15,6 +15,7 @@
 import React from 'react';
 import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
+import { Float } from './Float';
 import { GlassIcon, type GlassIconName } from './GlassIcon';
 import { Press } from './Press';
 import { RollingNumber } from './RollingNumber';
@@ -252,7 +253,10 @@ export function ArtHero({
 }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: space.s24, gap: space.s10 }}>
-      <Image source={art} style={{ width: 168, height: 168 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      {/* The hero art drifts (`<Float>`): this is a screen with nothing in it yet, waiting on its one action. */}
+      <Float>
+        <Image source={art} style={{ width: 168, height: 168 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </Float>
       <Text variant="title" align="center">
         {title}
       </Text>

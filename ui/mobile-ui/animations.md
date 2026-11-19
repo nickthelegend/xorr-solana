@@ -269,3 +269,9 @@ Every main screen's sections arrive through `<Rise>` in reading order; its lists
 person's own figures (balance, P&L, forward return, streak, member counts) through `<RollingNumber>`, which rolls them
 in at their true value and — with `roll` — hands a changed character over when the figure changes. The Polymarket
 Predict screens and the order sheet get entrance motion only. The tab bar is untouched.
+
+The scenes float or pop by construction, in the shared primitives rather than per screen: `ArtHero`'s art, `EmptyLine`'s
+and `EmptyState`'s art and emblem, and `ErrorState`'s scene (offline when nothing left the phone, fixing otherwise)
+drift with `<Float>`; `FailureNote`'s limit-reached scene on a spent cap and the copy-trade scene on a confirmed
+subscription settle in with `<PopIn>`, as the answer to a tap. The filled scene in `FillReceipt` and `CloseResult` is
+still and rides their own arrival, which is keyed to the fill — a week-old receipt does not perform a fill again.

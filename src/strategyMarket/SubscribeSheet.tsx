@@ -7,7 +7,7 @@
  * offering what the executor would not do.
  */
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { apiReason } from '@/data/apiError';
 import {
   Button,
@@ -24,6 +24,11 @@ import { strategyMarket, type Limits, type StrategyView, type Subscription } fro
 import { priceLabel, typedPositive } from './format';
 import { AmountField } from './Field';
 import { Fact } from './parts';
+import { PopIn } from '@/ui/PopIn';
+
+/** Subscribed: the copy-trade scene (2026-11-19 ChatGPT art), settling in once as the answer to the tap. */
+const SUBSCRIBED_ART = require('../../assets/art/scenes/copy-trade.png');
+const SUBSCRIBED_ART_SIZE = 112;
 
 type Mode = 'ask' | 'auto';
 const LEVERAGE_CAPS = [1, 2, 3, 5, 10] as const;
@@ -73,10 +78,19 @@ export function SubscribeSheet({
     return (
       <Sheet title="Subscribed" subtitle={strategy.title} onClose={onClose} footer={<Button label="Done" onPress={onClose} />}>
         <View style={{ gap: space.s12 }}>
+          <PopIn style={{ alignSelf: 'center' }}>
+            <Image
+              source={SUBSCRIBED_ART}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{ width: SUBSCRIBED_ART_SIZE, height: SUBSCRIBED_ART_SIZE }}
+              resizeMode="contain"
+            />
+          </PopIn>
           <Text variant="body">
             {done.autoExecute
-              ? 'Spot signals run inside your existing permission and limits. Anything those refuse comes to you as a proposal instead.'
-              : 'Every signal comes to you as a proposal in chat. Nothing is placed until you approve it.'}
+              ? 'Spot signals run inside your permission and limits. Anything they refuse comes to you to approve.'
+              : 'Every signal comes to you in chat. Nothing is placed until you approve it.'}
           </Text>
           <View>
             <Fact label="Budget" value={money(done.budgetUsdc)} />

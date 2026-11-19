@@ -28,7 +28,7 @@
  * Under reduced motion it is drawn in place, with every word and figure identical.
  */
 import React, { useEffect, useRef } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { shortSignature, slotLabel, venueNaming } from './fillVenue';
 import { arrival, duration, useReducedMotion } from './motion';
@@ -39,6 +39,13 @@ import type { TradeReceipt } from '@/data/system';
 
 /** How far the receipt rises into place. The 25pt `<Rise>` travels, so an arrival looks like every other arrival. */
 const RISE = 25;
+
+/**
+ * The filled scene (2026-11-19 ChatGPT art), small in the receipt's corner. Still: it rides the receipt's own arrival,
+ * which is keyed to the signature, so a week-old receipt does not perform a fill that happened last week.
+ */
+const FILLED_ART = require('../../assets/art/scenes/filled.png');
+const FILLED_ART_SIZE = 48;
 
 export interface FillReceiptProps {
   receipt?: TradeReceipt | null;
@@ -81,6 +88,13 @@ export function FillReceipt({ signature, venue, slot, receipt, animate = true, t
   return (
     <Animated.View testID={testID} style={arriving}>
       <SheetCard bordered borderRadius={radius.panel} padding={space.s14}>
+        <Image
+          source={FILLED_ART}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', top: space.s10, right: space.s10, width: FILLED_ART_SIZE, height: FILLED_ART_SIZE }}
+          resizeMode="contain"
+        />
         <Text variant="footnote" color={colors.ink55}>
           FILLED AT
         </Text>
@@ -91,22 +105,22 @@ export function FillReceipt({ signature, venue, slot, receipt, animate = true, t
         */}
         {naming ? (
           <>
-            <Text variant="rowPrimary" style={{ marginTop: space.s4 }}>
+            <Text variant="rowPrimary" style={{ marginTop: space.s4, paddingRight: FILLED_ART_SIZE }}>
               {naming.label}
             </Text>
             {naming.detail ? (
-              <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s4 }}>
+              <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s4, paddingRight: FILLED_ART_SIZE }}>
                 {naming.detail}
               </Text>
             ) : (
               /* An identifier this build cannot interpret. Shown as recorded, and said to be unrecognised. */
-              <Text variant="secondarySm" color={colors.ink45} style={{ marginTop: space.s4 }}>
+              <Text variant="secondarySm" color={colors.ink45} style={{ marginTop: space.s4, paddingRight: FILLED_ART_SIZE }}>
                 This build does not recognise that venue, so it is shown exactly as the executor recorded it.
               </Text>
             )}
           </>
         ) : (
-          <Text variant="secondarySm" color={colors.ink45} style={{ marginTop: space.s4 }}>
+          <Text variant="secondarySm" color={colors.ink45} style={{ marginTop: space.s4, paddingRight: FILLED_ART_SIZE }}>
             No venue was recorded for this fill.
           </Text>
         )}

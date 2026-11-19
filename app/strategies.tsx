@@ -52,8 +52,10 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import { STRATEGY_LADDER, labelFigure } from '@/strategies/ladder';
 import type { Strategy } from '@/data/types';
+import { ListRise } from '@/ui/ListRise';
 
-const STRATEGY_ART = require('../assets/art/strategy-candles.png');
+/** Nothing running: the recurring-buy scene (2026-11-19 ChatGPT art), since a recurring buy is where it suggests starting. */
+const RECURRING_ART = require('../assets/art/scenes/recurring.png');
 
 type Tab = 'running' | 'library';
 
@@ -157,14 +159,16 @@ function Strategies() {
             ) : error ? (
               <ErrorState error={error} onRetry={reload} />
             ) : shown.length === 0 ? (
-              <ArtHero art={STRATEGY_ART} title="Nothing running yet" line="A recurring buy is the simplest place to start.">
+              <ArtHero art={RECURRING_ART} title="Nothing running yet" line="A recurring buy is the simplest place to start.">
                 <Button label="Set up a recurring buy" onPress={() => router.push('/strategy/dca')} />
               </ArtHero>
             ) : (
               <>
                 <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-                  {shown.map((s) => (
-                    <StrategyRow key={s.id} s={s} onChanged={reload} />
+                  {shown.map((s, i) => (
+                    <ListRise key={s.id} index={i}>
+                      <StrategyRow s={s} onChanged={reload} />
+                    </ListRise>
                   ))}
                 </Panel>
                 <PauseIsNotTheKillSwitch onOpenSafety={() => router.push(KILL_SWITCH_ROUTE as never)} />
@@ -172,48 +176,50 @@ function Strategies() {
             )
           ) : (
             <View style={{ gap: space.s12, paddingTop: space.s6 }}>
-              {STRATEGY_LADDER.map((entry) => (
-                <Panel key={entry.kind} padding={space.s16}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-                    <View
-                      style={{
-                        width: TIER,
-                        height: TIER,
-                        borderRadius: radius.full,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: colors.surfaceAlt,
-                      }}
-                    >
-                      {/* A tier number, so no uppercase tracking — it would push the digit
-                          off centre in a circle this small. */}
-                      <Text variant="tagSm" color={colors.ink55} style={{ letterSpacing: 0 }}>
-                        {entry.tier}
+              {STRATEGY_LADDER.map((entry, i) => (
+                <ListRise key={entry.kind} index={i}>
+                  <Panel padding={space.s16}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+                      <View
+                        style={{
+                          width: TIER,
+                          height: TIER,
+                          borderRadius: radius.full,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: colors.surfaceAlt,
+                        }}
+                      >
+                        {/* A tier number, so no uppercase tracking — it would push the digit
+                            off centre in a circle this small. */}
+                        <Text variant="tagSm" color={colors.ink55} style={{ letterSpacing: 0 }}>
+                          {entry.tier}
+                        </Text>
+                      </View>
+                      <Text variant="cardTitle" style={{ flex: 1 }}>
+                        {entry.label}
                       </Text>
+                      {entry.available ? null : (
+                        <Text variant="footnote" color={colors.ink55}>
+                          Later
+                        </Text>
+                      )}
                     </View>
-                    <Text variant="cardTitle" style={{ flex: 1 }}>
-                      {entry.label}
+                    {/* One line a card. Why each rung sits where it does lives beside it in the ladder. */}
+                    <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s10 }}>
+                      {entry.what}
                     </Text>
-                    {entry.available ? null : (
-                      <Text variant="footnote" color={colors.ink55}>
-                        Later
-                      </Text>
-                    )}
-                  </View>
-                  {/* One line a card. Why each rung sits where it does lives beside it in the ladder. */}
-                  <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s10 }}>
-                    {entry.what}
-                  </Text>
-                  {entry.available ? (
-                    <Button
-                      label={entry.cta}
-                      variant="secondary"
-                      height={size.ghostSm}
-                      style={{ marginTop: space.s14 }}
-                      onPress={() => router.push(entry.route as never)}
-                    />
-                  ) : null}
-                </Panel>
+                    {entry.available ? (
+                      <Button
+                        label={entry.cta}
+                        variant="secondary"
+                        height={size.ghostSm}
+                        style={{ marginTop: space.s14 }}
+                        onPress={() => router.push(entry.route as never)}
+                      />
+                    ) : null}
+                  </Panel>
+                </ListRise>
               ))}
             </View>
           )}

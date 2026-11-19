@@ -17,7 +17,7 @@
  * It is off under reduced motion, where the block is simply grey.
  */
 import React, { useEffect } from 'react';
-import { View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type DimensionValue, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 /*
@@ -39,9 +39,22 @@ import { duration, timing, useReducedMotion } from './motion';
 import { chart, colors, divider, radius, size, space } from './tokens';
 import { Emblem } from './Identity';
 import { Float } from './Float';
+import { PopIn } from './PopIn';
 
 /** How far the pulse dims. Shallow on purpose — a skeleton should not compete with content. */
 const PULSE_TO = 0.45;
+
+/**
+ * The scenes a failed read carries (2026-11-19 ChatGPT art): the agent offline when nothing left the phone, and the
+ * agent fixing things for every other failure. Decorative — the sentences under it say what happened.
+ */
+const OFFLINE_ART = require('../../assets/art/scenes/offline.png');
+const FIXING_ART = require('../../assets/art/scenes/fixing.png');
+/** An over-cap refusal: the agent at its limit. */
+const LIMIT_ART = require('../../assets/art/scenes/limit-reached.png');
+/** Small: a failure is a sentence with a picture, not a picture with a sentence. */
+const FAILURE_ART = 112;
+const REFUSAL_ART = 72;
 
 /**
  * A placeholder block that breathes.
@@ -182,7 +195,17 @@ export function ErrorState({
       style={{ paddingVertical: space.s30, gap: space.s14, alignItems: 'center' }}
       accessibilityLiveRegion="polite"
     >
-      <Text variant="rowPrimary">That did not load.</Text>
+      {/* The scene drifts (`<Float>`): the screen is waiting on a retry, not stuck. */}
+      <Float>
+        <Image
+          source={failure.kind === 'offline' ? OFFLINE_ART : FIXING_ART}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ width: FAILURE_ART, height: FAILURE_ART }}
+          resizeMode="contain"
+        />
+      </Float>
+      <Text variant="rowPrimary">{failure.kind === 'offline' ? 'You’re offline.' : 'That did not load.'}</Text>
       <Text variant="secondary" align="center">
         {failure.message}
       </Text>
@@ -250,11 +273,14 @@ export function EmptyState({
   actionLabel,
   onAction,
   icon,
+  art,
   testID,
 }: {
   text: string;
   /** A short headline above the sentence, for a whole screen that is empty. */
   title?: string;
+  /** XORR's own scene for this empty list, drawn 120pt on the right and drifting (`<Float>`), as `EmptyLine` draws it. */
+  art?: ImageSourcePropType;
   actionLabel?: string;
   onAction?: () => void;
   /**
@@ -315,6 +341,27 @@ export function EmptyState({
       </View>
     );
   }
+  if (art) {
+    return (
+      <View testID={testID} style={{ paddingVertical: space.s16, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+        <View style={{ flex: 1, gap: space.s8 }}>
+          <Text variant="body" color={colors.ink55}>
+            {text}
+          </Text>
+          {action}
+        </View>
+        <Float>
+          <Image
+            source={art}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: EMPTY_ART, height: EMPTY_ART }}
+            resizeMode="contain"
+          />
+        </Float>
+      </View>
+    );
+  }
   return (
     <View testID={testID} style={{ paddingVertical: space.s22, gap: space.s8 }}>
       <Text variant="body" color={colors.ink55}>
@@ -324,6 +371,9 @@ export function EmptyState({
     </View>
   );
 }
+
+/** An empty list's scene: 120pt, beside the words, as `EmptyLine` has it. */
+const EMPTY_ART = 120;
 
 /** The empty card's button: shorter than a screen's main action, because it is a way out, not the point of the screen. */
 const EMPTY_ACTION_H = 40;
@@ -341,10 +391,13 @@ const EMPTY_ACTION_H = 40;
 export function EmptyList({
   list,
   text,
+  art,
   testID,
 }: {
   list: EmptyListKey;
   text?: string;
+  /** The list's own scene, where XORR has one. */
+  art?: ImageSourcePropType;
   testID?: string;
 }) {
   const router = useRouter();
@@ -354,6 +407,7 @@ export function EmptyList({
       text={text ?? copy.text}
       actionLabel={copy.actionLabel}
       onAction={() => router.push(copy.href)}
+      art={art}
       testID={testID}
     />
   );
@@ -403,6 +457,18 @@ export function FailureNote({
       // Announced when it appears: the refusal is the answer to the button that was just pressed.
       accessibilityLiveRegion="polite"
     >
+      {/* A spent cap is the one refusal with its own scene; it settles in once, as the answer to the tap. */}
+      {failure.kind === 'cap-spent' ? (
+        <PopIn>
+          <Image
+            source={LIMIT_ART}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: REFUSAL_ART, height: REFUSAL_ART }}
+            resizeMode="contain"
+          />
+        </PopIn>
+      ) : null}
       <Text variant="footnote" color={tone} align="center">
         {failure.message}
       </Text>

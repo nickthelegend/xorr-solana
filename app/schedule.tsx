@@ -39,6 +39,9 @@ import { PROFILE_TITLE, type RiskProfile, type RiskSettings } from '@/bot/risk';
 import { system, type AgentLastLook } from '@/data/system';
 import { clock } from '@/format';
 
+/** The empty list's scene (2026-11-19 ChatGPT art). */
+const RECURRING_ART = require('../assets/art/scenes/recurring.png');
+
 /** The gate that stopped a symbol, in two or three words for the right-hand column. */
 const VERDICT_LABEL: Record<string, string> = {
   not_on_cluster: 'not here',
@@ -280,7 +283,7 @@ export default function Schedule() {
             ) : null}
 
             {rows.length === 0 ? (
-              <EmptyList list="schedule" />
+              <EmptyList list="schedule" art={RECURRING_ART} />
             ) : null}
 
             {rows.map((s) => {

@@ -37,8 +37,10 @@ import {
 } from '@/ui';
 
 import { useRefreshControl } from '@/ui/useRefreshControl';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
 
-const INVITE_ART = require('../assets/art/invite-rings.png');
+const INVITE_ART = require('../assets/art/scenes/rewards.png');
 
 function PhoneInvite() {
   const router = useRouter();
@@ -72,24 +74,30 @@ function PhoneInvite() {
             <ArtHero
               art={INVITE_ART}
               title="Anyone can join right now"
-              line="XORR is open, so friends sign up without a code. If the beta closes again, your codes appear here."
+              line="XORR is open, so friends join without a code. Your codes appear here if that changes."
             >
               <Button label="Share XORR" onPress={() => void Share.share({ message: openInviteMessage() })} />
             </ArtHero>
           )
         ) : (
           <>
-            <StatPair>
-              <StatPanel label={left === 1 ? 'Code left' : 'Codes left'} value={String(left)} />
-              <StatPanel label={d.joinedFromMyCodes === 1 ? 'Friend joined' : 'Friends joined'} value={String(d.joinedFromMyCodes)} tone={d.joinedFromMyCodes > 0 ? 'up' : 'ink'} />
-            </StatPair>
+            <Rise index={0}>
+              <StatPair>
+                <StatPanel label={left === 1 ? 'Code left' : 'Codes left'} value={String(left)} rolling />
+                <StatPanel label={d.joinedFromMyCodes === 1 ? 'Friend joined' : 'Friends joined'} value={String(d.joinedFromMyCodes)} tone={d.joinedFromMyCodes > 0 ? 'up' : 'ink'} rolling />
+              </StatPair>
+            </Rise>
             <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
               Each code lets one person in. Send it to someone you’d trust with your feedback.
             </Text>
             {d.codes.length === 0 ? (
-              <EmptyState text="No invite codes on your account yet. Pull to refresh." />
+              <EmptyState text="No invite codes on your account yet. Pull to refresh." art={INVITE_ART} />
             ) : (
-              d.codes.map((c) => <CodeRow key={c.code} code={c} />)
+              d.codes.map((c, i) => (
+                <ListRise key={c.code} index={i} from={1}>
+                  <CodeRow code={c} />
+                </ListRise>
+              ))
             )}
           </>
         )}
