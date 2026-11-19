@@ -87,7 +87,7 @@ const GROUPS: Group[] = [
     items: [
       { route: '/verify', title: 'Verification', detail: 'Live checks, with evidence' },
       { route: '/judge', title: 'Check it yourself', detail: 'Every claim, run again' },
-      { route: '/sponsors', title: 'How it works', detail: 'The tech behind xorr' },
+      { route: '/sponsors', title: 'How it works', detail: 'The tech behind XORR' },
       { route: '/delegation', title: 'Permission', detail: 'Key, venues, cap, expiry' },
       { route: '/approvals', title: 'Approvals', detail: 'What can be pulled' },
       { route: '/policy', title: 'Wallet policy', detail: 'What your wallet refuses' },
@@ -102,7 +102,7 @@ const GROUPS: Group[] = [
     items: [
       { route: '/system', title: 'System', detail: 'Services and their health' },
       { route: '/network', title: 'Network', detail: 'Where this app runs' },
-      { route: '/networks', title: 'Networks', detail: 'Every network xorr runs on' },
+      { route: '/networks', title: 'Networks', detail: 'Every network XORR runs on' },
       { route: '/metrics', title: 'Metrics', detail: 'What has been done' },
       { route: '/graph', title: 'Index', detail: 'How current it is' },
       { route: '/graph/spends', title: 'Indexed spends', detail: 'The same money, recorded twice' },

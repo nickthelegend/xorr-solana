@@ -108,7 +108,7 @@ export default function Futures() {
               />
             ))}
             <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s14 }}>
-              {`Market data from ${data?.venue ?? 'the venue'}. xorr does not trade futures.`}
+              {`Market data from ${data?.venue ?? 'the venue'}. XORR does not trade futures.`}
             </Text>
           </ScrollView>
         )}

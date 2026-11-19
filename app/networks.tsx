@@ -27,7 +27,7 @@ export default function Networks() {
       <View style={{ paddingHorizontal: space.gutter }}>
         <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Networks</Text>} />
         <Text variant="secondary" color={colors.ink55} style={{ marginTop: space.s8 }}>
-          Where xorr runs, and what works on each.
+          Where XORR runs, and what works on each.
         </Text>
       </View>
 

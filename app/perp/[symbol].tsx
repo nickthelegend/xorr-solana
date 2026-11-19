@@ -219,7 +219,7 @@ export default function PerpContract() {
               <Placeholder height={STATS_H} style={{ borderRadius: radius.panel }} />
             )}
             <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s16 }}>
-              {`Market data from ${m?.venue ?? 'the venue'}. xorr does not trade futures.`}
+              {`Market data from ${m?.venue ?? 'the venue'}. XORR does not trade futures.`}
             </Text>
           </View>
         </ScrollView>

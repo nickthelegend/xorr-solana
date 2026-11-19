@@ -157,14 +157,14 @@ export default function GrantDelegation() {
           <ConsentRow
             kind="can"
             label="It can place trades"
-            detail={isSolana ? `Up to ${capLabel(cap)}. xorr counts every trade against it.` : `Up to ${capLabel(cap)}.`}
+            detail={isSolana ? `Up to ${capLabel(cap)}. XORR counts every trade against it.` : `Up to ${capLabel(cap)}.`}
           />
           {isSolana ? (
             <>
               <ConsentRow
                 kind="limit"
                 label="It can spend only the USDC you approve"
-                detail={`At most ${usd(cap * grantDays)} in all, and xorr only spends it on xStock and pre-IPO token buys through Jupiter.`}
+                detail={`At most ${usd(cap * grantDays)} in all, and XORR only spends it on xStock and pre-IPO token buys through Jupiter.`}
               />
               {/*
                 The grant also approves the bot on your xStock accounts (2026-09-19), so a stop-loss can sell while you are
@@ -174,7 +174,7 @@ export default function GrantDelegation() {
               <ConsentRow
                 kind="limit"
                 label="It can sell the stock tokens you hold"
-                detail="xStocks and pre-IPO tokens, so a stop-loss or take-profit can fire while you are away. xorr only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable."
+                detail="xStocks and pre-IPO tokens, so a stop-loss or take-profit can fire while you are away. XORR only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable."
               />
               {/* The one disclosure a new holder must see before granting (2026-09-19); the rest is in Risk disclosure. */}
               <ConsentRow
@@ -192,7 +192,7 @@ export default function GrantDelegation() {
           )}
           <ConsentRow
             kind="time"
-            label={isSolana ? 'xorr stops using it on its own' : 'It expires on its own'}
+            label={isSolana ? 'XORR stops using it on its own' : 'It expires on its own'}
             detail={
               isSolana
                 ? `After ${RUN_FOR[runFor]!.toLowerCase()}. The approval itself stays on your USDC until you take it back.`

@@ -47,7 +47,7 @@ const BASE_SOURCES: Source[] = [
   {
     name: 'Hyperliquid',
     owns: 'Futures prices, funding rates, open interest and volume',
-    how: 'Its public market data. xorr does not trade futures.',
+    how: 'Its public market data. XORR does not trade futures.',
   },
   {
     name: 'Aave v3',
@@ -100,7 +100,7 @@ const SOURCES: Source[] = [
     how: 'Read directly over RPC.',
   },
   {
-    name: 'xorr',
+    name: 'XORR',
     owns: 'Positions and their cost, realised profit, runs, alerts, stock readings and the audit trail',
     // Anchored on Base only; nothing anchors the trail on Solana, so saying so there was untrue (2026-09-23).
     how: isSolana
@@ -174,7 +174,7 @@ export default function Sources() {
             const live =
               s.name === 'The chain'
                 ? up('rpc')
-                : s.name === 'xorr'
+                : s.name === 'XORR'
                   ? health.error
                     ? false
                     : up('postgres')

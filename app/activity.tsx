@@ -55,7 +55,7 @@ import { WebActivity } from '@/web/activity/WebActivity';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import { useStore } from '@/state/store';
 import { useGoBack } from '@/nav/useGoBack';
-import { plainAction, plainDetail } from '@/format/activity';
+import { plainAction, plainAgent, plainDetail } from '@/format/activity';
 import { clock } from '@/format';
 
 const MARK = 36;
@@ -309,7 +309,7 @@ function MobileActivity() {
                     </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
                       <Text variant="label" color={colors.ink45} numberOfLines={1} style={{ flexShrink: 1 }}>
-                        {r.agent}
+                        {plainAgent(r.agent)}
                       </Text>
                       {/*
                         The receipt, where there is one. A tappable link on a public chain; a

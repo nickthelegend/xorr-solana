@@ -56,7 +56,7 @@ const STEPS = [
    * Not "Nothing is deposited yet" (2026-09-23): this screen reads no balance, and a returning owner with $1,000 in the
    * wallet was told there was nothing in it. What is true of every wallet reaching this step is where the money goes.
    */
-  { label: 'Ready to fund', detail: 'Funds go to this wallet, never to xorr' },
+  { label: 'Ready to fund', detail: 'Funds go to this wallet, never to XORR' },
 ] as const;
 
 /** The step marker. 26pt, 2pt ring — screens 8/9 draw it at this size on both. */

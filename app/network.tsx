@@ -80,7 +80,7 @@ export default function Network() {
         <View style={{ paddingHorizontal: space.gutter }}>
           <HeaderBar onBack={goBack} title={<Text variant="screenTitle">Network</Text>} />
           <EmptyState
-            text={`xorr does not run on ${key}.`}
+            text={`XORR does not run on ${key}.`}
             actionLabel="Every network"
             onAction={() => router.replace('/networks')}
           />

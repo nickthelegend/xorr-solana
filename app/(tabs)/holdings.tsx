@@ -367,7 +367,7 @@ export default function Assets() {
             {wallet?.address ?? 'No wallet connected'}
           </Text>
           <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s6 }}>
-            {wallet ? (wallet.kind === 'embedded' ? 'Created in xorr' : 'Connected') : 'Connect a wallet to start.'}
+            {wallet ? (wallet.kind === 'embedded' ? 'Created in XORR' : 'Connected') : 'Connect a wallet to start.'}
           </Text>
         </SheetCard>
       </ScrollView>

@@ -86,7 +86,7 @@ function Recovery() {
             </Panel>
           ) : null}
 
-          <Panel title="Private key" sub={keyExport.supported ? 'Shown in a secure window. xorr never sees it.' : undefined} mark={<PanelIcon name="key" />}>
+          <Panel title="Private key" sub={keyExport.supported ? 'Shown in a secure window. XORR never sees it.' : undefined} mark={<PanelIcon name="key" />}>
             {keyExport.supported ? (
               <Button label="Export private key" variant="secondary" loading={exporting} onPress={exportKey} style={{ marginTop: space.s6 }} />
             ) : (

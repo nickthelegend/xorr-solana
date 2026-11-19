@@ -28,6 +28,7 @@ import {
   space,
 } from '@/ui';
 import { api } from '@/data/api';
+import { plainAgent } from '@/format/activity';
 import { useAsync } from '@/data/useAsync';
 import { explainLines, type TradeExplanation } from '@/bot/explain';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -108,7 +109,7 @@ function ExplainTrade() {
               autonomous agent writes down why it acted; a trade placed by hand has no reasoning
               behind it to read back.
             </NoteStrip>
-            <Row title="Recorded by" value={found.agent} height={ROW_H} divider={false} />
+            <Row title="Recorded by" value={plainAgent(found.agent)} height={ROW_H} divider={false} />
           </View>
         ) : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s30 }}>

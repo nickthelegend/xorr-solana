@@ -99,7 +99,7 @@ export default function Funding() {
               />
             ))}
             <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s14 }}>
-              {`Rates from ${data?.venue ?? 'the venue'}. xorr does not trade futures.`}
+              {`Rates from ${data?.venue ?? 'the venue'}. XORR does not trade futures.`}
             </Text>
           </ScrollView>
         )}
