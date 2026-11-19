@@ -13,7 +13,7 @@ import { BackButton, Page, PersonAvatar, Pill, PillLink, WalletMark } from "@/co
 import { social } from "@/components/social/api";
 import { useAuth } from "@/lib/auth";
 import { ApiError, describe } from "@/lib/errors";
-import { AVATAR_KEYS, AVATAR_LABELS, LIMITS, cleanHandle, draftFrom, draftProblems, personName, personSub, profileEdit, type Profile, type ProfileDraft } from "@/lib/social";
+import { AVATAR_KEYS, AVATAR_LABELS, LIMITS, cleanHandle, draftFrom, handleProblem, draftProblems, personName, personSub, profileEdit, type Profile, type ProfileDraft } from "@/lib/social";
 import { prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 
@@ -53,8 +53,20 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
   const base = saved ?? current;
   const problems = draftProblems(draft);
   const edit = profileEdit(base, draft);
-  const canSave = !!edit && Object.keys(problems).length === 0 && !saving;
   const preview = useMemo(() => ({ wallet, displayName: draft.displayName.trim() || null, handle: cleanHandle(draft.handle) || null }), [draft, wallet]);
+
+  // Whether someone else already uses the handle, asked of GET /people as you type (it lists an exact match first).
+  const handle = cleanHandle(draft.handle);
+  const [asked, setAsked] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setAsked(handle), 350);
+    return () => clearTimeout(t);
+  }, [handle]);
+  const checkable = !!asked && asked === handle && !handleProblem(asked) && asked !== cleanHandle(base.handle ?? "");
+  const taken = useApi(checkable ? `social:handle:${asked}` : null, () => social.search(asked), { staleMs: 15_000 });
+  const takenBy = checkable ? taken.data?.people.find((p) => p.handle === asked && p.wallet !== wallet) : undefined;
+  const handleNote = !checkable ? undefined : taken.loading && !taken.data ? "Checking…" : takenBy ? null : taken.data ? `@${asked} is free` : undefined;
+  const canSave = !!edit && Object.keys(problems).length === 0 && !saving && !takenBy;
 
   // Leaving with unsaved words asks first, as any form that loses typing should.
   useEffect(() => {
@@ -130,7 +142,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
               />
             )}
           </Field>
-          <Field label="Handle" hint="3 to 20 letters, digits or underscores. People find you by it." count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (refusal?.field === "handle" ? refusal.text : undefined)}>
+          <Field label="Handle" hint="3 to 20 letters, digits or underscores. People find you by it." count={[cleanHandle(draft.handle).length, LIMITS.handleMax]} problem={problems.handle ?? (takenBy ? `@${asked} is already taken.` : undefined) ?? (refusal?.field === "handle" ? refusal.text : undefined)} note={handleNote ?? undefined}>
             {(id, describedBy) => (
               <div className="flex h-11 items-center rounded-[12px] border border-line-strong bg-bg focus-within:border-peri">
                 <span className="pl-3 text-[14px] text-mute">@</span>
@@ -245,7 +257,7 @@ function AvatarChoice({ on, onPick, label, children }: { on: boolean; onPick: ()
   );
 }
 
-function Field({ label, hint, count, problem, children }: { label: string; hint: string; count: [number, number]; problem?: string; children: (id: string, describedBy: string) => React.ReactNode }) {
+function Field({ label, hint, count, problem, note, children }: { label: string; hint: string; count: [number, number]; problem?: string; note?: string; children: (id: string, describedBy: string) => React.ReactNode }) {
   const id = useId();
   const over = count[0] > count[1];
   return (
@@ -260,7 +272,12 @@ function Field({ label, hint, count, problem, children }: { label: string; hint:
       </div>
       {children(id, `${id}-note`)}
       <p id={`${id}-note`} className={cx("mt-1.5 text-[12px]", problem ? "text-down" : "text-faint")} role={problem ? "alert" : undefined}>
-        {problem ?? hint}
+        {problem ?? (note ? (
+          <span className="inline-flex items-center gap-1 text-ink-2">
+            {note.endsWith("free") && <Icon name="check" size={12} className="text-peri" />}
+            {note}
+          </span>
+        ) : hint)}
       </p>
     </div>
   );
