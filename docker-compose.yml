@@ -1,6 +1,8 @@
-# XORR v2 backend for local development (2026-11-19): Postgres, a one-shot migration and the server on :8732, the port
-# the phone app's dev build already points at. docs/v2/DOCKER.md has the commands; the production stack (two API copies,
-# a worker and Caddy) is infra/prod/docker-compose.yml.
+# XORR v2 backend for local development (2026-11-19): Postgres, a one-shot migration and the server, published on the
+# Mac's loopback at :8742 so it runs beside the host dev server on :8732. To point the phone's dev build (which uses
+# :8732) at the container instead, stop the host server and `export XORR_DOCKER_PORT=8732` before `up`.
+# docs/v2/DOCKER.md has the commands; the production stack (two API copies, a worker and Caddy) is
+# infra/prod/docker-compose.yml.
 #
 #   cp .env.docker.example .env.docker   # fill in the values; the example has names only
 #   docker compose up -d --build
@@ -21,9 +23,12 @@ x-server-image: &server-image
   env_file:
     - path: .env.docker
       required: true
-  # Docker Desktop resolves host.docker.internal on its own; Linux needs the mapping.
+  # Docker Desktop resolves host.docker.internal on its own; Linux and Colima need the mapping.
   extra_hosts:
     - "host.docker.internal:host-gateway"
+  # Hard cap, so a leak or a load test can never run the Mac (or the Colima VM) out of memory. The 2026-11-19 load test
+  # peaked well under it (docs/v2/LOAD-TEST-2026-11-19.md); the heap cap below keeps V8 inside it.
+  mem_limit: 768m
 
 x-server-env: &server-env
   # Pinned here because they must not change locally. The chain (XORR_CHAIN, SOLANA_RPC_URL, XORR_ALLOW_SEED_KEYS) comes
@@ -34,6 +39,8 @@ x-server-env: &server-env
   # (server/src/auth/devSession.ts). It still needs XORR_DEV_AUTH=1 and a non-mainnet XORR_CHAIN.
   NODE_ENV: development
   PORT: "8732"
+  # The image's own option plus a heap ceiling under mem_limit, so V8 collects before the kernel kills the container.
+  NODE_OPTIONS: --enable-source-maps --max-old-space-size=448
   DATABASE_URL: postgres://xorr:${POSTGRES_PASSWORD:-xorr-local}@postgres:5432/xorr
   DATABASE_URL_UNPOOLED: postgres://xorr:${POSTGRES_PASSWORD:-xorr-local}@postgres:5432/xorr
 
@@ -49,6 +56,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-xorr-local}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    mem_limit: 512m
     ports:
       # 5433 so it does not collide with a Postgres already on the Mac (the local server uses 5432).
       - "127.0.0.1:5433:5432"
@@ -78,7 +86,8 @@ services:
       <<: *server-env
       XORR_ROLE: all
     ports:
-      - "8732:8732"
+      # Loopback only: developer sign-in is on in this stack, so it must not be reachable from the LAN.
+      - "127.0.0.1:${XORR_DOCKER_PORT:-8742}:8732"
     stop_grace_period: 25s
     depends_on:
       postgres:
