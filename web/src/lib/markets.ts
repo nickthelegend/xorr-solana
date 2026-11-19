@@ -198,3 +198,38 @@ export function matches(row: MarketRow, q: string) {
   if (!s) return true;
   return `${row.name} ${row.symbol} ${row.market}`.toLowerCase().includes(s);
 }
+
+/**
+ * A pool's price path over a window, rebuilt from GeckoTerminal's own window changes (24h, 6h, 1h, 5m) and its price:
+ * the price `w` ago is `price / (1 + change_w)`. Sampled evenly in time, straight between the known prices, so a glyph
+ * can draw it while the pool's 5-minute closes are still queued. Null when fewer than two prices are known.
+ */
+export function closesFromWindows(
+  price: number | null | undefined,
+  windows: Partial<Record<MemeWindow, PoolWindow>> | null | undefined,
+  span: "h1" | "h6" | "h24",
+  samples = 25,
+): number[] | null {
+  if (price == null || !Number.isFinite(price) || price <= 0 || !windows) return null;
+  const spanMs = TIMEFRAMES.find((t) => t.value === span)!.ms;
+  const known: [number, number][] = [[0, price]];
+  for (const t of TIMEFRAMES) {
+    if (t.ms > spanMs) continue;
+    const c = windows[t.value]?.changePct;
+    if (c == null || !Number.isFinite(c) || c <= -100) continue;
+    known.push([-t.ms, price / (1 + c / 100)]);
+  }
+  if (known.length < 2) return null;
+  known.sort((a, b) => a[0] - b[0]);
+  const start = known[0]![0];
+  const out: number[] = [];
+  for (let i = 0; i < samples; i++) {
+    const t = start + ((0 - start) * i) / (samples - 1);
+    let k = 0;
+    while (k < known.length - 2 && known[k + 1]![0] < t) k++;
+    const [ta, va] = known[k]!;
+    const [tb, vb] = known[k + 1]!;
+    out.push(tb === ta ? vb : va + ((vb - va) * (t - ta)) / (tb - ta));
+  }
+  return out;
+}

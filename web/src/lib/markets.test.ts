@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { majors, marketHref, memeRow, perpRow, sortRows, stockRow, windowStats } from "./markets";
+import { closesFromWindows, majors, marketHref, memeRow, perpRow, sortRows, stockRow, windowStats } from "./markets";
 import type { MemePool } from "./types";
 
 const pool = (over: Partial<MemePool> = {}): MemePool => ({
@@ -84,5 +84,22 @@ describe("windowStats", () => {
     const b = memeRow(pool({ mint: "b", volume24hUsd: 5, windows: { h1: { ...w, volumeUsd: 9 } } }));
     expect(sortRows([a, b], "top", "h1").map((r) => r.market)).toEqual(["b", "a"]);
     expect(sortRows([a, b], "top", "h24").map((r) => r.market)).toEqual(["a", "b"]);
+  });
+});
+
+describe("closesFromWindows", () => {
+  const w = (changePct: number | null) => ({ buys: null, sells: null, buyers: null, sellers: null, volumeUsd: null, changePct });
+  it("rebuilds the price a window ago from the window's change and ends at the price now", () => {
+    const c = closesFromWindows(2, { h24: w(100), h1: w(0) }, "h24", 25)!;
+    expect(c).toHaveLength(25);
+    expect(c[0]).toBeCloseTo(1);
+    expect(c[24]).toBeCloseTo(2);
+    // Straight from 1 (24h ago) to 2 (1h ago), flat after.
+    expect(c[23]).toBeCloseTo(2);
+  });
+  it("uses only the windows inside the span, and gives nothing without two prices", () => {
+    expect(closesFromWindows(2, { h24: w(100) }, "h1")).toBeNull();
+    expect(closesFromWindows(null, { h1: w(5) }, "h1")).toBeNull();
+    expect(closesFromWindows(2, { h1: w(-100) }, "h1")).toBeNull();
   });
 });

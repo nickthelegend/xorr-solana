@@ -13,7 +13,7 @@ import { MemeSpark, QuickBuyBox, TimeframeChips, tfLabel } from "@/components/Ma
 import { SolGlyph } from "@/components/Shell";
 import { Age, Badge, CopyButton, Empty, Failure, Skeleton, Star, TokenAvatar, cx } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, shortAddress } from "@/lib/format";
-import { TIMEFRAMES, marketHref, type Timeframe } from "@/lib/markets";
+import { TIMEFRAMES, closesFromWindows, marketHref, type Timeframe } from "@/lib/markets";
 import { usePref } from "@/lib/prefs";
 import { activeAmount, useQuickBuy } from "@/lib/quickBuy";
 import type { MemePool } from "@/lib/types";
@@ -91,7 +91,7 @@ const PoolCard = memo(
             </span>
           </div>
           <div className="mt-1.5 hidden h-[22px] sm:block">
-            <MemeSpark closes={spark} pending={sparkPending} window={sparkWindow} width={180} height={22} />
+            <MemeSpark closes={spark} pending={sparkPending} window={sparkWindow} width={180} height={22} fallback={spark ? null : closesFromWindows(p.priceUsd, p.windows, sparkWindow)} />
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end justify-between text-right">

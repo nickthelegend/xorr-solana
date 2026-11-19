@@ -18,6 +18,7 @@ import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Sparkline, St
 import { age, compactNumber, compactUsd, pct, price } from "@/lib/format";
 import {
   TIMEFRAMES,
+  closesFromWindows,
   majors,
   marketHref,
   memeRow,
@@ -171,7 +172,17 @@ function BuyButton({ r, amount }: { r: MarketRow; amount: string | null }) {
 }
 
 function Glyph({ r, spark, sparkPending, sparkWindow, width = 110, height = 36 }: Pick<RowProps, "r" | "spark" | "sparkPending" | "sparkWindow"> & { width?: number; height?: number }) {
-  if (r.kind === "memes") return <MemeSpark closes={spark} pending={sparkPending} window={sparkWindow} width={width} height={height} />;
+  if (r.kind === "memes")
+    return (
+      <MemeSpark
+        closes={spark}
+        pending={sparkPending}
+        window={sparkWindow}
+        width={width}
+        height={height}
+        fallback={spark ? null : closesFromWindows(r.price, r.windows, sparkWindow)}
+      />
+    );
   return (
     <Sparkline
       points={spark}
@@ -536,12 +547,12 @@ export default function Discover() {
             rowHeight={ROW_H}
             label="Markets"
             className="scroll max-h-[calc(100dvh-218px)] min-h-[320px] overflow-y-auto"
-            render={(r) => <Row key={`${r.kind}:${r.market}`} {...props(r)} />}
+            render={(r) => <Row key={`${r.kind}:${r.pool ?? r.market}`} {...props(r)} />}
           />
         ) : (
           <div>
             {rows.map((r) => (
-              <Card key={`${r.kind}:${r.market}`} {...props(r)} />
+              <Card key={`${r.kind}:${r.pool ?? r.market}`} {...props(r)} />
             ))}
           </div>
         )}
@@ -552,7 +563,7 @@ export default function Discover() {
         </span>
         <span>{rows.length} markets</span>
         {observed && <span>Memes observed {age(observed, now || undefined)} ago via GeckoTerminal</span>}
-        {queued > 0 && <span title="GeckoTerminal allows about ten calls a minute; the server fetches a few series a minute">{queued} meme charts queued</span>}
+        {queued > 0 && <span title="GeckoTerminal allows about ten calls a minute; the server fetches a few series a minute">{queued} meme charts drawn from window changes until their 5-minute closes arrive</span>}
         <span>xStocks via Jupiter, perps via {perps.data ? new Set(perps.data.rows.flatMap((r) => r.venues)).size : "—"} venues</span>
         {(trending.data?.stale || fresh.data?.stale) && <Badge tone="warn">Meme feed stale</Badge>}
         {fav.error ? <span className="text-down">Watchlist not saved</span> : null}

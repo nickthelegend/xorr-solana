@@ -98,7 +98,11 @@ export function spanNote(spanMs: number | null, tf: Timeframe) {
   return spanMs != null ? `Measured over ${duration(spanMs)} (${tfLabel(tf)} window)` : undefined;
 }
 
-/** A meme's glyph from the server's stored closes: queued, too few trades, or the line. */
+/**
+ * A meme's glyph from the server's stored closes: the line, or too few trades. While a pool's closes are still queued
+ * (GeckoTerminal's rate limit lets the server fetch a few a minute), `fallback` draws the path rebuilt from the feed's
+ * own window changes (`closesFromWindows`), dimmed and labelled as such; with neither, a quiet dash.
+ */
 export function MemeSpark({
   closes,
   pending,
@@ -106,6 +110,7 @@ export function MemeSpark({
   width = 110,
   height = 36,
   className,
+  fallback,
 }: {
   closes: number[] | undefined;
   pending: boolean;
@@ -113,8 +118,19 @@ export function MemeSpark({
   width?: number;
   height?: number;
   className?: string;
+  fallback?: number[] | null;
 }) {
   const label = window === "h1" ? "1h" : window === "h6" ? "6h" : "24h";
+  if (!closes && fallback && fallback.length > 1)
+    return (
+      <Sparkline
+        points={fallback}
+        width={width}
+        height={height}
+        className={cx("opacity-60", className)}
+        title={`${label} path from GeckoTerminal's window changes; the 5-minute closes are ${pending ? "queued" : "not fetched yet"}`}
+      />
+    );
   if (!closes)
     return (
       <span
