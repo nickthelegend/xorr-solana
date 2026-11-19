@@ -54,8 +54,8 @@ export default function RewardsPage() {
     <div className="mx-auto w-full max-w-[1100px] px-3 py-5 lg:px-5">
       <section className="rise-in relative flex flex-col items-center overflow-hidden rounded-panel bg-panel px-4 pb-8 pt-10 text-center">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-blue/25 blur-3xl" />
-        {/* Two agents waving at each other (2026-11-19 art), for bringing a friend in. */}
-        <img src="/art/scenes/follow.png" alt="" width={150} height={150} className="relative h-[150px] w-[150px] object-contain" />
+        {/* The rewards scene (2026-11-19 art), for bringing a friend in. */}
+        <img src="/art/scenes/rewards.png" alt="" width={150} height={150} className="float pop-in relative h-[120px] w-[120px] object-contain sm:h-[150px] sm:w-[150px]" />
         {me.error && !me.data ? (
           <Failure error={me.error} onRetry={me.reload} />
         ) : !me.data ? (

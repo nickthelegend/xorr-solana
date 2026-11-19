@@ -243,9 +243,12 @@ export function AgentConversation({
       </div>
       <div className="scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" role="log" aria-live="polite" aria-label={`Conversation with ${agent?.name ?? "the agent"}`}>
         {turns.length === 0 && (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <AgentFace agent={agent} size={48} />
-            <p className="text-[14px] font-semibold">{agent?.name ?? "Agent"}</p>
+          <div className="rise-in flex flex-col items-center gap-2 py-6 text-center">
+            <img src="/art/scenes/agent-thinking.png" alt="" width={96} height={96} className="float pop-in h-[84px] w-[84px] object-contain" />
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold">
+              <AgentFace agent={agent} size={20} />
+              {agent?.name ?? "Agent"}
+            </p>
             <p className="max-w-[300px] text-[12px] text-mute">{agent?.role ?? "Loading the roster"}</p>
             <p className="max-w-[300px] text-[11px] text-faint">It reads live prices and shows every step. It spends only within limits you sign.</p>
             <div className="mt-3 flex w-full max-w-[340px] flex-col gap-1.5">

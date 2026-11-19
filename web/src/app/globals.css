@@ -374,6 +374,26 @@ body {
   animation: digit-down 280ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
+/* Art that breathes: a slow 4px float, for empty states and heroes. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.float {
+  animation: float 5s ease-in-out infinite;
+}
+/* A one-time pop on art that also floats: the pop runs on a wrapper-free element by stacking both animations. */
+.float.pop-in {
+  animation:
+    pop-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards,
+    float 5s ease-in-out 300ms infinite;
+}
+
 /* A bar growing from its left edge to its own width (its transform is set inline); see OddsBar. */
 @keyframes grow-x {
   from {
@@ -417,6 +437,7 @@ body {
   .skeleton::after,
   .shimmer::after,
   .live-dot,
+  .float,
   .dot-typing > span {
     animation: none;
   }

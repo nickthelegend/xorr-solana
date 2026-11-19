@@ -547,7 +547,7 @@ export default function Discover() {
               }}
             />
           ) : scope === "starred" && sort !== "new" ? (
-            <Empty icon="star" art="search" title="Nothing starred yet" detail="Tap ☆ on a market. Your watchlist syncs to every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
+            <Empty icon="star" art="watchlist-empty" title="Nothing starred yet" detail="Tap ☆ on a market. Your watchlist syncs to every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
           ) : (
             <Empty
               icon="search"

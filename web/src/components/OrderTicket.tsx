@@ -319,11 +319,14 @@ export function OrderTicket({
         <div className="pop-in rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>
       )}
       {receipt && (
-        <div className="pop-in rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">
-          <p className="font-semibold text-up">Confirmed in {receipt.timeToLandedMs.toLocaleString("en-US")} ms</p>
-          <a className="num text-ink-2 underline-offset-2 hover:underline" href={`https://solscan.io/tx/${receipt.signature}`} target="_blank" rel="noreferrer">
-            {shortAddress(receipt.signature, 6)}
-          </a>
+        <div className="pop-in flex items-center gap-3 rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">
+          <img src="/art/scenes/filled.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 object-contain" />
+          <div className="min-w-0">
+            <p className="font-semibold text-up">Confirmed in {receipt.timeToLandedMs.toLocaleString("en-US")} ms</p>
+            <a className="num text-ink-2 underline-offset-2 hover:underline" href={`https://solscan.io/tx/${receipt.signature}`} target="_blank" rel="noreferrer">
+              {shortAddress(receipt.signature, 6)}
+            </a>
+          </div>
         </div>
       )}
     </div>

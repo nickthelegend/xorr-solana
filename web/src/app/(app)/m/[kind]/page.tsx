@@ -92,7 +92,7 @@ function Stocks() {
         </div>
       ) : shown.length === 0 ? (
         <div className="rounded-panel bg-panel">
-          <Empty art="search" title="No stock matches" action={{ label: "Clear filters", onClick: () => (setQ(""), setSector(null)) }} />
+          <Empty art="cat-stocks" title="No stock matches" action={{ label: "Clear filters", onClick: () => (setQ(""), setSector(null)) }} />
         </div>
       ) : (
         <>
@@ -221,7 +221,7 @@ function Perps() {
         </div>
       ) : shown.length === 0 ? (
         <div className="rounded-panel bg-panel">
-          <Empty art="search" title="No perp matches" action={{ label: "Clear filters", onClick: () => (setQ(""), setCls(null)) }} />
+          <Empty art="cat-perps" title="No perp matches" action={{ label: "Clear filters", onClick: () => (setQ(""), setCls(null)) }} />
         </div>
       ) : (
         <>
@@ -317,7 +317,8 @@ export default function MarketsPage() {
     );
   return (
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 lg:px-5">
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <img src={`/art/scenes/cat-${kind}.png`} alt="" width={48} height={48} className="float pop-in h-12 w-12 object-contain" />
         <h1 className="text-[20px] font-semibold tracking-tight">{title}</h1>
         <p className="text-[12px] text-mute">{kind === "stocks" ? "Real company shares as Solana tokens." : "Every Solana perp in one table."}</p>
         <Link href={kind === "stocks" ? "/m/perps" : "/m/stocks"} className="ml-auto text-[12px] text-peri hover:underline">

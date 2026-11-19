@@ -195,7 +195,7 @@ function Column({
             </div>
           ))
         ) : pools.length === 0 ? (
-          <Empty icon={icon} title={empty} detail={hint} />
+          <Empty icon={icon} art="cat-memes" title={empty} detail={hint} />
         ) : (
           pools.map(card)
         )}

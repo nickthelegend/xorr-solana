@@ -303,7 +303,7 @@ function Notifications({ open, onClose }: { open: boolean; onClose: () => void }
             <Skeleton className="h-4 w-2/3" />
           </div>
         ) : c.data.entries.length === 0 ? (
-          <Empty icon="bell" title="Nothing new" detail="Fills, agent moves and risk events land here." />
+          <Empty icon="bell" art="alerts-empty" title="Nothing new" detail="Trades and agent moves show here." />
         ) : (
           c.data.entries.map((e, i) => (
             <div key={`${e.at}-${i}`} className="border-b border-line px-3 py-2.5 last:border-0">
@@ -336,7 +336,7 @@ function Watchlist({ open, onClose }: { open: boolean; onClose: () => void }) {
           <Skeleton className="h-4" />
         </div>
       ) : w.data.items.length === 0 ? (
-        <Empty icon="star" title="No markets watched" detail="Star a market on its page to keep it here." />
+        <Empty icon="star" art="watchlist-empty" title="Nothing starred yet" detail="Tap ☆ on a market to keep it here." />
       ) : (
         w.data.items.map((it) => (
           <Link

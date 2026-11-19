@@ -387,6 +387,22 @@ export function Skeleton({ className }: { className?: string }) {
 /** Centred muted text, a circular icon, and at most one blue action. */
 /** The agent scenes (2026-11-19, public/art/scenes) an empty state can show in place of its icon. */
 export type SceneName =
+  | "agent-paused"
+  | "agent-thinking"
+  | "alerts-empty"
+  | "call-megaphone"
+  | "cat-memes"
+  | "cat-perps"
+  | "cat-predict"
+  | "cat-stocks"
+  | "filled"
+  | "fixing"
+  | "limit-reached"
+  | "offline"
+  | "portfolio"
+  | "recurring"
+  | "rewards"
+  | "watchlist-empty"
   | "crew"
   | "deposit"
   | "empty-inbox"
@@ -421,7 +437,7 @@ export function Empty({
   return (
     <div className={cx("rise-in flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
       {art ? (
-        <img src={`/art/scenes/${art}.png`} alt="" width={120} height={120} className="h-[120px] w-[120px] object-contain" />
+        <img src={`/art/scenes/${art}.png`} alt="" width={120} height={120} className="float pop-in h-[96px] w-[96px] object-contain sm:h-[120px] sm:w-[120px]" />
       ) : (
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-raise text-mute">
           <Icon name={icon} size={22} />
@@ -464,16 +480,17 @@ export function Failure({ error, onRetry, compact, className }: { error: unknown
         )}
       </div>
     );
+  // A lost connection shows the offline scene, anything else that broke the fixing scene; setup keeps its lock.
+  const scene = setup ? null : f.kind === "network" || f.kind === "timeout" ? "offline" : "fixing";
   return (
-    <div className={cx("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
-      <span
-        className={cx(
-          "flex h-14 w-14 items-center justify-center rounded-full border",
-          setup ? "border-warn/30 bg-warn/5 text-warn" : "border-down/30 bg-down/5 text-down",
-        )}
-      >
-        <Icon name={setup ? "lock" : "alert"} size={22} />
-      </span>
+    <div className={cx("rise-in flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+      {scene ? (
+        <img src={`/art/scenes/${scene}.png`} alt="" width={96} height={96} className="float pop-in h-[84px] w-[84px] object-contain" />
+      ) : (
+        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-warn/30 bg-warn/5 text-warn">
+          <Icon name="lock" size={22} />
+        </span>
+      )}
       <p className="text-[13px] font-semibold text-ink">{f.title}</p>
       <p className="max-w-md break-words text-[12px] leading-relaxed text-mute">{f.detail}</p>
       {onRetry && !setup && (

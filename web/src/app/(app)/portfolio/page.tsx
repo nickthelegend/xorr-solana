@@ -157,6 +157,7 @@ export default function PortfolioPage() {
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-3 px-3 py-4 lg:px-5">
       <div className="flex flex-wrap items-center gap-2">
+        <img src="/art/scenes/portfolio.png" alt="" width={40} height={40} className="float pop-in h-10 w-10 object-contain" />
         <h1 className="text-[20px] font-semibold tracking-tight">Portfolio</h1>
         <span className="num rounded-full bg-raise px-2 py-0.5 text-[11px] text-mute" title={address ?? undefined}>
           {shortAddress(address)}
@@ -214,7 +215,7 @@ export default function PortfolioPage() {
               <Skeleton className="absolute inset-4" />
             ) : pts.length < 2 || flat ? (
               <Empty
-                art="deposit"
+                art="portfolio"
                 title={flat ? "Nothing to chart yet" : "No value history yet"}
                 detail={
                   flat

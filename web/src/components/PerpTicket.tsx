@@ -250,6 +250,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
         <div className="pop-in rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">
           {outcome.kind === "landed" ? (
             <>
+              <img src="/art/scenes/filled.png" alt="" width={44} height={44} className="float-right h-11 w-11 object-contain" />
               <p className="font-semibold text-up">Confirmed{outcome.ms != null ? ` in ${outcome.ms.toLocaleString("en-US")} ms` : ""}</p>
               <a className="num text-ink-2 hover:underline" href={`https://solscan.io/tx/${outcome.signature}`} target="_blank" rel="noreferrer">
                 {shortAddress(outcome.signature, 6)}

@@ -530,9 +530,10 @@ function Detail() {
             {busy ? "Working…" : `Buy ${side === "yes" ? yesName : noName}`}
           </Button>
           <p className="text-center text-[11px] text-faint">{blocked ?? "You sign the order in your wallet."}</p>
-          {problem && <div className="rounded-xl border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
+          {problem && <div className="pop-in rounded-xl border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
           {outcome && (
-            <div className="rounded-xl border border-up/30 bg-up/5 px-3 py-2 text-[12px] text-up">
+            <div className="pop-in flex items-center gap-3 rounded-xl border border-up/30 bg-up/5 px-3 py-2 text-[12px] text-up">
+              <img src="/art/scenes/filled.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
               {outcome.kind === "landed" ? (
                 <a href={`https://solscan.io/tx/${outcome.signature}`} target="_blank" rel="noreferrer" className="hover:underline">
                   Confirmed {shortAddress(outcome.signature, 6)}

@@ -383,7 +383,7 @@ export default function PredictPage() {
         <div className="rounded-[14px] border border-line bg-panel">
           <Empty
             icon="target"
-            art="search"
+            art="cat-predict"
             title={
               q
                 ? "No market matches"
