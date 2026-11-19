@@ -465,35 +465,37 @@ All of this ran on one Mac mini (M4, 16 GB) with Colima giving Docker **2 vCPU a
 four other agents used the same machine; the host was swapping. Treat latencies as an upper bound for one small box.
 
 - **Docker:** image 995 MB on disk, first build 4 min 48 s; three boot blockers and one venue-read bug fixed (DOCKER.md).
-- **Smoke** (`node scripts/e2e/smoke.mjs`, through `127.0.0.1:8742`): **49 steps: 44 PASS, 0 FAIL, 4 BLOCKED, 1 SKIP**.
+- **Smoke** (`node scripts/e2e/smoke.mjs`, through `127.0.0.1:8742`): **49 steps: 44 PASS, 0 FAIL, 4 BLOCKED, 1 SKIP**
+  (a later smoke straight after a restart had 3 FAIL: the open issue in §6).
   BLOCKED: Jupiter prediction events (`PREDICT_REGION_SECRET` and a geolocating edge are not configured), XORR markets
   (`XORR_KEEPER_PUBLIC_KEY` not set), and the faucet twice (the Mac validator's USDC keeps mainnet's mint authority).
   SKIP: a copy's trade, since `/trade/prepare` is mainnet-only by design.
 - **Load test** (`scripts/loadtest/run.sh`, 100 users, 30 s ramp + 240 s hold, the v2 mix; details in
   `docs/v2/LOAD-TEST-2026-11-19.md`):
 
-  | | Run 1 (before) | Run 2 (deadline, last-scan caching) | Run 3 (+ World metadata) | Run 4 (+ `/health` from last probe) |
-  | --- | --- | --- | --- | --- |
-  | Requests, rate | 7,626 in 291 s, 26.2 req/s | 7,437 in 294 s, 25.3 req/s | 7,679 in 293 s, 26.2 req/s | 8,027 in 294 s, 27.3 req/s |
-  | Errors | 1.49 % | 0.35 % | 0.18 % | 0.02 % (no meme token pages this run) |
-  | Non-held p50 / p95 / p99 | 4 / 666 / 4,999 ms | 5 / 276 / 3,137 ms | 4 / 165 / 4,823 ms | **5 / 61 / 494 ms** |
-  | `/predict/markets` | 47.7 % timeouts, p50 27.8 s | p95 6.1 s (deadline) | p95 6.0 s (deadline) | **p50 10 ms, p95 77 ms** |
-  | `/health` p95 | 3,513 ms | 566 ms | 2,682 ms | **14 ms** |
-  | Server CPU mean / p95 (of one core) | 12.7 % / 37.4 % | 15.8 % / 47.0 % | 9.2 % / 35.7 % | 13.9 % / 37.6 % |
-  | Server memory mean / max | 422 / 456 MiB | 384 / 415 MiB | 371 / 389 MiB | 401 / 439 MiB |
-  | Postgres connections max | 13 | 13 | 13 | 13 |
-  | Crew post-to-reader p95 | 1,479 ms | 1,358 ms | 1,186 ms | 1,176 ms |
+  | | Run 1 (before) | Run 2 (deadline, last-scan caching) | Run 3 (+ World metadata) | Run 4 (+ `/health` from last probe) | Run 5 (+ perps deadline) |
+  | --- | --- | --- | --- | --- | --- |
+  | Requests, rate | 7,626 in 291 s, 26.2 req/s | 7,437 in 294 s, 25.3 req/s | 7,679 in 293 s, 26.2 req/s | 8,027 in 294 s, 27.3 req/s | 7,482 in 294 s, 25.4 req/s |
+  | Errors | 1.49 % | 0.35 % | 0.18 % | 0.02 % (no meme token pages) | 0.28 % (all GeckoTerminal) |
+  | Non-held p50 / p95 / p99 | 4 / 666 / 4,999 ms | 5 / 276 / 3,137 ms | 4 / 165 / 4,823 ms | 5 / 61 / 494 ms | **4 / 100 / 483 ms** |
+  | `/predict/markets` | 47.7 % timeouts, p50 27.8 s | p95 6.1 s (deadline) | p95 6.0 s (deadline) | p50 10, p95 77 ms | **p50 10, p95 159 ms** |
+  | `/health` p95 | 3,513 ms | 566 ms | 2,682 ms | 14 ms | **23 ms** |
+  | `/perps/quote` p95 | 3,552 ms | 1,838 ms | 1,190 ms | 8,991 ms | **890 ms** |
+  | Server CPU mean / p95 (of one core) | 12.7 % / 37.4 % | 15.8 % / 47.0 % | 9.2 % / 35.7 % | 13.9 % / 37.6 % | 11.6 % / 40.6 % |
+  | Server memory mean / max | 422 / 456 MiB | 384 / 415 MiB | 371 / 389 MiB | 401 / 439 MiB | 443 / 489 MiB |
+  | Postgres connections max | 13 | 13 | 13 | 13 | 13 |
+  | Crew post-to-reader p95 | 1,479 ms | 1,358 ms | 1,186 ms | 1,176 ms | 1,241 ms |
 
   In runs 2 and 3 the Predict list sat at its 6 s deadline because World's first ranking had not finished on the
   throttled public RPC (the limit is per client IP and shared with everything else on the Mac); once it lands, as in
-  run 4 and a short probe run, the list answers in milliseconds with every venue. The slowest endpoint left is
-  `/perps/quote` (p95 1.2–9 s across runs): eight venues' own APIs and the public RPC on every quote.
+  runs 4–5 and a short probe run, the list answers in milliseconds with every venue. `/perps/quote` waited for its
+  slowest of eight venues (p95 up to 9 s) until each venue got 4 s (`d4ca8e7`, run 5: p95 890 ms).
 
 - **First bottleneck:** not CPU, memory or Postgres, but reads on the public mainnet RPC and keyless APIs on the request
   path: the combined Predict list waited for World's ranking sweep, pm-AMM scanned per request, `/health` callers waited
   on a slow Pyth read, GeckoTerminal allows about 10 calls a minute. Fixed: a per-venue deadline on the combined list,
-  last-result caching for pm-AMM and World, and `/health` from the last finished probe (`81960b8`, `2f3bcf9`, `d2ab11b`,
-  `e704f2b`). Not fixable in code: the public RPC's and GeckoTerminal's keyless limits,
+  last-result caching for pm-AMM and World, `/health` from the last finished probe, and a 4 s deadline per perps venue
+  (`81960b8`, `2f3bcf9`, `d2ab11b`, `e704f2b`, `d4ca8e7`). Not fixable in code: the public RPC's and GeckoTerminal's keyless limits,
   which are shared per client IP; the fix is a paid RPC on the venue `*_RPC` variables (§10).
 - **Two copies, one database:** a second `all` process stood by on the scheduler lock, and a crew message posted on one
   copy woke a held read on the other in about 0.1 s.
@@ -508,12 +510,13 @@ four other agents used the same machine; the host was swapping. Treat latencies 
 | Two schedulers (deploy overlap) | Nothing | Advisory lock: the second stands by | — |
 | Trading RPC down or 429 | Sends and balance reads fail with readable errors; `/health` rpc down | Each run fails and is recorded; `period_key` lets the next period run | Provider status; move venue scans to their own `*_RPC` |
 | Send outcome unknown (timeout after broadcast) | "Pending", then the receipt | `markBroadcast` makes a 5xx keep the idempotency key; prepared-order claim stops a second send | Retries get the stored outcome or 409 `outcome_unknown` |
-| Venue API down | That venue drops out of comparisons and lists | Per-venue try/catch in `compare`; circuit breakers (`upstreams` on `/health`) | Closes on its own |
+| Venue API down or slow | That venue drops out of comparisons and lists | Per-venue try/catch and deadline (4 s per perps quote, 6 s per Predict list venue); lists served from the last scan; circuit breakers (`upstreams` on `/health`) | Closes on its own |
 | Native module missing (ARM Linux) | Velocity reads and Bulk order preparation unavailable | Lazy load; one-line error per call | Run on x86_64 |
 | Privy outage | New sign-ins fail; signed-in people within ~5 min | Tokens verify locally; the account record is cached 5 min, then re-read | Wait |
 | Anthropic outage or no key | Agent voice and compose answer "Setup required" | No LLM in the money path | Wait, or rotate the key |
 | Fee payer out of SOL | Sends fail | `/health` gas shows the balance | Top up |
 | Delegate key leaked | Funds within every user's allowance at risk | — | RUNBOOK §5e: scheduler off, users revoke, rotate |
+| **Open:** first scheduler tick after a restart over existing state | Measured once: two `POST /wallet/create` took 164 s and 224 s and a balance read 104 s while the 4 min 15 s first tick ran | Their test-SOL drips finished within 2 ms of each other as the tick moved on; cause not isolated (suspect: the shared Solana connection) | Trace the tick's steps; give the drip its own connection (LOAD-TEST §3) |
 
 ## 7. Security model
 
@@ -547,7 +550,8 @@ four other agents used the same machine; the host was swapping. Treat latencies 
 - **Logs:** one line per request with a request id (`[abcd1234] GET /path 200 3ms`), honouring an incoming
   `x-request-id`; console only.
 - **Probes:** `/livez`, `/readyz` (includes `scheduler: leader | standby | off`), `/health` (postgres, rpc, gas, pyth,
-  tessera, upstream breakers; probed once per 10 s per process), `/metrics` (JSON: runs by status, failure causes,
+  tessera, upstream breakers; probed at most once per 10 s per process, and answered from the last finished probe while
+  the next runs), `/metrics` (JSON: runs by status, failure causes,
   fills by venue, strategies, alerts, spend today).
 - **Gaps:** no Sentry or OpenTelemetry in the server, and no request-latency or RPS metrics; today's latency numbers came
   from the load generator and from parsing the access log. The cheapest next step is Sentry for errors (Developer plan: 5k errors,
@@ -559,14 +563,14 @@ four other agents used the same machine; the host was swapping. Treat latencies 
 ## 9. Scaling path
 
 **Measured at 100 users:** 25–27 req/s for 100 people with the app open and browsing (about 0.25 req/s each); the
-server used 9–16 % of one core on average (p95 36–47 %) and at most 456 MiB; Postgres idled at 13 connections. CPU per
-request, from the four runs: **0.35–0.6 % of a core per req/s** of this mix (9.2 ÷ 26.2, 12.7 ÷ 26.2, 13.9 ÷ 27.3,
-15.8 ÷ 25.3; the spread is the host's own load). Everything below takes the high end and is an **Estimate**: it assumes CPU grows
+server used 9–16 % of one core on average (p95 36–47 %) and at most 489 MiB; Postgres idled at 13 connections. CPU per
+request, from the five runs: **0.35–0.6 % of a core per req/s** of this mix (9.2 ÷ 26.2, 11.6 ÷ 25.4, 12.7 ÷ 26.2,
+13.9 ÷ 27.3, 15.8 ÷ 25.3; the spread is the host's own load). Everything below takes the high end and is an **Estimate**: it assumes CPU grows
 linearly with requests and the mix stays the same.
 
 | Open at once | Requests | Server | Postgres | Mainnet reads | Auth | Breaks first |
 | --- | --- | --- | --- | --- | --- | --- |
-| **100** (testnet) | 25–27 req/s (measured) | One `XORR_ROLE=all`, 768 MB cap (measured peak 456 MiB) | One small instance, 13 connections (measured) | A Helius plan for the venue `*_RPC` variables: the public RPC refused list scans at this load (measured) | Privy Free | Keyless upstreams (measured) |
+| **100** (testnet) | 25–27 req/s (measured) | One `XORR_ROLE=all`, 768 MB cap (measured peak 489 MiB) | One small instance, 13 connections (measured) | A Helius plan for the venue `*_RPC` variables: the public RPC refused list scans at this load (measured) | Privy Free | Keyless upstreams (measured) |
 | **1,000** | ~250 req/s if all are open; ~50 if one in five is | ~1.5 cores ⇒ 2 API copies + 1 worker (`infra/prod`) | 2 × 12 + 13 = 37 connections (code arithmetic) | Each copy runs its own list scans and caches: about 2–3× the background RPC load | **Privy Core, $299/month from the 500th MAU** (vendor) | The Privy cost step; per-process rate limits become N× looser |
 | **10,000** | ~2,500 req/s all open; ~500 at one in five | ~15 cores ⇒ 8+ API copies | 100+ direct connections: put a transaction pooler under the query pool and keep `LISTEN` and the advisory lock on direct sessions (today `db/index.ts` uses the unpooled URL for the pool too) | Helius Business ($499, 200 req/s, vendor) or a dedicated node; move list scans into the worker and serve lists from Postgres, so N copies do not scan N times | Above 2,499 MAU: the next Privy tier's price was not read | The scheduler: ≤ 20 strategies per 30 s tick, run one after another (code) — at ~2 s a run, 20 runs fill 40 s, the next tick is skipped, and one leader manages at most ~1,200 runs an hour, so runs must go parallel across wallets |
 
@@ -616,26 +620,26 @@ people × 10 turns a day × 30 days = 30,000 turns ≈ **$18/month**; at 3 a day
 | Line | Basis | Monthly |
 | --- | --- | --- |
 | Railway Hobby | $5 plan, includes $5 of usage (vendor) | $5 (counts toward usage) |
-| Server usage | 0.45 GB × $10 (measured peak RSS) + 0.05–0.16 vCPU × $20 (load tests 0.09–0.16 with everyone open; testers will not all be on) | $5.50–7.70 |
+| Server usage | 0.49 GB × $10 (measured peak RSS) + 0.05–0.16 vCPU × $20 (load tests 0.09–0.16 with everyone open; testers will not all be on) | $5.90–8.10 |
 | Postgres usage | ~0.1 GB × $10 (measured 52–97 MiB) + 1 GB volume × $0.15; that Railway bills Postgres as usage is **not stated** on its pages | ~$1.15 |
 | Fork validator | Not run today: assume 2–4 GB RAM. On Railway $20–40; on a Hetzner CPX22 (2 vCPU AMD x86, 4 GB, available today) €16.99 | $20–40, or €16.99 |
 | Mainnet reads | Helius Developer (vendor); Free's 1M credits are below the ~4.5M estimate above | $49 (or $0 and accept refused list scans) |
 | Auth | Privy Free, ≤ 499 MAU (vendor) | $0 |
 | Agent | above | $5–18 |
 | Errors, uptime | Sentry Developer, UptimeRobot Free (vendor) | $0 |
-| **Total** | | **≈ $81–116** with Helius and the fork on Railway; **≈ $12–27 + €16.99** with the fork on a Hetzner CPX22 and no Helius |
+| **Total** | | **≈ $81–116** with Helius and the fork on Railway; **≈ $12–28 + €16.99** with the fork on a Hetzner CPX22 and no Helius |
 
 **~100 users on a cheap mainnet (Estimate, monthly):**
 
 | Line | Basis | Monthly |
 | --- | --- | --- |
-| Railway Hobby + usage | server + Postgres as above, no validator; the $5 plan covers the first $5 | ≈ $7–9 |
+| Railway Hobby + usage | server + Postgres as above, no validator; the $5 plan covers the first $5 | ≈ $7–10 |
 | Solana RPC | Helius Developer: 10M credits, 50 req/s, 5 `sendTransaction`/s (vendor); also `HELIUS_API_KEY` for Helius Sender (`trade/sender.ts`) | $49 |
 | Jupiter | Stock trades need `JUPITER_API_KEY` (`trade/jupiter.ts`). Free key, 1 req/s (vendor); stock quote requests at 100 users measured ≈ 0.23/s (how many reach Jupiter was not measured). Developer $25 when it binds | $0 |
 | Auth | Privy Free, cap invites below 500 MAU | $0 |
 | Agent | above | $5–18 |
 | Errors, uptime | free tiers | $0 |
-| **Total** | Helius is most of it | **≈ $61–76**, plus the Apple Developer Program (price not re-read today) |
+| **Total** | Helius is most of it | **≈ $61–77**, plus the Apple Developer Program (price not re-read today) |
 
 Cheaper with more operating work: one Hetzner CPX22 (€16.99, available today) running `infra/prod` instead of Railway
 saves little at this size and makes Nick the operator (patches, backups, Docker). Hetzner's cheaper CX23 (€5.99) and

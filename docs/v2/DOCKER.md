@@ -35,10 +35,12 @@ The compose project is `xorr-local`, so its containers are `xorr-local-*` and it
    200 with postgres, rpc (the Mac's validator), gas and tessera up and Pyth `degraded` ("no usable equity marks on chain
    right now", outside US market hours).
 4. `node scripts/e2e/smoke.mjs` through the container: **49 steps, 44 PASS, 0 FAIL, 4 BLOCKED, 1 SKIP** (the table is
-   in `docs/v2/LOAD-TEST-2026-11-19.md` §1).
-5. `scripts/loadtest/run.sh`: 100 users against the container, four times (before, between and after the fixes) plus
-   one short probe run (same file, §2–3); the last run measured 27.3 req/s, 0.02 % errors, p95 61 ms. The server peaked at 456 MiB of its 768 MiB cap and Postgres at 97 MiB of
-   512 MiB; the stack was taken down between runs to give the Mac its memory back.
+   in `docs/v2/LOAD-TEST-2026-11-19.md` §1). Run again on the final image straight after a restart, wallet creation
+   and a balance read stalled for minutes behind the first scheduler tick (3 FAIL; the open issue in the same file).
+5. `scripts/loadtest/run.sh`: 100 users against the container, five times (before, between and after the fixes) plus
+   one short probe run (same file, §2–3); the final run measured 25.4 req/s, 0.28 % errors (all GeckoTerminal), p95
+   100 ms. The server peaked at 489 MiB of its 768 MiB cap and Postgres at 97 MiB of 512 MiB; the stack was taken down
+   between runs to give the Mac its memory back.
 6. A second server container from the same image, with the CI job's environment (placeholder Privy values), against
    the same Postgres: it stood by on the scheduler lock (`/readyz` `"scheduler":"standby"`), passed the smoke's
    `probes,sign-in,crews,people` sections, and woke a held crew read on the first container through `LISTEN/NOTIFY`.
