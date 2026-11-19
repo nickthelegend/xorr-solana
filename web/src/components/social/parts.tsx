@@ -143,7 +143,7 @@ export function StatTile({
   title?: string;
 }) {
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-panel bg-panel px-4 py-3.5" title={title}>
+    <div className="sx-lift relative h-full min-w-0 overflow-hidden rounded-panel bg-panel px-4 py-3.5" title={title}>
       {art && <img src={art} alt="" width={44} height={44} className="pointer-events-none absolute right-2 top-2 h-11 w-11 object-contain opacity-95" />}
       <div className="text-[12px] text-mute">{label}</div>
       <div
