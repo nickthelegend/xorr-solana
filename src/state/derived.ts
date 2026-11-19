@@ -499,7 +499,7 @@ export function killExplanation(
    * bug in this same function, which is how a copy change becomes a correctness change.
    */
   if (!granted) {
-    return 'Nothing is granted yet, so nothing can trade.';
+    return 'Set limits to let an agent trade inside them. Until then nothing can.';
   }
   if (expired) {
     return 'It reached its end date. Grant again to continue.';

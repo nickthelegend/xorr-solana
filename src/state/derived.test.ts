@@ -361,7 +361,7 @@ describe('kill switch — screen 20', () => {
     expect(unknown).not.toMatch(/\d/);
     // The states that never needed a count still say what they say.
     expect(d.killExplanation(true, undefined)).toContain('until you resume');
-    expect(d.killExplanation(false, undefined, false, false)).toContain('Nothing is granted yet');
+    expect(d.killExplanation(false, undefined, false, false)).toContain('Until then nothing can');
   });
 
   /*
@@ -373,11 +373,11 @@ describe('kill switch — screen 20', () => {
    */
   it('does not describe a permission that was never granted', () => {
     const none = d.killExplanation(false, { agents: 0, strategies: 0 }, false, false);
-    expect(none).toContain('Nothing is granted yet');
+    expect(none).toContain('Until then nothing can');
     expect(none).not.toContain('the permission is live');
     expect(d.killTitle(false, false, false)).toBe('Nothing can trade yet');
     // And an ungranted wallet with strategies somehow counted still must not claim they can trade.
-    expect(d.killExplanation(false, { agents: 0, strategies: 3 }, false, false)).toContain('Nothing is granted yet');
+    expect(d.killExplanation(false, { agents: 0, strategies: 3 }, false, false)).toContain('Until then nothing can');
   });
 
   /*
