@@ -97,12 +97,9 @@ body {
 }
 
 /*
- * XORR's glass art (public/art) in silver: the same objects, rendered without their lavender, so a page stays black and
- * white. The medals keep their gold, silver and bronze.
+ * XORR's glass art (public/art) keeps its lavender (2026-11-20): with buttons, tabs and charts in black and white, the
+ * art and the small accents are the page's "some purple", and they match the phone app's art.
  */
-img[src^="/art/"]:not([src*="medal-"]):not([src$="app-icon.png"]) {
-  filter: grayscale(1) brightness(1.04) contrast(1.06);
-}
 
 @layer components {
 /*
