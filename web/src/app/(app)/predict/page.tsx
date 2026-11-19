@@ -123,7 +123,7 @@ function SideButtons({ r, size = "md" }: { r: PredictRow; size?: "sm" | "md" }) 
         {size === "md" ? "Trade on world.xyz" : "world.xyz"} <Icon name="external" size={11} />
       </span>
     );
-  const cls = size === "md" ? "h-9 text-[13px] [@media(pointer:coarse)]:h-11" : "h-7 min-w-[44px] px-2 text-[11px] [@media(pointer:coarse)]:h-10";
+  const cls = size === "md" ? "h-9 text-[13px] max-sm:h-11 [@media(pointer:coarse)]:h-11" : "h-7 min-w-[44px] px-2 text-[11px] max-sm:h-11 max-sm:min-w-[52px] max-sm:text-[12px] [@media(pointer:coarse)]:h-11";
   return (
     <>
       <Link href={hrefOf(r, "yes")} className={cx("relative z-10 flex items-center justify-center rounded-lg bg-up/[0.12] font-semibold text-up transition-colors hover:bg-up hover:text-black", cls)} aria-label={`Buy Yes on ${r.name} at ${cents(r.yes)}`}>
@@ -290,7 +290,7 @@ export default function PredictPage() {
             onChange={(e) => setQ(e.target.value)}
             aria-label="Search prediction markets"
             placeholder="Search markets"
-            className="h-9 w-full rounded-full border border-line-strong bg-transparent pl-8 pr-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender"
+            className="h-9 w-full rounded-full border border-line-strong bg-transparent pl-8 pr-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender max-sm:h-11 max-sm:text-[15px]"
           />
         </label>
       </div>
@@ -408,7 +408,7 @@ export default function PredictPage() {
           </div>
           {limit < shown.length && (
             <div ref={sentinel} className="mt-4 flex justify-center">
-              <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="h-9 rounded-full border border-line-strong px-4 text-[13px] text-ink-2 hover:bg-white/5 hover:text-ink">
+              <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="h-9 rounded-full border border-line-strong px-4 text-[13px] text-ink-2 hover:bg-white/5 hover:text-ink max-sm:h-11 max-sm:px-5">
                 Show more ({shown.length - limit})
               </button>
             </div>

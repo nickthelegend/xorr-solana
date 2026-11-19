@@ -122,8 +122,8 @@ function Arena() {
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 min-[1700px]:grid-cols-4">
         {[
-          { icon: "robot" as IconName, label: "Agents on the board", sub: "the four plus any you made that traded", value: board.data ? String(rows.length) : "—" },
-          { icon: "candles" as IconName, label: "Trades", sub: "by every agent on this wallet", value: board.data ? String(totalTrades) : "—" },
+          { icon: "robot" as IconName, label: "Agents on the board", value: board.data ? String(rows.length) : "—" },
+          { icon: "candles" as IconName, label: "Trades", value: board.data ? String(totalTrades) : "—" },
           { icon: "target" as IconName, label: "Win rate", sub: traded.length ? `${wins} won · ${totalTrades - wins} lost` : "no trades yet", value: totalTrades ? `${Math.round((wins / totalTrades) * 100)}%` : "—" },
           { icon: "trophy" as IconName, label: "Top 30-day P&L", sub: best?.name ?? "—", value: best && best.trades ? signedUsd(best.pnl30d) : "—" },
         ].map((s) => (
@@ -133,7 +133,7 @@ function Arena() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[12px] font-medium">{s.label}</p>
-              <p className="truncate text-[11px] text-mute">{s.sub}</p>
+              {s.sub ? <p className="truncate text-[11px] text-mute">{s.sub}</p> : null}
             </div>
             <span className="num text-[20px] font-semibold">{s.value}</span>
           </div>
@@ -164,7 +164,7 @@ function Arena() {
                   <tr key={a.id} className={cx("h-11 border-b border-line hover:bg-hover", i < 3 && "border-l-2", i === 0 && "border-l-[#f5d27a]", i === 1 && "border-l-[#9aa3ad]", i === 2 && "border-l-[#c27a4a]")}>
                     <td className="num px-3 text-mute">{i + 1}</td>
                     <td className="px-3">
-                      <Link href={`/agents/${encodeURIComponent(a.id)}`} className="flex items-center gap-2 whitespace-nowrap font-semibold hover:underline">
+                      <Link href={`/agents/${encodeURIComponent(a.id)}`} className="flex min-h-11 items-center gap-2 whitespace-nowrap font-semibold hover:underline">
                         <AgentFace a={a} size={22} /> {a.name}
                       </Link>
                     </td>
@@ -196,10 +196,10 @@ function Arena() {
                     </td>
                     <td className="px-3 text-right">
                       <span className="inline-flex items-center gap-3">
-                        <Link href={`/agents/${encodeURIComponent(a.id)}`} className="text-[11px] text-ink-2 hover:text-ink hover:underline">
+                        <Link href={`/agents/${encodeURIComponent(a.id)}`} className="hit text-[11px] text-ink-2 hover:text-ink hover:underline">
                           History
                         </Link>
-                        <button type="button" onClick={() => openChat(undefined, a.id)} className="text-[11px] text-ink hover:underline">
+                        <button type="button" onClick={() => openChat(undefined, a.id)} className="hit text-[11px] text-ink hover:underline">
                           Ask
                         </button>
                       </span>
@@ -425,7 +425,7 @@ function AgentsInner() {
               key={n.value}
               type="button"
               onClick={() => router.replace(n.value === "arena" ? "/agents" : `/agents?tab=${n.value}`)}
-              className={cx("flex shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-[13px]", tab === n.value ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink")}
+              className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2.5 py-2 text-[13px] sm:min-h-0", tab === n.value ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink")}
             >
               <Icon name={n.icon} size={14} /> {n.label}
             </button>

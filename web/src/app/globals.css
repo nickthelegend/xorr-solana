@@ -53,6 +53,16 @@ body {
   color: var(--color-ink);
 }
 
+/* The fixed status bar's height: a dense 34px strip on a computer, a 52px bar with full-size buttons on a phone. */
+:root {
+  --bar-h: 34px;
+}
+@media (max-width: 639px) {
+  :root {
+    --bar-h: 52px;
+  }
+}
+
 body {
   font-family: var(--font-sans);
   font-size: 13px;
@@ -156,6 +166,25 @@ img[src^="/art/"]:not([src*="medal-"]):not([src$="app-icon.png"]) {
 
 /* In the components layer, so a page's own utilities (absolute, rounded-*) still win over these. */
 @layer components {
+/*
+ * A small control (a copy icon, a star, an "i", an explorer link) keeps its size on screen but takes a 44px square of
+ * taps around its centre on a phone or a touch screen, so nothing in a dense row is too small to hit.
+ */
+@media (max-width: 639px), (pointer: coarse) {
+  .hit {
+    position: relative;
+  }
+  .hit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /*
  * XORR's motion system (2026-11-19). Small named primitives, transform and opacity only, every one off under
  * prefers-reduced-motion. Sibling pages can use them by class name:

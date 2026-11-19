@@ -129,7 +129,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
             type="button"
             onClick={() => setSide(s)}
             className={cx(
-              "h-9 rounded-md text-[13px] font-semibold capitalize",
+              "h-9 rounded-md text-[13px] font-semibold capitalize max-sm:h-11",
               side === s ? (s === "long" ? "bg-btn text-btn-ink" : "bg-down text-white") : "border border-line-strong text-ink-2 hover:text-ink",
             )}
           >
@@ -139,19 +139,19 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
       </div>
 
       <div className="overflow-hidden rounded-md border border-line-strong">
-        <label className="flex h-10 items-center gap-2 bg-white/[0.03] px-3">
+        <label className="flex h-10 items-center gap-2 bg-white/[0.03] px-3 max-sm:h-12">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-mute">Size</span>
           <input
             inputMode="decimal"
             value={usd}
             onChange={(e) => setUsd(e.target.value.replace(/[^0-9.]/g, ""))}
-            className="num min-w-0 flex-1 bg-transparent text-right text-[14px] outline-none"
+            className="num min-w-0 flex-1 self-stretch bg-transparent text-right text-[14px] outline-none max-sm:text-[16px]"
           />
           <span className="text-[12px] text-ink-2">USD</span>
         </label>
         <div className="grid grid-cols-4 border-t border-line-strong">
           {quickAmounts("perps", "buy").map((c) => (
-            <button key={c} type="button" onClick={() => setUsd(c)} className={cx("num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5", usd === c ? "text-ink" : "text-ink-2")}>
+            <button key={c} type="button" onClick={() => setUsd(c)} className={cx("num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5 max-sm:h-11 max-sm:text-[13px]", usd === c ? "text-ink" : "text-ink-2")}>
               {c}
             </button>
           ))}
@@ -228,7 +228,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
         <span>Slippage</span>
         <span className="flex gap-1">
           {[50, 100, 300].map((b) => (
-            <button key={b} type="button" onClick={() => setSlippage(b)} className={cx("num rounded px-1.5 py-0.5", slippage === b ? "bg-select text-ink" : "hover:text-ink")}>
+            <button key={b} type="button" onClick={() => setSlippage(b)} className={cx("hit num rounded px-1.5 py-0.5 max-sm:px-2.5 max-sm:py-1.5", slippage === b ? "bg-select text-ink" : "hover:text-ink")}>
               {b / 100}%
             </button>
           ))}

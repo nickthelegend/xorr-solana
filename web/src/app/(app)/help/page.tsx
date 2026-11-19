@@ -98,11 +98,11 @@ export default function HelpPage() {
           <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.025em] sm:text-[32px]">How XORR works</h2>
           <nav aria-label="Help sections" className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
             {SECTIONS.map((s) => (
-              <a key={s.key} href={`#${s.key}`} className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#28282d]">
+              <a key={s.key} href={`#${s.key}`} className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#28282d] max-sm:h-11 max-sm:px-4">
                 {s.title}
               </a>
             ))}
-            <a href="#questions" className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#28282d]">
+            <a href="#questions" className="inline-flex h-9 items-center rounded-full bg-chip px-3.5 text-[13px] font-medium text-ink transition-colors hover:bg-[#28282d] max-sm:h-11 max-sm:px-4">
               Questions
             </a>
           </nav>
@@ -128,7 +128,7 @@ export default function HelpPage() {
               </div>
             )}
             {s.link && (
-              <Link href={s.link.href} className="mt-auto inline-flex items-center gap-1 self-start pt-4 text-[13px] font-semibold text-ink hover:underline">
+              <Link href={s.link.href} className="mt-auto inline-flex min-h-11 items-end gap-1 self-start pb-0.5 pt-4 text-[13px] font-semibold text-ink hover:underline sm:min-h-0">
                 {s.link.label} <Icon name="chevronRight" size={14} />
               </Link>
             )}

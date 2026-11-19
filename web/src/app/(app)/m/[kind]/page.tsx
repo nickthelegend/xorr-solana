@@ -27,7 +27,7 @@ function Search({ value, onChange, label }: { value: string; onChange: (v: strin
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
         placeholder={label}
-        className="h-9 w-full rounded-full border border-line-strong bg-transparent pl-8 pr-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender"
+        className="h-9 w-full rounded-full border border-line-strong bg-transparent pl-8 pr-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender max-sm:h-11 max-sm:text-[15px]"
       />
     </label>
   );
@@ -97,7 +97,7 @@ function Stocks() {
       ) : (
         <>
           <p className="mb-2 text-[12px] text-mute">
-            {up} of {rows.length} up today. Tokenized shares, priced on Jupiter.
+            {up} of {rows.length} up today · Jupiter prices
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {shown.map((r, i) => (
@@ -320,7 +320,7 @@ export default function MarketsPage() {
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <img src={`/art/scenes/cat-${kind}.png`} alt="" width={48} height={48} className="float pop-in h-12 w-12 object-contain" />
         <h1 className="text-[20px] font-semibold tracking-tight">{title}</h1>
-        <Link href={kind === "stocks" ? "/m/perps" : "/m/stocks"} className="ml-auto text-[12px] text-ink hover:underline">
+        <Link href={kind === "stocks" ? "/m/perps" : "/m/stocks"} className="hit ml-auto text-[12px] text-ink hover:underline">
           {kind === "stocks" ? "See perps" : "See xStocks"}
         </Link>
       </div>

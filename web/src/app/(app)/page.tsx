@@ -103,10 +103,10 @@ function PairInfo({ r, starred, onStar }: Pick<RowProps, "r" | "starred" | "onSt
           <Star on={starred} onToggle={() => onStar(r)} label={r.symbol} className="-my-1" />
           {r.kind === "memes" && (
             <>
-              <a href={`https://solscan.io/token/${r.market}`} target="_blank" rel="noreferrer" className="relative z-10 text-mute hover:text-ink" aria-label={`${r.symbol} on Solscan`} title="Solscan">
+              <a href={`https://solscan.io/token/${r.market}`} target="_blank" rel="noreferrer" className="hit relative z-10 text-mute hover:text-ink" aria-label={`${r.symbol} on Solscan`} title="Solscan">
                 <Icon name="link" size={12} />
               </a>
-              <a href={`https://www.geckoterminal.com/solana/pools/${r.pool}`} target="_blank" rel="noreferrer" className="relative z-10 text-mute hover:text-ink" aria-label={`${r.symbol} pool on GeckoTerminal`} title="GeckoTerminal pool">
+              <a href={`https://www.geckoterminal.com/solana/pools/${r.pool}`} target="_blank" rel="noreferrer" className="hit relative z-10 text-mute hover:text-ink" aria-label={`${r.symbol} pool on GeckoTerminal`} title="GeckoTerminal pool">
                 <Icon name="globe" size={12} />
               </a>
             </>
@@ -160,7 +160,7 @@ function BuyButton({ r, amount }: { r: MarketRow; amount: string | null }) {
     <Link
       href={href}
       title={r.kind === "memes" ? `Open the ticket with ${amount ?? "no"} SOL filled in` : "Open the market ticket"}
-      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover"
+      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover max-sm:h-11 max-sm:px-4 max-sm:text-[13px]"
     >
       {r.kind === "memes" ? (
         <>
@@ -434,7 +434,7 @@ export default function Discover() {
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((o) => !o)}
               className={cx(
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors max-sm:h-11 max-sm:rounded-lg",
                 filtered ? "bg-select text-ink" : "bg-white/[0.06] text-ink hover:bg-white/10",
               )}
             >
@@ -583,10 +583,10 @@ export default function Discover() {
         {observed && <span>Memes {age(observed, now || undefined)} ago via GeckoTerminal</span>}
         {queued > 0 && <span title="GeckoTerminal allows a few chart reads a minute; these draw from window changes until their 5-minute closes arrive.">{queued} charts loading</span>}
         <span>xStocks via Jupiter, perps via {perps.data ? new Set(perps.data.rows.flatMap((r) => r.venues)).size : "—"} venues</span>
-        <Link href="/m/stocks" className="text-ink hover:underline">
+        <Link href="/m/stocks" className="hit text-ink hover:underline">
           All xStocks
         </Link>
-        <Link href="/m/perps" className="text-ink hover:underline">
+        <Link href="/m/perps" className="hit text-ink hover:underline">
           All perps
         </Link>
         {(trending.data?.stale || fresh.data?.stale) && <Badge tone="warn">Meme feed stale</Badge>}

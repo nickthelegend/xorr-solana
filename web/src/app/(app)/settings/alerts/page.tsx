@@ -69,7 +69,7 @@ function NewAlert() {
             className="h-11 w-full rounded-[12px] border border-line-strong bg-bg px-3 text-[14px] uppercase outline-none focus:border-lavender"
           />
         </label>
-        <div role="radiogroup" aria-label="Direction" className="flex h-11 rounded-[12px] bg-raise p-1">
+        <div role="radiogroup" aria-label="Direction" className="flex h-11 rounded-[12px] bg-raise p-1 max-sm:h-[52px]">
           {(["above", "below"] as const).map((dir) => (
             <button
               key={dir}
@@ -208,7 +208,7 @@ export default function AlertsPage() {
         <section className="overflow-hidden rounded-panel bg-panel">
           <div className="flex items-center justify-between px-4 pb-1 pt-4">
             <h2 className="text-[14px] font-semibold">Your alerts</h2>
-            <Link href="/inbox?tab=notifications" className="text-[12px] font-medium text-ink hover:underline">
+            <Link href="/inbox?tab=notifications" className="hit text-[12px] font-medium text-ink hover:underline">
               See what fired
             </Link>
           </div>

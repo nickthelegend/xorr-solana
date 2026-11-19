@@ -74,10 +74,10 @@ const PoolCard = memo(
             <Age at={p.createdAt} className="text-up" />
             <Star on={starred} onToggle={() => onStar(p)} label={p.symbol} className="-my-1" />
             {p.dex && <span className="text-mute">{p.dex}</span>}
-            <a href={`https://solscan.io/token/${p.mint}`} target="_blank" rel="noreferrer" className="relative z-10 text-mute hover:text-ink" aria-label={`${p.symbol} on Solscan`} title="Solscan">
+            <a href={`https://solscan.io/token/${p.mint}`} target="_blank" rel="noreferrer" className="hit relative z-10 text-mute hover:text-ink" aria-label={`${p.symbol} on Solscan`} title="Solscan">
               <Icon name="link" size={11} />
             </a>
-            <a href={`https://www.geckoterminal.com/solana/pools/${p.pool}`} target="_blank" rel="noreferrer" className="relative z-10 text-mute hover:text-ink" aria-label={`${p.symbol} on GeckoTerminal`} title="GeckoTerminal pool">
+            <a href={`https://www.geckoterminal.com/solana/pools/${p.pool}`} target="_blank" rel="noreferrer" className="hit relative z-10 text-mute hover:text-ink" aria-label={`${p.symbol} on GeckoTerminal`} title="GeckoTerminal pool">
               <Icon name="globe" size={11} />
             </a>
           </div>
@@ -120,7 +120,7 @@ const PoolCard = memo(
           <Link
             href={`${marketHref("memes", p.mint)}${amount ? `?buy=${encodeURIComponent(amount)}` : ""}`}
             title={`Open the ticket with ${amount ?? "no"} SOL filled in`}
-            className="relative z-10 mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-btn px-2 text-[11px] font-semibold text-btn-ink hover:bg-btn-hover"
+            className="relative z-10 mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-btn px-2 text-[11px] font-semibold text-btn-ink hover:bg-btn-hover max-sm:h-11 max-sm:px-3.5 max-sm:text-[13px]"
           >
             <Icon name="bolt" size={10} /> {amount ?? "0"} <SolGlyph size={8} />
           </Link>
@@ -295,7 +295,7 @@ export default function TrenchesPage() {
             role="tab"
             aria-selected={mobile === i}
             onClick={() => setMobile(i as 0 | 1 | 2)}
-            className={cx("h-8 flex-1 truncate rounded-md px-1 text-[12px] font-medium", mobile === i ? "bg-select text-ink" : "bg-white/[0.04] text-mute")}
+            className={cx("h-11 flex-1 truncate rounded-lg px-1 text-[12px] font-medium", mobile === i ? "bg-select text-ink" : "bg-white/[0.04] text-mute")}
           >
             {c.title} <span className="num text-faint">{c.pools.length}</span>
           </button>

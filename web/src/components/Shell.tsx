@@ -190,7 +190,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
                   <span className={cx("h-2 w-2 shrink-0 rounded-full", w.active ? "bg-up" : "bg-white/20")} aria-hidden />
                   <span className="num text-[12px] font-medium">{shortAddress(w.address, 6)}</span>
                   <CopyButton value={w.address} label="Copy address" />
-                  <a href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" className="text-mute hover:text-ink" aria-label="Open on Solscan">
+                  <a href={`https://solscan.io/account/${w.address}`} target="_blank" rel="noreferrer" className="hit text-mute hover:text-ink" aria-label="Open on Solscan">
                     <Icon name="external" size={12} />
                   </a>
                   <span className="ml-auto text-[11px] capitalize text-mute">{w.kind}</span>
@@ -540,14 +540,14 @@ export function SubToolbar() {
     { icon: "history", label: "Activity", href: "/portfolio#activity" },
   ];
   return (
-    <div className="relative flex h-[30px] items-center gap-0.5 border-b border-line px-3">
+    <div className="relative flex h-11 items-center gap-0.5 border-b border-line px-2 sm:h-[30px] sm:px-3">
       {items.map((it) =>
         it.href ? (
-          <Link key={it.label} href={it.href} title={it.label} aria-label={it.label} className="flex h-6 w-7 items-center justify-center rounded text-mute hover:bg-white/5 hover:text-ink">
+          <Link key={it.label} href={it.href} title={it.label} aria-label={it.label} className="flex h-11 w-11 items-center justify-center rounded-lg text-mute hover:bg-white/5 hover:text-ink sm:h-6 sm:w-7 sm:rounded">
             <Icon name={it.icon} size={13} />
           </Link>
         ) : (
-          <button key={it.label} type="button" title={it.label} aria-label={it.label} onClick={it.onClick} className="flex h-6 w-7 items-center justify-center rounded text-mute hover:bg-white/5 hover:text-ink">
+          <button key={it.label} type="button" title={it.label} aria-label={it.label} onClick={it.onClick} className="flex h-11 w-11 items-center justify-center rounded-lg text-mute hover:bg-white/5 hover:text-ink sm:h-6 sm:w-7 sm:rounded">
             <Icon name={it.icon} size={13} />
           </button>
         ),
@@ -578,8 +578,8 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
   }, [path]);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
-      <div className="flex h-[52px] items-center gap-2 px-3 lg:px-5">
-        <Link href="/" className="mr-3 flex shrink-0 items-center gap-2" aria-label="XORR home">
+      <div className="flex h-14 items-center gap-2 px-3 sm:h-[52px] lg:px-5">
+        <Link href="/" className="mr-3 flex h-11 shrink-0 items-center gap-2 sm:h-auto" aria-label="XORR home">
           <Wordmark height={17} />
         </Link>
         <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
@@ -612,7 +612,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             type="button"
             onClick={onSearch}
             aria-label="Search markets"
-            className="inline-flex h-8 items-center gap-2 rounded-md border border-line-strong px-2 text-mute hover:bg-white/5 hover:text-ink"
+            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-line-strong text-mute hover:bg-white/5 hover:text-ink sm:h-8 sm:w-auto sm:rounded-md sm:px-2"
           >
             <Icon name="search" size={15} />
             <kbd className="hidden rounded bg-white/[0.06] px-1 text-[10px] font-medium xl:inline">⌘K</kbd>
@@ -621,7 +621,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             type="button"
             onClick={onDeposit}
             aria-label="Deposit"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-btn px-2.5 text-[13px] font-semibold text-btn-ink hover:bg-btn-hover sm:px-3"
+            className="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full bg-btn text-[13px] font-semibold text-btn-ink hover:bg-btn-hover sm:h-8 sm:w-auto sm:px-3"
           >
             <Icon name="wallet" size={14} />
             {/* The label makes room for the eight nav items between 1024 and 1280px. */}
@@ -647,7 +647,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             <CountBadge n={unread} className="absolute -right-1 -top-1 ring-2 ring-bg" />
           </Link>
           <div className="relative">
-            <button type="button" aria-label="Notifications" aria-expanded={menu === "bell"} onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
+            <button type="button" aria-label="Notifications" aria-expanded={menu === "bell"} onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-11 w-11 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink sm:h-8 sm:w-8">
               <Icon name="bell" size={15} />
             </button>
             <Notifications open={menu === "bell"} onClose={() => setMenu(null)} />
@@ -659,10 +659,10 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
               aria-haspopup="menu"
               aria-expanded={menu === "account"}
               onClick={() => setMenu(menu === "account" ? null : "account")}
-              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 ring-white/30 hover:text-ink aria-expanded:ring-2"
+              className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 ring-white/30 hover:text-ink aria-expanded:ring-2 sm:h-8 sm:w-8"
             >
               {myAvatar ? (
-                <img src={myAvatar} alt="" width={32} height={32} className="h-8 w-8" />
+                <img src={myAvatar} alt="" width={44} height={44} className="h-11 w-11 sm:h-8 sm:w-8" />
               ) : (
                 <Icon name="user" size={15} />
               )}
@@ -681,11 +681,12 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             href={n.href}
             aria-current={isActive(path, n.href) ? "page" : undefined}
             className={cx(
-              "flex h-9 shrink-0 items-center rounded-md px-3 text-[13px] font-medium",
-              isActive(path, n.href) ? "bg-select text-ink" : "text-ink-2",
+              "relative flex h-11 shrink-0 items-center rounded-lg px-3.5 text-[14px] font-medium",
+              isActive(path, n.href) ? "bg-select text-ink" : "text-mute",
             )}
           >
             {n.label}
+            {isActive(path, n.href) && <span aria-hidden className="absolute inset-x-3.5 bottom-1.5 h-[2px] rounded-full bg-lavender" />}
           </Link>
         ))}
       </nav>
@@ -709,12 +710,12 @@ function StatusBar({ onChat, onKeys }: { onChat: () => void; onKeys: () => void 
     { href: "/crews", label: "Crews", icon: "users" },
   ];
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 flex h-[34px] items-center gap-2 border-t border-line bg-bg px-3 text-[12px]">
+    <footer className="fixed inset-x-0 bottom-0 z-40 flex h-[var(--bar-h)] items-center gap-2 border-t border-line bg-bg px-3 text-[12px]">
       <button
         type="button"
         onClick={() => setQuickBuy({ preset: ((q.preset + 1) % 3) as 0 | 1 | 2 })}
         title="Quick Buy preset (click to cycle)"
-        className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded border border-line-strong bg-white/[0.04] px-1.5 text-[11px] font-semibold text-ink hover:bg-white/[0.08]"
+        className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-line-strong bg-white/[0.04] px-3 text-[12px] font-semibold text-ink hover:bg-white/[0.08] sm:h-[22px] sm:rounded sm:px-1.5 sm:text-[11px]"
       >
         <Icon name="list" size={11} /> PRESET {q.preset + 1}
         {amount && <span className="num font-medium text-mute">· {amount}</span>}
@@ -755,7 +756,7 @@ function StatusBar({ onChat, onKeys }: { onChat: () => void; onKeys: () => void 
         <button
           type="button"
           onClick={onChat}
-          className="inline-flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-md bg-chip px-2 text-[12px] font-medium text-ink hover:bg-[#28282d]"
+          className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-lg bg-chip px-3.5 text-[13px] font-medium text-ink hover:bg-[#28282d] sm:h-[24px] sm:rounded-md sm:px-2 sm:text-[12px]"
         >
           <Icon name="chat" size={12} /> Chat hub
         </button>
@@ -924,7 +925,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={{ openChat: (seed, agent) => setChat({ open: true, seed, agent }), openDeposit: () => setDeposit(true) }}>
-      <div className="min-h-dvh bg-bg pb-[34px]">
+      <div className="min-h-dvh bg-bg pb-[var(--bar-h)]">
         <TopNav onSearch={() => setSearch(true)} onDeposit={() => setDeposit(true)} />
         {toolbar && <SubToolbar />}
         {walletFailure && walletFailure.kind !== "beta" && (

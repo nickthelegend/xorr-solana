@@ -201,7 +201,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
   const last = rows.at(-1);
   return (
     <div className="flex h-full min-h-[340px] flex-col">
-      <div className="flex h-9 items-center gap-2 border-b border-line px-3 text-[12px]">
+      <div className="flex min-h-9 items-center gap-2 border-b border-line px-3 text-[12px]">
         <Tabs kind="pill" value={range} onChange={setRange} items={["1D", "1W", "1M"] as const} />
         <span className="mx-1 h-4 w-px bg-line-strong" />
         <div role="radiogroup" aria-label="Chart style" className="flex items-center gap-0.5">
@@ -212,7 +212,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
               role="radio"
               aria-checked={mode === m}
               onClick={() => setMode(m)}
-              className={cx("flex h-7 items-center gap-1 rounded px-2 text-[12px] [@media(pointer:coarse)]:h-10", mode === m ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink")}
+              className={cx("flex h-7 items-center gap-1 rounded px-2 text-[12px] max-sm:h-11 [@media(pointer:coarse)]:h-11", mode === m ? "bg-white/[0.07] text-ink" : "text-mute hover:text-ink")}
             >
               <Icon name={m === "candles" ? "candles" : "chart"} size={13} /> {m === "candles" ? "Candles" : "Line"}
             </button>
@@ -245,7 +245,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
       </div>
       <div className="flex h-6 items-center justify-between border-t border-line px-3 text-[10px] text-faint">
         <span>{rows.length ? `${rows.length} candles` : ""}</span>
-        <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noreferrer" className="hover:text-mute">
+        <a href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noreferrer" className="hit hover:text-mute">
           Charts by TradingView Lightweight Charts
         </a>
       </div>
@@ -511,7 +511,7 @@ function Terminal() {
     </div>
     {/* On a phone the ticket sits below the chart; Robinhood's bottom bar keeps the price and the way to it in reach. */}
     {meta.ok && (
-      <div className="fixed inset-x-0 bottom-[34px] z-30 flex items-center gap-3 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-[var(--bar-h)] z-30 flex items-center gap-3 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[12px] text-mute">{meta.symbol || meta.name}</div>
           <div className="num truncate text-[15px] font-semibold">

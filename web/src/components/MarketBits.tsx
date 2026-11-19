@@ -14,7 +14,7 @@ export function QuickBuyBox({ className, compact }: { className?: string; compac
   const amount = activeAmount(q, presets.data?.buySol);
   const amounts = q.amounts ?? (presets.data?.buySol.slice(0, 3) as [string, string, string] | undefined);
   return (
-    <div className={cx("flex h-8 items-center gap-1.5 rounded-md border border-line-strong pl-2.5 pr-1", className)}>
+    <div className={cx("flex h-8 items-center gap-1.5 rounded-md border border-line-strong pl-2.5 pr-1 max-sm:h-12 max-sm:rounded-xl max-sm:pl-3", className)}>
       <span className={cx("text-[12px] font-semibold", compact && "hidden sm:inline")}>Quick Buy</span>
       <input
         aria-label={`Quick Buy amount in SOL for preset ${q.preset + 1}`}
@@ -29,7 +29,7 @@ export function QuickBuyBox({ className, compact }: { className?: string; compac
           next[q.preset] = e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1").slice(0, 10);
           setQuickBuy({ amounts: next });
         }}
-        className="num w-12 bg-transparent text-[13px] text-ink-2 outline-none placeholder:text-faint focus:text-ink"
+        className="num w-12 bg-transparent text-[13px] text-ink-2 outline-none placeholder:text-faint focus:text-ink max-sm:h-11 max-sm:text-[15px]"
       />
       <span className="text-[11px] text-faint">SOL</span>
       <div role="radiogroup" aria-label="Quick Buy preset" className="flex items-center">
@@ -42,7 +42,7 @@ export function QuickBuyBox({ className, compact }: { className?: string; compac
             title={amounts ? `${p}: ${amounts[i]} SOL` : p}
             onClick={() => setQuickBuy({ preset: i as 0 | 1 | 2 })}
             className={cx(
-              "h-6 rounded px-1.5 text-[12px] font-semibold transition-colors",
+              "h-6 rounded px-1.5 text-[12px] font-semibold transition-colors max-sm:h-11 max-sm:min-w-11 max-sm:rounded-lg",
               q.preset === i ? "bg-select text-ink" : "text-mute hover:text-ink",
             )}
           >
@@ -65,7 +65,7 @@ export function TimeframeChips({ value, onChange, className }: { value: Timefram
           aria-checked={value === t.value}
           onClick={() => onChange(t.value)}
           className={cx(
-            "h-7 rounded px-2.5 text-[12px] font-medium transition-colors [@media(pointer:coarse)]:h-11",
+            "h-7 rounded px-2.5 text-[12px] font-medium transition-colors max-sm:h-11 max-sm:min-w-11 max-sm:rounded-lg [@media(pointer:coarse)]:h-11",
             value === t.value ? "bg-select text-ink" : "text-mute hover:text-ink",
           )}
         >

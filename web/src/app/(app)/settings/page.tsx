@@ -180,7 +180,7 @@ export default function SettingsPage() {
                 address ? (
                   <span className="inline-flex items-center gap-2">
                     <CopyButton value={address} label="Copy address" className="h-8 w-8 justify-center rounded-full hover:bg-white/5" />
-                    <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer" aria-label="Open on Solscan" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
+                    <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer" aria-label="Open on Solscan" className="hit inline-flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
                       <Icon name="external" size={13} />
                     </a>
                   </span>

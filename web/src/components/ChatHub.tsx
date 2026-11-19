@@ -165,7 +165,7 @@ export function AgentConversation({
   const [busy, setBusy] = useState(false);
   // The reply that arrived during this visit (by its time), which streams in; earlier ones draw whole.
   const [fresh, setFresh] = useState<number | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const turns = all[persona] ?? [];
   const agent = roster.data?.find((a) => (a.personaId ?? a.id) === persona && !a.custom);
 
@@ -175,7 +175,9 @@ export function AgentConversation({
     } catch {
       // Storage blocked: the conversation lasts as long as the page.
     }
-    end.current?.scrollIntoView({ block: "nearest" });
+    // Scroll the conversation itself to its newest line, never the page: on a phone the chat sits below the fold.
+    const box = log.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [all, busy]);
 
   async function send(preset?: string) {
@@ -232,7 +234,7 @@ export function AgentConversation({
               title={a?.name ?? p}
               onClick={() => setPersona(p)}
               className={cx(
-                "flex min-h-[36px] min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1 text-[12px] transition-colors",
+                "flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1 py-1 text-[12px] transition-colors sm:min-h-[36px]",
                 p === persona ? "bg-white/[0.08] text-ink" : "text-mute hover:text-ink",
               )}
             >
@@ -242,7 +244,7 @@ export function AgentConversation({
           );
         })}
       </div>
-      <div className="scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" role="log" aria-live="polite" aria-label={`Conversation with ${agent?.name ?? "the agent"}`}>
+      <div ref={log} className="scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" role="log" aria-live="polite" aria-label={`Conversation with ${agent?.name ?? "the agent"}`}>
         {turns.length === 0 && (
           <div className="rise-in flex flex-col items-center gap-2 py-6 text-center">
             <img src="/art/scenes/agent-thinking.png" alt="" width={96} height={96} className="float pop-in h-[84px] w-[84px] object-contain" />
@@ -259,7 +261,7 @@ export function AgentConversation({
                   disabled={busy}
                   data-q={q}
                   onClick={(e) => void send(e.currentTarget.dataset.q)}
-                  className="min-h-[40px] rounded-xl border border-line-strong px-3 py-2 text-left text-[12px] text-ink-2 transition-colors hover:border-white/25 hover:text-ink disabled:opacity-50"
+                  className="min-h-11 rounded-xl border border-line-strong px-3 py-2 text-left text-[12px] text-ink-2 transition-colors hover:border-white/25 hover:text-ink disabled:opacity-50"
                 >
                   {q}
                 </button>
@@ -319,7 +321,6 @@ export function AgentConversation({
             </div>
           </div>
         )}
-        <div ref={end} />
       </div>
       <form
         className="flex items-end gap-2 border-t border-line p-2"
@@ -367,7 +368,7 @@ export function ChatHub({ onClose, seed, agent }: { onClose: () => void; seed?: 
     <aside
       role="dialog"
       aria-label="Chat hub"
-      className="sheet-in-right fixed bottom-[34px] right-0 top-0 z-[55] flex w-full max-w-[420px] flex-col border-l border-line-strong bg-[#0d0d0f] shadow-2xl shadow-black/70 sm:top-[52px]"
+      className="sheet-in-right fixed bottom-[var(--bar-h)] right-0 top-0 z-[55] flex w-full max-w-[420px] flex-col border-l border-line-strong bg-[#0d0d0f] shadow-2xl shadow-black/70 sm:top-[52px]"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <Icon name="chat" size={15} className="text-ink" />

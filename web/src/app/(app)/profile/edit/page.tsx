@@ -181,7 +181,7 @@ function Editor({ current, wallet }: { current: Profile; wallet: string }) {
           </p>
         ) : null}
 
-        <div className="sticky bottom-[34px] z-20 -mx-1 flex flex-wrap items-center gap-3 bg-bg/95 px-1 py-3 backdrop-blur">
+        <div className="sticky bottom-[var(--bar-h)] z-20 -mx-1 flex flex-wrap items-center gap-3 bg-bg/95 px-1 py-3 backdrop-blur">
           <Pill type="submit" disabled={!canSave} className="min-w-[132px]">
             {saving ? "Saving…" : "Save changes"}
           </Pill>

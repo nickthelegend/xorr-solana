@@ -130,7 +130,7 @@ function CallCard({ m, now }: { m: CrewMessage; now: number | null }) {
           {m.copyCount} {m.copyCount === 1 ? "copy" : "copies"}
           {m.copiedByMe && " · you copied"}
         </span>
-        <Link href={href} className="inline-flex h-7 items-center gap-1 rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink hover:bg-btn-hover">
+        <Link href={href} className="inline-flex h-7 items-center gap-1 rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink hover:bg-btn-hover max-sm:h-11 max-sm:px-4 max-sm:text-[13px]">
           <Icon name="copy" size={12} /> Copy
         </Link>
       </div>
@@ -304,7 +304,7 @@ function Room({ crew }: { crew: string }) {
               ];
             const actions = (
               <span className={cx("flex shrink-0 items-center gap-0.5 self-center opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60", mine && "order-first")}>
-                <button type="button" onClick={() => setReplyTo(m)} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink" aria-label="Reply">
+                <button type="button" onClick={() => setReplyTo(m)} className="hit flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink" aria-label="Reply">
                   <Icon name="reply" size={14} />
                 </button>
                 {canPin && (
@@ -321,7 +321,7 @@ function Room({ crew }: { crew: string }) {
                   (cont ? (
                     <span className="w-8 shrink-0" />
                   ) : (
-                    <Link href={`/u/${m.author.wallet}`} aria-label={`${m.author.walletShort}'s profile`} className="mt-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold text-ink-2 hover:ring-2 hover:ring-white/30">
+                    <Link href={`/u/${m.author.wallet}`} aria-label={`${m.author.walletShort}'s profile`} className="hit mt-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-semibold text-ink-2 hover:ring-2 hover:ring-white/30">
                       {m.author.walletShort.slice(0, 2)}
                     </Link>
                   ))}
@@ -330,7 +330,7 @@ function Room({ crew }: { crew: string }) {
                   <div className={cx("min-w-0 rounded-2xl px-3 py-2", m.call ? "bg-transparent p-0" : mine ? "rounded-br-md bg-select" : "rounded-bl-md bg-raise")}>
                     {!cont && !mine && !m.call && (
                       <div className="mb-0.5 flex items-center gap-2 text-[12px]">
-                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-ink hover:underline">
+                        <Link href={`/u/${m.author.wallet}`} className="hit num font-semibold text-ink hover:underline">
                           {m.author.walletShort}
                         </Link>
                         {m.author.role && m.author.role !== "member" && <span className="text-[11px] capitalize text-mute">{m.author.role}</span>}
@@ -343,7 +343,7 @@ function Room({ crew }: { crew: string }) {
                     )}
                     {m.call && !cont && !mine && (
                       <div className="mb-1 flex items-center gap-2 text-[12px]">
-                        <Link href={`/u/${m.author.wallet}`} className="num font-semibold text-ink hover:underline">
+                        <Link href={`/u/${m.author.wallet}`} className="hit num font-semibold text-ink hover:underline">
                           {m.author.walletShort}
                         </Link>
                         {m.author.role && m.author.role !== "member" && <span className="text-[11px] capitalize text-mute">{m.author.role}</span>}
@@ -377,7 +377,7 @@ function Room({ crew }: { crew: string }) {
         {replyTo && (
           <div className="mb-2 flex items-center gap-2 rounded-md bg-white/[0.04] px-2 py-1 text-[11px] text-mute">
             <Icon name="reply" size={12} /> Replying to <span className="num text-ink-2">{replyTo.author.walletShort}</span>
-            <button type="button" onClick={() => setReplyTo(null)} className="ml-auto hover:text-ink" aria-label="Cancel reply">
+            <button type="button" onClick={() => setReplyTo(null)} className="hit ml-auto hover:text-ink" aria-label="Cancel reply">
               <Icon name="close" size={12} />
             </button>
           </div>
@@ -395,9 +395,9 @@ function Room({ crew }: { crew: string }) {
             onChange={(e) => setDraft(e.target.value.slice(0, 1000))}
             placeholder={myRole ? "Message the crew" : "Join this crew to post"}
             disabled={!myRole}
-            className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-bg px-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender disabled:opacity-50"
+            className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-bg px-3 text-[13px] outline-none placeholder:text-faint focus:border-lavender disabled:opacity-50 max-sm:h-11 max-sm:rounded-lg max-sm:text-[16px]"
           />
-          <Button type="submit" className="h-10" disabled={!draft.trim() || sending || !myRole} icon="send">
+          <Button type="submit" className="h-10 max-sm:h-11" disabled={!draft.trim() || sending || !myRole} icon="send">
             Send
           </Button>
         </div>
@@ -478,7 +478,7 @@ function Crews() {
         <aside className="min-h-0 overflow-hidden rounded-panel bg-panel">
           <div className="flex h-9 items-center justify-between border-b border-line px-3 text-[12px] text-mute">
             <span>My crews</span>
-            <button type="button" aria-label="Create or join a crew" onClick={() => setDialog(true)} className="text-mute hover:text-ink">
+            <button type="button" aria-label="Create or join a crew" onClick={() => setDialog(true)} className="hit text-mute hover:text-ink">
               <Icon name="plus" size={14} />
             </button>
           </div>
@@ -544,7 +544,7 @@ function Crews() {
                 action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}
               />
               {(discover.data?.crews.length ?? 0) > 0 && (
-                <button type="button" onClick={() => setTab("discover")} className="-mt-6 text-[12px] text-ink hover:underline">
+                <button type="button" onClick={() => setTab("discover")} className="-mt-6 min-h-11 text-[12px] text-ink hover:underline">
                   Or browse {discover.data!.crews.length} public crew{discover.data!.crews.length === 1 ? "" : "s"}
                 </button>
               )}

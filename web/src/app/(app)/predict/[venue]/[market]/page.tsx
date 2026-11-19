@@ -280,7 +280,7 @@ function Detail() {
     <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-3 px-3 py-4 pb-[80px] lg:grid-cols-[minmax(0,1fr)_360px] lg:px-5 lg:pb-4">
       <div className="rise-in min-w-0 space-y-3">
         <section className="rounded-[18px] bg-panel p-4 sm:p-5">
-          <Link href="/predict" className="mb-3 inline-flex h-8 items-center gap-1 rounded-full pr-2 text-[12px] text-mute hover:text-ink">
+          <Link href="/predict" className="mb-3 inline-flex h-11 items-center gap-1 sm:h-8 rounded-full pr-2 text-[12px] text-mute hover:text-ink">
             <Icon name="chevronLeft" size={12} /> Predict
           </Link>
           {m.error && !d ? (
@@ -360,7 +360,7 @@ function Detail() {
                 const here = o.market === market;
                 return (
                   <li key={o.market} className={cx("flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0", here && "bg-select/40")}>
-                    <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}`} className="min-w-0 flex-1 hover:underline">
+                    <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}`} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center hover:underline">
                       <span className="block truncate text-[13px] font-medium">{o.title}</span>
                       <span className="num text-[11px] text-faint">{o.volume != null ? `${compactUsd(o.volume)} Vol.` : "—"}</span>
                     </Link>
@@ -373,7 +373,7 @@ function Detail() {
                         No {cents(o.no)}
                       </Link>
                     </div>
-                    <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}`} aria-label={`Trade ${o.title}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-raise text-ink-2 sm:hidden">
+                    <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}`} aria-label={`Trade ${o.title}`} className="flex h-11 w-11 items-center justify-center rounded-lg bg-raise text-ink-2 sm:hidden">
                       <Icon name="chevronRight" size={14} />
                     </Link>
                   </li>
@@ -416,7 +416,7 @@ function Detail() {
                     <span className="num">{shortAddress(d.address, 6)}</span>
                     <CopyButton value={d.address} label="Copy market address" />
                     {venue !== "pmamm" || !devnetPreview ? (
-                      <a href={`https://solscan.io/account/${d.address}`} target="_blank" rel="noreferrer" className="text-mute hover:text-ink" aria-label="Open on Solscan">
+                      <a href={`https://solscan.io/account/${d.address}`} target="_blank" rel="noreferrer" className="hit text-mute hover:text-ink" aria-label="Open on Solscan">
                         <Icon name="external" size={12} />
                       </a>
                     ) : null}
@@ -476,7 +476,7 @@ function Detail() {
                 aria-label="Amount in USDC"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-                className="num w-28 min-w-0 bg-transparent text-right text-[24px] font-semibold outline-none"
+                className="num h-11 w-28 min-w-0 bg-transparent text-right text-[24px] font-semibold outline-none"
               />
             </label>
             <div className="mt-2 flex justify-end gap-1.5">
@@ -485,7 +485,7 @@ function Detail() {
                   key={v}
                   type="button"
                   onClick={() => setAmount(String(Number((Number(amount) || 0) + v)))}
-                  className="num h-8 min-w-[44px] rounded-full bg-raise px-2.5 text-[12px] text-ink-2 hover:text-ink"
+                  className="num h-8 min-w-[44px] rounded-full bg-raise px-2.5 text-[12px] text-ink-2 hover:text-ink max-sm:h-11 max-sm:px-3.5 max-sm:text-[13px]"
                 >
                   +${v}
                 </button>
@@ -550,7 +550,7 @@ function Detail() {
       )}
       {/* Polymarket's phone bar: both sides in reach while reading the chart and outcomes. */}
       {d && venue !== "world" && (
-        <div className="fixed inset-x-0 bottom-[34px] z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-[var(--bar-h)] z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2 backdrop-blur lg:hidden">
           {(["yes", "no"] as const).map((s) => (
             <a
               key={s}

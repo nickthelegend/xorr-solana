@@ -70,7 +70,7 @@ export function Button({
     <button
       type="button"
       className={cx(
-        "press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:coarse)]:min-h-11",
+        "press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45 max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11",
         size === "sm" && "h-7 px-2.5 text-[12px]",
         size === "md" && "h-8 px-3 text-[13px]",
         size === "lg" && "h-11 px-4 text-[14px]",
@@ -98,7 +98,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "press inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+        "press inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors max-sm:h-11 max-sm:w-11 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
         active ? "bg-white/10 text-ink" : "text-ink-2 hover:bg-white/5 hover:text-ink",
         className,
       )}
@@ -161,8 +161,8 @@ export function Tabs<T extends string>({
             type="button"
             onClick={() => onChange(v)}
             className={cx(
-              // Touch screens get 44px targets; a mouse keeps the terminal's dense rows.
-              "whitespace-nowrap transition-colors [@media(pointer:coarse)]:min-h-11",
+              // Phones and touch screens get 44px targets; a mouse on a wide screen keeps the dense rows.
+              "whitespace-nowrap transition-colors max-sm:min-h-11 [@media(pointer:coarse)]:min-h-11",
               kind === "pill" && "h-7 rounded px-2.5 text-[12px] font-medium",
               kind === "pill" && (on ? "bg-select text-ink" : "text-mute hover:text-ink"),
               kind === "plain" && "h-8 rounded-md px-3 text-[13px] font-medium",
@@ -311,7 +311,7 @@ export function Star({ on, onToggle, label, className }: { on: boolean; onToggle
         e.stopPropagation();
         onToggle();
       }}
-      className={cx("relative z-10 inline-flex h-5 w-5 items-center justify-center rounded transition-colors", on ? "text-warn" : "text-faint hover:text-ink", className)}
+      className={cx("hit relative z-10 inline-flex h-5 w-5 items-center justify-center rounded transition-colors", on ? "text-warn" : "text-faint hover:text-ink", className)}
     >
       <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
         <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
@@ -528,7 +528,7 @@ export function InfoTip({ children, label = "More info", className, align = "cen
         }}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-full text-faint transition-colors hover:text-ink [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+        className="hit inline-flex h-5 w-5 items-center justify-center rounded-full text-faint transition-colors hover:text-ink"
       >
         <Icon name="info" size={13} />
       </button>
@@ -563,7 +563,7 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
           setTimeout(() => setDone(false), 1200);
         });
       }}
-      className={cx("inline-flex items-center text-mute transition-colors hover:text-ink", className)}
+      className={cx("hit inline-flex items-center text-mute transition-colors hover:text-ink", className)}
     >
       <Icon name={done ? "check" : "copy"} size={12} />
     </button>

@@ -10,7 +10,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import dynamic from "next/dynamic";
 import { AgentConversation } from "@/components/ChatHub";
-import { Button, Change, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
+import { Button, Change, Empty, Failure, InfoTip, Skeleton, Tabs } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import { age, duration, signedUsd, usd } from "@/lib/format";
 import { prime, useApi } from "@/lib/useApi";
@@ -77,7 +77,7 @@ export default function AgentPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-3 px-3 py-4 lg:px-5 xl:grid-cols-[minmax(0,1fr)_400px]">
     <div className="min-w-0 space-y-2">
-      <Link href="/agents" className="mb-1 inline-flex h-8 items-center gap-1 text-[12px] text-mute hover:text-ink">
+      <Link href="/agents" className="mb-1 inline-flex h-11 sm:h-8 items-center gap-1 text-[12px] text-mute hover:text-ink">
         <Icon name="chevronLeft" size={12} /> Arena
       </Link>
       <section className="flex flex-wrap items-center gap-4 rounded-panel bg-panel p-4">
@@ -88,7 +88,7 @@ export default function AgentPage() {
         >
           {name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[calc(100%-64px)] sm:basis-auto">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-[18px] font-semibold">{board.loading && !row && !agent ? <Skeleton className="h-5 w-40" /> : name}</h1>
             {agent && (agent.hired ? <span className="rounded bg-up/15 px-1.5 text-[11px] font-medium text-up">Hired</span> : <span className="rounded bg-white/[0.06] px-1.5 text-[11px] text-mute">Not hired</span>)}
@@ -96,12 +96,12 @@ export default function AgentPage() {
           </div>
           <p className="mt-0.5 text-[12px] text-mute">{agent?.role ?? row?.role ?? ""}</p>
         </div>
-        <div className="flex gap-2">
-          <a href="#ask" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-chip px-3 text-[13px] font-semibold text-ink hover:bg-[#26272a] xl:hidden">
+        <div className="flex w-full gap-2 sm:w-auto">
+          <a href="#ask" className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-chip px-3 text-[13px] font-semibold text-ink hover:bg-[#28282d] sm:h-8 sm:flex-none xl:hidden">
             <Icon name="chat" size={14} /> Ask {name.split(" ")[0]}
           </a>
           {agent && (
-            <Button kind={agent.hired ? "outline" : "primary"} disabled={busy} onClick={() => void toggleHire()}>
+            <Button kind={agent.hired ? "outline" : "primary"} disabled={busy} onClick={() => void toggleHire()} className="max-sm:flex-1">
               {busy ? "Saving…" : agent.hired ? "Let go" : "Hire"}
             </Button>
           )}
@@ -117,13 +117,13 @@ export default function AgentPage() {
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
-          { label: "30-day P&L", value: row ? <Change value={row.pnl30d}>{row.trades ? signedUsd(row.pnl30d) : "$0.00"}</Change> : "—", sub: row?.trades ? "from this wallet's fills" : "no trades yet" },
+          { label: "30-day P&L", value: row ? <Change value={row.pnl30d}>{row.trades ? signedUsd(row.pnl30d) : "$0.00"}</Change> : "—", sub: row?.trades ? "this wallet" : "no trades yet" },
           { label: "Trades", value: row ? String(row.trades) : "—", sub: "last 30 days" },
           { label: "Win rate", value: row?.trades ? `${row.win}%` : "—", sub: row?.trades ? `${Math.round((row.win / 100) * row.trades)} of ${row.trades} in profit` : "no trades yet" },
           {
             label: "Agent wallet",
             value: last?.walletUsdc != null ? usd(last.walletUsdc) : "—",
-            sub: last?.walletUsdc != null ? `USDC, read ${age(last.at)} ago` : agent?.hired ? "not funded, or not readable" : "hire to give it a wallet",
+            sub: last?.walletUsdc != null ? `USDC, ${age(last.at)} ago` : agent?.hired ? "not funded" : "not hired",
           },
         ].map((s) => (
           <div key={s.label} className="overflow-hidden rounded-panel bg-panel p-3.5">
@@ -174,10 +174,12 @@ export default function AgentPage() {
             <ValueChart points={chartPoints} className="absolute inset-0" />
           )}
         </div>
-        <p className={cx("border-t border-line px-3 py-2 text-[11px] text-faint")}>
+        <p className="flex items-center gap-1 border-t border-line px-3 py-2 text-[11px] text-faint">
           {points.length} recorded point{points.length === 1 ? "" : "s"}
-          {first ? `, the first ${age(first.at)} ago` : ""}. Each is the 30-day record the leaderboard computes from this wallet&apos;s
-          fills at that moment; nothing is back-filled.
+          {first ? ` · first ${age(first.at)} ago` : ""}
+          <InfoTip label="About these points" align="left">
+            Each is the 30-day record the leaderboard computes from this wallet&apos;s fills at that moment; nothing is back-filled.
+          </InfoTip>
         </p>
       </section>
     </div>

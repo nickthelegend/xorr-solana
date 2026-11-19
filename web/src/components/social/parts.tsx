@@ -182,7 +182,7 @@ export function RowsSkeleton({ rows = 4, mark = 40, className }: { rows?: number
 type PillKind = "primary" | "grey" | "ghost" | "danger";
 const PILL: Record<PillKind, string> = {
   primary: "bg-btn text-btn-ink hover:bg-btn-hover",
-  grey: "bg-chip text-ink hover:bg-[#26272a]",
+  grey: "bg-chip text-ink hover:bg-[#28282d]",
   ghost: "text-ink-2 hover:bg-white/5 hover:text-ink",
   danger: "bg-down/12 text-down hover:bg-down/20",
 };
@@ -214,7 +214,7 @@ export function PillLink({ href, kind = "primary", icon, className, children, ..
 
 export function RoundIcon({ icon, label, onClick, href, className }: { icon: IconName; label: string; onClick?: () => void; href?: string; className?: string }) {
   const cls = cx(
-    "sx-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chip text-ink hover:bg-[#26272a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 sm:h-10 sm:w-10",
+    "sx-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-chip text-ink hover:bg-[#28282d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 sm:h-10 sm:w-10",
     className,
   );
   return href ? (

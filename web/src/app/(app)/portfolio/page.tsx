@@ -59,15 +59,15 @@ function Checklist() {
       <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
         {steps.map((s) => {
           const action = s.done ? null : s.action.href === "#deposit" ? (
-            <button type="button" onClick={openDeposit} className="text-[12px] font-semibold text-ink hover:underline">
+            <button type="button" onClick={openDeposit} className="hit text-[12px] font-semibold text-ink hover:underline">
               {s.action.label}
             </button>
           ) : s.action.href.startsWith("http") ? (
-            <a href={s.action.href} target="_blank" rel="noreferrer" className="text-[12px] font-semibold text-ink hover:underline">
+            <a href={s.action.href} target="_blank" rel="noreferrer" className="hit text-[12px] font-semibold text-ink hover:underline">
               {s.action.label}
             </a>
           ) : (
-            <Link href={s.action.href} className="text-[12px] font-semibold text-ink hover:underline">
+            <Link href={s.action.href} className="hit text-[12px] font-semibold text-ink hover:underline">
               {s.action.label}
             </Link>
           );
@@ -165,7 +165,7 @@ export default function PortfolioPage() {
           <Button icon="wallet" onClick={openDeposit}>
             Deposit
           </Button>
-          <Link href="/" className="inline-flex h-8 items-center rounded-full border border-line-strong px-3 text-[13px] text-ink-2 hover:bg-white/5 hover:text-ink">
+          <Link href="/" className="inline-flex h-8 items-center rounded-full border max-sm:h-11 max-sm:px-4 border-line-strong px-3 text-[13px] text-ink-2 hover:bg-white/5 hover:text-ink">
             Trade
           </Link>
         </div>
@@ -326,7 +326,7 @@ export default function PortfolioPage() {
                     <td className="num px-4">{units(h.units, h.symbol === "SOL" ? 4 : 2)}</td>
                     <td className="num px-4">{usd(h.usd)}</td>
                     <td className="px-4 text-right">
-                      <button type="button" onClick={openDeposit} className="text-[12px] font-medium text-ink hover:underline">
+                      <button type="button" onClick={openDeposit} className="hit text-[12px] font-medium text-ink hover:underline">
                         Deposit
                       </button>
                     </td>

@@ -433,7 +433,7 @@ export function Crumbs({ items }: { items: { label: string; href?: string }[] })
         <span key={`${it.label}${i}`} className="flex min-w-0 items-center gap-1">
           {i > 0 && <Icon name="chevronRight" size={12} className="shrink-0 text-faint" />}
           {it.href ? (
-            <Link href={it.href} className="shrink-0 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
+            <Link href={it.href} className="hit shrink-0 rounded hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
               {it.label}
             </Link>
           ) : (

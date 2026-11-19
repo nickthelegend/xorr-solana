@@ -115,7 +115,7 @@ export function OrderTicket({
           type="button"
           onClick={() => setSide("buy")}
           className={cx(
-            "h-9 rounded-md text-[13px] font-semibold transition-colors",
+            "h-9 rounded-md text-[13px] font-semibold transition-colors max-sm:h-11",
             side === "buy" ? "bg-btn text-btn-ink" : "border border-line-strong text-ink-2 hover:text-ink",
           )}
         >
@@ -125,7 +125,7 @@ export function OrderTicket({
           type="button"
           onClick={() => setSide("sell")}
           className={cx(
-            "h-9 rounded-md text-[13px] font-semibold transition-colors",
+            "h-9 rounded-md text-[13px] font-semibold transition-colors max-sm:h-11",
             side === "sell" ? "bg-down text-white" : "border border-line-strong text-ink-2 hover:text-ink",
           )}
         >
@@ -188,7 +188,7 @@ export function OrderTicket({
                     type="button"
                     onClick={() => setPercent(p)}
                     className={cx(
-                      "num h-9 rounded-md text-[13px] font-medium",
+                      "num h-9 rounded-md text-[13px] font-medium max-sm:h-11",
                       percent === p ? "bg-select text-ink" : "bg-white/[0.05] text-ink-2 hover:bg-white/10",
                     )}
                   >
@@ -199,14 +199,14 @@ export function OrderTicket({
             </div>
           ) : (
             <div className="overflow-hidden rounded-md border border-line-strong">
-              <label className="flex h-10 items-center gap-2 bg-white/[0.03] px-3">
+              <label className="flex h-10 items-center gap-2 bg-white/[0.03] px-3 max-sm:h-12">
                 <span className="text-[11px] font-semibold uppercase tracking-wide text-mute">Amount</span>
                 <input
                   inputMode="decimal"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
                   placeholder="0.0"
-                  className="num min-w-0 flex-1 bg-transparent text-right text-[14px] outline-none placeholder:text-faint"
+                  className="num min-w-0 flex-1 self-stretch bg-transparent text-right text-[14px] outline-none placeholder:text-faint max-sm:text-[16px]"
                 />
                 <span className="text-[12px] text-ink-2">{unit}</span>
               </label>
@@ -217,7 +217,7 @@ export function OrderTicket({
                     type="button"
                     onClick={() => setAmount(c)}
                     className={cx(
-                      "num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5",
+                      "num h-8 border-r border-line-strong text-[12px] last:border-r-0 hover:bg-white/5 max-sm:h-11 max-sm:text-[13px]",
                       amount === c ? "text-ink" : "text-ink-2",
                     )}
                   >
@@ -253,7 +253,7 @@ export function OrderTicket({
                   key={b}
                   type="button"
                   onClick={() => setSlippage(b)}
-                  className={cx("num rounded px-1.5 py-0.5", slippage === b ? "bg-select text-ink" : "hover:text-ink")}
+                  className={cx("hit num rounded px-1.5 py-0.5 max-sm:px-2.5 max-sm:py-1.5", slippage === b ? "bg-select text-ink" : "hover:text-ink")}
                 >
                   {b / 100}%
                 </button>

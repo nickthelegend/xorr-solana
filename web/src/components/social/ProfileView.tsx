@@ -135,7 +135,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
               <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[13px] text-mute">
                 <span className="num truncate">{personSub(p, wallet)}</span>
                 <CopyButton value={wallet} label="Copy wallet address" className="h-6 w-6 justify-center" />
-                <a href={`https://solscan.io/account/${wallet}`} target="_blank" rel="noreferrer" aria-label="Open the wallet on Solscan" className="inline-flex h-6 w-6 items-center justify-center text-mute hover:text-ink">
+                <a href={`https://solscan.io/account/${wallet}`} target="_blank" rel="noreferrer" aria-label="Open the wallet on Solscan" className="hit inline-flex h-6 w-6 items-center justify-center text-mute hover:text-ink">
                   <Icon name="external" size={12} />
                 </a>
               </div>
@@ -144,10 +144,9 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
           {p?.bio ? (
             <p className="mt-3 max-w-[560px] whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{p.bio}</p>
           ) : isMe && !loadingIdentity && !p?.handle ? (
-            <p className="mt-3 text-[13px] text-faint">
-              Add a name and handle so people can find you.{" "}
-              <Link href="/profile/edit" className="text-ink hover:underline">
-                Edit profile
+            <p className="mt-3 text-[13px]">
+              <Link href="/profile/edit" className="hit text-ink hover:underline">
+                Add a name and handle
               </Link>
             </p>
           ) : null}

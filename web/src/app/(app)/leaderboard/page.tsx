@@ -176,7 +176,7 @@ export default function LeaderboardPage() {
           {/* The table */}
           <section className="overflow-hidden rounded-panel bg-panel">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-              <label className="flex h-10 min-w-0 flex-1 basis-[220px] items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
+              <label className="flex h-10 min-w-0 flex-1 basis-[220px] items-center gap-2 rounded-full bg-raise px-3.5 max-sm:h-11 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
                 <Icon name="search" size={15} />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by wallet" aria-label="Search callers by wallet" className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
               </label>

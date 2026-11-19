@@ -198,7 +198,7 @@ export default function SafetyPage() {
             {state === "unknown" ? (
               <Failure error={delegation.error} onRetry={delegation.reload} compact />
             ) : stopped ? (
-              <a href={`https://solscan.io/tx/${stopped}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-4 text-[13px] font-semibold text-ink hover:bg-[#26272a]">
+              <a href={`https://solscan.io/tx/${stopped}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-4 text-[13px] font-semibold text-ink hover:bg-[#28282d]">
                 The stop on Solscan <Icon name="external" size={13} />
               </a>
             ) : live ? (

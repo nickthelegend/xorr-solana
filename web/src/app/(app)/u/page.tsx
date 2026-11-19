@@ -87,7 +87,7 @@ export default function FindPeoplePage() {
         <div className="flex items-center justify-between px-4 pb-1 pt-4">
           <h2 className="text-[14px] font-semibold">{words.length >= 2 ? "People" : "Top callers to follow"}</h2>
           {words.length < 2 && (
-            <Link href="/leaderboard" className="text-[12px] font-medium text-ink hover:underline">
+            <Link href="/leaderboard" className="hit text-[12px] font-medium text-ink hover:underline">
               See the board
             </Link>
           )}

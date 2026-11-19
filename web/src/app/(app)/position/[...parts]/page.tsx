@@ -111,7 +111,7 @@ function Header({ base, perp, market, venue, venueLabel, owner }: { base: string
         </div>
       </div>
       {owner && (
-        <Link href={`/u/${owner}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-chip pl-1 pr-3.5 text-[12px] transition-colors hover:bg-[#26272a]" title={owner}>
+        <Link href={`/u/${owner}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-chip pl-1 pr-3.5 text-[12px] transition-colors hover:bg-[#28282d]" title={owner}>
           <PersonAvatar wallet={owner} avatar={who.data?.avatar} size={32} />
           <span className="max-w-[160px] truncate font-medium">{personName(who.data, owner)}</span>
         </Link>

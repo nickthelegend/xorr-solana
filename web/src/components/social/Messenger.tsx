@@ -44,8 +44,9 @@ export function useFillHeight<T extends HTMLElement>(gap = 12) {
     if (!el) return;
     const measure = () => {
       const top = el.getBoundingClientRect().top + window.scrollY;
-      // 34px: the fixed status bar at the foot of the signed-in frame.
-      setH(Math.max(420, window.innerHeight - top - 34 - gap));
+      // The fixed status bar at the foot of the signed-in frame (--bar-h: 34px, 52px on a phone).
+      const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-h")) || 34;
+      setH(Math.max(420, window.innerHeight - top - bar - gap));
     };
     measure();
     window.addEventListener("resize", measure);
@@ -172,7 +173,7 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
     <div className="flex h-full min-h-0 flex-col">
       {header}
       <div className="px-3 pb-2">
-        <label className="flex h-10 items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-lavender/50">
+        <label className="flex h-10 items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 max-sm:h-11 focus-within:ring-lavender/50">
           <Icon name="search" size={15} />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations or people" aria-label="Search conversations or people" className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
           {q && (
@@ -196,7 +197,7 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
           <div className="mx-1 flex items-center gap-3 rounded-[14px] px-3 py-3">
             <img src="/art/scenes/follow.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
             <p className="text-[12px] leading-snug text-mute">
-              No chats yet. Open a profile and press Message.{" "}
+              No chats yet ·{" "}
               <Link href="/u" className="text-ink hover:underline">
                 Find people
               </Link>
@@ -355,7 +356,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
               <PersonAvatar wallet={wallet} avatar={avatar} size={80} />
               <div className="mt-2 text-[16px] font-semibold">{name}</div>
               <div className="num text-[12px] text-mute">{personSub(data?.with, wallet)}</div>
-              <Link href={`/u/${wallet}`} className="mt-3 inline-flex h-8 items-center rounded-full bg-chip px-3.5 text-[12px] font-semibold text-ink hover:bg-[#26272a]">
+              <Link href={`/u/${wallet}`} className="mt-3 inline-flex h-11 items-center rounded-full bg-chip px-4 text-[12px] font-semibold text-ink hover:bg-[#28282d] sm:h-8 sm:px-3.5">
                 View profile
               </Link>
             </div>
