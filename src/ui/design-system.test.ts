@@ -318,12 +318,14 @@ describe('motion — animations.md', () => {
 
     it('a room animates the messages that arrived, never the history it opened with', () => {
       const src = read('MessageIn.tsx');
-      expect(src).toMatch(/history\.current === null\) history\.current = new Set\(ids\)/);
+      expect(src).toMatch(/if \(ready && history === null\) setHistory\(new Set\(ids\)\)/);
       expect(src).not.toMatch(/Date\.now|setTimeout|setInterval/);
     });
 
     it('the first tab does not fade — only a change of tab does', () => {
-      expect(read('TabFade.tsx')).toMatch(/fades=\{opened\.current\}/);
+      const src = read('TabFade.tsx');
+      expect(src).toMatch(/const \[first\] = useState\(tab\)/);
+      expect(src).toMatch(/const fades = changed \|\| tab !== first/);
     });
   });
 

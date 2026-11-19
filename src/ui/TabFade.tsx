@@ -11,7 +11,7 @@
  *
  * Under reduced motion the new content is simply there.
  */
-import React, { createContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useEffect, useState } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { duration, timing, useReducedMotion } from './motion';
@@ -30,13 +30,17 @@ export interface TabFadeProps {
 }
 
 export function TabFade({ tab, children, style }: TabFadeProps) {
-  /* False for the first tab's render only: the screen's own arrival covers it. */
-  const opened = useRef(false);
-  useEffect(() => {
-    opened.current = true;
-  }, []);
+  /*
+   * The tab the screen opened on does not fade: the screen's own arrival covers it. Once the tab has changed, every
+   * tab fades in, the first one included when it is chosen again. Derived during render (React's pattern for state
+   * that follows a prop), so the new tab's first frame already knows to start transparent.
+   */
+  const [first] = useState(tab);
+  const [changed, setChanged] = useState(false);
+  if (!changed && tab !== first) setChanged(true);
+  const fades = changed || tab !== first;
   return (
-    <Fade key={tab} fades={opened.current} style={style}>
+    <Fade key={tab} fades={fades} style={style}>
       {children}
     </Fade>
   );

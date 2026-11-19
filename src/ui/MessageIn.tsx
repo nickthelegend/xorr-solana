@@ -12,7 +12,7 @@
  *
  * Under reduced motion the message is simply there.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { arrival, duration, MESSAGE_RISE, useReducedMotion } from './motion';
@@ -22,9 +22,10 @@ import { arrival, duration, MESSAGE_RISE, useReducedMotion } from './motion';
  * landed, the thread was restored); the ids present then are the history. Before then nothing counts as new.
  */
 export function useArrivals<Id extends string | number>(ids: readonly Id[], ready: boolean): (id: Id) => boolean {
-  const history = useRef<ReadonlySet<Id> | null>(null);
-  if (ready && history.current === null) history.current = new Set(ids);
-  return (id: Id) => history.current !== null && !history.current.has(id);
+  // Taken once, during the render where the history is first there (React's pattern for state that follows a prop).
+  const [history, setHistory] = useState<ReadonlySet<Id> | null>(null);
+  if (ready && history === null) setHistory(new Set(ids));
+  return (id: Id) => history !== null && !history.has(id);
 }
 
 export interface MessageInProps {
