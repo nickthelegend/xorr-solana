@@ -38,6 +38,7 @@ import { useAsync } from '@/data/useAsync';
 import { useRefreshControl } from '@/ui/useRefreshControl';
 import type { Alert } from '@/data/types';
 import { useGoBack } from '@/nav/useGoBack';
+import { ListRise } from '@/ui/ListRise';
 
 /** The empty list's scene (2026-11-19 ChatGPT art). */
 const ALERTS_ART = require('../assets/art/scenes/alerts-empty.png');
@@ -212,19 +213,20 @@ function PhoneAlerts() {
                   <EmptyList list="alerts" art={ALERTS_ART} />
                 </View>
               ) : null}
-              {(data ?? []).map((a) => (
-                <SwitchRow
-                  key={a.id}
-                  label={a.name}
-                  // The caption changes with state, as design.md §5 requires.
-                  caption={(v) => (v ? firedCaption(a) : 'Off')}
-                  on={alertOn(a)}
-                  onChange={(next) =>
-                    void save(a.id, next, settledAt, setAlertSaves, () => repos.alerts.setEnabled(a.id, next), a.name)
-                  }
-                  height={ROW_H}
-                  compact
-                />
+              {(data ?? []).map((a, i) => (
+                <ListRise key={a.id} index={i}>
+                  <SwitchRow
+                    label={a.name}
+                    // The caption changes with state, as design.md §5 requires.
+                    caption={(v) => (v ? firedCaption(a) : 'Off')}
+                    on={alertOn(a)}
+                    onChange={(next) =>
+                      void save(a.id, next, settledAt, setAlertSaves, () => repos.alerts.setEnabled(a.id, next), a.name)
+                    }
+                    height={ROW_H}
+                    compact
+                  />
+                </ListRise>
               ))}
             </Panel>
 
@@ -233,7 +235,7 @@ function PhoneAlerts() {
               so muting the routine fills never also mutes "your cap stopped a trade".
             */}
             <Text variant="section" style={{ marginTop: space.s20, marginBottom: space.s8 }}>
-              What the bot tells you
+              What your agent tells you
             </Text>
             {prefs.error && !prefs.data ? <ErrorState error={prefs.error} onRetry={prefs.reload} /> : null}
             {prefs.data?.length ? (

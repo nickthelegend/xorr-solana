@@ -32,6 +32,7 @@ import {
   space,
 } from '@/ui';
 import { useRefreshControl } from '@/ui/useRefreshControl';
+import { ListRise } from '@/ui/ListRise';
 
 const EMPTY_ART = require('../../assets/art/empty-wallet.png');
 
@@ -89,8 +90,9 @@ function PhoneTrades() {
         >
           {refresh.notice}
           {/* One grey card per day, a section title over it, like Settings' groups. */}
-          {groups.map((g) => (
-            <View key={g.day} style={{ gap: space.s8 }}>
+          {/* Each day's card arrives on the row beat, capped, so a long history is in place at once. */}
+          {groups.map((g, i) => (
+            <ListRise key={g.day} index={i} style={{ gap: space.s8 }}>
               <Text variant="section">{g.day}</Text>
               <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
                 {g.rows.map((f) => (
@@ -116,7 +118,7 @@ function PhoneTrades() {
                   </Press>
                 ))}
               </Panel>
-            </View>
+            </ListRise>
           ))}
         </ScrollView>
       )}

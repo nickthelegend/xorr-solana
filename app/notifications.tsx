@@ -32,6 +32,8 @@ import { useAsync } from '@/data/useAsync';
 import { errorText } from '@/data/apiError';
 import { system, type NotificationPref } from '@/data/system';
 import { useRegisterDevice } from '@/notifications/useRegisterDevice';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
 
 function PhoneNotifications() {
   const goBack = useGoBack();
@@ -125,28 +127,29 @@ function PhoneNotifications() {
             ) : null}
 
             {/* Sanctum's settings card (2026-11-19): a section title over one grey card of switches. */}
-            <Text variant="section" style={{ marginBottom: space.s8 }}>
-              What the bot tells you
-            </Text>
-            <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
-              {data.map((p) => (
-                <SwitchRow
-                  key={p.kind}
-                  label={p.label}
-                  on={enabledFor(p)}
-                  caption={() => p.detail}
-                  onChange={(on) => void save(p, on)}
-                />
-              ))}
-            </Panel>
-            <Text variant="footnote" color={colors.ink40} style={{ marginTop: space.s14, paddingHorizontal: space.s4 }}>
-              {/*
-                Said out loud because it is the one people turn off first and regret. The trade that
-                did not happen is the one you need to hear about.
-              */}
-              Turning off &quot;a trade was stopped&quot; means the limits can refuse something and
-              you will not hear about it until you open the app.
-            </Text>
+            <Rise index={0}>
+              <Text variant="section" style={{ marginBottom: space.s8 }}>
+                What your agent tells you
+              </Text>
+            </Rise>
+            <Rise index={1}>
+              <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+                {data.map((p, i) => (
+                  <ListRise key={p.kind} index={i} from={1}>
+                    <SwitchRow label={p.label} on={enabledFor(p)} caption={() => p.detail} onChange={(on) => void save(p, on)} />
+                  </ListRise>
+                ))}
+              </Panel>
+            </Rise>
+            <Rise index={2}>
+              <Text variant="footnote" color={colors.ink40} style={{ marginTop: space.s14, paddingHorizontal: space.s4 }}>
+                {/*
+                  Said out loud because it is the one people turn off first and regret. The trade that
+                  did not happen is the one you need to hear about.
+                */}
+                Turn off &quot;a trade was stopped&quot; and a refused trade waits until you open the app.
+              </Text>
+            </Rise>
           </ScrollView>
         )}
       </Fill>
