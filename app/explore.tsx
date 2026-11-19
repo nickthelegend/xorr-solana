@@ -3,14 +3,15 @@
  *
  * A screen nobody can reach is worse than no screen, and thirty-odd surfaces cannot each earn a row in Settings. Not a
  * search field: thirty items is a list you scan. Distilled 2026-09-14 (PLAN.md O3): a title and a few words per row,
- * and no network or venue names — those live on How it works.
+ * and no network or venue names — those live on How it works. Simplified 2026-11-20: the rows show only the title, on
+ * black with thin dividers like Home; the few words are the row's accessibility hint.
  */
 import React from 'react';
 import { isSolana } from '@/chain';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
-import { Fill, HeaderBar, Panel, Press, Screen, Text, colors, space } from '@/ui';
+import { Fill, HeaderBar, Panel, Press, Screen, Text, colors, divider, space } from '@/ui';
 import { Icon, type IconName } from '@/design/Icon';
 import { shownHere } from '@/nav/solanaRoutes';
 
@@ -48,7 +49,7 @@ const GROUPS: Group[] = [
       */
       { route: '/markets', title: 'Markets', detail: 'Every class, priced' },
       { route: '/search', title: 'Search', detail: 'Find a market' },
-      { route: '/watchlist', title: 'Markets', detail: 'Three short lists' },
+      { route: '/watchlist', title: 'Watchlist', detail: 'Three short lists' },
       { route: '/limit-orders', title: 'Limit orders', detail: 'Take a signed price' },
       { route: '/crosschain', title: 'Cross-chain', detail: 'Quotes to other chains' },
       { route: '/movers', title: 'Movers', detail: 'Biggest moves today' },
@@ -141,35 +142,25 @@ export default function Explore() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: space.gutter, paddingBottom: space.s30 }}
         >
-          {/* Sanctum's grouped lists (2026-11-19): a section title over one grey card of rows, as in Settings. */}
+          {/* Grouped lists (2026-11-20, as Settings): a section heading over roomy rows on black with thin dividers. */}
           {SHOWN.map((g) => (
-            <View key={g.title} style={{ marginTop: space.s20, gap: space.s8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-                <Icon name={g.icon} size={16} color={colors.ink55} />
-                <Text variant="section">{g.title}</Text>
-              </View>
-              <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
-                {g.items.map((item) => (
-                  <Press
-                    key={item.route}
-                    onPress={() => router.push(item.route as never)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${item.title}. ${item.detail}`}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56, paddingVertical: space.s8 }}
-                  >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text variant="rowTitle" numberOfLines={1}>
-                        {item.title}
-                      </Text>
-                      <Text variant="meta" numberOfLines={1} style={{ marginTop: space.s2 }}>
-                        {item.detail}
-                      </Text>
-                    </View>
-                    <Icon name="chevron" size={16} color={colors.ink40} />
-                  </Press>
-                ))}
-              </Panel>
-            </View>
+            <Panel key={g.title} plain title={g.title} style={{ marginTop: space.s12 }}>
+              {g.items.map((item) => (
+                <Press
+                  key={item.route}
+                  onPress={() => router.push(item.route as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.title}
+                  accessibilityHint={item.detail}
+                  style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 56 }, divider]}
+                >
+                  <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+                    {item.title}
+                  </Text>
+                  <Icon name="chevron" size={16} color={colors.ink40} />
+                </Press>
+              ))}
+            </Panel>
           ))}
         </ScrollView>
       </Fill>

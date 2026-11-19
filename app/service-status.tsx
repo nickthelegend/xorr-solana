@@ -5,6 +5,9 @@
  * there never reaches the router in development. `/system` is the engineer's view of the same `/health` report, with
  * probe names and latencies; this one says what each part does for you and whether it is working. Read from the
  * public `/health`, so it works signed out and while the beta gate is up.
+ *
+ * 2026-11-20 (Home's look): the state, big, with no paragraph under it; each part is a row with its status and no
+ * description (the row's accessibility hint keeps what it does); everything else is plain rows on black.
  */
 import React from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
@@ -21,11 +24,11 @@ import {
   HeaderBar,
   LoadingRows,
   Panel,
-  PanelIcon,
   PanelRow,
   Screen,
   Text,
   colors,
+  divider,
   size,
   space,
 } from '@/ui';
@@ -79,32 +82,23 @@ function PhoneServiceStatus() {
               >
                 <Icon name={top.tone === 'up' ? 'check' : 'warning'} size={28} color={toneColor(top.tone)} strokeWidth={2.4} />
               </View>
-              <Text variant="title" align="center">
+              <Text variant="title" align="center" accessibilityHint={top.detail}>
                 {top.title}
-              </Text>
-              <Text variant="body" color={colors.ink55} align="center" style={{ maxWidth: 320 }}>
-                {top.detail}
               </Text>
             </View>
 
-            <Panel title="Services" mark={<PanelIcon name="pulse" />}>
+            <Panel plain title="Services">
               {parts.map((p) => (
                 <PartRow key={p.key} part={p} />
               ))}
             </Panel>
 
-            <Panel>
+            <Panel plain>
               <PanelRow label="Network" value={chainWords(d.chain)} />
               <PanelRow label="Server version" value={versionWords(d.version)} />
               <PanelRow label="Last checked" value={checkedAt ? checkedAgo(checkedAt, now) : 'Checking…'} />
+              <PanelRow label="Technical details" onPress={() => router.push('/system')} />
             </Panel>
-
-            <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
-              <PanelRow icon="activity" label="Technical details" value="Every check" tone="muted" onPress={() => router.push('/system')} />
-            </Panel>
-            <Text variant="meta" color={colors.ink38} align="center">
-              Pull down to check again.
-            </Text>
           </>
         )}
       </ScrollView>
@@ -118,18 +112,18 @@ function Dot({ tone }: { tone: Tone }) {
 
 function PartRow({ part }: { part: PlainPart }) {
   return (
-    <View style={{ paddingVertical: space.s10, gap: space.s2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-        <Dot tone={part.tone} />
-        <Text variant="rowTitle" numberOfLines={1} style={{ flex: 1 }}>
-          {part.title}
-        </Text>
-        <Text variant="meta" color={part.tone === 'up' ? colors.ink55 : toneColor(part.tone)}>
-          {part.words}
-        </Text>
-      </View>
-      <Text variant="meta" color={colors.ink45} numberOfLines={2} style={{ marginLeft: DOT + space.s10 }}>
-        {part.what}
+    <View
+      accessible
+      accessibilityLabel={`${part.title}: ${part.words}`}
+      accessibilityHint={part.what}
+      style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
+    >
+      <Dot tone={part.tone} />
+      <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+        {part.title}
+      </Text>
+      <Text variant="rowValue" color={part.tone === 'up' ? colors.ink55 : toneColor(part.tone)}>
+        {part.words}
       </Text>
     </View>
   );

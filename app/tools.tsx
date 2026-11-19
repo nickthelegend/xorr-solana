@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { BROWSABLE_TOOLS, toolHref } from '@/nav/tools';
 import { hiddenOn } from '@/nav/solanaRoutes';
 import { Icon } from '@/design/Icon';
-import { HeaderBar, Panel, Press, Screen, Text, colors, radius, size, space, typeScale } from '@/ui';
+import { HeaderBar, Press, Screen, Text, colors, divider, radius, size, space, typeScale } from '@/ui';
 export default function Tools() {
   const router = useRouter();
   const [search, setSearch] = useState('');
@@ -43,26 +43,26 @@ export default function Tools() {
       </View>
       <ScrollView showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" contentContainerStyle={{ paddingBottom: space.s30 }}>
         {shown.length ? (
-          // One grey card of rows (2026-11-19), as Settings and Explore list theirs.
-          <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+          // Roomy rows on black with thin dividers (2026-11-20), as Settings and Explore list theirs.
+          <View>
             {shown.map((t) => (
               <Press
                 key={t.route}
                 accessibilityRole="button"
                 accessibilityLabel={t.label}
                 onPress={() => router.push(toolHref(t.route) as never)}
-                style={{ minHeight: size.hit + space.s4, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+                style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
               >
-                <Text variant="rowTitle" numberOfLines={1} style={{ flex: 1 }}>
+                <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
                   {t.label}
                 </Text>
                 <Icon name="chevron" size={16} color={colors.ink40} />
               </Press>
             ))}
-          </Panel>
+          </View>
         ) : (
           <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s20 }}>
-            No tools match.
+            No tools match
           </Text>
         )}
       </ScrollView>

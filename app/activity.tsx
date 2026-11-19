@@ -16,6 +16,10 @@
  * 2026-11-19 (mono-proto, Sanctum's lists): rows lead with an icon circle in the kind's colour, the title on one line,
  * the detail capped at two grey lines, and the time over the amount on the right; the filters are Home's chips and the
  * exports one grey panel.
+ *
+ * 2026-11-20 (Home's look): no caption under the title, and a row is the action, who did it and the receipt, with the
+ * time over the amount. The detail is what the row opens (`/explain/<id>`) and its accessibility hint; the exports are
+ * plain rows on black.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
@@ -203,10 +207,6 @@ function MobileActivity() {
           <Text variant="screenTitle">Activity</Text>
         </View>
       </View>
-      <Text variant="meta" style={{ marginTop: space.s6 }}>
-        What agents did, and didn’t.
-      </Text>
-
       <ChipTabs
         testID="activity-filters"
         options={ACTIVITY_FILTERS.map((f, i) => ({ value: String(i), label: f }))}
@@ -268,10 +268,11 @@ function MobileActivity() {
                   onPress={() => router.push(`/explain/${r.id}`)}
                   accessibilityRole="button"
                   accessibilityLabel={`Why: ${plainAction(r.action)}`}
+                  accessibilityHint={plainDetail(r.detail)}
                   // Where this row sits in the list, so a notification naming it can be scrolled to.
                   onLayout={(e) => measure(r.id, e.nativeEvent.layout.y)}
                   style={[
-                    { flexDirection: 'row', gap: space.s12, paddingVertical: space.s12 },
+                    { flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s14 },
                     divider,
                     /*
                       The row the notification was about, said in the one way a list can say it.
@@ -304,11 +305,8 @@ function MobileActivity() {
                     <Text variant="rowTitle" numberOfLines={1}>
                       {plainAction(r.action)}
                     </Text>
-                    <Text variant="meta" numberOfLines={2}>
-                      {plainDetail(r.detail)}
-                    </Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-                      <Text variant="label" color={colors.ink45} numberOfLines={1} style={{ flexShrink: 1 }}>
+                      <Text variant="meta" numberOfLines={1} style={{ flexShrink: 1 }}>
                         {plainAgent(r.agent)}
                       </Text>
                       {/*
@@ -321,7 +319,7 @@ function MobileActivity() {
                     </View>
                   </View>
                   <View style={{ alignItems: 'flex-end', gap: space.s2, maxWidth: 120 }}>
-                    <Text variant="label" color={colors.ink45} numberOfLines={1}>
+                    <Text variant="meta" numberOfLines={1}>
                       {r.at ? shortWhen(r.at) : r.t}
                     </Text>
                     {r.amount ? (
@@ -360,26 +358,22 @@ function ExportSection({
   onExport: (which: ExportKind) => void;
 }) {
   return (
-    <View style={{ marginTop: space.s24 }}>
-      <Panel title="Export" sub="The trail as files, for your records">
+    <View style={{ marginTop: space.s16 }}>
+      <Panel plain title="Export">
         {EXPORT_ORDER.map((kind) => (
           <Press
             key={kind}
             accessibilityRole="button"
             accessibilityLabel={`Export ${EXPORTS[kind].label} as CSV`}
+            accessibilityHint={EXPORTS[kind].what}
             // While one is on its way the others wait: a second tap would overwrite the first one's note.
             disabled={!!busy}
             onPress={() => onExport(kind)}
-            style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+            style={[{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
           >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="rowTitle" numberOfLines={1}>
-                {EXPORTS[kind].label}
-              </Text>
-              <Text variant="meta" numberOfLines={1}>
-                {EXPORTS[kind].what}
-              </Text>
-            </View>
+            <Text variant="body" numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+              {EXPORTS[kind].label}
+            </Text>
             {busy === kind ? (
               <ActivityIndicator size="small" color={colors.ink55} />
             ) : (
