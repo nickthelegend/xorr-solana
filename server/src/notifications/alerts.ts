@@ -45,7 +45,8 @@ export async function notifyEntry(params: EntryAlertParams): Promise<void> {
   const agent = agentName ?? 'Autonomous Agent';
   const notionalStr = `$${notionalUsd.toFixed(2)}`;
   const priceStr = `$${price.toFixed(2)}`;
-  const title = `xorr: ${agent} Traded`;
+  // `xorr` is the system's own run (agents/attribution.ts) and stays so in the messages row; the title says XORR.
+  const title = `XORR: ${agent === 'xorr' ? 'XORR' : agent} Traded`;
   const body = `Bought ${units.toFixed(4)} ${symbol} (${notionalStr} at ${priceStr}) via ${strategyKind}.${rationale ? ` ${rationale}` : ''}`;
 
   // 1. Send push notification to all registered devices
@@ -99,7 +100,7 @@ export async function notifyExit(params: ExitAlertParams): Promise<void> {
   const priceStr = `$${price.toFixed(2)}`;
   const proceedsStr = `$${proceedsUsd.toFixed(2)}`;
   const pnlStr = pnlUsd !== undefined ? ` (P&L: ${pnlUsd >= 0 ? '+' : ''}$${pnlUsd.toFixed(2)})` : '';
-  const title = `xorr: Position Closed`;
+  const title = `XORR: Position Closed`;
   const body = `Closed ${units.toFixed(4)} ${symbol} at ${priceStr} for ${proceedsStr}${pnlStr}. ${reason}`;
 
   // 1. Send push notification
@@ -156,7 +157,7 @@ export async function notifyExit(params: ExitAlertParams): Promise<void> {
  */
 export async function notifyKill(params: KillAlertParams): Promise<void> {
   const { walletId, reason, signature } = params;
-  const title = `xorr: Trading Stopped`;
+  const title = `XORR: Trading Stopped`;
   const body = `Kill switch engaged. Every automated strategy is paused until you turn it back on. ${reason ?? ''}`.trim();
 
   // 1. Send push notification

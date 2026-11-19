@@ -246,7 +246,7 @@ export function desiredRules(): PrivyRule[] {
   const rules: PrivyRule[] = [
     {
       ...base,
-      name: 'Grant the permission to the xorr bot',
+      name: 'Grant the permission to the XORR bot',
       conditions: [
         to(delegation),
         {

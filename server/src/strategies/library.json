@@ -1,6 +1,6 @@
 {
  "provenance": {
-  "source": "xorr paper-trading research engine",
+  "source": "XORR paper-trading research engine",
   "method": "walk-forward gauntlet: in-sample and out-of-sample splits, a five-point parameter sweep, a double-commission stress test and a cross-asset check",
   "universe": 20,
   "interval": "1h",

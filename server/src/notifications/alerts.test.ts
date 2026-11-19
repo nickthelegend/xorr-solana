@@ -74,6 +74,24 @@ describe('notifications alerts', () => {
     expect(parsedBody.notionalUsd).toBe(50);
   });
 
+  it("notifyEntry titles the system's own run XORR and records its agent as written", async () => {
+    await notifyEntry({
+      walletId: 'wallet-123',
+      symbol: 'NVDAx',
+      strategyKind: 'dca',
+      notionalUsd: 50,
+      units: 0.2309,
+      price: 216.5,
+      signature: '5K3yTestSignatureSolanaDca',
+      agentName: 'xorr',
+    });
+
+    const [, pushMsg] = onlyCall(sendMock, 'push');
+    expect(pushMsg.title).toBe('XORR: XORR Traded');
+    const [, params] = onlyCall(queryMock, 'insert');
+    expect(params[2]).toBe('xorr');
+  });
+
   it('notifyExit sends exit notification with pnl and proceeds', async () => {
     await notifyExit({
       walletId: 'wallet-123',
@@ -88,7 +106,7 @@ describe('notifications alerts', () => {
 
     const [walletId, pushMsg] = onlyCall(sendMock, 'push');
     expect(walletId).toBe('wallet-123');
-    expect(pushMsg.title).toBe('xorr: Position Closed');
+    expect(pushMsg.title).toBe('XORR: Position Closed');
     expect(pushMsg.body).toContain('TSLAx');
     expect(pushMsg.body).toContain('$210.00');
     expect(pushMsg.body).toContain('+$15.00');
@@ -114,7 +132,7 @@ describe('notifications alerts', () => {
 
     const [walletId, pushMsg] = onlyCall(sendMock, 'push');
     expect(walletId).toBe('wallet-123');
-    expect(pushMsg.title).toBe('xorr: Trading Stopped');
+    expect(pushMsg.title).toBe('XORR: Trading Stopped');
     expect(pushMsg.body).toContain('Delegation permission revoked');
     expect(pushMsg.data).toMatchObject({
       action: 'kill',

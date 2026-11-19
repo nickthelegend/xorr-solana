@@ -141,7 +141,7 @@ export async function guardAndSpend(intent: SpendIntent): Promise<SpendOutcome> 
         reason: granted ? 'delegation_revoked' : 'no_permission',
         detail: granted
           ? 'The trading permission has been revoked on-chain, so nothing will be placed.'
-          : 'You have not given xorr permission to spend yet. Grant one in Safety, then this will go through.',
+          : 'You have not given XORR permission to spend yet. Grant one in Safety, then this will go through.',
       };
     }
 

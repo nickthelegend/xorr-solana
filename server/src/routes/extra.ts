@@ -661,7 +661,7 @@ extra.post('/notify/test', async (c) => {
   if (!id) return c.json({ error: 'no_wallet' }, 400);
   return c.json(
     await send(id, {
-      title: 'xorr',
+      title: 'XORR',
       body: 'Your recurring buy ran.',
       route: '/activity',
     }),

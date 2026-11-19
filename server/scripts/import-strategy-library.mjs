@@ -132,7 +132,7 @@ strategies.sort((a, b) => {
 const out = {
   /* Said once, here, so no screen has to decide how to phrase it. */
   provenance: {
-    source: 'xorr paper-trading research engine',
+    source: 'XORR paper-trading research engine',
     method: 'walk-forward gauntlet: in-sample and out-of-sample splits, a five-point parameter sweep, a double-commission stress test and a cross-asset check',
     universe: num(config.symbols),
     interval: config.interval ?? null,

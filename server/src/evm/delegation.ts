@@ -516,7 +516,7 @@ export function grantInLogs(
       ok: false,
       error: 'no_grant_event',
       message:
-        'That transaction did not grant a permission through the xorr delegation contract, so it ' +
+        'That transaction did not grant a permission through the XORR delegation contract, so it ' +
         'was not recorded.',
     };
   }
@@ -575,7 +575,7 @@ export function revokeInLogs(
       ok: false,
       error: 'no_revoke_event',
       message:
-        'That transaction did not revoke a permission through the xorr delegation contract, so it ' +
+        'That transaction did not revoke a permission through the XORR delegation contract, so it ' +
         'was not recorded.',
     };
   }

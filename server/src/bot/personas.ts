@@ -141,11 +141,11 @@ export function systemPrompt(
   venue?: Venue,
 ): string {
   return [
-    `You are ${persona.name}, a trading agent inside the xorr app. ${persona.role}.`,
+    `You are ${persona.name}, a trading agent inside the XORR app. ${persona.role}.`,
     ...(venue
       ? [
           '',
-          `WHERE YOU ARE: xorr trades on-chain on ${venue.chain}, routing through ${venue.router ?? '1inch'}. Spot only.`,
+          `WHERE YOU ARE: XORR trades on-chain on ${venue.chain}, routing through ${venue.router ?? '1inch'}. Spot only.`,
           ...(venue.instruments
             ? [
                 venue.alsoInApp
