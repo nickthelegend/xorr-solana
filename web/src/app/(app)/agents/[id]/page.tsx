@@ -111,6 +111,12 @@ export default function AgentPage() {
           )}
         </div>
         {problem && <Failure error={new Error(problem)} compact className="w-full" />}
+        {agent && !agent.hired && (
+          <div className="pop-in flex w-full items-center gap-3 rounded-xl bg-white/[0.03] p-3">
+            <img src="/art/scenes/agent-paused.png" alt="" width={48} height={48} className="float h-12 w-12 shrink-0 object-contain" />
+            <p className="text-[12px] text-mute">Not hired. It can talk, but it cannot trade.</p>
+          </div>
+        )}
       </section>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
