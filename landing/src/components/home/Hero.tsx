@@ -29,13 +29,19 @@ export function Hero() {
       <div aria-hidden className="noise absolute inset-0 -z-10" />
 
       <div className="mx-auto flex max-w-7xl flex-col items-center px-4 pt-10 text-center sm:px-6 sm:pt-14 lg:px-8 lg:pt-16">
-        <p className="inline-flex animate-rise items-center gap-2.5 rounded-full bg-raise py-1.5 pl-1.5 pr-4 text-[13.5px] font-medium text-ink/80">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-accent-ink">
-            <Image src="/logos/solana.png" alt="" width={32} height={32} className="size-3.5 rounded-full" />
-            Solana
-          </span>
-          Closed beta on web and iPhone
-        </p>
+        <div className="flex animate-rise flex-wrap items-center justify-center gap-2">
+          <p className="inline-flex items-center gap-2.5 rounded-full bg-raise py-1.5 pl-1.5 pr-4 text-[13.5px] font-medium text-ink/80">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-accent-ink">
+              <Image src="/logos/solana.png" alt="" width={32} height={32} className="size-3.5 rounded-full" />
+              Solana
+            </span>
+            Closed beta on web and iPhone
+          </p>
+          <p className="inline-flex items-center gap-2 rounded-full bg-raise py-1.5 pl-2 pr-4 text-[13.5px] font-medium text-ink/80">
+            <Image src="/art/icons/medal-gold.png" alt="" width={120} height={120} className="size-5" />
+            Stocklana hackathon winner
+          </p>
+        </div>
 
         <h1
           id="hero-title"
