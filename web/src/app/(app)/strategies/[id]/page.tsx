@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, CopyButton, Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Button, CopyButton, Empty, Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { ApiError } from "@/lib/errors";
 import { shortAddress, usd } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
@@ -71,7 +71,7 @@ export default function StrategyPage() {
         <Crumbs items={[{ label: "Strategy market", href: "/strategies" }, { label: missing ? "Not found" : "Strategy" }]} />
         <div className="rounded-panel bg-panel">
           {missing ? (
-            <Empty art="search" title="No such strategy" detail="It may be a draft only its author can see, or the link is mistyped." action={{ label: "Back to the market", href: "/strategies" }} />
+            <Empty art="search" title="No such strategy" action={{ label: "Back to the market", href: "/strategies" }} />
           ) : (
             <Failure error={detail.error} onRetry={detail.reload} />
           )}
@@ -368,12 +368,7 @@ function Curves({ s }: { s: StrategyDetail }) {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-raise text-mute">
               <Icon name="pulse" size={20} />
             </span>
-            <p className="text-[13px] font-medium text-ink-2">{curve === "forward" ? "No closed trade yet" : "No backtest of these rules"}</p>
-            <p className="max-w-sm text-[12px] leading-relaxed text-mute">
-              {curve === "forward"
-                ? "The live curve starts at its first closed trade."
-                : "The author has not run a backtest of these exact rules."}
-            </p>
+            <p className="text-[14px] font-semibold text-ink">{curve === "forward" ? "No closed trade yet" : "No backtest of these rules"}</p>
             {curve === "forward" && backtestPts.length > 1 && (
               <Button kind="grey" className="mt-1 h-11 px-4 sm:h-8" onClick={() => setCurve("backtest")}>
                 See the backtest
@@ -382,13 +377,12 @@ function Curves({ s }: { s: StrategyDetail }) {
           </div>
         )}
       </div>
-      <p className="border-t border-line px-4 py-2.5 text-[11px] leading-relaxed text-faint">
-        {curve === "forward"
-          ? "Live: the move since listing, marked at each closed trade."
-          : bt
-            ? `${PLAIN.backtest} Past results are no promise.`
-            : "No backtest."}
-      </p>
+      {curve === "backtest" && bt && (
+        <p className="flex items-center gap-1 border-t border-line px-4 py-2 text-[11px] text-faint">
+          Past results are no promise
+          <InfoTip label="About the backtest" align="left">{PLAIN.backtest}</InfoTip>
+        </p>
+      )}
     </section>
   );
 }
@@ -410,8 +404,10 @@ function Trades({ s }: { s: StrategyDetail }) {
         <div className="flex items-start gap-3 rounded-xl bg-raise p-4">
           <Icon name="lock" size={18} className="mt-0.5 shrink-0 text-ink" />
           <div className="min-w-0 text-[12px] leading-relaxed text-mute">
-            <p className="text-[13px] font-semibold text-ink">Sealed rules</p>
-            <p className="mt-1">{PLAIN.sealed}</p>
+            <p className="flex items-center gap-1 text-[13px] font-semibold text-ink">
+              Sealed rules
+              <InfoTip label="About sealed rules" align="left">{PLAIN.sealed}</InfoTip>
+            </p>
             <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <span className="text-mute">Rules hash</span>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -452,7 +448,7 @@ function Trades({ s }: { s: StrategyDetail }) {
           </span>
         </div>
         {latest.length === 0 ? (
-          <p className="py-6 text-center text-[12px] text-mute">Nothing on the record yet.</p>
+          <p className="py-6 text-center text-[12px] text-mute">Nothing on the record yet</p>
         ) : (
           <ol className="divide-y divide-line">
             {shown.map((sig) => (
@@ -497,7 +493,7 @@ const wfCols: { label: string; get: (m: Metrics) => ReactNode; tone?: (m: Metric
 function LuckTab({ s }: { s: StrategyDetail }) {
   const luck = s.luck;
   const wf = s.backtest?.walkForward;
-  if (!luck) return <Empty icon="target" title="Not scored for luck yet" detail="A luck score comes with a backtest." />;
+  if (!luck) return <Empty icon="target" title="Not scored for luck yet" />;
   const why = luck.why.replace("{n}", String(luck.variantsTried));
   return (
     <div className="space-y-6">
@@ -505,24 +501,28 @@ function LuckTab({ s }: { s: StrategyDetail }) {
         <VerdictMedal verdict={luck.verdict} size={72} />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[18px] font-semibold">{VERDICT_LABEL[luck.verdict]}</h3>
-            <span className="num text-[12px] text-mute" title={PLAIN.deflatedSharpe}>
+            <h3 className="flex items-center gap-1 text-[18px] font-semibold">
+              {VERDICT_LABEL[luck.verdict]}
+              <InfoTip label="Why this verdict" align="left">
+                {VERDICT_MEANING[luck.verdict]} {why}
+              </InfoTip>
+            </h3>
+            <span className="num inline-flex items-center gap-1 text-[12px] text-mute">
               Skill score {ratio(luck.deflatedSharpe)}
+              <InfoTip label="What the skill score is">{PLAIN.deflatedSharpe}</InfoTip>
             </span>
           </div>
-          <p className="mt-1.5 max-w-[640px] text-[14px] leading-relaxed text-ink">{VERDICT_MEANING[luck.verdict]}</p>
-          <p className="mt-1.5 max-w-[640px] text-[13px] leading-relaxed text-mute">{why}</p>
-          <p className="mt-2 max-w-[640px] text-[12px] leading-relaxed text-faint">
-            <span className="text-ink-2">Skill score:</span> {PLAIN.deflatedSharpe.toLowerCase()}
-          </p>
         </div>
       </div>
 
       {wf && (
         <div>
-          <h3 className="text-[14px] font-semibold">Walk-forward</h3>
-          <p className="mt-0.5 text-[12px] text-mute">
-            {PLAIN.walkForward} The split is {day(wf.splitAt)}. {wf.variantsSwept} versions tried{wf.chosenIsAsWritten ? "; the best is the rules as written." : "; the best isn’t the rules as written."}
+          <h3 className="flex items-center gap-1 text-[14px] font-semibold">
+            Walk-forward
+            <InfoTip label="What walk-forward is" align="left">{PLAIN.walkForward}</InfoTip>
+          </h3>
+          <p className="num mt-0.5 text-[12px] text-mute">
+            Split {day(wf.splitAt)} · {wf.variantsSwept} versions tried · {wf.chosenIsAsWritten ? "best as written" : "best not as written"}
           </p>
           <div className="scroll mt-3 overflow-x-auto">
             <table className="w-full min-w-[520px] text-[12px]">
@@ -574,7 +574,7 @@ function LuckTab({ s }: { s: StrategyDetail }) {
 }
 
 function Costs({ bt }: { bt: BacktestReport | null }) {
-  if (!bt) return <Empty icon="coins" title="No backtest yet" detail="Costs come with a backtest." />;
+  if (!bt) return <Empty icon="coins" title="No backtest yet" />;
   const c = bt.costs;
   return (
     <div className="space-y-6">
@@ -644,7 +644,7 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
           <div className="min-w-0">
             <p className={cx("text-[16px] font-semibold", bad && !loading && "text-down")}>{loading ? PROOF_LABEL.checking : PROOF_LABEL[state]}</p>
             <p className="mt-0.5 text-[13px] leading-relaxed text-ink-2">
-              {loading ? "Re-hashing every trade and reading the stamps back from Solana…" : v ? v.verdict : error ? "The checker did not answer." : ""}
+              {loading ? "Reading the stamps from Solana…" : v ? v.verdict : error ? "The checker did not answer." : ""}
             </p>
             {checkedAt && !loading && <p className="num mt-1 text-[11px] text-faint">Checked {dayTime(checkedAt)}</p>}
           </div>
@@ -704,7 +704,7 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
               </span>
             </div>
             {v.anchors.length === 0 ? (
-              <p className="rounded-xl bg-raise px-4 py-5 text-center text-[12px] text-mute">No stamp on Solana yet. One is written soon after each new trade.</p>
+              <p className="rounded-xl bg-raise px-4 py-5 text-center text-[12px] text-mute">No stamp on Solana yet</p>
             ) : (
               <ul className="divide-y divide-line">
                 {anchors.map((a) => {
@@ -750,8 +750,12 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
           </div>
 
           <div className="rounded-xl bg-raise p-4">
-            <h3 className="text-[13px] font-semibold">Check it yourself</h3>
-            <p className="mt-1 text-[12px] leading-relaxed text-ink-2">{PLAIN.proof} Redo the math below and you get the same hashes.</p>
+            <h3 className="flex items-center gap-1 text-[13px] font-semibold">
+              Check it yourself
+              <InfoTip label="How the proof works" align="left">
+                {PLAIN.proof} Redo the math below and you get the same hashes. Edit or delete one trade and every hash after it breaks.
+              </InfoTip>
+            </h3>
             <dl className="mt-3 space-y-2 text-[12px] leading-relaxed">
               <div>
                 <dt className="text-mute">Genesis</dt>
@@ -766,7 +770,6 @@ function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt:
                 <dd className="num break-words text-ink-2">{v.method.anchor}</dd>
               </div>
             </dl>
-            <p className="mt-3 text-[11px] leading-relaxed text-faint">Edit or delete one trade and every hash after it breaks.</p>
           </div>
         </>
       )}
@@ -801,15 +804,13 @@ function SubscribeCard({
       </div>
       <div className="mt-4">
         {s.author.isYou ? (
-          <p className="rounded-xl bg-raise px-4 py-3 text-[12px] leading-relaxed text-mute">
-            {s.status === "draft" ? "A draft only you can see. List it to start its live record." : "Yours. See its followers and earnings in My strategies."}
-          </p>
+          <p className="rounded-xl bg-raise px-4 py-3 text-[13px] text-ink-2">{s.status === "draft" ? "Draft · only you see it" : "Your strategy"}</p>
         ) : following ? (
           <div className="space-y-2">
             <p className="flex items-start gap-2 rounded-xl bg-select px-4 py-3 text-[12px] leading-relaxed text-ink">
               <Icon name="check" size={14} className="mt-0.5 shrink-0 text-ink" strokeWidth={2.2} />
-              <span>
-                You follow it with a {usd(following.budget)} budget since {day(following.since)}. {following.auto ? "Spot signals run in your limits." : "Every signal asks first."}
+              <span className="num">
+                Following · {usd(following.budget)} budget · since {day(following.since)} · {following.auto ? "runs in your limits" : "asks first"}
               </span>
             </p>
             <Link href="/strategies/me?tab=following" className="inline-flex h-11 w-full items-center justify-center rounded-full bg-chip text-[14px] font-semibold text-ink hover:bg-[#28282d]">
@@ -835,7 +836,7 @@ function LuckCard({ s, onOpen }: { s: StrategyDetail; onOpen: () => void }) {
     return (
       <section className="rounded-panel bg-panel p-5">
         <p className="text-[14px] font-semibold">Luck score</p>
-        <p className="mt-1 text-[12px] text-mute">Not scored yet. It comes with a backtest.</p>
+        <p className="mt-1 text-[12px] text-mute">Not scored yet</p>
       </section>
     );
   return (
@@ -850,7 +851,6 @@ function LuckCard({ s, onOpen }: { s: StrategyDetail; onOpen: () => void }) {
         </div>
         <VerdictMedal verdict={s.luck.verdict} size={60} />
       </div>
-      <p className="mt-3 text-[13px] leading-relaxed text-ink-2">{VERDICT_MEANING[s.luck.verdict]}</p>
       <button type="button" onClick={onOpen} className="mt-2 inline-flex h-11 items-center gap-1 text-[12px] font-medium text-ink hover:underline">
         How it’s scored <Icon name="chevronRight" size={12} />
       </button>
@@ -891,7 +891,7 @@ function ProofCard({ v, failed, loading, onOpen }: { v?: Verification; failed: b
             <Fact label="Anchors read back" value={`${v.anchors.filter((a) => a.ok).length} of ${v.anchors.length}`} last />
           </>
         ) : failed ? (
-          <p className="text-[12px] text-mute">The checker did not answer. Open Proof to try again.</p>
+          <p className="text-[12px] text-mute">Checker unavailable</p>
         ) : (
           <div className="space-y-2">
             <Skeleton className="h-8" />

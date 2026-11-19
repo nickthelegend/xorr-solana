@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Button, Empty, Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { shortAddress } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import {
@@ -104,7 +104,7 @@ function Compare() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-semibold leading-tight tracking-tight sm:text-[28px]">Compare strategies</h1>
-          <p className="mt-1 text-[13px] text-mute">Up to three, side by side. The best in each row is marked.</p>
+          <p className="mt-1 text-[13px] text-mute">Up to three, side by side</p>
         </div>
       </div>
 
@@ -153,7 +153,6 @@ function Compare() {
           <Empty
             art="leaderboard"
             title={ids.length ? "Add one more to compare" : "Pick two or three strategies"}
-            detail="Choose them above, or start from the top three."
             action={
               options.length >= 2
                 ? { label: "Compare the top three", onClick: () => setIds(options.slice(0, 3).map((o) => o.id)) }
@@ -174,7 +173,7 @@ function Compare() {
         <>
           <section aria-label="Backtests on one chart" className="mt-2 overflow-hidden rounded-panel bg-panel">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 pb-1 pt-4">
-              <h2 className="mr-auto text-[14px] font-semibold">Backtests, as a move from their start</h2>
+              <h2 className="mr-auto text-[14px] font-semibold">Backtests</h2>
               {cols.map((s, i) => (
                 <span key={s.id} className="inline-flex min-w-0 items-center gap-2 text-[12px] text-ink-2">
                   <span aria-hidden className="h-[3px] w-4 shrink-0 rounded-full" style={{ background: COMPARE_INKS[i] }} />
@@ -186,10 +185,13 @@ function Compare() {
               {series.length ? (
                 <CompareChart series={series} label="Backtest equity of each strategy" className="xs-draw h-full w-full" />
               ) : (
-                <p className="flex h-full items-center justify-center text-[12px] text-mute">None of these has a backtest curve.</p>
+                <p className="flex h-full items-center justify-center text-[12px] text-mute">No backtest curves</p>
               )}
             </div>
-            <p className="border-t border-line px-4 py-2.5 text-[11px] text-faint">{PLAIN.backtest} Past results are no promise.</p>
+            <p className="flex items-center gap-1 border-t border-line px-4 py-2 text-[11px] text-faint">
+              Move from each start · Past results are no promise
+              <InfoTip label="About the backtest" align="left">{PLAIN.backtest}</InfoTip>
+            </p>
           </section>
 
           <section aria-label="Side by side" className="mt-2 overflow-hidden rounded-panel bg-panel">
@@ -256,7 +258,10 @@ function Compare() {
               </table>
             </div>
           </section>
-          <p className="mt-3 text-[12px] text-faint">“Best” compares only these columns. A short live record says little yet.</p>
+          <p className="mt-3 flex items-center gap-1 text-[12px] text-faint">
+            Best in each row is marked
+            <InfoTip label="About “best”" align="left">“Best” compares only these columns. A short live record says little yet.</InfoTip>
+          </p>
         </>
       )}
 

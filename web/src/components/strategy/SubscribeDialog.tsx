@@ -10,7 +10,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Button } from "@/components/ui";
+import { Button, InfoTip } from "@/components/ui";
 import { ApiError, describe } from "@/lib/errors";
 import { usd } from "@/lib/format";
 import { load, useApi } from "@/lib/useApi";
@@ -87,11 +87,7 @@ export function SubscribeDialog({
           <img src="/art/scenes/filled.png" alt="" width={120} height={120} className="xs-pop mx-auto h-[120px] w-[120px] object-contain" />
           <div className="flex items-start gap-3 rounded-xl bg-select p-3.5 text-[13px] leading-relaxed text-ink">
             <Icon name="check" size={18} className="mt-0.5 shrink-0 text-ink" strokeWidth={2.2} />
-            <p>
-              {done.autoExecute
-                ? "Spot trades run inside your limits. Anything outside them asks you first."
-                : "Every trade comes to you in chat first. Nothing runs until you say yes."}
-            </p>
+            <p>{done.autoExecute ? "Runs in your limits" : "Every trade asks you first"}</p>
           </div>
           <div>
             <Fact label="Budget" value={usd(done.budgetUsdc)} />
@@ -125,10 +121,10 @@ export function SubscribeDialog({
           </Button>
           <p className="text-center text-[11px] leading-snug text-faint">
             {monthly
-              ? `${usd(monthly)} for this month goes on your tab. You pay it later, in USDC.`
+              ? `${usd(monthly)} this month, paid later in USDC`
               : strategy.price?.kind === "performance"
-                ? `${strategy.price.pctOfProfit}% of new profit goes on your tab. Nothing is charged now.`
-                : "Free. Nothing is signed and no money moves."}
+                ? `${strategy.price.pctOfProfit}% of new profit, paid later`
+                : "Free"}
           </p>
         </div>
       }
@@ -154,13 +150,11 @@ export function SubscribeDialog({
           onChange={setBudget}
           placeholder="500"
           autoFocus
-          caption="Each trade is sized from this."
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AmountField label="Max per trade" value={perTrade} onChange={setPerTrade} placeholder="No cap" />
-          <AmountField label="Daily loss stop" value={lossStop} onChange={setLossStop} placeholder="None" />
+          <AmountField label="Daily loss stop" value={lossStop} onChange={setLossStop} placeholder="None" tip="Lose this much in a day and it stops until tomorrow." />
         </div>
-        <p className="-mt-2 text-[12px] leading-snug text-mute">Daily loss stop: lose this much in a day and it stops until tomorrow.</p>
         {perp && (
           <div className="space-y-2">
             <p className="text-[13px] text-ink-2">Max leverage</p>
@@ -171,12 +165,19 @@ export function SubscribeDialog({
               items={LEVERAGE_CAPS.map((l) => ({ value: l, label: l === "any" ? "Any" : `${l}x` }))}
             />
             {maxLeverage && leverage && leverage > maxLeverage ? (
-              <p className="text-[12px] text-warn">It trades at {leverage}x, over your cap, so it can’t be followed with this cap.</p>
+              <p className="text-[12px] text-warn">Trades at {leverage}x, over your cap</p>
             ) : null}
           </div>
         )}
         <div className="space-y-2">
-          <p className="text-[13px] text-ink-2">When a signal arrives</p>
+          <p className="flex items-center gap-1 text-[13px] text-ink-2">
+            When a signal arrives
+            <InfoTip label="About signals" align="left">
+              {perp
+                ? "Perps are signed in your own wallet, so they always ask first."
+                : "Ask me first: you approve or skip each trade, and no answer means skip. Run in my limits: spot trades run inside the limits you already set."}
+            </InfoTip>
+          </p>
           <Chips
             label="When a signal arrives"
             value={perp ? "ask" : mode}
@@ -186,13 +187,6 @@ export function SubscribeDialog({
               { value: "auto", label: perp ? "Run in my limits (spot only)" : "Run in my limits" },
             ]}
           />
-          <p className="text-[12px] leading-snug text-mute">
-            {perp
-              ? "Perps are signed in your own wallet, so they always ask first."
-              : mode === "auto"
-                ? "Spot trades run inside the limits you already set."
-                : "You approve or skip each trade. No answer means skip."}
-          </p>
         </div>
       </div>
     </Modal>

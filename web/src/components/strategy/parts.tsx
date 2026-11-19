@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { VenueLogo } from "@/components/VenueLogo";
-import { Badge, cx } from "@/components/ui";
+import { Badge, InfoTip, cx } from "@/components/ui";
 import { MotionStyles } from "./motion";
 import {
   RULE_GROUPS,
@@ -268,6 +268,7 @@ export function AmountField({
   onChange,
   placeholder,
   caption,
+  tip,
   unit = "USDC",
   error,
   autoFocus,
@@ -277,6 +278,8 @@ export function AmountField({
   onChange: (v: string) => void;
   placeholder?: string;
   caption?: ReactNode;
+  /** One short explanation behind an "i" beside the label. */
+  tip?: ReactNode;
   unit?: string;
   error?: string | null;
   autoFocus?: boolean;
@@ -284,10 +287,13 @@ export function AmountField({
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] text-ink-2">
-          {label}
-        </label>
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-1">
+          <label htmlFor={id} className="text-[13px] text-ink-2">
+            {label}
+          </label>
+          {tip && <InfoTip label={`About ${label.toLowerCase()}`} align="left">{tip}</InfoTip>}
+        </span>
         <span className="text-[11px] text-faint">{unit}</span>
       </div>
       <input

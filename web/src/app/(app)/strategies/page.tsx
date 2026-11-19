@@ -185,7 +185,7 @@ function Market() {
               <Empty
                 art="search"
                 title="Nothing matches"
-                detail={q.trim() ? `No listing matches “${q.trim()}”${kind || verdict ? " with these filters" : ""}.` : "No listing has this mix of market and verdict yet."}
+                detail={q.trim() ? `No listing matches “${q.trim()}”` : undefined}
                 action={{
                   label: "Clear filters",
                   onClick: () => {
@@ -198,7 +198,6 @@ function Market() {
               <Empty
                 art="strategy-market"
                 title="No strategies listed yet"
-                detail="Describe one in a sentence. It gets tested on real prices and scored for luck."
                 action={{ label: "List a strategy", href: "/strategies/new" }}
               />
             )}
@@ -208,7 +207,7 @@ function Market() {
             {podium.length === 3 && <Podium rows={podium} sort={sort} logos={logos} onSubscribe={setSubscribing} />}
             <Table rows={rows} sort={sort} logos={logos} onSubscribe={setSubscribing} podium={podium.length} />
             <p className="mt-3 text-[12px] leading-relaxed text-faint">
-              {`${rows.length} of ${list.data.total} listed${narrowed ? " in this view" : ""} · Sorted by: ${sortMeta.hint.toLowerCase()}. Past results are no promise.`}
+              {`${rows.length} of ${list.data.total} listed · Past results are no promise`}
             </p>
           </>
         )}
@@ -249,11 +248,8 @@ function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-32 h-80 w-[520px] rounded-full bg-white/[0.04] blur-3xl" />
       <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-center">
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-ink">Strategy market</p>
-          <h1 className="mt-1.5 max-w-[620px] text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]">Follow strategies with receipts</h1>
-          <p className="mt-2.5 max-w-[560px] text-[15px] leading-relaxed text-ink-2">
-            Every strategy shows its live record, its luck score and its proof. Your agent follows it inside the budget you set.
-          </p>
+          <h1 className="max-w-[620px] text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]">Strategy market</h1>
+          <p className="mt-1.5 text-[15px] text-ink-2">Follow strategies with receipts</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">
               <Icon name="plus" size={16} /> List a strategy
@@ -277,7 +273,7 @@ function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
   );
 }
 
-/** What a receipt is, in three parts: a plain line each, then the counts over the whole market. */
+/** What a receipt is, in three parts: a title each, then the counts over the whole market. */
 function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
   const r = all ? receipts(all) : null;
   const n = (v: number | undefined, word: string, plural = `${word}s`) =>
@@ -299,7 +295,6 @@ function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) 
         </span>
       ),
       title: "Live record",
-      line: "Every trade since listing. Never edited.",
       counts: (
         <>
           {n(r?.live, "strategy live", "strategies live")} · {n(r?.signals, "trade signal")} · {n(r?.closedTrades, "closed trade")}
@@ -316,7 +311,6 @@ function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) 
         </span>
       ),
       title: "Luck score",
-      line: "Skill or luck? Judged after counting every version tried.",
       counts: (
         <>
           {n(r?.verdicts.robust, "robust", "robust")} · {n(r?.verdicts.fragile, "fragile", "fragile")} · {n(r?.verdicts["likely luck"], "likely luck", "likely luck")}
@@ -327,10 +321,9 @@ function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) 
       key: "proof",
       mark: <img src="/art/scenes/l-receipts.png" alt="" width={44} height={44} className="xs-pop -my-1 h-11 w-11 shrink-0 object-contain" />,
       title: "Proof",
-      line: "Each trade is hashed and stamped on Solana.",
       counts: (
         <>
-          {n(r?.committed, "sealed rule set")} · check any on its page
+          {n(r?.committed, "sealed rule set")}
         </>
       ),
     },
@@ -342,8 +335,7 @@ function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) 
           {t.mark}
           <div className="min-w-0">
             <p className="text-[14px] font-semibold">{t.title}</p>
-            <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{t.line}</p>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-mute">{t.counts}</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-mute">{t.counts}</p>
           </div>
         </div>
       ))}

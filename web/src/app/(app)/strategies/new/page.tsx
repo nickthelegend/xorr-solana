@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, Failure, Skeleton, cx } from "@/components/ui";
+import { Button, Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import { load } from "@/lib/useApi";
 import {
@@ -183,12 +183,12 @@ function NewStrategy() {
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
         {/* Left: describe it. */}
         <section aria-labelledby="new-title" className="rounded-panel bg-panel p-5 sm:p-6 lg:sticky lg:top-[64px] lg:self-start">
-          <h1 id="new-title" className="text-[22px] font-semibold leading-tight tracking-tight">
+          <h1 id="new-title" className="flex items-center gap-1 text-[22px] font-semibold leading-tight tracking-tight">
             List a strategy
+            <InfoTip label="What to write" align="left">
+              Say what it trades, when it buys, how much, and when it sells. We turn that into rules and test them on real prices. Nothing is traded.
+            </InfoTip>
           </h1>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-mute">
-            Say what it trades, when it buys, how much, and when it sells. We turn that into rules and test them on real prices. Nothing is traded.
-          </p>
 
           <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Steps">
             {steps.map((s, i) => (
@@ -342,15 +342,12 @@ function NewStrategy() {
                 <RuleChips rules={composed.rules} />
               </div>
               {composed.summary && <p className="mt-4 text-[13px] leading-relaxed text-ink-2">{composed.summary}</p>}
-              <p className="mt-2 text-[11px] leading-relaxed text-faint">
-                {composed.model ? `Written by ${composed.model}. ` : ""}Not right? Describe it again.
-              </p>
+              {composed.model && <p className="mt-2 text-[11px] text-faint">Written by {composed.model}</p>}
               {testState !== "done" && (
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <Button size="lg" icon="candles" onClick={() => void backtest()} disabled={testState === "working"}>
                     {testState === "working" ? "Backtesting…" : testState === "failed" ? "Try the backtest again" : "Backtest on real candles"}
                   </Button>
-                  {testState === "working" && <span className="text-[12px] text-mute">Replaying real prices with fees, then scoring it for luck.</span>}
                 </div>
               )}
               {testError ? <Failure error={testError} compact className="mt-3" /> : null}
@@ -406,9 +403,12 @@ function NewStrategy() {
                 <VerdictMedal verdict={luck.verdict} size={64} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px] text-mute">Is it luck?</p>
-                  <p className="text-[18px] font-semibold leading-tight">{VERDICT_LABEL[luck.verdict]}</p>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-ink">{VERDICT_MEANING[luck.verdict]}</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-mute">{luck.why.replace("{n}", String(luck.variantsTried))}</p>
+                  <p className="flex items-center gap-1 text-[18px] font-semibold leading-tight">
+                    {VERDICT_LABEL[luck.verdict]}
+                    <InfoTip label="Why this verdict" align="left">
+                      {VERDICT_MEANING[luck.verdict]} {luck.why.replace("{n}", String(luck.variantsTried))}
+                    </InfoTip>
+                  </p>
                 </div>
               </div>
               <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
@@ -432,13 +432,18 @@ function NewStrategy() {
                 <div className="mt-4 flex items-start gap-3 rounded-xl bg-warn/[0.08] p-3.5">
                   <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-warn" />
                   <p className="text-[12px] leading-relaxed text-ink-2">
-                    <b className="font-semibold text-warn">This looks like luck.</b> You can still list it. Buyers will see this verdict.
+                    <b className="font-semibold text-warn">This looks like luck.</b> Buyers will see this verdict.
                   </p>
                 </div>
               )}
               <div className="mt-5 grid gap-5 md:grid-cols-2">
                 <div className="space-y-2">
-                  <p className="text-[13px] text-ink-2">Rules</p>
+                  <p className="flex items-center gap-1 text-[13px] text-ink-2">
+                    Rules
+                    <InfoTip label="Sealed or open" align="left">
+                      Sealed: buyers see every trade, not the rules, and a hash proves they never change. Open: anyone can read the rules and copy them.
+                    </InfoTip>
+                  </p>
                   <Chips
                     label="Rules"
                     value={sealed}
@@ -448,9 +453,6 @@ function NewStrategy() {
                       { value: "open", label: "Open rules" },
                     ]}
                   />
-                  <p className="text-[12px] leading-snug text-mute">
-                    {sealed === "sealed" ? "Buyers see every trade, not the rules. A hash proves they never change." : "Anyone can read the rules and copy them."}
-                  </p>
                 </div>
                 <div className="space-y-2">
                   <p className="text-[13px] text-ink-2">Price</p>
@@ -479,7 +481,7 @@ function NewStrategy() {
               </div>
               <div className="mt-5 space-y-1.5">
                 <label htmlFor="about" className="text-[13px] text-ink-2">
-                  About it <span className="text-faint">(optional, shown on the listing)</span>
+                  About it <span className="text-faint">(optional)</span>
                 </label>
                 <textarea
                   id="about"
@@ -537,12 +539,12 @@ function Panel({ children, ...rest }: { children: ReactNode } & React.HTMLAttrib
   );
 }
 
-/** Before anything is described: the three steps, and what each one costs (nothing). */
+/** Before anything is described: the three steps. */
 function Intro() {
   const steps = [
-    { icon: "sparkle" as const, title: "Describe", text: "One sentence becomes rules you can read." },
-    { icon: "candles" as const, title: "Test", text: "Replayed on real prices with fees, then scored for luck." },
-    { icon: "lock" as const, title: "List", text: "Set a price. Its live record starts right away." },
+    { icon: "sparkle" as const, title: "Describe" },
+    { icon: "candles" as const, title: "Test" },
+    { icon: "lock" as const, title: "List" },
   ];
   return (
     <section className="xs-rise relative isolate overflow-hidden rounded-panel bg-panel p-6 sm:p-8">
@@ -552,20 +554,16 @@ function Intro() {
           <h2 className="text-[20px] font-semibold leading-tight">From a sentence to a listing</h2>
           <ol className="mt-5 space-y-4">
             {steps.map((s, i) => (
-              <li key={s.title} className="flex gap-3.5">
+              <li key={s.title} className="flex items-center gap-3.5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-select text-ink">
                   <Icon name={s.icon} size={16} />
                 </span>
-                <div className="min-w-0">
-                  <p className="text-[14px] font-semibold">
-                    {i + 1}. {s.title}
-                  </p>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-mute">{s.text}</p>
-                </div>
+                <p className="text-[14px] font-semibold">
+                  {i + 1}. {s.title}
+                </p>
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-[12px] leading-relaxed text-faint">Nothing is listed until you press List. Drafts are private.</p>
         </div>
         <img src="/art/scenes/strategy-market.png" alt="" width={200} height={200} className="xs-pop mx-auto hidden h-[200px] w-[200px] object-contain md:block" />
       </div>

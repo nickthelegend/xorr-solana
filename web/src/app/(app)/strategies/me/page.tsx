@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, Empty, Failure, Skeleton, cx } from "@/components/ui";
+import { Button, Empty, Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import { signedUsd, usd } from "@/lib/format";
 import { load, useApi } from "@/lib/useApi";
@@ -76,7 +76,6 @@ function Mine() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-semibold leading-tight tracking-tight sm:text-[28px]">My strategies</h1>
-          <p className="mt-1 text-[13px] text-mute">What you made, what it earns, and what you follow.</p>
         </div>
         <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
           <Icon name="plus" size={16} /> List a strategy
@@ -96,7 +95,7 @@ function Mine() {
             </>
           )}
         </section>
-        <Tile label="You owe" value={e ? usd(e.asSubscriber.owedUsdc) : null} sub="Fees accrued on what you follow" failed={!!earnings.error && !e} />
+        <Tile label="You owe" value={e ? usd(e.asSubscriber.owedUsdc) : null} sub="Fees accrued" failed={!!earnings.error && !e} />
         <Tile label="Made" value={mine.data ? String(made.length) : null} sub={mine.data ? `${listed} listed · ${drafts} draft${drafts === 1 ? "" : "s"} · ${subscribers} subscriber${subscribers === 1 ? "" : "s"}` : "Your strategies"} failed={!!mine.error && !mine.data} />
         <Tile
           label="Following"
@@ -105,9 +104,6 @@ function Mine() {
           failed={!!subs.error && !subs.data}
         />
       </div>
-      <p className="mt-2 px-1 text-[12px] leading-relaxed text-faint">
-        Fees build up as people follow. Each is paid later by a USDC transfer the follower signs.
-      </p>
 
       <section className="mt-5 overflow-hidden rounded-panel bg-panel">
         <SlidingTabs
@@ -140,7 +136,6 @@ function Mine() {
             <Empty
               art="strategy-market"
               title="Nothing made yet"
-              detail="Describe one in a sentence, test it, list it. Its live record starts then."
               action={{ label: "List a strategy", href: "/strategies/new" }}
             />
           ) : (
@@ -155,7 +150,6 @@ function Mine() {
             <Empty
               art="follow"
               title="Not following anything"
-              detail="Follow a strategy and its trades come to you, inside the budget you set."
               action={{ label: "Browse the market", href: "/strategies" }}
             />
           ) : (
@@ -339,7 +333,7 @@ function FollowRow({ s, logos, index }: { s: MySubscription; logos: Record<strin
               </dd>
             </div>
           </dl>
-          <p className="mt-2 text-[12px] leading-relaxed text-mute">{latest ? `Last signal, ${day(latest.at)}: ${latest.detail}` : "No signal since you subscribed."}</p>
+          <p className="mt-2 text-[12px] leading-relaxed text-mute">{latest ? `Last signal, ${day(latest.at)}: ${latest.detail}` : "No signal yet"}</p>
           {error ? (
             <p role="alert" className="mt-2 text-[12px] text-down">
               {describe(error).detail}
@@ -348,7 +342,7 @@ function FollowRow({ s, logos, index }: { s: MySubscription; logos: Record<strin
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             {confirm ? (
               <>
-                <span className="text-[12px] text-ink-2">Stop following? No more trades will come. What you hold stays yours.</span>
+                <span className="text-[12px] text-ink-2">Stop following? What you hold stays yours.</span>
                 <div className="flex gap-2">
                   <Button kind="grey" className="h-11 px-4 sm:h-9" onClick={() => setConfirm(false)} disabled={busy}>
                     Keep it
@@ -378,7 +372,6 @@ function Fees({ e }: { e: Earnings }) {
       <Empty
         art="empty-inbox"
         title="No fees yet"
-        detail="Fees appear here when someone follows, or when a followed trade makes new profit."
       />
     );
   return (
@@ -417,7 +410,12 @@ function Fees({ e }: { e: Earnings }) {
         </div>
       )}
       <div className="p-4 sm:p-5">
-        <h2 className="text-[14px] font-semibold">Fees on what you follow</h2>
+        <h2 className="flex items-center gap-1 text-[14px] font-semibold">
+          Fees on what you follow
+          <InfoTip label="How fees are paid" align="left">
+            Fees build up as you follow. You pay each one later with a USDC transfer you sign. Nothing is sent for you.
+          </InfoTip>
+        </h2>
         {mine.length === 0 ? (
           <p className="mt-2 text-[12px] text-mute">None accrued.</p>
         ) : (
@@ -454,7 +452,6 @@ function Fees({ e }: { e: Earnings }) {
             </table>
           </div>
         )}
-        <p className="mt-3 text-[11px] leading-relaxed text-faint">You pay a fee with a USDC transfer you sign. Nothing is sent for you.</p>
       </div>
     </div>
   );
