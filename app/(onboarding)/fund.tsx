@@ -48,6 +48,7 @@ import { errorText } from '@/data/apiError';
 import { faucetStatus, requestFaucet, type FaucetOutcome } from '@/data/deposit';
 
 import { fetchMoonPayConfig, openMoonPayBuy } from '@/deposit/moonpay';
+import { Rise } from '@/ui/Rise';
 
 const QR_SIZE = 168;
 
@@ -124,24 +125,26 @@ export default function Fund() {
     <Screen>
       <Progress step={3} total={3} onBack={() => goBack()} />
 
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: space.s12,
-          marginTop: space.s26,
-        }}
-      >
-        <Text variant="onboardingTitle" style={{ flexShrink: 1 }}>
-          Fund the wallet
+      <Rise index={0}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: space.s12,
+            marginTop: space.s26,
+          }}
+        >
+          <Text variant="onboardingTitle" style={{ flexShrink: 1 }}>
+            Fund the wallet
+          </Text>
+          {/* The network, named where money moves, and the way to every network xorr runs on. */}
+          <NetworkChip />
+        </View>
+        <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
+          Send USDC to your address.
         </Text>
-        {/* The network, named where money moves, and the way to every network xorr runs on. */}
-        <NetworkChip />
-      </View>
-      <Text variant="body" color={colors.ink55} style={{ marginTop: space.s10 }}>
-        Send USDC to your address.
-      </Text>
+      </Rise>
 
       {/*
         Scrolls. The code made this screen taller than a short phone.
@@ -158,7 +161,7 @@ export default function Fund() {
           {signedOut ? (
             <SignInPrompt text="Sign in to see your address." />
           ) : (
-            <View style={{ gap: space.s10 }}>
+            <Rise index={1} style={{ gap: space.s10 }}>
               {/*
                 Sanctum's add-money card, as on Deposit (2026-11-19). A code because the sending wallet is on the other
                 device, and only where the chain id is this chain's (PLAN.md 4.5): a fork build's code would point a phone
@@ -212,7 +215,7 @@ export default function Fund() {
                   {moonPayError}
                 </Text>
               ) : null}
-            </View>
+            </Rise>
           )}
 
           {/* Test funds only where this network has them; elsewhere the section is simply not there. */}
@@ -221,26 +224,28 @@ export default function Fund() {
           ) : !status ? (
             <Placeholder height={size.button} style={{ borderRadius: radius.card }} />
           ) : status.available && status.usdc !== null ? (
-            <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
-              <Button
-                label={`Get ${quantity(status.usdc, 0)} test USDC`}
-                loading={asking}
-                disabled={!status.wallet?.canAsk}
-                onPress={ask}
-                style={{ marginTop: space.s6 }}
-              />
-              {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
-              {status.wallet === null ? (
-                <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
-                  Set up your wallet first.
-                </Text>
-              ) : status.wallet?.nextAt ? (
-                <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
-                  {`Available again ${againIn(status.wallet.nextAt, now)}`}
-                </Text>
-              ) : null}
-              <Outcome outcome={outcome} />
-            </Panel>
+            <Rise index={2}>
+              <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
+                <Button
+                  label={`Get ${quantity(status.usdc, 0)} test USDC`}
+                  loading={asking}
+                  disabled={!status.wallet?.canAsk}
+                  onPress={ask}
+                  style={{ marginTop: space.s6 }}
+                />
+                {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
+                {status.wallet === null ? (
+                  <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
+                    Set up your wallet first.
+                  </Text>
+                ) : status.wallet?.nextAt ? (
+                  <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
+                    {`Available again ${againIn(status.wallet.nextAt, now)}`}
+                  </Text>
+                ) : null}
+                <Outcome outcome={outcome} />
+              </Panel>
+            </Rise>
           ) : status.reason && status.reason !== 'real_money' ? (
             /*
               A test network whose faucet can't send right now says why (2026-11-19), instead of the section quietly

@@ -18,6 +18,7 @@ import { Press, Screen, signIn, Text, XorrWordmark, colors, radius, size, space 
 import { Lottie, type LottieName } from '@/ui/Lottie';
 import { selectionTick } from '@/ui/haptics';
 import { devAuthAvailable, useDevSession } from '@/auth/devSession';
+import { Float } from '@/ui/Float';
 
 
 type Slide = { art: LottieName; title: string; body: string };
@@ -26,12 +27,12 @@ const SLIDES: readonly Slide[] = [
   {
     art: 'onb-agent',
     title: 'Your agent trades for you.',
-    body: 'Spin one up and it trades on Solana around the clock while you get on with your day.',
+    body: 'It trades on Solana around the clock while you get on with your day.',
   },
   {
     art: 'onb-keys',
     title: 'Inside limits you sign.',
-    body: 'You choose what it may spend and for how long, you sign it, and one tap stops it.',
+    body: 'You pick what it may spend and for how long. One tap stops it.',
   },
   {
     art: 'onb-copy',
@@ -97,7 +98,10 @@ export default function Welcome() {
         onLayout={(e) => setSlideH(e.nativeEvent.layout.height)}
         renderItem={({ item, index }) => (
           <View style={{ width: w, paddingHorizontal: space.gutter, paddingBottom: space.s16, alignItems: 'center', justifyContent: 'center' }}>
-            <ArtCard art={item.art} width={card} live={index === i} />
+            {/* The card drifts gently (`<Float>`), so the art reads as alive while you read. */}
+            <Float>
+              <ArtCard art={item.art} width={card} live={index === i} />
+            </Float>
             <Text variant="title" align="center" style={{ marginTop: space.s20, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}>
               {item.title}
             </Text>

@@ -26,6 +26,8 @@ import {
 } from '@/ui';
 import { onboarding } from '@/data/fixtures/onboarding';
 import { useStore } from '@/state/store';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
 
 const RISK_OPTIONS = onboarding.riskLevels.map((label, value) => ({ value, label }));
 
@@ -43,32 +45,42 @@ export default function Goals() {
       <Progress step={1} total={3} onBack={() => goBack()} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s20, gap: space.s14 }}>
-        <View style={{ marginTop: space.s20, gap: space.s6 }}>
+        <Rise index={0} style={{ marginTop: space.s20, gap: space.s6 }}>
           <Text variant="onboardingTitle">What should your agent aim for?</Text>
           <Text variant="body" color={colors.ink55}>
             Pick any. You can change this later.
           </Text>
-        </View>
+        </Rise>
 
         {/* Sanctum's choice list (2026-11-19): one grey card of rows, each with its mark and a check that fills when picked. */}
-        <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
-          {onboarding.goals.map((g) => (
-            <ChoiceRow key={g} icon={GOAL_ICON[g] ?? 'target'} label={g} on={goals.includes(g)} onPress={() => toggleGoal(g)} />
-          ))}
-        </Panel>
+        <Rise index={1}>
+          <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+            {onboarding.goals.map((g, i) => (
+              <ListRise key={g} index={i} from={1}>
+                <ChoiceRow icon={GOAL_ICON[g] ?? 'target'} label={g} on={goals.includes(g)} onPress={() => toggleGoal(g)} />
+              </ListRise>
+            ))}
+          </Panel>
+        </Rise>
 
-        <Text variant="section" style={{ marginTop: space.s8 }}>
-          How much drawdown can you sit through?
-        </Text>
+        <Rise index={2}>
+          <Text variant="section" style={{ marginTop: space.s8 }}>
+            Biggest drop you can stomach?
+          </Text>
+        </Rise>
         {/*
           No caption under the drawdown pick: these answers are kept on this phone and no proposal, strategy or limit
           reads them. The limits that do bind are set two screens on, and signed.
         */}
-        <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
-          {RISK_OPTIONS.map((o) => (
-            <ChoiceRow key={o.value} icon={RISK_ICON[o.value] ?? 'pulse'} label={o.label} on={riskQ === o.value} onPress={() => setRiskQ(o.value)} radio />
-          ))}
-        </Panel>
+        <Rise index={3}>
+          <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+            {RISK_OPTIONS.map((o, i) => (
+              <ListRise key={o.value} index={i} from={3}>
+                <ChoiceRow icon={RISK_ICON[o.value] ?? 'pulse'} label={o.label} on={riskQ === o.value} onPress={() => setRiskQ(o.value)} radio />
+              </ListRise>
+            ))}
+          </Panel>
+        </Rise>
       </ScrollView>
 
       <Text variant="footnote" color={colors.ink55} align="center" style={{ marginBottom: space.s10 }}>

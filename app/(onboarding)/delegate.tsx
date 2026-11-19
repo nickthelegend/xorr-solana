@@ -42,6 +42,7 @@ import { useStore } from '@/state/store';
 import { readDelegationIntoStore } from '@/wallet/readDelegation';
 import { errorText } from '@/data/apiError';
 import { isSolana } from '@/chain';
+import { Rise } from '@/ui/Rise';
 
 /** A dollar figure, whole or with cents as it comes. */
 const usd = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
@@ -147,101 +148,107 @@ export default function GrantDelegation() {
       */}
       <Fill style={{ marginTop: space.s16 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s16 }}>
-        <Panel title="What it can do" sub="Said as the chain keeps it" padding={space.s16}>
-          {/*
-            On Solana the permission is an SPL token approval (2026-09-19), and these three promises are said as the chain
-            keeps them. An approval does not choose where the tokens go and has no end date, so "it cannot move your money
-            out" and "it expires on its own" — true of the Base contract — would be false here: what the chain enforces is
-            the total approved, on the USDC account alone; the daily cap, the venue and the end date are xorr's own rules.
-          */}
-          <ConsentRow
-            kind="can"
-            label="It can place trades"
-            detail={isSolana ? `Up to ${capLabel(cap)}. XORR counts every trade against it.` : `Up to ${capLabel(cap)}.`}
-          />
-          {isSolana ? (
-            <>
-              <ConsentRow
-                kind="limit"
-                label="It can spend only the USDC you approve"
-                detail={`At most ${usd(cap * grantDays)} in all, and XORR only spends it on xStock and pre-IPO token buys through Jupiter.`}
-              />
-              {/*
-                The grant also approves the bot on your xStock accounts (2026-09-19), so a stop-loss can sell while you are
-                away. Said plainly: the chain lets that approval move those shares; xorr only ever moves them into a sale that
-                pays you USDC, and the stop revokes it with the rest.
-              */}
-              <ConsentRow
-                kind="limit"
-                label="It can sell the stock tokens you hold"
-                detail="xStocks and pre-IPO tokens, so a stop-loss or take-profit can fire while you are away. XORR only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable."
-              />
-              {/* The one disclosure a new holder must see before granting (2026-09-19); the rest is in Risk disclosure. */}
-              <ConsentRow
-                kind="warn"
-                label="xStocks are not for US persons"
-                detail="They are issued by Backed, which does not offer them to US persons. The issuer can pause or freeze the token. Settings → Risk disclosure has the rest."
-              />
-            </>
-          ) : (
+        <Rise index={0}>
+          <Panel title="What it can do" sub="Said as the chain keeps it" padding={space.s16}>
+            {/*
+              On Solana the permission is an SPL token approval (2026-09-19), and these three promises are said as the chain
+              keeps them. An approval does not choose where the tokens go and has no end date, so "it cannot move your money
+              out" and "it expires on its own" — true of the Base contract — would be false here: what the chain enforces is
+              the total approved, on the USDC account alone; the daily cap, the venue and the end date are xorr's own rules.
+            */}
             <ConsentRow
-              kind="limit"
-              label="It cannot move your money out"
-              detail="No transfers or withdrawals, ever."
+              kind="can"
+              label="It can place trades"
+              detail={isSolana ? `Up to ${capLabel(cap)}. XORR counts every trade against it.` : `Up to ${capLabel(cap)}.`}
             />
-          )}
-          <ConsentRow
-            kind="time"
-            label={isSolana ? 'XORR stops using it on its own' : 'It expires on its own'}
-            detail={
-              isSolana
-                ? `After ${RUN_FOR[runFor]!.toLowerCase()}. The approval itself stays on your USDC until you take it back.`
-                : `After ${RUN_FOR[runFor]!.toLowerCase()}.`
-            }
-          />
-          <ConsentRow
-            kind="stop"
-            label="You can take it back in one tap"
-            detail="From Safety, anytime."
-          />
-        </Panel>
-
-        <Panel title="Your limits" sub="Signed into the permission" style={{ marginTop: space.s14 }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: space.s12,
-            }}
-          >
-            <Text variant="rowPrimary">Most it can spend a day</Text>
-            <Stepper
-              value={money(cap, { decimals: 0 })}
-              onDecrement={() => bumpCap(-1)}
-              onIncrement={() => bumpCap(1)}
-              canDecrement={cap > CAP_MIN}
-              canIncrement={cap < CAP_MAX}
-              valueMinWidth={size.stepperValueMinW}
+            {isSolana ? (
+              <>
+                <ConsentRow
+                  kind="limit"
+                  label="It can spend only the USDC you approve"
+                  detail={`At most ${usd(cap * grantDays)} in all, and XORR only spends it on xStock and pre-IPO token buys through Jupiter.`}
+                />
+                {/*
+                  The grant also approves the bot on your xStock accounts (2026-09-19), so a stop-loss can sell while you are
+                  away. Said plainly: the chain lets that approval move those shares; xorr only ever moves them into a sale that
+                  pays you USDC, and the stop revokes it with the rest.
+                */}
+                <ConsentRow
+                  kind="limit"
+                  label="It can sell the stock tokens you hold"
+                  detail="xStocks and pre-IPO tokens, so a stop-loss or take-profit can fire while you are away. XORR only moves them into a sale that pays you USDC. Nothing else in your wallet is reachable."
+                />
+                {/* The one disclosure a new holder must see before granting (2026-09-19); the rest is in Risk disclosure. */}
+                <ConsentRow
+                  kind="warn"
+                  label="xStocks are not for US persons"
+                  detail="They are issued by Backed, which does not offer them to US persons. The issuer can pause or freeze the token. Settings → Risk disclosure has the rest."
+                />
+              </>
+            ) : (
+              <ConsentRow
+                kind="limit"
+                label="It cannot move your money out"
+                detail="No transfers or withdrawals, ever."
+              />
+            )}
+            <ConsentRow
+              kind="time"
+              label={isSolana ? 'XORR stops using it on its own' : 'It expires on its own'}
+              detail={
+                isSolana
+                  ? `After ${RUN_FOR[runFor]!.toLowerCase()}. The approval itself stays on your USDC until you take it back.`
+                  : `After ${RUN_FOR[runFor]!.toLowerCase()}.`
+              }
             />
-          </View>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginTop: space.s14,
-              gap: space.s12,
-            }}
-          >
-            <Text variant="rowPrimary">For how long</Text>
-            <Pill label={RUN_FOR[runFor]!} selected onPress={cycleRunFor} />
-          </View>
-        </Panel>
+            <ConsentRow
+              kind="stop"
+              label="You can take it back in one tap"
+              detail="From Safety, anytime."
+            />
+          </Panel>
+        </Rise>
 
-        <NoteStrip kind="risk" style={{ marginTop: space.s16 }}>
-          Trading can lose money within these limits.
-        </NoteStrip>
+        <Rise index={1}>
+          <Panel title="Your limits" sub="Signed into the permission" style={{ marginTop: space.s14 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: space.s12,
+              }}
+            >
+              <Text variant="rowPrimary">Most it can spend a day</Text>
+              <Stepper
+                value={money(cap, { decimals: 0 })}
+                onDecrement={() => bumpCap(-1)}
+                onIncrement={() => bumpCap(1)}
+                canDecrement={cap > CAP_MIN}
+                canIncrement={cap < CAP_MAX}
+                valueMinWidth={size.stepperValueMinW}
+              />
+            </View>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: space.s14,
+                gap: space.s12,
+              }}
+            >
+              <Text variant="rowPrimary">For how long</Text>
+              <Pill label={RUN_FOR[runFor]!} selected onPress={cycleRunFor} />
+            </View>
+          </Panel>
+        </Rise>
+
+        <Rise index={2}>
+          <NoteStrip kind="risk" style={{ marginTop: space.s16 }}>
+            Trading can lose money within these limits.
+          </NoteStrip>
+        </Rise>
 
         {/*
           The grant is the one signature this whole product depends on, so if the build cannot

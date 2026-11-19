@@ -13,6 +13,9 @@ import { profileApi, cleanHandle, handleProblem } from '@/profile/api';
 import { AVATARS, AVATAR_KEYS, type AvatarKey } from '@/profile/avatars';
 import { BackButton, Press, Screen, Text, colors, radius, size, space, typeScale } from '@/ui';
 import { selectionTick } from '@/ui/haptics';
+import { ListRise } from '@/ui/ListRise';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
 
 const HANDLE_MAX = 20;
 
@@ -54,17 +57,21 @@ export default function PickName() {
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: space.s20 }}>
-        <View style={{ alignItems: 'center', marginTop: space.s8 }}>
-          <Image source={AVATARS[avatar]} style={{ width: 128, height: 128, borderRadius: 64 }} accessibilityLabel="Your avatar" />
+        <Rise index={0} style={{ alignItems: 'center', marginTop: space.s8 }}>
+          {/* The look you just picked settles in, each time you pick one. */}
+          <PopIn key={avatar}>
+            <Image source={AVATARS[avatar]} style={{ width: 128, height: 128, borderRadius: 64 }} accessibilityLabel="Your avatar" />
+          </PopIn>
           <Text variant="title" align="center" style={{ marginTop: space.s16, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}>
             Pick your name
           </Text>
           <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s6, maxWidth: 320 }}>
             It shows on your calls, your crews and your profile.
           </Text>
-        </View>
+        </Rise>
 
-        <View
+        <Rise
+          index={1}
           style={{
             marginTop: space.s20,
             flexDirection: 'row',
@@ -90,33 +97,36 @@ export default function PickName() {
             style={[typeScale.rowTitle, { flex: 1, color: colors.ink, fontSize: 18, marginLeft: space.s4, padding: 0 }]}
           />
           <Text variant="meta">{`${clean.length}/${HANDLE_MAX}`}</Text>
-        </View>
+        </Rise>
         {problem ? (
           <Text variant="meta" color={colors.down} style={{ marginTop: space.s6 }}>
             {problem}
           </Text>
         ) : null}
 
-        <Text variant="section" style={{ marginTop: space.s22 }}>
-          Pick your look
-        </Text>
+        <Rise index={2}>
+          <Text variant="section" style={{ marginTop: space.s22 }}>
+            Pick your look
+          </Text>
+        </Rise>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s12, marginTop: space.s12, justifyContent: 'space-between' }}>
-          {AVATAR_KEYS.map((k) => {
+          {AVATAR_KEYS.map((k, i) => {
             const on = k === avatar;
             return (
-              <Press
-                key={k}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${k} look`}
-                onPress={() => {
-                  selectionTick();
-                  setAvatar(k);
-                }}
-                style={{ padding: 3, borderRadius: 40, borderWidth: 3, borderColor: on ? colors.accent : 'transparent' }}
-              >
-                <Image source={AVATARS[k]} style={{ width: 64, height: 64, borderRadius: 32 }} />
-              </Press>
+              <ListRise key={k} index={i} from={2}>
+                <Press
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${k} look`}
+                  onPress={() => {
+                    selectionTick();
+                    setAvatar(k);
+                  }}
+                  style={{ padding: 3, borderRadius: 40, borderWidth: 3, borderColor: on ? colors.accent : 'transparent' }}
+                >
+                  <Image source={AVATARS[k]} style={{ width: 64, height: 64, borderRadius: 32 }} />
+                </Press>
+              </ListRise>
             );
           })}
         </View>
