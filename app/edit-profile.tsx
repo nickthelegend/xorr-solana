@@ -2,14 +2,19 @@
  * Edit profile (2026-11-19, after Clashy v2's): the name, @handle and bio people find you by. One grey card of fields
  * and one Save pill; the server is the judge of a taken handle and says so (`server/src/routes/profiles.ts`), and a
  * handle that could never pass is caught before asking.
+ *
+ * The look too (2026-11-19): onboarding's "you can change both any time in Edit profile" was a promise this screen did not
+ * keep — it showed the wallet's identity mark and no way to change the avatar picked there.
  */
 import React, { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Image, ScrollView, TextInput, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import { useAsync } from '@/data/useAsync';
 import { errorText } from '@/data/apiError';
 import { useStore } from '@/state/store';
 import { profileApi, cleanHandle, handleProblem } from '@/profile/api';
+import { AVATARS, AVATAR_KEYS, avatarFor, type AvatarKey } from '@/profile/avatars';
+import { selectionTick } from '@/ui/haptics';
 import {
   BackButton,
   Button,
@@ -17,6 +22,7 @@ import {
   Fill,
   LoadingRows,
   Panel,
+  Press,
   Screen,
   Text,
   WalletMark,
@@ -36,6 +42,7 @@ export default function EditProfile() {
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
   const [bio, setBio] = useState('');
+  const [avatar, setAvatar] = useState<AvatarKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -46,6 +53,7 @@ export default function EditProfile() {
     setName(current.data.displayName ?? '');
     setHandle(current.data.handle ?? '');
     setBio(current.data.bio ?? '');
+    setAvatar(avatarFor(current.data.avatar) ? (current.data.avatar as AvatarKey) : null);
     setFilled(true);
   }
 
@@ -53,14 +61,22 @@ export default function EditProfile() {
   const saved = current.data;
   const changed =
     !!saved &&
-    (name.trim() !== (saved.displayName ?? '') || cleanHandle(handle) !== (saved.handle ?? '') || bio.trim() !== (saved.bio ?? ''));
+    (name.trim() !== (saved.displayName ?? '') ||
+      cleanHandle(handle) !== (saved.handle ?? '') ||
+      bio.trim() !== (saved.bio ?? '') ||
+      (avatar ?? null) !== (saved.avatar ?? null));
 
   async function save() {
     if (problem || saving) return;
     setSaving(true);
     setError(undefined);
     try {
-      await profileApi.save({ displayName: name.trim() || null, handle: cleanHandle(handle) || null, bio: bio.trim() || null });
+      await profileApi.save({
+        displayName: name.trim() || null,
+        handle: cleanHandle(handle) || null,
+        bio: bio.trim() || null,
+        ...(avatar ? { avatar } : {}),
+      });
       toast.success('Profile saved');
       goBack();
     } catch (e) {
@@ -83,12 +99,61 @@ export default function EditProfile() {
         ) : !saved ? (
           <LoadingRows count={3} />
         ) : (
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s16, paddingBottom: space.s20 }}>
-            {address ? (
-              <View style={{ alignItems: 'center', paddingVertical: space.s8 }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ gap: space.s16, paddingBottom: space.s20 }}
+          >
+            <View style={{ alignItems: 'center', paddingVertical: space.s8 }}>
+              {avatar ? (
+                <Image
+                  source={AVATARS[avatar]}
+                  style={{ width: 96, height: 96, borderRadius: 48 }}
+                  accessibilityLabel="Your look"
+                />
+              ) : address ? (
                 <WalletMark address={address} size={76} />
+              ) : null}
+            </View>
+            <Panel padding={space.s16}>
+              <Text variant="meta">Your look</Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  rowGap: space.s10,
+                  marginTop: space.s10,
+                }}
+              >
+                {AVATAR_KEYS.map((k) => {
+                  const on = k === avatar;
+                  return (
+                    <View key={k} style={{ width: '25%', alignItems: 'center' }}>
+                      <Press
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        accessibilityLabel={`${k} look`}
+                        onPress={() => {
+                          selectionTick();
+                          setAvatar(k);
+                        }}
+                        style={{
+                          padding: 2,
+                          borderRadius: 34,
+                          borderWidth: 2,
+                          borderColor: on ? colors.accent : 'transparent',
+                        }}
+                      >
+                        <Image
+                          source={AVATARS[k]}
+                          style={{ width: 56, height: 56, borderRadius: 28 }}
+                        />
+                      </Press>
+                    </View>
+                  );
+                })}
               </View>
-            ) : null}
+            </Panel>
             <Panel padding={space.s16}>
               <Field label="Name" hint={`${name.trim().length}/${NAME_MAX}`}>
                 <TextInput
@@ -101,7 +166,11 @@ export default function EditProfile() {
                   style={[typeScale.body, { color: colors.ink, paddingVertical: space.s8 }]}
                 />
               </Field>
-              <Field label="Handle" hint={problem ?? 'Letters, digits and underscores'} bad={!!problem}>
+              <Field
+                label="Handle"
+                hint={problem ?? 'Letters, digits and underscores'}
+                bad={!!problem}
+              >
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Text variant="body" color={colors.ink55}>
                     @
@@ -114,7 +183,10 @@ export default function EditProfile() {
                     accessibilityLabel="Handle"
                     autoCapitalize="none"
                     autoCorrect={false}
-                    style={[typeScale.body, { flex: 1, color: colors.ink, paddingVertical: space.s8 }]}
+                    style={[
+                      typeScale.body,
+                      { flex: 1, color: colors.ink, paddingVertical: space.s8 },
+                    ]}
                   />
                 </View>
               </Field>
@@ -126,7 +198,15 @@ export default function EditProfile() {
                   placeholderTextColor={colors.ink30}
                   accessibilityLabel="Bio"
                   multiline
-                  style={[typeScale.body, { color: colors.ink, minHeight: 72, paddingVertical: space.s8, textAlignVertical: 'top' }]}
+                  style={[
+                    typeScale.body,
+                    {
+                      color: colors.ink,
+                      minHeight: 72,
+                      paddingVertical: space.s8,
+                      textAlignVertical: 'top',
+                    },
+                  ]}
                 />
               </Field>
             </Panel>
@@ -142,18 +222,47 @@ export default function EditProfile() {
           {error}
         </Text>
       ) : null}
-      <Button label="Save" loading={saving} disabled={!changed || !!problem || saving} onPress={() => void save()} />
+      <Button
+        label="Save"
+        loading={saving}
+        disabled={!changed || !!problem || saving}
+        onPress={() => void save()}
+      />
     </Screen>
   );
 }
 
-function Field({ label, hint, bad, last, children }: { label: string; hint?: string; bad?: boolean; last?: boolean; children: React.ReactNode }) {
+function Field({
+  label,
+  hint,
+  bad,
+  last,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  bad?: boolean;
+  last?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <View style={{ paddingBottom: last ? 0 : space.s12, marginBottom: last ? 0 : space.s12, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.hairline }}>
+    <View
+      style={{
+        paddingBottom: last ? 0 : space.s12,
+        marginBottom: last ? 0 : space.s12,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: colors.hairline,
+      }}
+    >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s8 }}>
         <Text variant="meta">{label}</Text>
         {hint ? (
-          <Text variant="meta" color={bad ? colors.down : colors.ink40} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Text
+            variant="meta"
+            color={bad ? colors.down : colors.ink40}
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
             {hint}
           </Text>
         ) : null}
