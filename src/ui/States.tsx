@@ -38,6 +38,7 @@ import { Text } from './Text';
 import { duration, timing, useReducedMotion } from './motion';
 import { chart, colors, divider, radius, size, space } from './tokens';
 import { Emblem } from './Identity';
+import { Float } from './Float';
 
 /** How far the pulse dims. Shallow on purpose — a skeleton should not compete with content. */
 const PULSE_TO = 0.45;
@@ -300,7 +301,10 @@ export function EmptyState({
           gap: space.s16,
         }}
       >
-        <Emblem icon={icon} tone={action ? 'accent' : 'quiet'} />
+        {/* The empty screen's emblem drifts (`<Float>`), so the one thing on the screen says it is waiting, not stuck. */}
+        <Float style={{ alignSelf: 'flex-start' }}>
+          <Emblem icon={icon} tone={action ? 'accent' : 'quiet'} />
+        </Float>
         <View style={{ gap: space.s6 }}>
           {title ? <Text variant="cardTitleLg">{title}</Text> : null}
           <Text variant="body" color={title ? colors.ink55 : colors.ink70}>

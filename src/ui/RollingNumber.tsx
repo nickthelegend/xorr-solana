@@ -57,7 +57,7 @@ import { easeOut, timing, useReducedMotion } from './motion';
 import { rollDirection } from './rollOver';
 import { Price, useBalancesHidden, type PriceProps } from './Text';
 import { type as typeScale } from './type';
-import { duration } from './tokens';
+import { alpha, colors, duration } from './tokens';
 
 /** Between one character starting and the next — a left-to-right ripple across the figure. */
 const DIGIT_STAGGER = 28;
@@ -76,10 +76,15 @@ export interface RollingNumberProps extends Omit<PriceProps, 'children'> {
    * price: animations.md's first rule is that a quote snaps.
    */
   roll?: boolean;
+  /**
+   * Draw the decimals at 55% of the figure's ink, as `<SplitFigure>` does (2026-11-19), so a hero balance can roll in
+   * without losing its look. Off while balances are hidden, where there are no decimals to dim.
+   */
+  split?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-export function RollingNumber({ value, delay = 0, roll = false, containerStyle, ...price }: RollingNumberProps) {
+export function RollingNumber({ value, delay = 0, roll = false, split = false, containerStyle, ...price }: RollingNumberProps) {
   const reduced = useReducedMotion();
   const hidden = useBalancesHidden();
   const shown = maskFigure(value, maskMode(hidden, price.figure === undefined ? 'own' : price.figure));
@@ -127,6 +132,9 @@ export function RollingNumber({ value, delay = 0, roll = false, containerStyle, 
 
   /* How far a character travels to leave its slot: its own line, so it is gone as the next one lands. */
   const travel = typeScale[price.variant ?? 'rowPrimary'].lineHeight;
+  /* Where the decimals start, when they are drawn dimmer; never on a masked figure. */
+  const decimals = split && shown === value ? value.lastIndexOf('.') : -1;
+  const dimmed = { ...price, color: price.color ? alpha(price.color, 0.55) : colors.ink55 };
 
   return (
     <View
@@ -141,7 +149,7 @@ export function RollingNumber({ value, delay = 0, roll = false, containerStyle, 
           key={i}
           clock={clock}
           slot={Math.min(i, last)}
-          price={price}
+          price={decimals >= 0 && i >= decimals ? dimmed : price}
           roll={rolling}
           travel={travel}
           direction={direction}

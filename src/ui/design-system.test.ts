@@ -207,6 +207,11 @@ describe('motion — animations.md', () => {
   //   PullToFind      the search pill following a pull     —      (no timing: every frame is the finger's position)
   //   TourPager       the tour's art and dots following the page  —  (no timing: read from the scroll position)
   //   SwipeDeck       a thrown card leaving / settling     250ms  (arrival, the card leaving) · 180ms (settling back)
+  //   ListRise        a list's rows rising into place       280ms  (arrival, 35ms apart, capped at row 10; none past 20 — 2026-11-19)
+  //   PopIn           a medal / crest / badge settling      180ms fade + to 1.06 · 250ms back to 1 (once, on mount — 2026-11-19)
+  //   MessageIn       a message that arrived in an open room 180ms (arrival, up 8pt + fade; never the history — 2026-11-19)
+  //   TabFade         a new tab's content fading in         180ms  (interaction; never the first tab — 2026-11-19)
+  //   Float           hero art drifting up 4pt and back    3600ms each way (the third loop; art only — 2026-11-19)
   // A new entry here means a primitive started animating something the policy does not sanction.
   // Argue it into motion.ts first, or take the animation out.
   it('only the sanctioned primitives animate', () => {
@@ -218,9 +223,16 @@ describe('motion — animations.md', () => {
       'AgentOrb.tsx',
       'CloseResult.tsx',
       'FillReceipt.tsx',
+      // Hero art on an empty state or onboarding card, drifting 4pt over `duration.breathe`.
+      'Float.tsx',
       'HoldButton.tsx',
       // The leverage knob: follows the finger round on the UI thread, settles onto its step at `duration.fast`.
       'LeverageDial.tsx',
+      // A list's rows arriving on the row beat, capped; and a message arriving in an open room.
+      'ListRise.tsx',
+      'MessageIn.tsx',
+      // A mark the person earned or chose, settling once.
+      'PopIn.tsx',
       'Progress.tsx',
       // Home's pull-down search: the pill follows the overscroll in the scroll handler, frame by frame, with no timing.
       'PullToFind.tsx',
@@ -235,6 +247,8 @@ describe('motion — animations.md', () => {
       'SwipeDeck.tsx',
       'Switch.tsx',
       'TabBar.tsx',
+      // A tab's new content fading in under TextTabs / ChipTabs.
+      'TabFade.tsx',
       // The pop-up: drops in on the arrival curve, leaves on the interaction curve.
       'Toast.tsx',
       // The first-run tour: art and dots follow the page's scroll position frame by frame, with no timing.
@@ -262,7 +276,55 @@ describe('motion — animations.md', () => {
       .filter(({ src }) => /withRepeat/.test(stripComments(src)))
       .map(({ rel }) => rel)
       .sort();
-    expect(looping).toEqual(['AgentOrb.tsx', 'States.tsx', 'TradingTicker.tsx']);
+    expect(looping).toEqual(['AgentOrb.tsx', 'Float.tsx', 'States.tsx', 'TradingTicker.tsx']);
+  });
+
+  /*
+   * The 2026-11-19 primitives, held to the numbers animations.md argues for them. "A lot of motion" is safe only while
+   * each primitive stays this small; a later edit that makes the float bigger or the pop bouncier fails here first.
+   */
+  describe('the 2026-11-19 primitives keep their own limits', () => {
+    const read = (f: string) => stripComments(fs.readFileSync(path.join(UI, f), 'utf8'));
+    /* motion.ts imports reanimated, which does not load on Node, so its constants are read from the source. */
+    const motionSrc = read('motion.ts');
+    const constant = (name: string): number => {
+      const m = motionSrc.match(new RegExp(`export const ${name} = ([\\d.]+);`));
+      if (!m) throw new Error(`motion.ts has no ${name}`);
+      return Number(m[1]);
+    };
+
+    it('the float is art-sized: at most 4pt, at the breathing pace, taking no touches', () => {
+      expect(constant('FLOAT_TRAVEL')).toBeLessThanOrEqual(4);
+      const src = read('Float.tsx');
+      expect(src).toMatch(/timing\(duration\.breathe, reduced\)/);
+      expect(src).toMatch(/pointerEvents="none"/);
+      expect(src).toMatch(/cancelAnimation\(lift\)/);
+    });
+
+    it('the pop goes 6% past its size and no further, once, in two eased timings', () => {
+      expect(constant('POP_PEAK')).toBeGreaterThan(1);
+      expect(constant('POP_PEAK')).toBeLessThanOrEqual(1.06);
+      const src = read('PopIn.tsx');
+      expect(src).not.toMatch(/withRepeat|setTimeout|setInterval/);
+      expect(src.match(/withTiming\(/g)).toHaveLength(3);
+    });
+
+    it('rows arrive on a capped beat, so the longest list is in place in under 0.7s', () => {
+      expect(constant('ROW_STAGGER')).toBeLessThan(constant('STAGGER'));
+      expect(constant('ROW_CAP') * constant('ROW_STAGGER') + duration.enter).toBeLessThan(700);
+      expect(constant('ROW_ANIMATED')).toBeGreaterThanOrEqual(constant('ROW_CAP'));
+      expect(constant('ROW_RISE')).toBeLessThan(25);
+    });
+
+    it('a room animates the messages that arrived, never the history it opened with', () => {
+      const src = read('MessageIn.tsx');
+      expect(src).toMatch(/history\.current === null\) history\.current = new Set\(ids\)/);
+      expect(src).not.toMatch(/Date\.now|setTimeout|setInterval/);
+    });
+
+    it('the first tab does not fade — only a change of tab does', () => {
+      expect(read('TabFade.tsx')).toMatch(/fades=\{opened\.current\}/);
+    });
   });
 
   /*

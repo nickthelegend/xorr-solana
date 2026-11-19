@@ -17,6 +17,7 @@ import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle }
 import { Icon, type IconName } from '@/design/Icon';
 import { GlassIcon, type GlassIconName } from './GlassIcon';
 import { Press } from './Press';
+import { RollingNumber } from './RollingNumber';
 import { SplitFigure, Text } from './Text';
 import { colors, radius, size, space } from './tokens';
 
@@ -179,6 +180,7 @@ export function StatPanel({
   tone = 'ink',
   caption,
   art,
+  rolling = false,
   style,
 }: {
   label: string;
@@ -187,6 +189,11 @@ export function StatPanel({
   caption?: string;
   /** A small piece of the app's art in the top-right corner (Clashy's stat tiles carry one). */
   art?: ImageSourcePropType;
+  /**
+   * The figure's digits roll in at their true value (`<RollingNumber>`), and hand over when it changes. For a short
+   * count or figure — a streak, members, calls — since a rolling figure cannot shrink itself to fit the tile.
+   */
+  rolling?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -197,9 +204,13 @@ export function StatPanel({
       <Text variant="meta" numberOfLines={1}>
         {label}
       </Text>
-      <Text variant="title" color={toneColor(tone)} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
+      {rolling ? (
+        <RollingNumber value={value} variant="title" color={toneColor(tone)} figure={null} roll />
+      ) : (
+        <Text variant="title" color={toneColor(tone)} numberOfLines={1} adjustsFontSizeToFit>
+          {value}
+        </Text>
+      )}
       {caption ? (
         <Text variant="meta" numberOfLines={2}>
           {caption}

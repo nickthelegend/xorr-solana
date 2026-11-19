@@ -14,8 +14,9 @@ to show that the app registered a tap.
 4. **Default easing is the platform default** (`ease`, i.e. CSS `ease` / RN `Easing.inOut(ease)`).
    No custom cubic-bezier anywhere. No bounce, no spring, no overshoot — overshoot on a
    confirmation control suggests the value is still settling.
-5. **No entrance animations.** Screens and lists appear composed. Staggered list reveals delay
-   the price a trader came to read.
+5. ~~**No entrance animations.**~~ Superseded on 2026-09-12 by the arrival policy in `motion.ts`: screens
+   arrive through `<Rise>`, `<ListRise>` and `<RollingNumber>`, quickly enough that nothing waits on them (a list
+   is in place in about 0.6s). What survives is that no screen makes its own entrance motion.
 6. **Respect reduced motion.** Every transition below degrades to an instant state change with no
    loss of meaning; the color/position change alone carries the information.
 
@@ -39,6 +40,11 @@ to show that the app registered a tap.
 | Stop curtain | `opacity` (the blackout) · `transform: translateY` (the curtain) · `transform: scale` (the badge) | 420ms ease-out · 420ms ease-out · 250ms | The kill switch's own screen, up while the revoke is signed and confirmed. See below. |
 | Agent orb, `stage` | `transform: scale` (thinking, decided, filled) · `opacity` (executing) | 3600ms breathing · 900ms breathing · 250ms settling | The agent's orb performing what the screen knows the agent is doing. Driven by a prop, never a timer. See below. |
 | Balance roll-over | `transform: translateY` + `opacity`, per changed character | 180ms | A balance or P&L figure handing each changed character to the one that replaces it, in the direction the figure moved. Opt-in (`<RollingNumber roll>`), never on a market quote. See below. |
+| List rows (`<ListRise>`) | `opacity` + `transform: translateY` (12pt) | 280ms ease-out, 35ms apart | A list's rows arriving, the stagger capped at row 10, nothing past row 20. Once, on mount. See "The 2026-11-19 primitives". |
+| A mark (`<PopIn>`) | `opacity` · `transform: scale` (1 → 1.06 → 1) | 180ms up · 250ms back | A medal, crest, verdict, badge or the avatar just picked, settling once. Never a figure or a control. See below. |
+| A new message (`<MessageIn>`) | `opacity` + `transform: translateY` (8pt) | 180ms ease-out | A message that arrived while its room was open. The history the room opened with does not move. See below. |
+| Tab content (`<TabFade>`) | `opacity` | 180ms | The new tab's content under `TextTabs` / `ChipTabs`. Not the first tab, which arrives with the screen. See below. |
+| Hero art (`<Float>`) | `transform: translateY` (≤ 4pt), reversing | 3600ms each way | Art on an empty state or an onboarding card. The third loop. See below. |
 
 ## Not animated, on purpose
 
@@ -195,3 +201,71 @@ leaving is quicker than arriving.
 It is continuity, not an entrance: nothing arrives, one thing makes room for another, and both are already on screen when
 the move starts. While it is down the bar takes no taps and is hidden from a screen reader. Under reduced motion both
 simply appear and disappear.
+
+## The 2026-11-19 primitives
+
+The owner asked for an app with a lot of motion, all of it done well. The arrival policy (`motion.ts`, 2026-09-12)
+already answered *where* motion is made: in a primitive in `src/ui`, never in a screen. These five extend it so every
+screen can arrive, and each keeps the rules that make motion trustworthy on a screen that moves money — transform and
+opacity only, on the UI thread, timings from the existing scale, nothing that delays a tap, and nothing at all under
+reduced motion. `design-system.test.ts` pins each one's numbers.
+
+### `<ListRise>` — rows arriving
+
+`<Rise>` is for sections, 60ms apart; a thirty-row list on that beat would still be arriving two seconds in. Rows get
+their own beat: 35ms apart, a 12pt rise (half a section's, for half the height), 280ms on the arrival curve. The stagger
+stops growing at row 10, so the tenth row and every row after it land together and the longest list is in place in
+about 0.6s. Past row 20 a row is below the fold on any phone and is simply drawn.
+
+Once, at the index the row mounted at: a re-sort, a refresh or a price tick never makes a row arrive again. A row that is
+new to the list does arrive — the one time it should. `from` is the list's own beat on its screen, so the first row lands
+just after its heading.
+
+### `<PopIn>` — a mark settling
+
+For the marks a person earned or chose: a medal, a crew's crest, a strategy's verdict, a badge, the avatar just picked.
+It fades in while growing to 1.06 (180ms, ease-out), then settles to its size (250ms). Once, on mount; re-keyed, it pops
+again for a new choice.
+
+This is the one place anything goes past its final state, and rule 4 is why it is allowed only here. Rule 4 bans
+overshoot because on a **confirmation control** it says the value is still settling. A medal is not a control and has no
+value to settle: what the extra 6% says is "this is yours". It is two eased timings, not a spring, and it never loops.
+**Never on a figure** — a number that swells looks like a number that changed.
+
+### `<MessageIn>` — a message arriving
+
+In a crew room, a DM or the agent's chat, a message that lands while the room is open — yours as you send it, theirs as
+it comes in — slides up 8pt and fades in over 180ms. The history the room opened with does not move: forty messages
+sliding in one after another is a room performing its own scrollback. Which messages are new is decided by ids alone
+(`useArrivals`): the ids present when the room first had its history are old for the life of the screen. No clock, so a
+slow phone or a skewed server time cannot make old messages move.
+
+The agent's reply is preceded by its three dots (`src/chat/Thinking.tsx`), standing where the answer will land, for as
+long as the request is actually in flight.
+
+### `<TabFade>` — a tab changing
+
+`TextTabs` and `ChipTabs` still draw the selection at once — the selection is the state. What changes under them used to
+swap between two frames, and the eye lost its place. The new tab's content now fades in over 180ms, the interaction
+scale, because it answers a tap. Opacity only; the content takes touches from its first frame. The tab the screen opened
+on does not fade: it arrives with the screen.
+
+### `<Float>` — hero art, drifting
+
+The art on an empty state or an onboarding card drifts up 4pt and back, 3.6s each way. On a screen with nothing in it
+yet, a still picture reads as a screen that has stopped; the drift says the app is waiting, which is the empty state's
+whole message.
+
+It is the third loop, after the skeleton and a working agent's orb, so it is held to their rules:
+
+- **Art only.** Never a figure, a control or a row: a value that moves looks like a value that changed, and a button
+  that drifts is a target that moves. It takes no touches.
+- **Slow and small.** Under 1.2pt a second — too slow for the eye to follow, too small to pull it from the words.
+- **It stops when it unmounts**, and under reduced motion it never starts.
+
+### Where they are used
+
+Every main screen's sections arrive through `<Rise>` in reading order; its lists' rows through `<ListRise>`; the
+person's own figures (balance, P&L, forward return, streak, member counts) through `<RollingNumber>`, which rolls them
+in at their true value and — with `roll` — hands a changed character over when the figure changes. The Polymarket
+Predict screens and the order sheet get entrance motion only. The tab bar is untouched.

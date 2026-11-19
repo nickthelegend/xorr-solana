@@ -11,6 +11,7 @@ import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Icon } from '@/design/Icon';
+import { Float } from './Float';
 import { Press } from './Press';
 import { Text } from './Text';
 import { colors, radius, size, space } from './tokens';
@@ -183,13 +184,16 @@ export function EmptyLine({
         ) : null}
       </View>
       {art ? (
-        <Image
-          source={art}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ width: EMPTY_ART, height: EMPTY_ART }}
-          resizeMode="contain"
-        />
+        // The art drifts (`<Float>`): on a list with nothing in it yet, still art reads as a screen that has stopped.
+        <Float>
+          <Image
+            source={art}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ width: EMPTY_ART, height: EMPTY_ART }}
+            resizeMode="contain"
+          />
+        </Float>
       ) : null}
     </View>
   );

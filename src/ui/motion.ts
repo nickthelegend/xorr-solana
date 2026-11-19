@@ -83,6 +83,62 @@ export function riseTo(index: number, reduced: boolean) {
   );
 }
 
+/*
+ * ## The 2026-11-19 additions — five small primitives, so the whole app arrives the same way
+ *
+ * The owner asked for an app with a lot of motion, all of it done well. "A lot" is safe only if every screen gets it
+ * from the same handful of primitives, so each one below has ONE job, a timing from the existing scale, a
+ * reduced-motion off-switch, and moves only transform and opacity on the UI thread. None of them delays a tap: what
+ * they wrap takes touches from its first frame.
+ *
+ *   ListRise   rows of a list arriving, `ROW_STAGGER` apart, the beat capped at `ROW_CAP` rows
+ *   PopIn      a mark settling once: a medal, a crest, a verdict, a badge, the avatar just picked
+ *   MessageIn  a message that arrived while the room was open, sliding up `MESSAGE_RISE`
+ *   TabFade    a tab's content fading in when the tab changes (never on the first tab)
+ *   Float      hero art on an empty state or an onboarding card, drifting `FLOAT_TRAVEL`
+ */
+
+/**
+ * The beat between one ROW of a list and the next. Tighter than `STAGGER`: a row is a line, not a section, and at 60
+ * apart a twelve-row list would still be arriving after the person had started reading it.
+ */
+export const ROW_STAGGER = 35;
+/** The stagger stops growing here: row 10 and every row after it arrive on the tenth beat, so no list arrives slowly. */
+export const ROW_CAP = 10;
+/** Past this many rows a row is below the fold on any phone, so it is simply there — no shared value spent on it. */
+export const ROW_ANIMATED = 20;
+/** How far a row travels: about half a section's rise, because a row is about half a section's height. */
+export const ROW_RISE = 12;
+
+/**
+ * The arrival of the `index`-th row of a list that itself arrives on beat `from` of its screen: the screen's
+ * stagger to reach the list, then the row stagger down it, capped. Same curve and length as `riseTo`.
+ */
+export function listRiseTo(index: number, from: number, reduced: boolean) {
+  const beat = from * STAGGER + Math.min(index, ROW_CAP) * ROW_STAGGER;
+  return withDelay(
+    reduced ? 0 : beat,
+    withTiming(1, { ...arrival(duration.enter, reduced), reduceMotion: ReduceMotion.System }),
+    ReduceMotion.System,
+  );
+}
+
+/**
+ * How far a mark grows past its size as it pops in. The one place anything goes past its final state, argued in
+ * animations.md ("A mark that pops"): it is never a control and never a value — rule 4's worry, an overshoot that
+ * says "still settling", cannot apply to a medal — and it settles in two eased timings, not a spring.
+ */
+export const POP_PEAK = 1.06;
+
+/** A message that arrived while its room was open slides up this far as it fades in. Small: it is a line of chat. */
+export const MESSAGE_RISE = 8;
+
+/**
+ * How far hero art drifts up and back. At most 4pt over `duration.breathe` each way (a 7.2s round trip), so it reads
+ * as the art being alive rather than moving — the orb's breathing, applied to a picture.
+ */
+export const FLOAT_TRAVEL = 4;
+
 /**
  * The hold's fill, on `<HoldButton>`: linear over the whole hold, so the fill and the commit arrive together.
  *
