@@ -457,7 +457,7 @@ function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void 
   const q = useQuickBuy();
   const list = q.amounts ?? (presets.data?.buySol.slice(0, 3) as [string, string, string] | undefined);
   return (
-    <Popover open={open} onClose={onClose} className="left-0 right-auto">
+    <Popover open={open} onClose={onClose} className="left-0 right-auto origin-top-left">
       <div className="border-b border-line px-3 py-2.5 text-[12px] font-semibold">Quick Buy presets</div>
       {presets.error ? (
         <Failure error={presets.error} compact className="m-3" />
