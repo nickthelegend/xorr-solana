@@ -22,6 +22,7 @@ import { ataFor, tokenProgramForMint, readMintScale, toUiAmount, fromUiAmount } 
 import { DEFAULT_MINTS } from '../solana/clusters.js';
 import { evaluate, recordSpend, type RuleContext } from '../rules/engine.js';
 import { tx } from '../db/index.js';
+import { withSpendLock } from './spendLock.js';
 
 /**
  * Count a buy against today's cap (2026-09-19). The Solana path never did, so the daily cap the rules engine enforces
@@ -84,7 +85,16 @@ export type SpendRefusal = {
 
 export type SpendOutcome = SpendReceipt | SpendRefusal;
 
+/**
+ * A buy holds its wallet's spend lock from the cap check to the recorded spend (`spendLock.ts`), so two buys at once
+ * cannot both pass the same remaining cap. Sells and closes go straight through: they never count against it.
+ */
 export async function guardAndSpend(intent: SpendIntent): Promise<SpendOutcome> {
+  const side = intent.side ?? 'buy';
+  return side === 'buy' ? withSpendLock(intent.walletId, () => guardAndSpendNow(intent)) : guardAndSpendNow(intent);
+}
+
+async function guardAndSpendNow(intent: SpendIntent): Promise<SpendOutcome> {
   const side = intent.side ?? 'buy';
   const symbolKey = xStockKey(intent.symbol) ?? intent.symbol;
 

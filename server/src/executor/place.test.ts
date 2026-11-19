@@ -44,6 +44,8 @@ vi.mock('../solana/balances.js', () => ({
 }));
 vi.mock('../rules/engine.js', () => ({ evaluate: (...a: unknown[]) => evaluateMock(...a), recordSpend: vi.fn() }));
 vi.mock('../db/index.js', () => ({ tx: vi.fn() }));
+// The per-wallet spend lock is Postgres's; spendLock.test.ts covers it. Here a buy runs straight through.
+vi.mock('./spendLock.js', () => ({ withSpendLock: (_wallet: string, run: () => Promise<unknown>) => run() }));
 vi.mock('../venues/xstocks.js', () => ({
   XSTOCKS: { NVDAx: { symbol: 'NVDAx', address: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh', decimals: 8 } },
   xStockKey: (s: string) => s,
