@@ -15,7 +15,7 @@ import type { Prepared, Receipt } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
-import { Button, Tabs, cx } from "./ui";
+import { Button, InfoTip, Tabs, cx } from "./ui";
 import { VenueLogo, VenueName } from "./VenueLogo";
 
 const SLIPPAGE: Record<TicketKind, number> = { memes: 300, stocks: 50, perps: 50 };
@@ -309,8 +309,8 @@ export function OrderTicket({
                     : `${buyWord} ${symbol}${kind === "memes" && side === "sell" ? ` ${percent}%` : amount ? ` ${amount} ${unit}` : ""}`}
             </Button>
           )}
-          <p className="text-center text-[11px] text-faint">
-            {blocked ? blocked : !built.ok ? built.reason : "You review the venue and fees, then sign in your wallet."}
+          <p className="flex justify-center text-center text-[11px] text-faint">
+            {blocked ? blocked : !built.ok ? built.reason : <InfoTip label="How signing works">You review the venue and fees, then sign in your wallet.</InfoTip>}
           </p>
         </>
       )}

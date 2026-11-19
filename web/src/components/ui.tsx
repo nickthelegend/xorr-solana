@@ -507,6 +507,49 @@ export function Failure({ error, onRetry, compact, className }: { error: unknown
   );
 }
 
+/**
+ * A small "i" that opens one short explanation on press (and closes on a second press, Escape or leaving it), for the
+ * few things that must be explained, so the page itself carries no paragraphs.
+ */
+export function InfoTip({ children, label = "More info", className, align = "center" }: { children: ReactNode; label?: string; className?: string; align?: "center" | "left" | "right" }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <span className={cx("relative inline-flex align-middle", className)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-describedby={open ? id : undefined}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        className="inline-flex h-5 w-5 items-center justify-center rounded-full text-faint transition-colors hover:text-ink [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9"
+      >
+        <Icon name="info" size={13} />
+      </button>
+      {open && (
+        <span
+          id={id}
+          role="tooltip"
+          className={cx(
+            "pop-open absolute top-[calc(100%+6px)] z-50 w-[min(260px,calc(100vw-32px))] rounded-lg border border-line-strong bg-[#141414] px-3 py-2 text-left text-[12px] font-normal normal-case leading-relaxed tracking-normal text-ink-2 shadow-2xl shadow-black/60",
+            align === "center" && "left-1/2 -translate-x-1/2",
+            align === "left" && "left-0",
+            align === "right" && "right-0",
+          )}
+        >
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function CopyButton({ value, label = "Copy", className }: { value: string; label?: string; className?: string }) {
   const [done, setDone] = useState(false);
   return (

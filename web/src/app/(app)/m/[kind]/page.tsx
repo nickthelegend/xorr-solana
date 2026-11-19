@@ -320,7 +320,6 @@ export default function MarketsPage() {
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <img src={`/art/scenes/cat-${kind}.png`} alt="" width={48} height={48} className="float pop-in h-12 w-12 object-contain" />
         <h1 className="text-[20px] font-semibold tracking-tight">{title}</h1>
-        <p className="text-[12px] text-mute">{kind === "stocks" ? "Real company shares as Solana tokens." : "Every Solana perp in one table."}</p>
         <Link href={kind === "stocks" ? "/m/perps" : "/m/stocks"} className="ml-auto text-[12px] text-ink hover:underline">
           {kind === "stocks" ? "See perps" : "See xStocks"}
         </Link>

@@ -250,7 +250,6 @@ export function AgentConversation({
               {agent?.name ?? "Agent"}
             </p>
             <p className="max-w-[300px] text-[12px] text-mute">{agent?.role ?? "Loading the roster"}</p>
-            <p className="max-w-[300px] text-[11px] text-faint">It reads live prices and shows every step. It spends only within limits you sign.</p>
             <div className="mt-3 flex w-full max-w-[340px] flex-col gap-1.5">
               {SUGGESTIONS.map((q) => (
                 <button
@@ -372,7 +371,6 @@ export function ChatHub({ onClose, seed, agent }: { onClose: () => void; seed?: 
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <Icon name="chat" size={15} className="text-ink" />
         <span className="text-[13px] font-semibold">Chat hub</span>
-        <span className="hidden text-[11px] text-mute sm:inline">Ask an agent about the tape</span>
         <Link href="/agents" onClick={onClose} className="ml-auto text-[11px] text-mute hover:text-ink">
           Open full screen
         </Link>

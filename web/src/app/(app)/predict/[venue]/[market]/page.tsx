@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, CopyButton, Empty, Failure, Skeleton, Tabs, Ticker, cx } from "@/components/ui";
+import { Button, CopyButton, Empty, Failure, InfoTip, Skeleton, Tabs, Ticker, cx } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { describe } from "@/lib/errors";
 import { execute, type Outcome } from "@/lib/execute";
@@ -203,14 +203,14 @@ function History({ venue, ids, names }: { venue: Venue; ids: string[]; names: Re
         )}
       </div>
       {venue !== "triad" ? (
-        <p className="py-8 text-center text-[12px] text-mute">{VENUE_LABEL[venue]} serves no chance history XORR can read, so none is drawn.</p>
+        <p className="py-8 text-center text-[12px] text-mute">No chance history from {VENUE_LABEL[venue]}</p>
       ) : h.error && !h.data ? (
         <Failure error={h.error} compact onRetry={h.reload} />
       ) : !h.data ? (
         <Skeleton className="h-[240px] rounded-xl" />
       ) : series.length === 0 ? (
         <p className="py-8 text-center text-[12px] text-mute">
-          {h.data.pending.length ? "Reading this market's trades from Solana. Back in a few minutes." : "No fills in this window."}
+          {h.data.pending.length ? "Reading trades from Solana…" : "No fills in this window"}
         </p>
       ) : (
         <>
@@ -431,9 +431,9 @@ function Detail() {
 
       {venue === "world" ? (
         <aside className="h-fit space-y-3 rounded-[18px] bg-panel p-4 text-[12px] lg:sticky lg:top-[68px]">
-          <p className="text-[14px] font-semibold">Trading on World happens on world.xyz</p>
-          <p className="leading-relaxed text-mute">
-            World markets are view-only here. World signs its own fills and has no public order API.
+          <p className="flex items-center gap-1 text-[14px] font-semibold">
+            View-only here
+            <InfoTip label="Why view-only" align="left">World signs its own fills and has no public order API, so trading happens on world.xyz.</InfoTip>
           </p>
           <a
             href="https://world.xyz"
@@ -508,11 +508,13 @@ function Detail() {
               </div>
             )}
             <div className="flex items-baseline justify-between pt-1">
-              <dt className="text-[13px] text-ink-2">To win</dt>
+              <dt className="flex items-center gap-1 text-[13px] text-ink-2">
+                To win
+                <InfoTip label="About this estimate" align="left">At today&apos;s price, before fees. The fill can move up to 1%.</InfoTip>
+              </dt>
               <dd className="num text-[20px] font-semibold text-up">{shares ? `$${shares.toFixed(2)}` : "—"}</dd>
             </div>
           </dl>
-          <p className="text-[11px] text-faint">At today&apos;s price, before fees. The fill can move up to 1%.</p>
           <div className="rounded-xl border border-line bg-white/[0.02] p-3 text-[11px] leading-relaxed text-mute">
             {compliance.error ? (
               <Failure error={compliance.error} compact />
@@ -530,7 +532,7 @@ function Detail() {
           <Button size="lg" className="w-full" disabled={busy || !!blocked || !d || !(amt > 0)} onClick={() => void place()}>
             {busy ? "Working…" : `Buy ${side === "yes" ? yesName : noName}`}
           </Button>
-          <p className="text-center text-[11px] text-faint">{blocked ?? "You sign the order in your wallet."}</p>
+          <p className="flex justify-center text-center text-[11px] text-faint">{blocked ?? <InfoTip label="How signing works">You sign the order in your wallet.</InfoTip>}</p>
           {problem && <div className="pop-in rounded-xl border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
           {outcome && (
             <div className="pop-in flex items-center gap-3 rounded-xl border border-up/30 bg-up/5 px-3 py-2 text-[12px] text-up">

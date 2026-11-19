@@ -195,7 +195,7 @@ function Column({
             </div>
           ))
         ) : pools.length === 0 ? (
-          <Empty icon={icon} art="cat-memes" title={empty} detail={hint} />
+          <Empty icon={icon} art="cat-memes" title={empty} />
         ) : (
           pools.map(card)
         )}
@@ -255,7 +255,7 @@ export default function TrenchesPage() {
   );
 
   const cols = [
-    { title: "New pairs", icon: "sparkle" as const, hint: "GeckoTerminal's newest Solana pools", pools: fresh.data?.pools ?? [], s: fresh, empty: "No new pools in the feed right now" },
+    { title: "New pairs", icon: "sparkle" as const, hint: "GeckoTerminal's newest Solana pools", pools: fresh.data?.pools ?? [], s: fresh, empty: "No new pools right now" },
     {
       title: "On the pump curve",
       icon: "flame" as const,
@@ -269,7 +269,7 @@ export default function TrenchesPage() {
           trending.reload();
         },
       },
-      empty: "No pump-curve pools in the feeds right now",
+      empty: "No pump-curve pools right now",
     },
     { title: "Trending", icon: "pulse" as const, hint: "GeckoTerminal's trending Solana pools, in its order", pools: trending.data?.pools ?? [], s: trending, empty: "Nothing trending in the feed" },
   ];
@@ -279,8 +279,8 @@ export default function TrenchesPage() {
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-[18px] font-semibold">Trenches</h1>
         <span className="flex items-center gap-1.5 text-[11px] text-faint">
-          <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" /> Live from GeckoTerminal
-          {fresh.data?.observedAt && <> · new pairs {age(fresh.data.observedAt, now || undefined)} ago</>}
+          <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" /> Live
+          {fresh.data?.observedAt && <> · {age(fresh.data.observedAt, now || undefined)} ago</>}
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <TimeframeChips value={tf} onChange={setTf} />
@@ -308,8 +308,8 @@ export default function TrenchesPage() {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-[11px] text-faint">
-        All figures come from GeckoTerminal. Charts fill in a few pools a minute.
+      <p className="mt-2 text-[11px] text-faint" title="Charts fill in a few pools a minute.">
+        Data via GeckoTerminal
       </p>
     </div>
   );

@@ -14,7 +14,7 @@ import { Icon } from "@/components/Icon";
 import { MemeSpark, QuickBuyBox, TimeframeChips, Txns, spanNote, tfLabel } from "@/components/MarketBits";
 import { SolGlyph } from "@/components/Shell";
 import { VirtualRows } from "@/components/VirtualRows";
-import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Sparkline, Star, Tabs, Ticker, TokenAvatar, cx, useFlash } from "@/components/ui";
+import { Age, Badge, Change, CopyButton, Empty, Failure, InfoTip, Skeleton, Sparkline, Star, Tabs, Ticker, TokenAvatar, cx, useFlash } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price } from "@/lib/format";
 import {
   TIMEFRAMES,
@@ -445,7 +445,10 @@ export default function Discover() {
                 className="absolute right-0 top-[calc(100%+6px)] z-30 w-[260px] rounded-lg border border-line-strong bg-[#141414] p-3 shadow-2xl"
                 onKeyDown={(e) => e.key === "Escape" && setFilterOpen(false)}
               >
-                <div className="mb-2 text-[12px] font-semibold">Minimum liquidity</div>
+                <div className="mb-2 flex items-center gap-1 text-[12px] font-semibold">
+                  Minimum liquidity
+                  <InfoTip label="About the liquidity filter" align="left">Perps have no pool liquidity, so a minimum hides them.</InfoTip>
+                </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {[0, 10_000, 100_000, 1_000_000].map((v) => (
                     <button
@@ -459,7 +462,6 @@ export default function Discover() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-faint">Perps have no pool liquidity, so a minimum hides them.</p>
                 {sort === "new" && (
                   <>
                     <div className="mb-2 mt-3 text-[12px] font-semibold">Launched within</div>
@@ -547,13 +549,13 @@ export default function Discover() {
               }}
             />
           ) : scope === "starred" && sort !== "new" ? (
-            <Empty icon="star" art="watchlist-empty" title="Nothing starred yet" detail="Tap ☆ on a market. Your watchlist syncs to every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
+            <Empty icon="star" art="watchlist-empty" title="Nothing starred yet" action={{ label: "Show all markets", onClick: () => setScope("all") }} />
           ) : (
             <Empty
               icon="search"
               art={sort === "new" || scope === "memes" ? "cat-memes" : scope === "stocks" ? "cat-stocks" : scope === "perps" ? "cat-perps" : "search"}
               title={sort === "new" && ageWin !== "any" ? `No pools launched in the last ${ageWin}` : "No markets match"}
-              detail={minLiq > 0 ? `Nothing above ${compactUsd(minLiq)} liquidity.` : "The feed is live; new pools appear as they launch."}
+              detail={minLiq > 0 ? `Nothing above ${compactUsd(minLiq)} liquidity` : undefined}
               action={filtered ? { label: "Clear filters", onClick: () => (setMinLiq(0), setAgeWin("any")) } : undefined}
             />
           )
@@ -578,8 +580,8 @@ export default function Discover() {
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" /> Live
         </span>
         <span>{rows.length} markets</span>
-        {observed && <span>Memes observed {age(observed, now || undefined)} ago via GeckoTerminal</span>}
-        {queued > 0 && <span title="GeckoTerminal allows a few chart reads a minute.">{queued} meme charts drawn from window changes until their 5-minute closes arrive</span>}
+        {observed && <span>Memes {age(observed, now || undefined)} ago via GeckoTerminal</span>}
+        {queued > 0 && <span title="GeckoTerminal allows a few chart reads a minute; these draw from window changes until their 5-minute closes arrive.">{queued} charts loading</span>}
         <span>xStocks via Jupiter, perps via {perps.data ? new Set(perps.data.rows.flatMap((r) => r.venues)).size : "—"} venues</span>
         <Link href="/m/stocks" className="text-ink hover:underline">
           All xStocks

@@ -21,7 +21,7 @@ import { usePriceLookup } from "@/lib/useMarkets";
 import { xorr } from "@/lib/xorr";
 import { Icon, type IconName } from "./Icon";
 import { VenueLogo } from "./VenueLogo";
-import { CopyButton, Empty, Failure, Mark, Skeleton, Wordmark, cx } from "./ui";
+import { CopyButton, Empty, Failure, InfoTip, Mark, Skeleton, Wordmark, cx } from "./ui";
 
 // The Chat hub and the search dialog load when first opened, not with every page.
 const ChatHub = dynamic(() => import("./ChatHub").then((m) => m.ChatHub), { ssr: false });
@@ -181,7 +181,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
             <Skeleton className="h-9" />
           </div>
         ) : wallets.data.length === 0 ? (
-          <Empty icon="wallet" art="deposit" title="No wallet registered yet" detail="Your sign-in wallet is registered with XORR as soon as it is ready." />
+          <Empty icon="wallet" art="deposit" title="No wallet registered yet" />
         ) : (
           <ul>
             {wallets.data.map((w) => (
@@ -209,7 +209,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
                       ) : null}
                     </>
                   ) : (
-                    "Also on this account. Sign in with this wallet to trade from it."
+                    "Sign in with it to trade"
                   )}
                 </p>
               </li>
@@ -258,15 +258,15 @@ function DepositDialog({ onClose }: { onClose: () => void }) {
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold">Deposit</h2>
+          <h2 className="flex items-center gap-1 text-[15px] font-semibold">
+            Deposit
+            <InfoTip label="About deposits" align="left">Send SOL or USDC on Solana to this address. You hold the key, not XORR.</InfoTip>
+          </h2>
           <button type="button" aria-label="Close" onClick={onClose} className="text-mute hover:text-ink">
             <Icon name="close" size={16} />
           </button>
         </div>
-        <p className="text-[12px] leading-relaxed text-mute">
-          Send SOL or USDC on Solana to this address. You hold the key, not XORR.
-        </p>
-        <div className="mt-4 rounded-lg border border-line bg-panel p-3">
+        <div className="rounded-lg border border-line bg-panel p-3">
           <div className="mb-1 flex items-center gap-1.5 text-[11px] text-mute"><VenueLogo venue="solana" size={13} round />Your Solana address</div>
           <div className="flex items-center gap-2">
             <code className="num min-w-0 flex-1 break-all text-[12px] text-ink">{address ?? "—"}</code>
@@ -303,7 +303,7 @@ function Notifications({ open, onClose }: { open: boolean; onClose: () => void }
             <Skeleton className="h-4 w-2/3" />
           </div>
         ) : c.data.entries.length === 0 ? (
-          <Empty icon="bell" art="alerts-empty" title="Nothing new" detail="Trades and agent moves show here." />
+          <Empty icon="bell" art="alerts-empty" title="Nothing new" />
         ) : (
           c.data.entries.map((e, i) => (
             <div key={`${e.at}-${i}`} className="border-b border-line px-3 py-2.5 last:border-0">
@@ -317,7 +317,7 @@ function Notifications({ open, onClose }: { open: boolean; onClose: () => void }
         )}
       </div>
       <Link href="/inbox" onClick={onClose} className="flex items-center justify-between border-t border-line px-3 py-2.5 text-[12px] text-ink-2 hover:bg-white/5 hover:text-ink">
-        Messages and follow requests are in your inbox
+        Open inbox
         <Icon name="chevronRight" size={12} />
       </Link>
     </Popover>
@@ -336,7 +336,7 @@ function Watchlist({ open, onClose }: { open: boolean; onClose: () => void }) {
           <Skeleton className="h-4" />
         </div>
       ) : w.data.items.length === 0 ? (
-        <Empty icon="star" art="watchlist-empty" title="Nothing starred yet" detail="Tap ☆ on a market to keep it here." />
+        <Empty icon="star" art="watchlist-empty" title="Nothing starred yet" />
       ) : (
         w.data.items.map((it) => (
           <Link
@@ -458,7 +458,10 @@ function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void 
   const list = q.amounts ?? (presets.data?.buySol.slice(0, 3) as [string, string, string] | undefined);
   return (
     <Popover open={open} onClose={onClose} className="left-0 right-auto origin-top-left">
-      <div className="border-b border-line px-3 py-2.5 text-[12px] font-semibold">Quick Buy presets</div>
+      <div className="flex items-center gap-1 border-b border-line px-3 py-2.5 text-[12px] font-semibold">
+        Quick Buy presets
+        <InfoTip label="About presets" align="left">Starts from the server&apos;s presets; edits stay on this device.</InfoTip>
+      </div>
       {presets.error ? (
         <Failure error={presets.error} compact className="m-3" />
       ) : !list ? (
@@ -484,7 +487,6 @@ function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void 
               <span className="text-mute">SOL</span>
             </label>
           ))}
-          <p className="text-[11px] leading-snug text-mute">Starts from the server&apos;s presets; edits stay on this device.</p>
           {q.amounts && (
             <button type="button" className="text-[11px] text-ink hover:underline" onClick={() => setQuickBuy({ amounts: null })}>
               Reset to server presets
@@ -502,8 +504,7 @@ function WatchStrip() {
   const priceOf = usePriceLookup();
   const path = usePathname();
   const items = w.data?.items ?? [];
-  if (!items.length)
-    return w.data ? <span className="ml-2 hidden truncate text-[11px] text-faint sm:inline">Star a market to keep it in this strip</span> : null;
+  if (!items.length) return null;
   return (
     <div className="scroll ml-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" aria-label="Watchlist">
       {items.map((it) => {

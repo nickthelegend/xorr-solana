@@ -15,7 +15,7 @@ import { onboardingFrom, rankVenues, type Onboarding, type OnboardingStep } from
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
-import { Button, Skeleton, cx } from "./ui";
+import { Button, InfoTip, Skeleton, cx } from "./ui";
 import { VenueName } from "./VenueLogo";
 
 function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
@@ -168,11 +168,11 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
 
       <div>
         <div className="mb-1.5 flex items-center justify-between text-[12px] text-mute">
-          <span>Venue, best price first</span>
+          <span>Venues</span>
           {quote.loading && quote.data && <span className="live-dot text-[11px]">Requoting</span>}
         </div>
         {!sized ? (
-          <p className="text-[12px] text-faint">Enter a size to quote every venue.</p>
+          <p className="text-[12px] text-faint">Enter a size to quote</p>
         ) : quote.error && !quote.data ? (
           <p className="text-[12px] text-down">{describe(quote.error).detail}</p>
         ) : !quote.data ? (
@@ -244,7 +244,9 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
           {busy === "prepare" ? "Preparing…" : busy === "sign" ? "Waiting for your signature…" : `${side === "long" ? "Long" : "Short"} ${market} ${leverage}×${chosen ? ` on ${label(chosen.venue)}` : ""}`}
         </Button>
       )}
-      <p className="text-center text-[11px] text-faint">{auth.cannotSign ?? (built.ok ? "Your wallet shows the full transaction or order message before you sign." : built.reason)}</p>
+      <p className="flex justify-center text-center text-[11px] text-faint">
+        {auth.cannotSign ?? (built.ok ? <InfoTip label="How signing works">Your wallet shows the full transaction or order message before you sign.</InfoTip> : built.reason)}
+      </p>
       {problem && <div className="pop-in rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
       {outcome && (
         <div className="pop-in rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">

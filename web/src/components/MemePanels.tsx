@@ -14,7 +14,7 @@ import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon, type IconName } from "./Icon";
 import { tfLabel } from "./MarketBits";
-import { Age, CopyButton, Empty, Failure, Skeleton, cx } from "./ui";
+import { Age, CopyButton, Empty, Failure, InfoTip, Skeleton, cx } from "./ui";
 import { THEME } from "@/lib/theme";
 
 const LINK_ICON: Record<TokenInfo["links"][number]["kind"], IconName> = {
@@ -68,10 +68,10 @@ function Loading() {
 
 export function PoolTape({ pool, symbol }: { pool: string | null; symbol: string }) {
   const t = useApi(pool ? `trades:${pool}` : null, () => xorr.memeTrades(pool!), { refreshMs: 30_000, staleMs: 25_000 });
-  if (!pool) return <Empty icon="history" title="No pool to read trades from" detail="GeckoTerminal lists no pool for this token." />;
+  if (!pool) return <Empty icon="history" title="No pool for this token" />;
   if (t.error && !t.data) return <Failure error={t.error} onRetry={t.reload} />;
   if (!t.data) return <Loading />;
-  if (t.data.trades.length === 0) return <Empty icon="history" title="No trades in the last day" detail="GeckoTerminal has no trades on this pool in 24 hours." />;
+  if (t.data.trades.length === 0) return <Empty icon="history" title="No trades in 24h" />;
   return (
     <>
       <Rows head={["Age", "Type", "Price", `Amount ${symbol}`, "Total USD", "Trader"]}>
@@ -101,10 +101,10 @@ export function PoolTape({ pool, symbol }: { pool: string | null; symbol: string
 
 export function TopTraders({ pool }: { pool: string | null }) {
   const t = useApi(pool ? `trades:${pool}` : null, () => xorr.memeTrades(pool!), { refreshMs: 30_000, staleMs: 25_000 });
-  if (!pool) return <Empty icon="users" title="No pool to read traders from" />;
+  if (!pool) return <Empty icon="users" title="No pool for this token" />;
   if (t.error && !t.data) return <Failure error={t.error} onRetry={t.reload} />;
   if (!t.data) return <Loading />;
-  if (t.data.topTraders.length === 0) return <Empty icon="users" title="No traders in the last day" />;
+  if (t.data.topTraders.length === 0) return <Empty icon="users" title="No traders in 24h" />;
   return (
     <>
       <Rows head={["Trader", "Buys", "Bought", "Sells", "Sold", "Net"]}>
@@ -173,7 +173,10 @@ export function Holders({ mint, info }: { mint: string; info: TokenInfo | undefi
               </tr>
             ))}
           </Rows>
-          <p className="px-3 py-2 text-[11px] text-faint">The 20 largest token accounts, read from the chain. A pool&apos;s own vault is among them.</p>
+          <p className="flex items-center gap-1 px-3 py-2 text-[11px] text-faint">
+            Top 20 accounts, on-chain
+            <InfoTip label="About holders" align="left">The 20 largest token accounts, read from the chain. A pool&apos;s own vault is among them.</InfoTip>
+          </p>
         </>
       )}
     </div>
@@ -353,7 +356,9 @@ export function TokenInfoPanel({
               ))}
             </div>
           )}
-          <p className="mt-2.5 text-[10px] text-faint">GeckoTerminal token info, read <Age at={info.observedAt} /> ago.</p>
+          <p className="mt-2.5 text-[10px] text-faint">
+            GeckoTerminal · <Age at={info.observedAt} /> ago
+          </p>
         </>
       )}
     </section>

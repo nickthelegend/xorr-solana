@@ -101,7 +101,7 @@ function useMeme(mint: string): Meta {
       { label: "Mint authority", value: s ? (s.mintAuthority ? "Active" : "Revoked") : info.data?.mintAuthority ? (info.data.mintAuthority === "active" ? "Active" : "Revoked") : "—" },
     ],
     chartKey: m?.pool ?? pool?.pool ?? null,
-    chartLabel: "GeckoTerminal pool candles",
+    chartLabel: "GeckoTerminal",
     pool,
     poolAddress: m?.pool ?? pool?.pool ?? null,
     info: { data: info.data, error: info.error, reload: info.reload },
@@ -131,7 +131,7 @@ function useStock(symbol: string): Meta {
       { label: "Mint", value: r ? shortAddress(r.address) : "—" },
     ],
     chartKey: symbol,
-    chartLabel: "XORR-recorded Jupiter prices",
+    chartLabel: "Jupiter prices",
   };
 }
 
@@ -159,7 +159,7 @@ function usePerp(base: string): Meta {
       { label: "Venues", value: hit ? hit.venues.join(", ") : "—" },
     ],
     chartKey: base,
-    chartLabel: "Spot reference (venues publish no history)",
+    chartLabel: "Spot reference",
     venues: hit?.venues,
     maxLeverage: r?.maxLeverage,
   };
@@ -236,7 +236,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
             <Skeleton className="h-[70%] w-[92%]" />
           </div>
         ) : rows.length < 2 ? (
-          <Empty icon="candles" title="Not enough history to draw" detail="Fewer than two candles in this range." />
+          <Empty icon="candles" title="Not enough history yet" />
         ) : (
           <div key={`${mode}:${range}`} className="draw-in absolute inset-0">
             <CandleChart rows={rows} mode={mode} className="absolute inset-0" />
@@ -299,7 +299,7 @@ function Below({ kind, market, symbol, meta }: { kind: Kind; market: string; sym
               <Skeleton className="h-6" />
             </div>
           ) : mine.length === 0 ? (
-            <Empty icon="history" art="empty-positions" title="No trades on this market yet" detail="Your fills here land in this list with their Solscan links." />
+            <Empty icon="history" art="empty-positions" title="No trades here yet" />
           ) : (
             <table className="w-full min-w-[560px] text-[12px]">
               <thead className="text-left text-mute">
@@ -370,7 +370,7 @@ function Below({ kind, market, symbol, meta }: { kind: Kind; market: string; sym
             </table>
           ))}
         {tab === "orders" && (
-          <Empty icon="list" title="No resting orders" detail="Orders fill right away, so none wait here." />
+          <Empty icon="list" title="No resting orders" />
         )}
       </div>
     </div>
@@ -502,7 +502,7 @@ function Terminal() {
             <Skeleton className="h-11" />
           </div>
         ) : (
-          <Empty icon="lock" title="Ticket unavailable" detail="We could not read this market, so there is no price to trade at." />
+          <Empty icon="lock" title="Ticket unavailable" detail="No price to trade at" />
         )}
         {kind === "memes" && meme.ok && (
           <TokenInfoPanel info={meme.info?.data} error={meme.info?.error} reload={meme.info?.reload ?? (() => {})} safety={meme.safety} />

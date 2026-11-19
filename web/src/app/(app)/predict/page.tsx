@@ -283,7 +283,6 @@ export default function PredictPage() {
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 lg:px-5">
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-[20px] font-semibold tracking-tight">Predict</h1>
-        <p className="hidden text-[12px] text-mute md:block">Every prediction market on Solana. You sign every order.</p>
         <label className="relative ml-auto w-full sm:w-64">
           <Icon name="search" size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input
@@ -426,7 +425,6 @@ export default function PredictPage() {
           <span>
             {shown.length} {shown.length === 1 ? "card" : "cards"} from {rows.length} markets
           </span>
-          <span>Chance = the Yes price.</span>
         </p>
       )}
     </div>
