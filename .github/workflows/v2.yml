@@ -29,7 +29,11 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Install
-        run: npm ci --ignore-scripts
+        # server/ too: the app imports a few server/src modules (the audit log and anchor), whose own imports — pg,
+        # dotenv, Privy's server types — resolve from server/node_modules, as they do on the Mac.
+        run: |
+          npm ci --ignore-scripts
+          (cd server && npm ci --ignore-scripts)
       # The root tsconfig skips web/, landing/ and server/, which have their own.
       - name: Typecheck
         run: npx tsc --noEmit
@@ -74,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '26'  # web/'s lockfile was written by npm 11.17 (Node 26); Node 24's npm rejects it as out of sync
+          node-version: '24'  # web/.npmrc carries legacy-peer-deps, as the Mac's npm does; without it npm ci called the lock out of sync
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install
@@ -101,8 +105,9 @@ jobs:
           cache-dependency-path: landing/package-lock.json
       - name: Install
         run: npm ci --ignore-scripts
+      # Next 16 generates LayoutProps/PageProps into .next/types; a clean checkout has none until typegen runs.
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
   image:
     name: Server image — build, migrate, boot, smoke
