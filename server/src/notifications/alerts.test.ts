@@ -87,7 +87,7 @@ describe('notifications alerts', () => {
     });
 
     const [, pushMsg] = onlyCall(sendMock, 'push');
-    expect(pushMsg.title).toBe('XORR: XORR Traded');
+    expect(pushMsg.title).toBe('XORR: Trade placed');
     const [, params] = onlyCall(queryMock, 'insert');
     expect(params[2]).toBe('xorr');
   });

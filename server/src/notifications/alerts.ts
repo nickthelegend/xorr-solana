@@ -46,7 +46,7 @@ export async function notifyEntry(params: EntryAlertParams): Promise<void> {
   const notionalStr = `$${notionalUsd.toFixed(2)}`;
   const priceStr = `$${price.toFixed(2)}`;
   // `xorr` is the system's own run (agents/attribution.ts) and stays so in the messages row; the title says XORR.
-  const title = `XORR: ${agent === 'xorr' ? 'XORR' : agent} Traded`;
+  const title = agent === 'xorr' ? 'XORR: Trade placed' : `XORR: ${agent} Traded`;
   const body = `Bought ${units.toFixed(4)} ${symbol} (${notionalStr} at ${priceStr}) via ${strategyKind}.${rationale ? ` ${rationale}` : ''}`;
 
   // 1. Send push notification to all registered devices
