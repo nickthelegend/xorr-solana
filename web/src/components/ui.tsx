@@ -347,7 +347,8 @@ export function Ticker({
   const before = [...shown.prev];
   const pad = before.length - chars.length;
   return (
-    <span className={cx("num inline-flex whitespace-nowrap", className)} aria-label={text}>
+    <span className={cx("num inline-flex whitespace-nowrap", className)}>
+      <span className="sr-only">{text}</span>
       {chars.map((ch, i) => {
         const was = before[i + pad];
         const changed = shown.gen > 0 && was !== ch && /\d/.test(ch);

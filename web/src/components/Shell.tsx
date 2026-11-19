@@ -823,6 +823,21 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * Reads the prediction listing a few seconds after any page opens, so Predict draws at once when visited. The server's
+ * venue scan is kept only 15 minutes; the first read after that waits ~18 s for a fresh scan, and this takes that wait
+ * off the person (the listing is then kept in this browser by useApi's persist).
+ */
+function WarmPredict() {
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGo(true), 4_000);
+    return () => clearTimeout(t);
+  }, []);
+  useApi(go ? "predict:markets" : null, () => xorr.predictMarkets(40), { staleMs: 5 * 60_000, refreshMs: 10 * 60_000, persist: 30 * 60_000 });
+  return null;
+}
+
 function Splash({ text }: { text: string }) {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-bg">
@@ -924,6 +939,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {search && <SearchDialog onClose={() => setSearch(false)} />}
         {deposit && <DepositDialog onClose={() => setDeposit(false)} />}
         {keys && <ShortcutsDialog onClose={() => setKeys(false)} />}
+        {!path.startsWith("/predict") && <WarmPredict />}
       </div>
     </Ctx.Provider>
   );
