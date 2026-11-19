@@ -154,13 +154,27 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
   const threads = useApi("social:threads", social.threads, { refreshMs: 15_000, staleMs: 5_000 });
   const [q, setQ] = useState("");
   const rows = useMemo(() => filterThreads(threads.data?.threads ?? [], q), [threads.data, q]);
+  // Searching also finds people to start a conversation with (GET /people), as Instagram's DM search does.
+  const [words, setWords] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setWords(q.trim().replace(/^@/, "")), 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  const people = useApi(words.length >= 2 ? `social:people:${words.toLowerCase()}` : null, () => social.search(words), { staleMs: 30_000 });
+  const known = new Set((threads.data?.threads ?? []).map((t) => t.with.wallet));
+  const found = (people.data?.people ?? []).filter((p) => p.wallet && !known.has(p.wallet));
   return (
     <div className="flex h-full min-h-0 flex-col">
       {header}
       <div className="px-3 pb-2">
         <label className="flex h-10 items-center gap-2 rounded-full bg-raise px-3.5 text-mute focus-within:ring-2 focus-within:ring-peri/50">
           <Icon name="search" size={15} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations or people" aria-label="Search conversations or people" className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+          {q && (
+            <button type="button" onClick={() => setQ("")} aria-label="Clear the search" className="-mr-1.5 inline-flex h-7 w-7 items-center justify-center rounded-full text-mute hover:text-ink">
+              <Icon name="close" size={13} />
+            </button>
+          )}
         </label>
       </div>
       <div className="scroll min-h-0 flex-1 overflow-y-auto px-1 pb-3">
@@ -184,10 +198,45 @@ export function ThreadList({ selected, header }: { selected?: string | null; hea
             </p>
           </div>
         )}
-        <div className="mt-3 border-t border-line px-3 pb-1 pt-3 text-[12px] font-semibold text-ink-2">Crew rooms</div>
-        <CrewRooms />
+        {words.length >= 2 && (
+          <>
+            <div className="mt-3 border-t border-line px-3 pb-1 pt-3 text-[12px] font-semibold text-ink-2">People</div>
+            {people.error ? (
+              <Failure error={people.error} onRetry={people.reload} compact className="mx-2" />
+            ) : !people.data ? (
+              <RowsSkeleton rows={2} mark={44} />
+            ) : found.length ? (
+              found.map((p) => (
+                <Link key={p.wallet!} href={`/dm/${p.wallet}`} className="flex min-h-[60px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]">
+                  <PersonAvatar wallet={p.wallet!} avatar={p.avatar} size={44} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-medium">{personName(p)}</span>
+                    <span className="num block truncate text-[12px] text-mute">{personSub(p, p.wallet!)}</span>
+                  </span>
+                  <span className="shrink-0 text-[12px] font-semibold text-peri">Message</span>
+                </Link>
+              ))
+            ) : (
+              <p className="px-3 py-3 text-[12px] text-mute">Nobody new goes by “{words}”. People are found by the start of their handle or a word of their name.</p>
+            )}
+          </>
+        )}
+        {!q.trim() && (
+          <>
+            <div className="mt-3 border-t border-line px-3 pb-1 pt-3 text-[12px] font-semibold text-ink-2">Crew rooms</div>
+            <CrewRooms />
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+function RoundIconLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} aria-label={label} title={label} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-white/5 hover:text-ink sm:h-10 sm:w-10">
+      <Icon name="info" size={19} />
+    </Link>
   );
 }
 
@@ -208,7 +257,6 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
   const [pending, setPending] = useState<Pending[]>([]);
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
   const atBottom = useRef(true);
 
   const data = thread.data;
@@ -269,9 +317,7 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
             <span className="num block truncate text-[12px] text-mute">{personSub(data?.with, wallet)}</span>
           </span>
         </Link>
-        <Link href={`/u/${wallet}`} className="hidden h-9 shrink-0 items-center rounded-full bg-chip px-3.5 text-[12px] font-semibold text-ink transition-colors hover:bg-[#26272a] sm:inline-flex">
-          View profile
-        </Link>
+        <RoundIconLink href={`/u/${wallet}`} label={`${name}'s profile`} />
       </div>
 
       {/* The messages */}
@@ -387,7 +433,6 @@ export function Conversation({ wallet, compactBack }: { wallet: string; compactB
           <div className="flex items-end gap-2">
             <label className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] border border-line-strong bg-bg px-4 py-2.5 focus-within:border-peri">
               <textarea
-                ref={input}
                 value={draft}
                 rows={1}
                 disabled={!data}

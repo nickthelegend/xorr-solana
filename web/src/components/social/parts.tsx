@@ -147,7 +147,7 @@ export function StatTile({
       <div className="text-[12px] text-mute">{label}</div>
       <div
         className={cx(
-          "num mt-1 truncate text-[22px] font-semibold leading-tight tracking-[-0.02em]",
+          "num mt-1 truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] lg:text-[22px]",
           tone === "up" ? "text-up" : tone === "down" ? "text-down" : tone === "mute" ? "text-mute" : "text-ink",
         )}
       >

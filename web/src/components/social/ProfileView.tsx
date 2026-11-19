@@ -185,7 +185,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
         {profile.error && !profile.data ? <Failure error={profile.error} onRetry={profile.reload} compact className="mx-1 mt-4 sm:mx-4" /> : null}
 
         {/* The record: only figures a source gave */}
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
           {isMe ? (
             <StatTile
               label="P&L"
