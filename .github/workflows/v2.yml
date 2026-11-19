@@ -34,9 +34,13 @@ jobs:
         run: |
           npm ci --ignore-scripts
           (cd server && npm ci --ignore-scripts)
-      # The root tsconfig skips web/, landing/ and server/, which have their own.
+      # The root tsconfig skips web/, landing/ and server/, which have their own. expo-env.d.ts is what `expo start`
+      # writes (gitignored): it brings in expo/types, whose react-native-web types give Pressable's state `hovered`, which
+      # the desktop layouts in src/desktop read. Without it a clean checkout fails on every hover style.
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: |
+          printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+          npx tsc --noEmit
       # Not yet: the root `npm test` did not pass on the Mac on 2026-11-19 (8 failures in 6 files: three app suites —
       # src/chain.test.ts, src/data/repositories.test.ts, src/ui/design-system.test.ts — and three server suites that
       # pass under `cd server && npm test` but time out or differ from the root config). Add it here once it is green;
