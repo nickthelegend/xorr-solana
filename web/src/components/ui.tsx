@@ -70,7 +70,7 @@ export function Button({
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:coarse)]:min-h-11",
         size === "sm" && "h-7 px-2.5 text-[12px]",
         size === "md" && "h-8 px-3 text-[13px]",
         size === "lg" && "h-11 px-4 text-[14px]",
@@ -98,7 +98,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors",
+        "inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
         active ? "bg-white/10 text-ink" : "text-ink-2 hover:bg-white/5 hover:text-ink",
         className,
       )}
@@ -137,7 +137,8 @@ export function Tabs<T extends string>({
             type="button"
             onClick={() => onChange(v)}
             className={cx(
-              "whitespace-nowrap transition-colors",
+              // Touch screens get 44px targets; a mouse keeps the terminal's dense rows.
+              "whitespace-nowrap transition-colors [@media(pointer:coarse)]:min-h-11",
               kind === "pill" && "h-7 rounded px-2.5 text-[12px] font-medium",
               kind === "pill" && (on ? "bg-peri-tint text-peri" : "text-mute hover:text-ink"),
               kind === "plain" && "h-8 rounded-md px-3 text-[13px] font-medium",

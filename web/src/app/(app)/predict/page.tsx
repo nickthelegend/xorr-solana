@@ -121,7 +121,7 @@ function SideButtons({ r, size = "md" }: { r: PredictRow; size?: "sm" | "md" }) 
         {size === "md" ? "Trade on world.xyz" : "world.xyz"} <Icon name="external" size={11} />
       </span>
     );
-  const cls = size === "md" ? "h-9 text-[13px]" : "h-7 min-w-[44px] px-2 text-[11px]";
+  const cls = size === "md" ? "h-9 text-[13px] [@media(pointer:coarse)]:h-11" : "h-7 min-w-[44px] px-2 text-[11px] [@media(pointer:coarse)]:h-10";
   return (
     <>
       <Link href={hrefOf(r, "yes")} className={cx("relative z-10 flex items-center justify-center rounded-lg bg-up/[0.12] font-semibold text-up transition-colors hover:bg-up hover:text-black", cls)} aria-label={`Buy Yes on ${r.name} at ${cents(r.yes)}`}>
@@ -321,7 +321,7 @@ export default function PredictPage() {
               onClick={() => setChip(c)}
               title={v?.status === "blocked" ? v.error : undefined}
               className={cx(
-                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-peri",
+                "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-peri [@media(pointer:coarse)]:h-11",
                 chip === c ? "border-peri/50 bg-peri-tint text-peri" : "border-line-strong text-ink-2 hover:bg-white/5 hover:text-ink",
               )}
             >
@@ -436,7 +436,7 @@ function TopicTab({ on, onClick, children }: { on: boolean; onClick: () => void;
       aria-pressed={on}
       onClick={onClick}
       className={cx(
-        "relative inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri",
+        "relative inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-[13px] font-medium transition-colors [@media(pointer:coarse)]:h-11 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri",
         on ? "text-ink" : "text-mute hover:text-ink",
       )}
     >

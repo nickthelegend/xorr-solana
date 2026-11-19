@@ -65,7 +65,7 @@ export function TimeframeChips({ value, onChange, className }: { value: Timefram
           aria-checked={value === t.value}
           onClick={() => onChange(t.value)}
           className={cx(
-            "h-7 rounded px-2.5 text-[12px] font-medium transition-colors",
+            "h-7 rounded px-2.5 text-[12px] font-medium transition-colors [@media(pointer:coarse)]:h-11",
             value === t.value ? "bg-peri-tint text-peri" : "text-mute hover:text-ink",
           )}
         >
