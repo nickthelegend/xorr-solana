@@ -56,6 +56,11 @@ COPY --chown=node:node scripts ./scripts
 # src/venues/predict/xorr.ts imports ../../../keeper/*.mjs (the XORR Markets guards, templates and stats), so the image
 # carries the keeper's code; .dockerignore keeps its key and state files out.
 COPY --chown=node:node keeper ./keeper
+# XORR_KEY_DIR must exist and belong to `node`. src/evm/client.ts runs `mkdir(XORR_KEY_DIR)` at import on every chain
+# (on Solana the EVM side reads as `localnet` and keeps a throwaway EVM key there), and /app is root's, so without this
+# the server died at boot with `EACCES: mkdir '/app/.keys'` — found the first time the image ran, 2026-11-19. Nothing is
+# baked in: .dockerignore keeps every key file out, and real keys arrive as XORR_KEY_* environment variables.
+RUN mkdir -p /app/.keys && chown node:node /app/.keys && chmod 700 /app/.keys
 USER node
 
 EXPOSE 8787
