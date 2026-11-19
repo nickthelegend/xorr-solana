@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Art } from "@/components/ui/Art";
 import { ButtonLink, OpenXorr } from "@/components/ui/Button";
 import { Phone } from "@/components/ui/Phone";
+import { WordsIn } from "@/components/motion/WordsIn";
 
 /** A glass tag floating by the phone: an icon from the art set and a short true line. */
 function Tag({ icon, title, body, className, delay = 0 }: { icon: string; title: string; body: string; className: string; delay?: number }) {
@@ -45,17 +46,19 @@ export function Hero() {
 
         <h1
           id="hero-title"
-          className="mt-7 max-w-5xl animate-rise text-balance text-[clamp(2.7rem,7.4vw,6.4rem)] font-semibold leading-[0.98] tracking-[-0.055em] text-ink [animation-delay:60ms]"
+          className="mt-7 max-w-5xl text-balance text-[clamp(2.9rem,8vw,7rem)] font-semibold leading-[0.96] tracking-[-0.055em] text-ink"
         >
-          An AI agent that trades <span className="text-accent">inside your limits.</span>
+          <WordsIn text="Your agent trades." start={80} />{" "}
+          <span className="text-accent">
+            <WordsIn text="You set limits." start={320} />
+          </span>
         </h1>
 
-        <p className="mt-6 max-w-2xl animate-rise text-pretty text-[17px] leading-[1.6] text-ink/65 [animation-delay:120ms] md:text-[19px]">
-          XORR&apos;s agent trades stocks, perps, predictions and memes on Solana for you. You sign its limits: a daily cap,
-          how long it runs and which USDC it may use. One tap stops it.
+        <p className="mt-6 max-w-xl animate-rise text-pretty text-[18px] leading-[1.55] text-ink/65 [animation-delay:500ms] md:text-[21px]">
+          An AI agent for stocks, perps, predictions and memes on Solana. Stop it anytime.
         </p>
 
-        <div className="mt-9 flex w-full max-w-sm animate-rise flex-col gap-3 [animation-delay:180ms] sm:max-w-none sm:flex-row sm:justify-center">
+        <div className="mt-9 flex w-full max-w-sm animate-rise flex-col gap-3 [animation-delay:620ms] sm:max-w-none sm:flex-row sm:justify-center">
           <OpenXorr size="lg" />
           <ButtonLink href="#ios-beta" tone="ghost" size="lg">
             <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden>
@@ -64,9 +67,7 @@ export function Hero() {
             Get the iOS beta
           </ButtonLink>
         </div>
-        <p className="mt-5 animate-rise text-[13.5px] text-ink/45 [animation-delay:240ms]">
-          Your wallet, your keys. The agent never has custody.
-        </p>
+        <p className="mt-5 animate-rise text-[13.5px] text-ink/45 [animation-delay:700ms]">Your wallet. Your keys. Always.</p>
       </div>
 
       {/* The stage: the real Agents screen, the mascot at its desk on one side and at the stop button on the other. */}
@@ -98,10 +99,10 @@ export function Hero() {
           className="absolute left-1/2 top-0 z-10 w-[230px] -translate-x-1/2 sm:w-[270px] lg:w-[300px]"
         />
 
-        <Tag icon="/art/icons/gauge.png" title="Daily cap" body="You choose it, you sign it" className="left-[14%] top-[6%]" delay={0.2} />
-        <Tag icon="/art/icons/shield.png" title="Kill switch" body="One tap revokes the bot" className="right-[12%] top-[8%]" delay={0.9} />
-        <Tag icon="/art/icons/document.png" title="Says why" body="Every trade and every refusal" className="bottom-[22%] left-[6%]" delay={1.6} />
-        <Tag icon="/art/icons/verdict-robust.png" title="Receipts on Solana" body="Hash-chained, anchored" className="bottom-[16%] right-[6%]" delay={2.2} />
+        <Tag icon="/art/icons/gauge.png" title="Daily cap" body="You set it" className="left-[14%] top-[6%]" delay={0.2} />
+        <Tag icon="/art/icons/shield.png" title="Kill switch" body="One tap stops it" className="right-[12%] top-[8%]" delay={0.9} />
+        <Tag icon="/art/icons/document.png" title="Says why" body="Every trade explained" className="bottom-[22%] left-[6%]" delay={1.6} />
+        <Tag icon="/art/icons/verdict-robust.png" title="Receipts" body="Stamped on Solana" className="bottom-[16%] right-[6%]" delay={2.2} />
 
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-48 bg-gradient-to-b from-transparent to-black" />

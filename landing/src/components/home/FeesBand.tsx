@@ -7,19 +7,18 @@ export function FeesBand() {
   return (
     <section id="fees" aria-labelledby="fees-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-        <SectionHead label="Fees" id="fees-title" title={<>One fee line, on every order.</>}>
-          XORR&apos;s own fee applies to Jupiter swaps only. Venue, network and pool costs are separate, and every order sheet
-          and receipt shows each one before you confirm.
+        <SectionHead label="Fees" id="fees-title" title={<>Simple fees.</>}>
+          You see every fee before you confirm. No surprises.
         </SectionHead>
         <div className="flex lg:justify-end">
           <ButtonLink href="/fees" tone="ghost" arrow>
-            Every fee, venue by venue
+            All fees
           </ButtonLink>
         </div>
       </div>
-      <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {FEE_HEADLINES.map((f) => (
-          <li key={f.label} className="flex flex-col rounded-[28px] bg-panel p-6">
+      <ul data-reveal className="mt-10 grid gap-3 sm:grid-cols-3">
+        {FEE_HEADLINES.slice(0, 3).map((f) => (
+          <li key={f.label} className="lift flex flex-col rounded-[28px] bg-panel p-6">
             <span className={`text-[clamp(2.6rem,5vw,3.6rem)] font-semibold leading-none tracking-[-0.05em] tabular-nums ${f.accent ? "text-accent" : "text-ink"}`}>
               {f.value}
             </span>

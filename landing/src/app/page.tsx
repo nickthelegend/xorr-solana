@@ -7,6 +7,7 @@ import { Hero } from "@/components/home/Hero";
 import { IosBeta } from "@/components/home/IosBeta";
 import { LimitsSection } from "@/components/home/LimitsSection";
 import { MarketsSection } from "@/components/home/MarketsSection";
+import { ScreensReel } from "@/components/home/ScreensReel";
 import { SecurityBand } from "@/components/home/SecurityBand";
 import { StrategiesSection } from "@/components/home/StrategiesSection";
 import { VenueWall } from "@/components/home/VenueWall";
@@ -44,6 +45,7 @@ export default function Home() {
       <StrategiesSection />
       <CrewsSection />
       <MarketsSection />
+      <ScreensReel />
       <VenueWall />
       <SecurityBand />
       <FeesBand />

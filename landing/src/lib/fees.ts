@@ -2,20 +2,20 @@
 export const FEE_HEADLINES = [
   {
     value: "0.5%",
-    label: "On Jupiter swaps",
-    note: "Stocks and routable memes, when XORR's referral account is set. Unset, the order sheet says 0% fee.",
+    label: "Stock and meme swaps",
+    note: "XORR's swap fee. Shown on every order.",
     accent: true,
   },
   {
     value: "0%",
     label: "XORR fee on perps",
-    note: "Every perps venue. Each venue's own trading, funding and borrow fees still apply and are shown.",
+    note: "The venue's own fees still apply, shown up front.",
     accent: false,
   },
   {
     value: "0%",
     label: "XORR fee on predictions",
-    note: "Jupiter Prediction's own fees are shown as quoted; the pm-AMM charges 2% on the USDC leg.",
+    note: "The venue's own fees still apply, shown up front.",
     accent: false,
   },
   {

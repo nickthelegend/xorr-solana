@@ -18,27 +18,24 @@ export function SecurityBand() {
   return (
     <section id="safety" aria-labelledby="safety-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
       <div className="grid items-end gap-8 lg:grid-cols-[1.2fr_0.8fr]">
-        <SectionHead label="Security" id="safety-title" title={<>What the agent can do, and what it can&apos;t.</>}>
-          Your wallet is yours: Privy creates it and XORR never sees its key. The agent gets a delegate key with a ceiling,
-          and you can take that key&apos;s power away in one signature.
+        <SectionHead label="Security" id="safety-title" title={<>Your keys stay yours.</>}>
+          The agent can only spend what you allow, and you can stop it anytime.
         </SectionHead>
         <div className="relative flex items-end justify-between gap-4 lg:flex-col lg:items-end">
           <Art src="/art/scenes/stop-loss.webp" size={720} sizes="240px" className="w-[150px] lg:w-[230px]" drift="slow" />
           <ButtonLink href="/security" tone="ghost" arrow>
-            Read the security model
+            How it works
           </ButtonLink>
         </div>
       </div>
-      <div className="mt-10 grid gap-4 md:grid-cols-2">
+      <div data-reveal className="mt-10 grid gap-4 md:grid-cols-2">
         <div className="rounded-[28px] bg-panel p-6 sm:p-8">
           <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-ink">It can</h3>
           <ul className="mt-5 grid gap-4">
             {CAN.map((c) => (
               <li key={c.title} className="flex gap-3">
                 <Mark ok />
-                <span className="text-[15px] leading-[1.55] text-ink/70">
-                  <span className="font-semibold text-ink">{c.title}.</span> {c.body}
-                </span>
+                <span className="text-[16px] font-semibold leading-[1.45] text-ink">{c.title}</span>
               </li>
             ))}
           </ul>
@@ -49,9 +46,7 @@ export function SecurityBand() {
             {CANNOT.map((c) => (
               <li key={c.title} className="flex gap-3">
                 <Mark ok={false} />
-                <span className="text-[15px] leading-[1.55] text-ink/70">
-                  <span className="font-semibold text-ink">{c.title}.</span> {c.body}
-                </span>
+                <span className="text-[16px] font-semibold leading-[1.45] text-ink">{c.title}</span>
               </li>
             ))}
           </ul>

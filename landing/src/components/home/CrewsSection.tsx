@@ -13,23 +13,15 @@ export function CrewsSection() {
       <div className="overflow-hidden rounded-[40px] bg-panel">
         <div className="grid items-center gap-10 p-6 sm:p-10 lg:grid-cols-[1fr_0.9fr] lg:gap-6 lg:p-14">
           <div>
-            <SectionHead index="04" label="Crews" id="crews-title" title={<>Trade with your crew. Copy the calls.</>}>
-              A crew is a group chat with roles. The owner and its callers post trade calls, everyone talks, and copying a call
-              is one tap, sent from your own wallet.
+            <SectionHead index="04" label="Crews" id="crews-title" title={<>Trade with your crew.</>}>
+              Friends post calls. Copy one in a tap, from your own wallet.
             </SectionHead>
-            <ul className="mt-8 grid gap-3 text-[15px] leading-[1.6] text-ink/65">
-              <li className="flex gap-3">
-                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                Crews are public or invite-only; an invite code brings a friend straight in.
-              </li>
-              <li className="flex gap-3">
-                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                A copy records the signature of the trade you sent. Nothing in a crew holds or moves anyone&apos;s money.
-              </li>
-              <li className="flex gap-3">
-                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                The leaderboard counts calls and copies, never a profit the server can&apos;t check.
-              </li>
+            <ul data-reveal className="mt-8 flex flex-wrap gap-2 text-[14px] font-medium text-ink/75">
+              {["Public or invite-only", "Copy at your own size", "No fake P&L on the leaderboard"].map((t) => (
+                <li key={t} className="rounded-full bg-black/45 px-4 py-2">
+                  {t}
+                </li>
+              ))}
             </ul>
             <div className="mt-8 flex items-center">
               <ul className="flex -space-x-3" aria-label="Crew avatars from the app">
@@ -49,7 +41,7 @@ export function CrewsSection() {
             </ul>
           </div>
 
-          <div className="relative flex min-h-[460px] items-end justify-start lg:pl-[4%]">
+          <div data-reveal className="relative flex min-h-[460px] items-end justify-start lg:pl-[4%]">
             <div aria-hidden className="absolute left-1/2 top-1/2 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-[90px]" />
             <Art src="/art/scenes/crew.webp" size={720} sizes="(min-width: 1024px) 280px, 46vw" className="absolute bottom-[8%] right-[-4%] z-20 w-[46%] max-w-[270px]" drift="slow" />
             <Phone

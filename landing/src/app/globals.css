@@ -150,3 +150,117 @@ body {
   background-image: radial-gradient(rgb(247 247 248 / 0.07) 1px, transparent 1px);
   background-size: 22px 22px;
 }
+
+/*
+ * Motion (2026-11-19, Nick: "a lot of animations, all nicely done"). Transform and opacity only, and all of it off for
+ * anyone who asked for less motion. The hidden starting states apply only once the `js` class is on <html>, so the page
+ * never depends on script to be readable.
+ */
+
+/* Sections and blocks rise 16 px and fade in once, when they scroll into view (components/motion/ScrollFX.tsx). */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js [data-reveal][data-in] {
+  opacity: 1;
+  transform: none;
+}
+
+/* The hero headline, word by word, once. */
+.word-in {
+  display: inline-block;
+  animation: word-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.32em, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cards lift 2 px under the pointer. */
+@media (hover: hover) {
+  .lift {
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .lift:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* Product frames lean with the scroll, at most 4 degrees (ScrollFX sets --tilt). */
+[data-tilt] {
+  transform: perspective(1400px) rotateX(var(--tilt, 0deg));
+  transition: transform 0.15s linear;
+  will-change: transform;
+}
+
+/* A line chart drawn in from the left: the clip rectangle grows when its section is in view. */
+.draw-clip {
+  transform: scaleX(0);
+  transform-origin: 0 0;
+  transform-box: fill-box;
+  transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1) 0.2s;
+}
+[data-in] .draw-clip,
+.no-js-draw .draw-clip {
+  transform: scaleX(1);
+}
+
+/* A row that drifts sideways forever and stops under the pointer. */
+.marquee-track {
+  animation: marquee 80s linear infinite;
+}
+.marquee-track.reverse {
+  animation-direction: reverse;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Pages cross-fade in on navigation (app/template.tsx). */
+.page-in {
+  animation: page-in 0.45s ease-out both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .word-in,
+  .page-in {
+    animation: none;
+  }
+  [data-tilt] {
+    transform: none;
+  }
+  .draw-clip {
+    transform: scaleX(1);
+    transition: none;
+  }
+  .marquee-track {
+    animation: none;
+  }
+  .lift:hover {
+    transform: none;
+  }
+}

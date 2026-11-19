@@ -11,9 +11,9 @@ const KINDS = [
   {
     id: "stocks",
     tab: "Stocks",
-    title: "US stocks, around the clock",
-    body: "Tokenized stocks from xStocks, bought through Jupiter. Balances follow each token's Scaled UI multiplier, so dividends and splits show the way the issuer meant. Off hours, a buy waits if the pool drifts from Pyth's Nasdaq feed by more than 1.2% in extended hours or 1.5% overnight.",
-    points: ["24/7 on Solana", "Backing and issuer controls on every stock", "Price impact and minimum received before you confirm"],
+    title: "US stocks, 24/7",
+    body: "Tesla, Nvidia, Apple and more, as tokens on Solana.",
+    points: ["Trade at any hour", "Backing shown on every stock", "See the fee before you buy"],
     screen: "/screens/03-asset-stock.webp",
     alt: "A stock's page in the XORR app with its live price, a candle chart, key stats and a big Buy button.",
     art: "/art/scenes/onb-markets.webp",
@@ -22,9 +22,9 @@ const KINDS = [
   {
     id: "perps",
     tab: "Perps",
-    title: "Every live Solana perps venue, one ticket",
-    body: "Phoenix, Jupiter Perps, Pacifica, Velocity, Bullet, Bulk and GMTrade, merged market by market with the best venue first by price, fee and depth, and the others a tap away. A leverage slider, the liquidation line, and take-profit and stop-loss under details.",
-    points: ["Best venue first, alternatives a tap away", "Liquidation price before you sign", "Long and Short, signed by your wallet"],
+    title: "Perps, best price first",
+    body: "Every live Solana perps venue, in one ticket.",
+    points: ["Best venue picked for you", "Liquidation price up front", "Take-profit and stop-loss built in"],
     screen: "/screens/04-asset-perp.webp",
     alt: "SOL-PERP in the XORR app: mark price, funding per hour, a candle chart, max leverage, and Long and Short buttons.",
     art: "/art/scenes/stop-loss.webp",
@@ -33,9 +33,9 @@ const KINDS = [
   {
     id: "predict",
     tab: "Predictions",
-    title: "Predictions, priced in cents",
-    body: "A Yes price is the crowd's odds, and a winning share pays $1. XORR Markets run on the pm-AMM; Jupiter Prediction brings Polymarket and Kalshi events; Triad trades in full and World is read-only. Each venue's own region rules are shown and applied.",
-    points: ["Crypto, sports, politics and culture", "Positions and claims in one place", "Region notices from each venue"],
+    title: "Trade what happens next",
+    body: "Prices in cents. A winning share pays $1.",
+    points: ["Crypto, sports, politics, culture", "Claim winnings in one place", "Each venue's region rules shown"],
     screen: "/screens/45-predict-market.webp",
     alt: "A prediction market in the XORR app with each outcome's odds, a price chart, and Buy Yes and Buy No buttons.",
     art: "/art/scenes/win.webp",
@@ -44,9 +44,9 @@ const KINDS = [
   {
     id: "memes",
     tab: "Memes",
-    title: "Memes, with a safety badge on every row",
-    body: "Trending and new pools from GeckoTerminal, quick-buy chips you can edit, and one-tap sells of 25, 50 or 100%. The badge reads mint and freeze authority, the top-10 holders' share and LP status from the chain, plus RugCheck.",
-    points: ["Jupiter for anything routable", "Pump.fun bonding curves before migration", "Sell 25, 50 or 100% in one tap"],
+    title: "Memes, with a rug check",
+    body: "Every coin gets a safety badge before you buy.",
+    points: ["Trending and brand-new coins", "Quick-buy in one tap", "Sell 25, 50 or 100% in one tap"],
     screen: "/screens/05-asset-meme.webp",
     alt: "A memecoin's page in the XORR app with its price, market stats and a Buy button.",
     art: "/art/scenes/search.webp",
@@ -89,9 +89,8 @@ export function MarketsSection() {
 
   return (
     <section id="markets" aria-labelledby="markets-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
-      <SectionHead index="05" label="Every market" id="markets-title" align="center" title={<>Stocks, perps, predictions and memes. One app.</>}>
-        The same wallet, the same order sheet and the same agent across all four. The fee line is on every order before you
-        confirm.
+      <SectionHead index="05" label="Every market" id="markets-title" align="center" title={<>Every market. One app.</>}>
+        Stocks, perps, predictions and memes, all on Solana.
       </SectionHead>
 
       <div role="tablist" aria-label="Kinds of market" className="mx-auto mt-10 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-panel p-1.5">
@@ -119,6 +118,7 @@ export function MarketsSection() {
       </div>
 
       <div
+        data-reveal
         role="tabpanel"
         id={`${base}-panel`}
         aria-labelledby={`${base}-tab-${kind.id}`}

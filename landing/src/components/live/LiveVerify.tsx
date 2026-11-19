@@ -46,7 +46,7 @@ export function LiveVerify() {
             >
               {state.answer.ok ? "✓" : "!"}
             </span>
-            {state.answer.ok ? "Verified just now" : "Not verified"}: {state.title}
+            {state.answer.ok ? "Checks out" : "Does not check out"}: {state.title}
           </p>
           <p className="mt-2 text-[13.5px] leading-[1.55] text-ink/65">{state.answer.verdict}</p>
           <p className="mt-2 break-all text-[12px] text-ink/40">
@@ -66,12 +66,12 @@ export function LiveVerify() {
             className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-ink transition-[background-color,transform] hover:bg-accent-hover active:scale-[0.97] disabled:opacity-80"
           >
             {busy ? <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-accent-ink/30 border-t-accent-ink" /> : null}
-            {state.step === "finding" ? "Finding the top listing…" : state.step === "verifying" ? "Recomputing the chain…" : "Verify a live record now"}
+            {state.step === "finding" ? "Finding the top strategy…" : state.step === "verifying" ? "Checking its chain…" : "Check the top strategy now"}
           </button>
           {state.step === "failed" ? (
             <p className="text-[13px] text-ink/55">Could not verify: {state.message}.</p>
           ) : (
-            <p className="text-[12.5px] text-ink/40">Runs the public verifier on the top listing.</p>
+            <p className="text-[12.5px] text-ink/40">Runs the real check, live.</p>
           )}
         </div>
       )}

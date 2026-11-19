@@ -10,17 +10,16 @@ import { Waitlist } from "@/components/waitlist/Waitlist";
 export function IosBeta() {
   return (
     <section id="ios-beta" aria-labelledby="ios-title" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-24 sm:px-6 lg:px-8 lg:pt-32">
-      <div className="relative overflow-hidden rounded-[40px] bg-accent">
+      <div data-reveal className="relative overflow-hidden rounded-[40px] bg-accent">
         <div aria-hidden className="absolute -left-20 -top-32 size-[420px] rounded-full bg-white/30 blur-[100px]" />
         <div className="relative grid items-center gap-6 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:p-14">
           <div>
             <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-accent-ink/60">iPhone beta</p>
             <h2 id="ios-title" className="mt-3 max-w-[16ch] text-balance text-[clamp(2.2rem,5vw,4rem)] font-semibold leading-[0.98] tracking-[-0.05em] text-accent-ink">
-              XORR for iPhone is in private beta.
+              XORR for iPhone.
             </h2>
-            <p className="mt-5 max-w-xl text-pretty text-[16.5px] leading-[1.6] text-accent-ink/75">
-              The TestFlight beta is invite-only, so there is no public link to share. Leave your email to hold a place in
-              line, and every friend who joins with your link moves you up. The web app is open today.
+            <p className="mt-5 max-w-xl text-pretty text-[18px] leading-[1.55] text-accent-ink/75">
+              Private beta for now. Join the list to get in line.
             </p>
             <div className="mt-8 rounded-[28px] bg-black p-4 sm:p-6">
               <Waitlist />
