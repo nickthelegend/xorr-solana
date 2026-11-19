@@ -1,7 +1,7 @@
 "use client";
 /** The terminal's small parts: buttons, tabs, avatars, sparklines and the loading, empty and error states. */
 import Link from "next/link";
-import { memo, useId, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { describe } from "@/lib/errors";
 import { age as fmtAge, tone } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
@@ -293,6 +293,25 @@ export function Star({ on, onToggle, label, className }: { on: boolean; onToggle
       </svg>
     </button>
   );
+}
+
+/**
+ * "up" or "down" for a moment after a live figure moves, so a row can flash the way Axiom's tables do; null otherwise
+ * and on the first render. The flash is a CSS class (`flash-up` / `flash-down` in globals.css), off under reduced motion.
+ */
+export function useFlash(value: number | null | undefined): "up" | "down" | null {
+  const last = useRef(value);
+  const [dir, setDir] = useState<"up" | "down" | null>(null);
+  useEffect(() => {
+    const prev = last.current;
+    last.current = value;
+    if (prev == null || value == null || prev === value) return;
+    // Set from the effect on purpose: the flash is a reaction to the figure changing after it was drawn.
+    setDir(value > prev ? "up" : "down");
+    const t = setTimeout(() => setDir(null), 1200);
+    return () => clearTimeout(t);
+  }, [value]);
+  return dir;
 }
 
 export function Skeleton({ className }: { className?: string }) {

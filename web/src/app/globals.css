@@ -133,7 +133,33 @@ body {
   }
 }
 
+/* A live figure that just moved: a brief green or red wash (useFlash in components/ui.tsx). */
+@keyframes flash-up {
+  from {
+    background-color: rgb(48 209 88 / 0.14);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes flash-down {
+  from {
+    background-color: rgb(255 69 58 / 0.14);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.flash-up {
+  animation: flash-up 1.2s ease-out;
+}
+.flash-down {
+  animation: flash-down 1.2s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .flash-up,
+  .flash-down,
   .skeleton,
   .live-dot {
     animation: none;

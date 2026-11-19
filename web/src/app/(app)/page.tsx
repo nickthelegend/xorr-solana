@@ -14,7 +14,7 @@ import { Icon } from "@/components/Icon";
 import { MemeSpark, QuickBuyBox, TimeframeChips, Txns, spanNote, tfLabel } from "@/components/MarketBits";
 import { SolGlyph } from "@/components/Shell";
 import { VirtualRows } from "@/components/VirtualRows";
-import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Sparkline, Star, Tabs, TokenAvatar, cx } from "@/components/ui";
+import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Sparkline, Star, Tabs, TokenAvatar, cx, useFlash } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price } from "@/lib/format";
 import {
   TIMEFRAMES,
@@ -211,8 +211,13 @@ function ChangeLine({ stats, tf, className }: { stats: WindowStats; tf: Timefram
 const Row = memo(
   function Row(p: RowProps) {
     const { r, stats, tf, amount } = p;
+    const flash = useFlash(r.marketCap ?? r.price);
     return (
-      <div role="row" className={cx("group relative grid items-center gap-3 border-b border-line px-4 transition-colors hover:bg-hover", COLS)} style={{ height: ROW_H }}>
+      <div
+        role="row"
+        className={cx("group relative grid items-center gap-3 border-b border-line px-4 transition-colors hover:bg-hover", COLS, flash === "up" && "flash-up", flash === "down" && "flash-down")}
+        style={{ height: ROW_H }}
+      >
         <Link
           href={marketHref(r.kind, r.market)}
           aria-label={`Open ${r.symbol} ${r.name}`}
@@ -378,7 +383,7 @@ export default function Discover() {
   const filtered = minLiq > 0 || (sort === "new" && ageWin !== "any");
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-3 py-4 lg:px-5">
+    <div className="mx-auto w-full max-w-[1560px] px-3 py-4 lg:px-5">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Tabs
           value={sort}

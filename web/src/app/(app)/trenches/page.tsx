@@ -11,7 +11,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { MemeSpark, QuickBuyBox, TimeframeChips, tfLabel } from "@/components/MarketBits";
 import { SolGlyph } from "@/components/Shell";
-import { Age, Badge, CopyButton, Empty, Failure, Skeleton, Star, TokenAvatar, cx } from "@/components/ui";
+import { Age, Badge, CopyButton, Empty, Failure, Skeleton, Star, TokenAvatar, cx, useFlash } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, shortAddress } from "@/lib/format";
 import { TIMEFRAMES, closesFromWindows, marketHref, type Timeframe } from "@/lib/markets";
 import { usePref } from "@/lib/prefs";
@@ -45,8 +45,9 @@ const PoolCard = memo(
     const w = p.windows?.[tf];
     const change = w?.changePct ?? (tf === "h24" ? (p.change24hPct ?? null) : null);
     const volume = w?.volumeUsd ?? (tf === "h24" ? (p.volume24hUsd ?? null) : null);
+    const flash = useFlash(mc);
     return (
-      <div className="relative flex gap-3 border-b border-line px-3 py-2.5 transition-colors hover:bg-hover">
+      <div className={cx("relative flex gap-3 border-b border-line px-3 py-2.5 transition-colors hover:bg-hover", flash === "up" && "flash-up", flash === "down" && "flash-down")}>
         <Link
           href={marketHref("memes", p.mint)}
           aria-label={`Open ${p.symbol} ${p.name}`}

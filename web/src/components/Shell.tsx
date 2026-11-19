@@ -17,6 +17,7 @@ import { describe } from "@/lib/errors";
 import { age, price as fmtPrice, shortAddress, units } from "@/lib/format";
 import { activeAmount, setQuickBuy, useQuickBuy } from "@/lib/quickBuy";
 import { load, useApi } from "@/lib/useApi";
+import { usePriceLookup } from "@/lib/useMarkets";
 import { xorr } from "@/lib/xorr";
 import { Icon, type IconName } from "./Icon";
 import { VenueLogo } from "./VenueLogo";
@@ -492,6 +493,38 @@ function PresetSettings({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
+/** Axiom's watchlist strip: your starred markets with their live price, one tap from the terminal. */
+function WatchStrip() {
+  const w = useApi("watchlist", xorr.watchlist, { staleMs: 60_000 });
+  const priceOf = usePriceLookup();
+  const path = usePathname();
+  const items = w.data?.items ?? [];
+  if (!items.length)
+    return w.data ? <span className="ml-2 hidden truncate text-[11px] text-faint sm:inline">Star a market to keep it in this strip</span> : null;
+  return (
+    <div className="scroll ml-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" aria-label="Watchlist">
+      {items.map((it) => {
+        const href = `/m/${it.kind}/${encodeURIComponent(it.market)}`;
+        const p = priceOf(it.kind, it.market);
+        return (
+          <Link
+            key={`${it.kind}:${it.market}`}
+            href={href}
+            aria-current={path === href ? "page" : undefined}
+            className={cx(
+              "inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-[11px] transition-colors",
+              path === href ? "bg-peri-tint text-peri" : "text-ink-2 hover:bg-white/5 hover:text-ink",
+            )}
+          >
+            <span className="font-semibold">{it.name}</span>
+            {p != null && <span className="num text-mute">{fmtPrice(p)}</span>}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The thin icon row under the nav, on Discover and the market terminal. */
 export function SubToolbar() {
   const [open, setOpen] = useState<"presets" | "watch" | null>(null);
@@ -515,6 +548,8 @@ export function SubToolbar() {
           </button>
         ),
       )}
+      <span className="mx-1 h-3.5 w-px shrink-0 bg-line-strong" aria-hidden />
+      <WatchStrip />
       <div className="absolute left-3 top-full">
         <PresetSettings open={open === "presets"} onClose={() => setOpen(null)} />
       </div>

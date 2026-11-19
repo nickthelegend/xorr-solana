@@ -8,6 +8,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { compactUsd, pct, price } from "@/lib/format";
 import { marketHref, matches } from "@/lib/markets";
 import { useAllRows } from "@/lib/useMarkets";
+import { VENUE_LABEL, venueRows, type PredictRow } from "@/lib/predict";
+import { useApi } from "@/lib/useApi";
+import { xorr } from "@/lib/xorr";
+import { VenueLogo } from "./VenueLogo";
 import { Icon, type IconName } from "./Icon";
 import { Change, Skeleton, TokenAvatar, cx } from "./ui";
 
@@ -35,12 +39,15 @@ const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 type Hit =
   | { type: "page"; key: string; label: string; href: string; icon: IconName }
   | { type: "mint"; key: string; href: string; mint: string }
-  | { type: "market"; key: string; href: string; row: ReturnType<typeof useAllRows>["rows"][number] };
+  | { type: "market"; key: string; href: string; row: ReturnType<typeof useAllRows>["rows"][number] }
+  | { type: "predict"; key: string; href: string; p: PredictRow };
 
 export function SearchDialog({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState("");
   const [cursor, setCursor] = useState(0);
   const { rows, loading } = useAllRows();
+  // The same kept listing the Predict page reads, so prediction markets are searchable too.
+  const predict = useApi("predict:markets", () => xorr.predictMarkets(40), { refreshMs: 60_000, persist: 30 * 60_000 });
   const router = useRouter();
   const list = useRef<HTMLDivElement>(null);
   const hits = useMemo<Hit[]>(() => {
@@ -57,8 +64,15 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
       MINT.test(pasted) && !rows.some((r) => r.market === pasted)
         ? [{ type: "mint", key: `mint:${pasted}`, href: marketHref("memes", pasted), mint: pasted }]
         : [];
-    return [...mint, ...pages, ...markets];
-  }, [rows, q]);
+    const predictions: Hit[] =
+      s.length >= 2
+        ? venueRows(predict.data?.data ?? [])
+            .filter((r) => `${r.name} ${r.eventTitle ?? ""}`.toLowerCase().includes(s))
+            .slice(0, 8)
+            .map((r) => ({ type: "predict", key: `predict:${r.venue}:${r.market}`, href: `/predict/${r.venue}/${encodeURIComponent(r.market)}`, p: r }))
+        : [];
+    return [...mint, ...pages, ...markets, ...predictions];
+  }, [rows, q, predict.data]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -131,7 +145,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
             hits.map((h, i) => [
               i === 0 || hits[i - 1]!.type !== h.type ? (
                 <div key={`head:${h.type}`} role="presentation" className="px-3 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-wide text-faint">
-                  {h.type === "page" ? (q.trim() ? "Pages" : "Jump to") : h.type === "mint" ? "Token" : q.trim() ? "Markets" : "Markets you can trade"}
+                  {h.type === "page" ? (q.trim() ? "Pages" : "Jump to") : h.type === "mint" ? "Token" : h.type === "predict" ? "Predictions" : q.trim() ? "Markets" : "Markets you can trade"}
                 </div>
               ) : null,
               <button
@@ -162,6 +176,20 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                         </Change>
                       )}
                     </span>
+                  </>
+                ) : h.type === "predict" ? (
+                  <>
+                    <span className="flex h-[30px] w-[30px] items-center justify-center rounded-md bg-white/[0.05]">
+                      <VenueLogo venue={h.p.venue} size={18} round />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold">{h.p.name}</span>
+                      <span className="block truncate text-[11px] text-faint">
+                        {h.p.eventTitle ? `${h.p.eventTitle} · ` : ""}
+                        {VENUE_LABEL[h.p.source]}
+                      </span>
+                    </span>
+                    <span className="num text-[13px] font-semibold">{h.p.yes == null ? "—" : `${Math.round(h.p.yes)}%`}</span>
                   </>
                 ) : h.type === "page" ? (
                   <>
