@@ -259,13 +259,15 @@ function PhoneSettings() {
               </Group>
 
               <Group title="Voice" index={2}>
-                <Segmented options={TONE_OPTIONS} value={tone} onChange={setTone} height={size.segThumbSm} />
-                <Text variant="meta" style={{ marginTop: space.s12 }}>
-                  {/* With no language model nothing speaks in any tone: the choice is kept for when one exists, and says so. */}
-                  {voiceConfigured === false
-                    ? 'Used once this build has a language model.'
-                    : TONES.find((t) => t.id === tone)?.description}
-                </Text>
+                <View style={{ paddingVertical: space.s8 }}>
+                  <Segmented options={TONE_OPTIONS} value={tone} onChange={setTone} height={size.segThumbSm} />
+                </View>
+                {/* With no language model nothing speaks in any tone: the choice is kept for when one exists, and says so. */}
+                {voiceConfigured === false ? (
+                  <Text variant="meta" style={{ marginTop: space.s4 }}>
+                    Needs a language model
+                  </Text>
+                ) : null}
               </Group>
             </>
           )}
@@ -273,7 +275,7 @@ function PhoneSettings() {
           <Group title="Notifications" index={3}>
             {/* Named for where it goes. It read "Notifications" and opened Alerts. */}
             <PanelRow mark={<GlassIcon name="bell" />} label="Alerts" value="Manage" tone="muted" onPress={() => router.push('/alerts')} />
-            <PanelRow mark={<GlassIcon name="gem" />} label="XORR Pro" value="Coming soon · no billing yet" tone="muted" />
+            <PanelRow mark={<GlassIcon name="gem" />} label="XORR Pro" value="Coming soon" tone="muted" />
           </Group>
 
           <Group title="Help" index={4}>
@@ -295,13 +297,10 @@ function PhoneSettings() {
                 accessibilityRole="button"
                 accessibilityLabel={confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
                 onPress={() => void signOut()}
-                style={{ minHeight: 52, justifyContent: 'center', gap: space.s2 }}
+                style={{ minHeight: 56, justifyContent: 'center' }}
               >
                 <Text variant="rowTitle" color={confirmingSignOut ? colors.down : colors.ink}>
                   {confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
-                </Text>
-                <Text variant="meta">
-                  {confirmingSignOut ? 'You’ll need an email code to sign back in.' : 'Your permission stays on. Stop it in Safety.'}
                 </Text>
               </Press>
             )}
@@ -322,12 +321,11 @@ function PhoneSettings() {
   );
 }
 
-/** Sanctum's settings group (2026-11-19): a section title over one grey card, rising in on its beat. */
+/** A settings group (2026-11-20, Home's look): a section heading over roomy rows on black, rising in on its beat. */
 function Group({ title, index = 0, children }: { title: string; index?: number; children: React.ReactNode }) {
   return (
-    <Rise index={index} style={{ gap: space.s8 }}>
-      <Text variant="section">{title}</Text>
-      <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+    <Rise index={index}>
+      <Panel plain title={title}>
         {children}
       </Panel>
     </Rise>
