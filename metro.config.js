@@ -35,6 +35,18 @@ const config = getDefaultConfig(__dirname);
  */
 config.resolver.blockList = [...[config.resolver.blockList].flat().filter(Boolean), /[\\/]\.claude[\\/].*/];
 
+/*
+ * The separate web and landing apps (each with its own node_modules and a multi-GB .next cache) and the iOS build
+ * output sit inside this project too. Metro crawled them on every start; with no watchman on this Mac and a busy disk
+ * that held the dev server at "Starting Metro Bundler" for over ten minutes (2026-11-19). Nothing the phone app imports
+ * lives in them. Anchored to this folder, so `src/web` (the phone app's own desktop layouts) is still seen.
+ */
+{
+  const escape = (p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const here = (dir) => new RegExp(`^${escape(require('path').join(__dirname, dir))}[\\\\/].*`);
+  config.resolver.blockList = [...config.resolver.blockList, here('web'), here('landing'), here('ios/build')];
+}
+
 config.resolver.unstable_enablePackageExports = true;
 
 const defaultResolveRequest = config.resolver.resolveRequest;
