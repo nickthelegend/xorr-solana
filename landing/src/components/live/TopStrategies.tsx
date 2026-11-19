@@ -13,12 +13,12 @@ function Row({ s }: { s: StrategyListing }) {
     <li>
       <Link
         href={`/strategies#${s.id}`}
-        className="flex items-center gap-4 rounded-[20px] bg-black/40 p-3.5 pr-4 transition-colors duration-200 hover:bg-black/60 sm:p-4"
+        className="flex h-full items-start gap-3.5 rounded-[20px] bg-black/40 p-3.5 pr-4 transition-colors duration-200 hover:bg-black/60 sm:p-4"
       >
         {v ? <Image src={v.src} alt={v.label} width={120} height={120} className="size-12 shrink-0" /> : <span className="size-12 shrink-0 rounded-full bg-raise" />}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-ink">{s.title}</span>
-          <span className="mt-0.5 block truncate text-[12.5px] text-ink/50">
+          <span className="line-clamp-2 block text-[15px] font-semibold leading-snug text-ink">{s.title}</span>
+          <span className="mt-1 block text-[12.5px] leading-snug text-ink/50">
             {s.instrument.label} · {v?.label ?? "No verdict"} · deflated Sharpe {s.luck ? s.luck.deflatedSharpe.toFixed(2) : "—"}
           </span>
         </span>
@@ -32,7 +32,7 @@ function Row({ s }: { s: StrategyListing }) {
 }
 
 /** The top of the Strategy Market, live: ranked by deflated Sharpe, as the market ranks it. */
-export function TopStrategies({ limit = 3 }: { limit?: number }) {
+export function TopStrategies({ limit = 3, grid = "grid grid-cols-1 gap-2" }: { limit?: number; grid?: string }) {
   const [load, retry] = useJson<StrategiesAnswer>(`/api/strategies?limit=${limit}`, 60_000);
   return (
     <div>
@@ -47,7 +47,7 @@ export function TopStrategies({ limit = 3 }: { limit?: number }) {
       </div>
       <div className="mt-4" aria-live="polite">
         {load.state === "loading" ? (
-          <ul className="grid gap-2" aria-label="Loading strategies">
+          <ul className={grid} aria-label="Loading strategies">
             {Array.from({ length: limit }).map((_, i) => (
               <li key={i} className="skeleton h-[76px] rounded-[20px]" />
             ))}
@@ -60,7 +60,7 @@ export function TopStrategies({ limit = 3 }: { limit?: number }) {
             </button>
           </div>
         ) : "strategies" in load.data && load.data.strategies.length > 0 ? (
-          <ul className="grid gap-2">
+          <ul className={grid}>
             {load.data.strategies.slice(0, limit).map((s) => (
               <Row key={s.id} s={s} />
             ))}

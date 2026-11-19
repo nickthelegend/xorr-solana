@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Art } from "@/components/ui/Art";
 import type { ReactNode } from "react";
 
 /** Answers from the repo's docs: README.md, docs/v2/FEES.md, STRATEGY-MARKET.md, PREDICT-VENUES.md and the app's own screens. */
@@ -103,6 +104,7 @@ export function Faq() {
           <h2 id="faq-title" className="mt-4 text-balance text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">
             Questions, answered straight.
           </h2>
+          <Art src="/art/scenes/help.webp" size={720} sizes="260px" className="mt-8 hidden w-[240px] lg:block" drift="slow" />
         </div>
         <div className="grid gap-2">
           {FAQ.map((f) => (

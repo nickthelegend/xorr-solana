@@ -22,8 +22,8 @@ export function SecurityBand() {
           Your wallet is yours: Privy creates it and XORR never sees its key. The agent gets a delegate key with a ceiling,
           and you can take that key&apos;s power away in one signature.
         </SectionHead>
-        <div className="relative flex items-end justify-between gap-4 lg:justify-end">
-          <Art src="/art/scenes/stop-loss.webp" size={720} sizes="180px" className="w-[160px]" drift="slow" />
+        <div className="relative flex items-end justify-between gap-4 lg:flex-col lg:items-end">
+          <Art src="/art/scenes/stop-loss.webp" size={720} sizes="240px" className="w-[150px] lg:w-[230px]" drift="slow" />
           <ButtonLink href="/security" tone="ghost" arrow>
             Read the security model
           </ButtonLink>

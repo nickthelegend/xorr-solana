@@ -15,7 +15,7 @@ export const FEE_HEADLINES = [
   {
     value: "0%",
     label: "XORR fee on predictions",
-    note: "Jupiter Prediction's own fees are passed through; the pm-AMM charges 2% on the USDC leg.",
+    note: "Jupiter Prediction's own fees are shown as quoted; the pm-AMM charges 2% on the USDC leg.",
     accent: false,
   },
   {

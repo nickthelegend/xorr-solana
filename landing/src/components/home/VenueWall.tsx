@@ -32,14 +32,14 @@ const GROUPS: { title: string; venues: Venue[] }[] = [
   {
     title: "Predictions",
     venues: [
-      { name: "pm-AMM", note: "By PREDICT, the core of XORR Markets" },
+      { name: "pm-AMM", note: "XORR Markets run on it" },
       { logo: "jupiter", name: "Jupiter Prediction", note: "Polymarket and Kalshi" },
       { logo: "triad", name: "Triad", note: "Order book" },
       { logo: "world", name: "World", note: "Markets and positions", status: "read" },
     ],
   },
   {
-    title: "Memes and rails",
+    title: "Memes, prices and rails",
     venues: [
       { logo: "pumpfun", name: "Pump.fun", note: "Bonding curves" },
       { logo: "pumpswap", name: "PumpSwap", note: "After migration" },
@@ -50,6 +50,36 @@ const GROUPS: { title: string; venues: Venue[] }[] = [
     ],
   },
 ];
+
+function Group({ g, wide = false }: { g: (typeof GROUPS)[number]; wide?: boolean }) {
+  return (
+    <div>
+      <h3 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink/45">{g.title}</h3>
+      <ul className={`mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 ${wide ? "lg:grid-cols-3" : ""}`}>
+        {g.venues.map((v) => (
+          <li key={`${g.title}-${v.name}`} className="flex min-w-0 items-center gap-3 rounded-[18px] bg-black/45 p-3">
+            {v.logo ? (
+              <Image src={`/logos/${v.logo}.png`} alt="" width={64} height={64} className="size-10 shrink-0 rounded-full" />
+            ) : (
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold tracking-tight text-accent-ink">
+                pm
+              </span>
+            )}
+            <span className="min-w-0">
+              <span className="flex flex-wrap items-center gap-x-2 text-[14.5px] font-semibold text-ink">
+                {v.name}
+                {v.status === "read" ? (
+                  <span className="rounded-full bg-raise px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink/60">Read-only</span>
+                ) : null}
+              </span>
+              <span className="block truncate text-[12.5px] text-ink/45">{v.note}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function VenueWall() {
   return (
@@ -65,33 +95,14 @@ export function VenueWall() {
           </p>
         </div>
         <div className="mt-10 grid gap-8 lg:grid-cols-2">
-          {GROUPS.map((g) => (
-            <div key={g.title}>
-              <h3 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-ink/45">{g.title}</h3>
-              <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-                {g.venues.map((v) => (
-                  <li key={`${g.title}-${v.name}`} className="flex items-center gap-3 rounded-[18px] bg-black/45 p-3">
-                    {v.logo ? (
-                      <Image src={`/logos/${v.logo}.png`} alt="" width={64} height={64} className="size-10 shrink-0 rounded-full" />
-                    ) : (
-                      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold tracking-tight text-accent-ink">
-                        pm
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-[14.5px] font-semibold text-ink">
-                        {v.name}
-                        {v.status === "read" ? (
-                          <span className="rounded-full bg-raise px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink/60">Read-only</span>
-                        ) : null}
-                      </span>
-                      <span className="block truncate text-[12.5px] text-ink/45">{v.note}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <Group g={GROUPS[1]} />
+          <div className="grid content-start gap-8">
+            <Group g={GROUPS[0]} />
+            <Group g={GROUPS[2]} />
+          </div>
+        </div>
+        <div className="mt-8">
+          <Group g={GROUPS[3]} wide />
         </div>
       </div>
     </section>

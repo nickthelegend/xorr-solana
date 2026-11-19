@@ -39,24 +39,27 @@ export function LimitsSection() {
       </SectionHead>
 
       <div className="mt-12 grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="relative flex min-h-[520px] items-end justify-center overflow-hidden rounded-[32px] bg-panel px-6 pt-10">
+        <div className="relative flex min-h-[480px] items-start justify-center overflow-hidden rounded-[32px] bg-panel px-6 pt-10 sm:min-h-[560px] sm:pt-14">
           <div aria-hidden className="absolute left-1/2 top-1/3 size-80 -translate-x-1/2 rounded-full bg-accent/20 blur-[90px]" />
-          <Art src="/art/scenes/onb-keys.webp" size={720} sizes="220px" className="absolute left-[-6%] top-[8%] w-[46%] max-w-[230px]" drift="slow" />
+          <Art src="/art/scenes/onb-keys.webp" size={720} sizes="240px" className="absolute bottom-[4%] left-[-4%] z-20 w-[46%] max-w-[240px]" drift="slow" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-b from-transparent to-panel" />
           <Phone
             src="/screens/30-delegate.webp"
             alt="The XORR app's Let the agent trade screen, listing what the agent can and can't do before you sign the permission."
             sizes="(min-width: 1024px) 280px, 62vw"
-            className="relative z-10 -mb-28 w-[64%] max-w-[290px]"
+            className="relative z-10 w-[66%] max-w-[320px]"
           />
         </div>
 
         <div className="grid gap-4">
           <ul className="grid gap-3 sm:grid-cols-2">
             {LIMITS.map((l) => (
-              <li key={l.title} className="rounded-[24px] bg-panel p-5 sm:p-6">
-                <Image src={l.icon} alt="" width={120} height={120} className="size-12" />
-                <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.02em] text-ink">{l.title}</h3>
-                <p className="mt-2 text-[14.5px] leading-[1.6] text-ink/60">{l.body}</p>
+              <li key={l.title} className="flex gap-4 rounded-[24px] bg-panel p-5 sm:block sm:p-6">
+                <Image src={l.icon} alt="" width={120} height={120} className="size-11 shrink-0 sm:size-12" />
+                <div className="min-w-0">
+                  <h3 className="text-[17px] font-semibold tracking-[-0.02em] text-ink sm:mt-4">{l.title}</h3>
+                  <p className="mt-1.5 text-[14.5px] leading-[1.6] text-ink/60 sm:mt-2">{l.body}</p>
+                </div>
               </li>
             ))}
           </ul>

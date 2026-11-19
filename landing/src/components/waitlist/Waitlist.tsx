@@ -166,7 +166,7 @@ function JoinForm() {
             </>
           ) : (
             <>
-              Join<span className="sr-only sm:not-sr-only">&nbsp;the waitlist</span>
+              Join<span className="sr-only sm:not-sr-only">the waitlist</span>
               <Icon name="arrowUpRight" className="size-4" strokeWidth={2} />
             </>
           )}

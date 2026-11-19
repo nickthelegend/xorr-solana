@@ -65,7 +65,7 @@ export function StrategiesSection() {
       </ul>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <div className="rounded-[28px] bg-panel p-6 sm:p-8">
+        <div className="min-w-0 rounded-[28px] bg-panel p-6 sm:p-8">
           <h3 className="text-[20px] font-semibold tracking-[-0.03em] text-ink">Three verdicts, one rule each</h3>
           <p className="mt-2 text-[14.5px] leading-[1.6] text-ink/55">
             Every listing gets one, recomputed with the variant count at the moment it lists. The thresholds are fixed in code
@@ -84,8 +84,7 @@ export function StrategiesSection() {
           </ul>
         </div>
 
-        <div className="flex flex-col gap-4">
-          <div className="rounded-[28px] bg-panel p-6 sm:p-8">
+        <div className="relative min-w-0 overflow-hidden rounded-[28px] bg-panel p-6 sm:p-8">
             <h3 className="text-[20px] font-semibold tracking-[-0.03em] text-ink">How the record is sealed</h3>
             <ol className="mt-5 grid gap-2">
               {CHAIN.map((c, i) => (
@@ -95,21 +94,24 @@ export function StrategiesSection() {
                   </span>
                   <span className="min-w-0">
                     <span className="text-[14.5px] font-semibold text-ink">{c.kind}</span>{" "}
-                    <span className="break-words font-mono text-[12.5px] text-ink/50">{c.line}</span>
+                    <span className="break-all font-mono text-[12.5px] text-ink/50">{c.line}</span>
                   </span>
                 </li>
               ))}
             </ol>
-            <p className="mt-5 rounded-[16px] bg-black/50 p-4 font-mono text-[12.5px] leading-relaxed text-ink/70">
+            <p className="mt-5 break-all rounded-[16px] bg-black/50 p-4 font-mono text-[12.5px] leading-relaxed text-ink/70">
               <span className="text-ink/40">hash = </span>sha256(canonicalJSON([prevHash, body]))
               <br />
               <span className="text-ink/40">memo = </span>xorr-strategy-market:v1:&lt;id&gt;:&lt;seq&gt;:&lt;head&gt;
             </p>
-          </div>
-          <div className="rounded-[28px] bg-panel p-6 sm:p-8">
-            <TopStrategies limit={3} />
-          </div>
+            <p className="mt-4 text-[13.5px] leading-[1.6] text-ink/50">
+              Anyone can call the public verifier: it recomputes the chain from genesis and reads the latest anchors back from
+              Solana. A missing anchor is never called a mismatch, and one mismatch fails the check.
+            </p>
         </div>
+      </div>
+      <div className="mt-4 rounded-[28px] bg-panel p-6 sm:p-8">
+        <TopStrategies limit={3} grid="grid grid-cols-1 gap-2 lg:grid-cols-3" />
       </div>
     </section>
   );

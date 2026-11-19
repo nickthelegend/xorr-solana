@@ -62,7 +62,7 @@ export function LiveStrip() {
             )}
           </p>
         </div>
-        <ul className="grid grid-cols-2 gap-px p-2 pt-4 sm:p-3 sm:pt-5 md:grid-cols-3 lg:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-2 p-2 pt-4 sm:p-3 sm:pt-5 md:grid-cols-3 lg:grid-cols-6">
           {TILES.map((t) => (
             <li key={t.key} className="rounded-[22px] bg-black/40 p-4 sm:p-5">
               <Value n={data ? data[t.key] : null} loading={load.state === "loading"} />

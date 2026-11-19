@@ -146,10 +146,10 @@ export function MarketsSection() {
             ))}
           </ul>
         </div>
-        <div className="relative flex min-h-[440px] justify-center sm:min-h-[520px]">
+        <div className="relative flex min-h-[440px] justify-end sm:min-h-[520px] lg:pr-[6%]">
           <div aria-hidden className="absolute left-1/2 top-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-[90px]" />
-          <Art key={`art-${kind.id}`} src={kind.art} size={720} sizes="220px" className="absolute left-0 top-[8%] z-20 w-[40%] max-w-[220px] sm:left-[4%]" drift="slow" />
-          <Phone key={kind.screen} src={kind.screen} alt={kind.alt} sizes="(min-width: 1024px) 270px, 60vw" className="relative z-10 w-[60%] max-w-[270px] animate-rise" />
+          <Art key={`art-${kind.id}`} src={kind.art} size={720} sizes="240px" className="absolute bottom-[6%] left-0 z-20 w-[42%] max-w-[240px]" drift="slow" />
+          <Phone key={kind.screen} src={kind.screen} alt={kind.alt} sizes="(min-width: 1024px) 270px, 56vw" className="relative z-10 w-[56%] max-w-[270px] animate-rise" />
         </div>
       </div>
     </section>

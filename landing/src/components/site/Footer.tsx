@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppLink } from "@/components/AppLink";
+import { Art } from "@/components/ui/Art";
+import { ButtonLink, OpenXorr } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { XorrWordmark } from "@/components/XorrMark";
 import { APP_URL, GITHUB_URL } from "@/lib/links";
@@ -25,7 +27,25 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 
 export function Footer() {
   return (
-    <footer className="mx-auto mt-28 max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+    <footer className="mx-auto mt-28 max-w-7xl px-4 pb-10 sm:px-6 lg:mt-40 lg:px-8">
+      <div className="relative mb-4 overflow-hidden rounded-[40px] bg-panel">
+        <div aria-hidden className="absolute -right-10 top-1/2 size-[420px] -translate-y-1/2 rounded-full bg-accent/25 blur-[110px]" />
+        <div className="relative grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[1.3fr_0.7fr] lg:p-14">
+          <div>
+            <p className="text-[clamp(2.2rem,5vw,4.2rem)] font-semibold leading-[0.98] tracking-[-0.055em] text-ink">
+              Let the agent take <span className="whitespace-nowrap text-accent">the night shift.</span>
+            </p>
+            <p className="mt-4 max-w-lg text-[16.5px] leading-[1.6] text-ink/60">Sign its limits once. Read every reason. Stop it with one tap.</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <OpenXorr size="lg" />
+              <ButtonLink href="/#ios-beta" tone="ghost" size="lg">
+                Get the iOS beta
+              </ButtonLink>
+            </div>
+          </div>
+          <Art src="/art/scenes/streak.webp" size={720} sizes="(min-width: 768px) 320px, 60vw" className="mx-auto w-[64%] max-w-[320px] md:w-full" drift="slow" />
+        </div>
+      </div>
       <div className="rounded-[32px] bg-panel p-6 sm:p-10">
         <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]">
           <div className="max-w-xs">

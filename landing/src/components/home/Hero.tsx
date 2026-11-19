@@ -59,7 +59,7 @@ export function Hero() {
           </ButtonLink>
         </div>
         <p className="mt-5 animate-rise text-[13.5px] text-ink/45 [animation-delay:240ms]">
-          Your wallet, your keys. XORR never holds your money.
+          Your wallet, your keys. The agent never has custody.
         </p>
       </div>
 
@@ -94,11 +94,11 @@ export function Hero() {
 
         <Tag icon="/art/icons/gauge.png" title="Daily cap" body="You choose it, you sign it" className="left-[14%] top-[6%]" delay={0.2} />
         <Tag icon="/art/icons/shield.png" title="Kill switch" body="One tap revokes the bot" className="right-[12%] top-[8%]" delay={0.9} />
-        <Tag icon="/art/icons/document.png" title="Says why" body="Every trade and every refusal" className="bottom-[16%] left-[20%]" delay={1.6} />
-        <Tag icon="/art/icons/verdict-robust.png" title="Receipts on Solana" body="Hash-chained, anchored" className="bottom-[20%] right-[16%]" delay={2.2} />
+        <Tag icon="/art/icons/document.png" title="Says why" body="Every trade and every refusal" className="bottom-[22%] left-[6%]" delay={1.6} />
+        <Tag icon="/art/icons/verdict-robust.png" title="Receipts on Solana" body="Hash-chained, anchored" className="bottom-[16%] right-[6%]" delay={2.2} />
 
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-40 bg-gradient-to-b from-transparent to-black" />
       </div>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-48 bg-gradient-to-b from-transparent to-black" />
     </section>
   );
 }

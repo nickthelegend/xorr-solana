@@ -33,19 +33,24 @@ export function AgentSection() {
         </div>
 
         <div className="relative mx-auto w-full max-w-[560px]">
-          <div className="relative overflow-hidden rounded-[40px] bg-accent px-6 pb-0 pt-8 sm:px-10 sm:pt-10">
+          <div className="relative overflow-hidden rounded-[40px] bg-accent px-6 pt-8 sm:px-10 sm:pt-10">
             <div aria-hidden className="absolute -right-24 -top-24 size-72 rounded-full bg-white/25 blur-3xl" />
             <p className="relative text-[13px] font-semibold uppercase tracking-[0.14em] text-accent-ink/60">XORR Agent</p>
             <p className="relative mt-2 max-w-[15ch] text-[clamp(1.6rem,3vw,2.2rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-accent-ink">
               Chat with it. Give it a strategy. Set its limits.
             </p>
-            <div className="relative mt-6 flex items-end justify-between gap-2">
-              <Art src="/art/scenes/new-agent.webp" size={720} sizes="(min-width: 640px) 230px, 40vw" className="mb-4 w-[44%] shrink-0" />
+            <div className="relative mt-6 h-[380px] sm:h-[440px]">
               <Phone
                 src="/screens/07-agent-home.webp"
                 alt="The agent's own screen in the XORR app: paused status, daily limit and spent today, its strategy, and the Safety panel with the trading permission."
-                sizes="(min-width: 640px) 250px, 46vw"
-                className="-mb-24 w-[52%] max-w-[250px] translate-y-2"
+                sizes="(min-width: 640px) 260px, 56vw"
+                className="absolute right-0 top-0 w-[58%] max-w-[260px] sm:right-[4%]"
+              />
+              <Art
+                src="/art/scenes/new-agent.webp"
+                size={720}
+                sizes="(min-width: 640px) 280px, 52vw"
+                className="absolute bottom-[-4%] left-[-6%] z-20 w-[58%] max-w-[290px] drop-shadow-[0_30px_40px_rgba(22,15,51,0.35)]"
               />
             </div>
           </div>
