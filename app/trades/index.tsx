@@ -23,12 +23,12 @@ import {
   ErrorState,
   HeaderBar,
   LoadingRows,
-  Panel,
   PanelIcon,
   Press,
   Screen,
   SignInPrompt,
   Text,
+  divider,
   space,
 } from '@/ui';
 import { useRefreshControl } from '@/ui/useRefreshControl';
@@ -78,7 +78,7 @@ function PhoneTrades() {
         <ArtHero
           art={EMPTY_ART}
           title="No trades yet"
-          line="Every order you send from XORR lands here once the chain confirms it, with its price, fees and transaction."
+          line="Your orders land here"
         >
           <Button label="Make a trade" onPress={() => router.push('/trade')} />
         </ArtHero>
@@ -89,19 +89,19 @@ function PhoneTrades() {
           contentContainerStyle={{ paddingTop: space.s10, paddingBottom: space.s30, gap: space.s20 }}
         >
           {refresh.notice}
-          {/* One grey card per day, a section title over it, like Settings' groups. */}
-          {/* Each day's card arrives on the row beat, capped, so a long history is in place at once. */}
+          {/* One day per group: a section title over Home's roomy rows on black, a thin divider under each (2026-11-20). */}
+          {/* Each day arrives on the row beat, capped, so a long history is in place at once. */}
           {groups.map((g, i) => (
-            <ListRise key={g.day} index={i} style={{ gap: space.s8 }}>
+            <ListRise key={g.day} index={i} style={{ gap: space.s4 }}>
               <Text variant="section">{g.day}</Text>
-              <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+              <View>
                 {g.rows.map((f) => (
                   <Press
                     key={f.signature}
                     accessibilityRole="button"
                     accessibilityLabel={`${fillTitle(f)}, open the receipt`}
                     onPress={() => router.push({ pathname: '/position/[id]', params: { id: f.signature, kind: 'fill' } })}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 60 }}
+                    style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 64 }, divider]}
                   >
                     <PanelIcon name="swap" size={36} />
                     <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
@@ -117,7 +117,7 @@ function PhoneTrades() {
                     </Text>
                   </Press>
                 ))}
-              </Panel>
+              </View>
             </ListRise>
           ))}
         </ScrollView>

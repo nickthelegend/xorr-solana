@@ -102,14 +102,14 @@ function PhoneWatchlist() {
           ) : undefined
         }
       />
-      <Text variant="meta" style={{ marginTop: space.s4 }}>
-        {items.length
-          ? `${items.length} ${items.length === 1 ? 'market' : 'markets'} · 24h move · on every device you sign in on`
-          : 'Markets you starred, on every device you sign in on.'}
-      </Text>
+      {items.length ? (
+        <Text variant="meta" style={{ marginTop: space.s4 }}>
+          {`${items.length} ${items.length === 1 ? 'market' : 'markets'}`}
+        </Text>
+      ) : null}
       {failed.length ? (
         <Text variant="footnote" color={colors.warn} style={{ marginTop: space.s8 }}>
-          {`${failed.join(', ')} prices could not be read.`}
+          {`${failed.join(', ')} prices didn’t load`}
         </Text>
       ) : null}
       <Fill style={{ marginTop: space.s12 }}>
@@ -124,7 +124,7 @@ function PhoneWatchlist() {
           <ArtHero
             art={WATCH_ART}
             title="Nothing starred yet"
-            line="Tap the star on any stock, perp or meme and it shows here with its price."
+            line="Tap the star on any market"
           >
             <Button label="Browse markets" onPress={() => router.push('/trade')} />
           </ArtHero>
