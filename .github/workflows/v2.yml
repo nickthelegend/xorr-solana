@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '26'  # web/'s lockfile was written by npm 11.17 (Node 26); Node 24's npm rejects it as out of sync
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install
@@ -137,7 +137,11 @@ jobs:
           sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
           export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
           solana-test-validator --version
-          nohup solana-test-validator --quiet --reset --ledger "$RUNNER_TEMP/ledger" > "$RUNNER_TEMP/validator.log" 2>&1 &
+          # USDC cloned from mainnet, so balance reads find the mint (a bare validator answers "could not find mint" and
+          # /wallet/balance is a 502 chain_read_failed — the smoke failed on exactly that, 2026-11-19).
+          nohup solana-test-validator --quiet --reset --ledger "$RUNNER_TEMP/ledger" \
+            --url https://api.mainnet-beta.solana.com --clone EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v \
+            > "$RUNNER_TEMP/validator.log" 2>&1 &
           for i in $(seq 1 60); do
             curl -sf -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' \
               http://127.0.0.1:8899 && exit 0
