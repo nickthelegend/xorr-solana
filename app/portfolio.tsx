@@ -30,12 +30,13 @@ import { WebPortfolio } from '@/web/portfolio/WebPortfolio';
 import {
   AreaChart,
   EmptyLine,
+  InfoButton,
+  InfoSheet,
   ListRow,
   NoticeRow,
   Placeholder,
   Price,
   Panel,
-  PanelIcon,
   Screen,
   SignInPrompt,
   Text,
@@ -88,6 +89,7 @@ function PhonePortfolio() {
   const change = first != null && last != null && points.length >= 2 ? last - first : null;
 
   const [pnlTab, setPnlTab] = useState<'realized' | 'unrealized'>('unrealized');
+  const [info, setInfo] = useState(false);
   const unrealisedStocks = unrealisedParts.length ? unrealisedParts.reduce((x, y) => x + y, 0) : null;
   const header = (
     <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
@@ -95,6 +97,20 @@ function PhonePortfolio() {
       <Text variant="title" style={{ flex: 1 }}>
         Portfolio
       </Text>
+      <InfoButton onPress={() => setInfo(true)} accessibilityLabel="How these values are counted" />
+      {/* How each place is valued, which used to sit under every row. */}
+      <InfoSheet
+        visible={info}
+        title="How it’s counted"
+        onClose={() => setInfo(false)}
+        lines={[
+          'Value is recorded every 15 minutes.',
+          'Stocks are xStocks at their Jupiter price. Memes are the ones you bought or starred, at pool price. Predictions are XORR Markets shares at today’s odds.',
+          'SOL pays network fees, and sits outside the balance total.',
+          'Venues report perps P&L, not margin, so perps are not valued here.',
+          'Realized P&L is sales at average cost; memes are in SOL. Unrealized is what you hold against what you paid.',
+        ]}
+      />
     </View>
   );
 
@@ -157,7 +173,7 @@ function PhonePortfolio() {
         </Rise>
 
         <Rise index={1}>
-          <Panel title="Where it sits" sub={alloc.total > 0 ? `${money(alloc.total)} across ${alloc.classes.filter((c) => (c.value ?? 0) > 0).length} places` : undefined} mark={<PanelIcon name="pie" />}>
+          <Panel plain title="Where it sits" sub={alloc.total > 0 ? `${money(alloc.total)} across ${alloc.classes.filter((c) => (c.value ?? 0) > 0).length} places` : undefined}>
             {alloc.loading && !alloc.total ? (
               <Placeholder height={120} />
             ) : (
@@ -170,7 +186,8 @@ function PhonePortfolio() {
                         style={{ minHeight: 56 }}
                         mark={<View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: classColor(c.key) }} />}
                         title={c.label}
-                        meta={c.error ? 'Could not be read' : c.note}
+                        // Only a figure that could not be read says why; how each place is valued is behind (i).
+                        meta={c.error ? 'Couldn’t be read' : c.value === null && (c.key === 'memes' || c.key === 'predictions') ? c.note : undefined}
                         value={
                           c.key === 'perps'
                             ? undefined
@@ -199,7 +216,7 @@ function PhonePortfolio() {
         </Rise>
 
         <Rise index={2}>
-          <Panel title="Profit and loss" mark={<PanelIcon name="pulse" />}>
+          <Panel plain title="Profit and loss">
             <TextTabs
               options={[
                 { value: 'unrealized', label: 'Unrealized' },
@@ -211,18 +228,17 @@ function PhonePortfolio() {
             <TabFade tab={pnlTab}>
               {pnlTab === 'realized' ? (
                 <View>
-                  <PnlLine label="Stocks" value={totals.anyUsd ? signed(totals.usd) : null} tone={totals.anyUsd ? totals.usd : null} note={totals.anyUsd ? 'Sales at average cost' : 'Nothing sold yet'} />
+                  <PnlLine label="Stocks" value={totals.anyUsd ? signed(totals.usd) : null} tone={totals.anyUsd ? totals.usd : null} note={totals.anyUsd ? undefined : 'Nothing sold yet'} />
                   <PnlLine
                     label="Memes"
                     value={totals.anySol ? `${totals.sol >= 0 ? '+' : '\u2212'}${solAmount(Math.abs(totals.sol))}` : null}
                     tone={totals.anySol ? totals.sol : null}
-                    note="In SOL"
                   />
                 </View>
               ) : (
                 <View>
-                  <PnlLine label="Stocks" value={unrealisedStocks == null ? null : signed(unrealisedStocks)} tone={unrealisedStocks} note={unrealisedStocks == null ? 'No held stock with a known cost' : 'Held, against what you paid'} />
-                  <PnlLine label="Perps" value={perps?.pnl == null ? null : signed(perps.pnl)} tone={perps?.pnl ?? null} note={perps?.count ? `${perps.count} open, as the venues report` : 'None open'} />
+                  <PnlLine label="Stocks" value={unrealisedStocks == null ? null : signed(unrealisedStocks)} tone={unrealisedStocks} note={unrealisedStocks == null ? 'No known cost' : undefined} />
+                  <PnlLine label="Perps" value={perps?.pnl == null ? null : signed(perps.pnl)} tone={perps?.pnl ?? null} note={perps?.count ? `${perps.count} open` : 'None open'} />
                 </View>
               )}
             </TabFade>
@@ -231,7 +247,7 @@ function PhonePortfolio() {
         </Rise>
 
         <Rise index={3}>
-          <Panel title="Latest trades" mark={<PanelIcon name="receipt" />} action={{ label: 'All', onPress: () => router.push('/trades') }}>
+          <Panel plain title="Latest trades" action={{ label: 'All', onPress: () => router.push('/trades') }}>
             {alloc.fills.error ? (
               <NoticeRow text="Trades didn\u2019t load" onAction={alloc.fills.reload} />
             ) : fills.length ? (
@@ -258,8 +274,8 @@ function PhonePortfolio() {
   );
 }
 
-/** A P&L line (G4 without a mark): the class, a short note, and the figure as a filled pill. */
-function PnlLine({ label, value, tone, note }: { label: string; value: string | null; tone: number | null; note: string }) {
+/** A P&L line (G4 without a mark): the class, a status where there is one, and the figure as a filled pill. */
+function PnlLine({ label, value, tone, note }: { label: string; value: string | null; tone: number | null; note?: string }) {
   return (
     <ListRow
       style={{ minHeight: 56 }}

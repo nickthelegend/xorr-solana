@@ -17,8 +17,9 @@ import {
   BackButton,
   Button,
   Fill,
+  InfoButton,
+  InfoSheet,
   Panel,
-  PanelIcon,
   PanelRow,
   Screen,
   SignInButton,
@@ -30,6 +31,7 @@ import { useSignedOut } from '@/auth/useSignedOut';
 import { usePrivyIdentity } from '@/auth/usePrivyIdentity';
 import { useStore } from '@/state/store';
 import { useKeyExport } from '@/wallet/useKeyExport';
+import { EXPORT_ON_WEB } from '@/wallet/keyExport';
 import { errorText } from '@/data/apiError';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebRecovery } from '@/web/money/WebRecovery';
@@ -51,6 +53,7 @@ function Recovery() {
   const keyExport = useKeyExport(wallet?.address);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string>();
+  const [info, setInfo] = useState(false);
 
   async function exportKey() {
     if (!keyExport.supported || exporting) return;
@@ -71,18 +74,31 @@ function Recovery() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Recovery</Text>
+        <Text variant="screenTitle" style={{ flex: 1 }}>
+          Recovery
+        </Text>
+        <InfoButton onPress={() => setInfo(true)} accessibilityLabel="About recovery and your private key" />
       </View>
+      <InfoSheet
+        visible={info}
+        title="Recovery"
+        onClose={() => setInfo(false)}
+        lines={[
+          'Sign in with your email on any device to open this wallet.',
+          'Your private key is shown in a secure window. XORR never sees it.',
+          keyExport.supported ? null : keyExport.reason,
+        ]}
+      />
 
       <Fill style={{ marginTop: space.s8 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s14, paddingBottom: space.s20 }}>
           {/* Sanctum's security sheet (2026-11-19): the art, the promise in one line, then the specifics. */}
-          <ArtHero art={RECOVERY_ART} title="Your email is the way back" line="Sign in with it on any device to open this wallet." />
+          <ArtHero art={RECOVERY_ART} title="Your email is the way back" line="Sign in with it anywhere" />
 
           {/* The address itself, so "your email" is a specific inbox the person can check they still open. */}
           {email ? (
             <Rise index={1}>
-              <Panel>
+              <Panel plain>
                 <PanelRow icon="inbox" label="Email" value={<Text variant="rowValue" selectable numberOfLines={1} style={{ flexShrink: 1 }}>{email}</Text>} />
                 <PanelRow icon="check" label="Backed up" value={done ? 'Done' : 'Not yet'} tone={done ? 'ink' : 'muted'} />
               </Panel>
@@ -90,11 +106,14 @@ function Recovery() {
           ) : null}
 
           <Rise index={2}>
-            <Panel title="Private key" sub={keyExport.supported ? 'Shown in a secure window. XORR never sees it.' : undefined} mark={<PanelIcon name="key" />}>
+            <Panel plain>
               {keyExport.supported ? (
                 <Button label="Export private key" variant="secondary" loading={exporting} onPress={exportKey} style={{ marginTop: space.s6 }} />
+              ) : keyExport.reason === EXPORT_ON_WEB ? (
+                // This build cannot show the key; where it can, and with which sign-in, is behind (i).
+                <PanelRow icon="key" label="Private key" value="app.xorr.finance" tone="muted" onPress={() => setInfo(true)} />
               ) : (
-                <Text variant="meta">{keyExport.reason}</Text>
+                <PanelRow icon="key" label="Private key" value={keyExport.reason} tone="muted" />
               )}
               {exportError ? (
                 <Text variant="meta" color={colors.down} style={{ marginTop: space.s8 }}>

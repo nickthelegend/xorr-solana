@@ -20,7 +20,6 @@ import {
   Fill,
   LoadingRows,
   Panel,
-  PanelIcon,
   Press,
   Price,
   Row,
@@ -78,15 +77,15 @@ export default function Allowlist() {
   const problem = !trimmed
     ? undefined
     : duplicate
-      ? 'That address is already on the list.'
+      ? 'Already on the list'
       : isValidAddress(trimmed)
         ? undefined
         : isSolana
-          ? 'Not a valid address: Solana addresses are base58 public keys.'
-          : 'Not a valid address: it starts with 0x and has 42 characters.';
+          ? 'Not a valid Solana address'
+          : 'Not a valid 0x address';
 
-  // The number is the executor's. Until it has answered, the sentence does without one rather than guess.
-  const wait = coolingOffHours === undefined ? 'after a cooling-off period' : `${coolingOffHours} hours after you add it`;
+  // The number is the executor's. Until it has answered, the line does without one rather than guess.
+  const wait = coolingOffHours === undefined ? 'New addresses unlock after a wait' : `New addresses unlock in ${coolingOffHours}h`;
 
   async function save() {
     setSaving(true);
@@ -125,7 +124,7 @@ export default function Allowlist() {
       </View>
 
       <Text variant="meta" style={{ marginTop: space.s4 }}>
-        Funds can only go here. A new address unlocks {wait}.
+        {wait}
       </Text>
 
       <Fill style={{ marginTop: space.s14 }}>
@@ -143,12 +142,12 @@ export default function Allowlist() {
           <ArtHero
             art={ALLOWLIST_ART}
             title="No addresses yet"
-            line="Add the wallets and exchanges you send to. Withdrawals go only to addresses on this list."
+            line="Withdrawals only go here"
           />
         ) : null}
 
         {addresses.length ? (
-          <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+          <View>
             {addresses.map((a, i) => {
               const pending = pendingFor(a);
               const confirming = removing === a.address;
@@ -181,12 +180,12 @@ export default function Allowlist() {
                 </ListRise>
               );
             })}
-          </Panel>
+          </View>
         ) : null}
 
         {removing ? (
           <Text variant="secondarySm" color={colors.ink55} style={{ marginTop: space.s8 }}>
-            Removing is instant. Re-adding restarts the wait.
+            Re-adding restarts the wait
           </Text>
         ) : null}
         {removeError ? (
@@ -196,11 +195,11 @@ export default function Allowlist() {
         ) : null}
 
         {adding ? (
-          <Panel title="New address" sub={`Usable ${wait}`} mark={<PanelIcon name="key" />} style={{ marginTop: space.s14 }}>
+          <Panel plain title="New address" style={{ marginTop: space.s14 }}>
             <Field
               value={label}
               onChangeText={setLabel}
-              placeholder="What is it? e.g. Cold storage"
+              placeholder="Label, e.g. Cold storage"
               label="Address label"
             />
             <Field
