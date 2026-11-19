@@ -21,7 +21,7 @@ export function LimitsSection() {
             sizes="(min-width: 1024px) 300px, 62vw"
             className="relative z-10 w-[66%] max-w-[320px]"
           />
-          <Art src="/art/scenes/onb-keys.webp" size={720} sizes="240px" className="absolute bottom-[4%] left-[-4%] z-20 w-[46%] max-w-[240px]" drift="slow" />
+          <Art src="/art/scenes/l-limits.webp" size={720} sizes="260px" className="absolute bottom-[4%] left-[-4%] z-20 w-[50%] max-w-[260px]" drift="slow" />
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-b from-transparent to-panel" />
         </div>
         <div data-reveal data-reveal-delay="120" className="flex flex-col gap-4">

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Art } from "@/components/ui/Art";
 
 type Venue = { logo: string | null; name: string; readOnly?: boolean };
 
@@ -72,6 +73,7 @@ export function VenueWall() {
   return (
     <section id="venues" aria-labelledby="venues-title" className="scroll-mt-20 pt-24 lg:pt-32">
       <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8" data-reveal>
+        <Art src="/art/scenes/l-venues.webp" size={880} height={586} sizes="(min-width: 640px) 440px, 80vw" className="mx-auto mb-6 w-[80%] max-w-[440px]" drift="slow" />
         <h2 id="venues-title" className="text-balance text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">
           Plugged into Solana&apos;s best venues.
         </h2>

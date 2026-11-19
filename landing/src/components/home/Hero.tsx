@@ -75,11 +75,13 @@ export function Hero() {
         <div aria-hidden className="absolute left-1/2 top-[18%] h-[60%] w-[70%] -translate-x-1/2 rounded-full bg-accent/25 blur-[110px]" />
 
         <Art
-          src="/art/scenes/onb-agent.webp"
-          size={720}
+          src="/art/scenes/l-hero.webp"
+          size={1100}
+          height={733}
           eager
-          sizes="(min-width: 1024px) 400px, 46vw"
-          className="absolute -left-[14%] top-[30%] w-[52%] sm:left-[2%] sm:top-[24%] sm:w-[38%] lg:left-[4%] lg:top-[14%] lg:w-[34%]"
+          sizes="(min-width: 1024px) 460px, 56vw"
+          className="absolute -left-[22%] top-[34%] w-[62%] sm:-left-[2%] sm:top-[28%] sm:w-[44%] lg:-left-[1%] lg:top-[20%] lg:w-[40%]"
+          drift="slow"
           delay={0.4}
         />
         <Art

@@ -22,7 +22,7 @@ export function SecurityBand() {
           The agent can only spend what you allow, and you can stop it anytime.
         </SectionHead>
         <div className="relative flex items-end justify-between gap-4 lg:flex-col lg:items-end">
-          <Art src="/art/scenes/stop-loss.webp" size={720} sizes="240px" className="w-[150px] lg:w-[230px]" drift="slow" />
+          <Art src="/art/scenes/l-security.webp" size={720} sizes="260px" className="w-[160px] lg:w-[250px]" drift="slow" />
           <ButtonLink href="/security" tone="ghost" arrow>
             Security details
           </ButtonLink>

@@ -10,6 +10,7 @@ export function Art({
   src,
   alt = "",
   size,
+  height,
   className = "",
   drift = "float",
   delay = 0,
@@ -18,8 +19,10 @@ export function Art({
 }: {
   src: string;
   alt?: string;
-  /** Intrinsic pixel size of the square source. */
+  /** Intrinsic pixel width of the source (and its height, for the square ones). */
   size: number;
+  /** Intrinsic pixel height, for a source that is not square. */
+  height?: number;
   className?: string;
   drift?: Drift;
   /** Seconds to offset the drift, so neighbours do not move in step. */
@@ -34,7 +37,7 @@ export function Art({
         src={src}
         alt={alt}
         width={size}
-        height={size}
+        height={height ?? size}
         sizes={sizes ?? `${Math.min(size, 360)}px`}
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : undefined}

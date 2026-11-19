@@ -16,7 +16,7 @@ const VERDICTS = [
 const PILLARS = [
   { art: "/art/strategy-candles.webp", title: "A live record", body: "Counted from the day it listed. No backfilling." },
   { art: "/art/luck-dice.webp", title: "A luck score", body: "Tried dozens of versions and kept the best? The score knows." },
-  { art: "/art/verified.webp", title: "Proof on Solana", body: "The record is fingerprinted on-chain. Edits show." },
+  { art: "/art/scenes/l-receipts.webp", title: "Proof on Solana", body: "The record is fingerprinted on-chain. Edits show." },
 ];
 
 /** 03: copy strategies, with receipts. Facts from docs/v2/STRATEGY-MARKET.md. */
@@ -37,7 +37,7 @@ export function StrategiesSection() {
       <ul data-reveal className="mt-12 grid gap-4 md:grid-cols-3">
         {PILLARS.map((p, i) => (
           <li key={p.title} className="lift relative overflow-hidden rounded-[28px] bg-panel p-6 sm:p-7">
-            <Art src={p.art} size={400} sizes="140px" className="w-[110px]" delay={i * 0.7} />
+            <Art src={p.art} size={p.art.includes("scenes") ? 720 : 400} sizes="140px" className="w-[110px]" delay={i * 0.7} />
             <h3 className="mt-5 text-[20px] font-semibold tracking-[-0.03em] text-ink">{p.title}</h3>
             <p className="mt-1.5 text-[15px] leading-[1.55] text-ink/60">{p.body}</p>
           </li>

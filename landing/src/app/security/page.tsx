@@ -92,7 +92,7 @@ export default function Security() {
     <main>
       <PageHero
         label="Security"
-        art="/art/scenes/onb-keys.webp"
+        art="/art/scenes/l-security.webp"
         title={<>Your agent works for you. Your keys stay yours.</>}
         actions={<OpenXorr size="lg" />}
       >
