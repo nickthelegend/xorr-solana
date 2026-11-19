@@ -21,8 +21,9 @@ import { useGoBack } from '@/nav/useGoBack';
 import {
   BackButton,
   ErrorState,
+  InfoButton,
+  InfoSheet,
   Panel,
-  PanelIcon,
   PanelRow,
   Placeholder,
   Row,
@@ -139,18 +140,23 @@ function Profile() {
                       }}
                     />
                   ) : null}
-                  {/* Sanctum's settings card: one grey card of icon rows. */}
-                  <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+                  {/*
+                    Home's look (2026-11-20): icon rows on black with thin dividers. The kind of wallet is the last row's
+                    value, in plain words: no vendor and no network on a main sheet (PLAN.md O3).
+                  */}
+                  <Panel plain>
                     {LINKS.map((link) => (
                       <PanelRow key={link.href} icon={link.icon} label={link.label} onPress={() => router.push(link.href as never)} />
                     ))}
+                    {wallet.data ? (
+                      <PanelRow
+                        icon="key"
+                        label="Wallet"
+                        value={kindLabel(wallet.data.kind === 'connected' ? 'connected' : 'embedded')}
+                        tone="muted"
+                      />
+                    ) : null}
                   </Panel>
-                  {wallet.data ? (
-                    <Text variant="footnote" color={colors.ink55} align="center">
-                      {/* The kind of wallet in plain words: no vendor and no network on a main sheet (PLAN.md O3). */}
-                      {kindLabel(wallet.data.kind === 'connected' ? 'connected' : 'embedded')}
-                    </Text>
-                  ) : null}
                 </View>
               }
             />
@@ -182,6 +188,7 @@ function AccountSwitcher({
   const [busy, setBusy] = useState<string>();
   const [note, setNote] = useState<string>();
   const [failed, setFailed] = useState(false);
+  const [info, setInfo] = useState(false);
 
   async function switchTo(w: AccountWallet) {
     if (w.active || busy) return;
@@ -214,14 +221,15 @@ function AccountSwitcher({
 
   return (
     <View>
-      <Panel title="Accounts" mark={<PanelIcon name="assets" />}>
-        <Text variant="meta" style={{ marginBottom: space.s4 }}>
-          {SWITCH_CONSEQUENCE}
-        </Text>
-        {wallets.map((w, i) => (
+      {/* What a switch changes is one tap away (2026-11-20), behind the (i), rather than a paragraph over the rows. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, paddingTop: space.s8 }}>
+        <Text variant="section">Accounts</Text>
+        <InfoButton accessibilityLabel="What switching changes" onPress={() => setInfo(true)} />
+      </View>
+      <Panel plain>
+        {wallets.map((w) => (
           <Row
             key={w.id}
-            divider={i < wallets.length - 1}
             onPress={w.active ? undefined : () => void switchTo(w)}
             // An address is not money and is not masked: hiding it would make the switcher unusable
             // in exactly the state — balances hidden — where someone most wants to check which one
@@ -238,6 +246,7 @@ function AccountSwitcher({
           />
         ))}
       </Panel>
+      <InfoSheet visible={info} title="Switching accounts" lines={[SWITCH_CONSEQUENCE]} onClose={() => setInfo(false)} />
       {note ? (
         <Text
           variant="footnote"

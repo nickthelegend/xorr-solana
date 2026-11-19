@@ -66,7 +66,7 @@ export default function PickName() {
             Pick your name
           </Text>
           <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s6, maxWidth: 320 }}>
-            It shows on your calls, your crews and your profile.
+            Shown on your calls and crews
           </Text>
         </Rise>
 
@@ -155,9 +155,6 @@ export default function PickName() {
           {busy ? 'Saving…' : clean.length >= 3 ? `Continue as @${clean}` : 'At least 3 characters'}
         </Text>
       </Press>
-      <Text variant="footnote" color={colors.ink38} align="center" style={{ marginTop: space.s8 }}>
-        You can change both any time in Edit profile.
-      </Text>
     </Screen>
   );
 }

@@ -20,6 +20,8 @@ import {
   Button,
   ErrorState,
   Fill,
+  InfoButton,
+  InfoSheet,
   LoadingRows,
   Panel,
   Press,
@@ -47,6 +49,7 @@ export default function EditProfile() {
   const [avatar, setAvatar] = useState<AvatarKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const [info, setInfo] = useState(false);
 
   // The saved profile fills the fields once it arrives (noted while rendering, the way state follows a prop); typing
   // before then is not overwritten after.
@@ -92,8 +95,18 @@ export default function EditProfile() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Edit profile</Text>
+        <Text variant="screenTitle" style={{ flex: 1 }}>
+          Edit profile
+        </Text>
+        {/* Who can see this, one tap away rather than a footnote under the form (2026-11-20). */}
+        <InfoButton accessibilityLabel="Who can see your profile" onPress={() => setInfo(true)} />
       </View>
+      <InfoSheet
+        visible={info}
+        title="Who sees your profile"
+        lines={['Anyone signed in to XORR can find you and see this profile.']}
+        onClose={() => setInfo(false)}
+      />
 
       <Fill style={{ marginTop: space.s12 }}>
         {current.error && !saved ? (
@@ -121,8 +134,7 @@ export default function EditProfile() {
               </PopIn>
             </Rise>
             <Rise index={1}>
-              <Panel padding={space.s16}>
-                <Text variant="meta">Your look</Text>
+              <Panel plain title="Your look">
                 <View
                   style={{
                     flexDirection: 'row',
@@ -162,7 +174,7 @@ export default function EditProfile() {
               </Panel>
             </Rise>
             <Rise index={2}>
-              <Panel padding={space.s16}>
+              <Panel plain>
                 <Field label="Name" hint={`${name.trim().length}/${NAME_MAX}`}>
                   <TextInput
                     value={name}
@@ -176,7 +188,7 @@ export default function EditProfile() {
                 </Field>
                 <Field
                   label="Handle"
-                  hint={problem ?? 'Letters, digits and underscores'}
+                  hint={problem ?? `${cleanHandle(handle).length}/20`}
                   bad={!!problem}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -198,7 +210,7 @@ export default function EditProfile() {
                     />
                   </View>
                 </Field>
-                <Field label="Bio" hint={`${bio.trim().length}/${BIO_MAX}`} last>
+                <Field label="Bio" hint={`${bio.trim().length}/${BIO_MAX}`}>
                   <TextInput
                     value={bio}
                     onChangeText={(v) => setBio(v.slice(0, BIO_MAX))}
@@ -219,9 +231,6 @@ export default function EditProfile() {
                 </Field>
               </Panel>
             </Rise>
-            <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
-              Anyone signed in to XORR can find you and see this profile.
-            </Text>
           </ScrollView>
         )}
       </Fill>

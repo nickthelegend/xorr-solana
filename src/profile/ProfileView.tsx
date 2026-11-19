@@ -211,10 +211,6 @@ export function ProfileView({
             <Text variant="body" color={colors.ink70}>
               {p.bio}
             </Text>
-          ) : isMe && !p?.handle && !profile.loading ? (
-            <Text variant="meta" color={colors.ink40}>
-              Pick a name and a handle so people can find you.
-            </Text>
           ) : null}
         </View>
         {streak > 0 || caller || (!isMe && t?.isMe) ? (
@@ -241,21 +237,23 @@ export function ProfileView({
         </Rise>
       ) : null}
 
-      {/* The record: only figures a source gave, rolling in. */}
+      {/*
+        The record: only figures a source gave, rolling in. A label and a figure each (2026-11-20), no caption: the label
+        says what the figure is ("Calls up" only when calls are priced, else "Calls").
+      */}
       <Rise index={2} style={{ flexDirection: 'row', gap: space.s8 }}>
         {isMe ? (
-          <StatPanel label="Trades" value={fills.data ? String(fills.data.fills.length) : fills.error ? '—' : '·'} caption="Landed" rolling />
+          <StatPanel label="Trades" value={fills.data ? String(fills.data.fills.length) : fills.error ? '—' : '·'} rolling />
         ) : (
           <StatPanel label="Copies" value={t ? String(t.stats.copies) : '—'} caption={t ? `${t.stats.copiers} copier${t.stats.copiers === 1 ? '' : 's'}` : undefined} rolling />
         )}
         <StatPanel
           rolling
-          label="Calls up"
+          label={record && record.priced ? 'Calls up' : 'Calls'}
           value={record && record.priced ? `${record.up}/${record.priced}` : t ? String(t.stats.calls) : '—'}
-          caption={record && record.priced ? 'At today’s price' : t ? 'Calls posted' : undefined}
           tone={record && record.priced ? (record.up * 2 >= record.priced ? 'up' : 'down') : 'ink'}
         />
-        <StatPanel label="Streak" value={String(streak)} caption={streak === 1 ? 'Day' : 'Days'} art={STREAK_ART} rolling />
+        <StatPanel label="Streak" value={`${streak} ${streak === 1 ? 'day' : 'days'}`} art={STREAK_ART} rolling />
       </Rise>
       {trader.error ? <NoticeRow text="Their calls didn’t load" onAction={trader.reload} /> : null}
 
@@ -277,7 +275,7 @@ export function ProfileView({
             <Positions wallet={wallet} isMe={isMe} />
           ) : tab === 'calls' ? (
             !t ? (
-              trader.loading ? <LoadingRows count={3} /> : <Empty text={isMe ? 'You have not posted a call in a crew yet' : 'No calls you can see'} />
+              trader.loading ? <LoadingRows count={3} /> : <Empty text={isMe ? 'No calls yet' : 'No calls you can see'} />
             ) : t.calls.length ? (
               t.calls.map((m, i) => (
                 <ListRise key={m.id} index={i} from={3}>
@@ -285,12 +283,12 @@ export function ProfileView({
                 </ListRise>
               ))
             ) : (
-              <Empty text={isMe ? 'You have not posted a call in a crew yet' : 'No calls you can see'} />
+              <Empty text={isMe ? 'No calls yet' : 'No calls you can see'} />
             )
           ) : tab === 'strategies' ? (
             <Strategies wallet={wallet} isMe={isMe} />
           ) : !t || !t.crews.length ? (
-            trader.loading ? <LoadingRows count={2} /> : <Empty text={isMe ? 'You are not in a crew yet' : 'No crews you can see'} />
+            trader.loading ? <LoadingRows count={2} /> : <Empty text={isMe ? 'No crews yet' : 'No crews you can see'} />
           ) : (
             t.crews.map((c, i) => (
               <ListRise key={c.id} index={i} from={3}>
@@ -331,7 +329,7 @@ function OwnValue() {
   const last = points.at(-1)?.totalUsd;
   const change = first != null && last != null && points.length >= 2 ? last - first : null;
   return (
-    <Panel padding={space.s16}>
+    <Panel plain>
       <Text variant="meta">Net worth</Text>
       <SplitFigure variant="displayM">{last == null ? '—' : money(last)}</SplitFigure>
       {change != null ? (
@@ -355,7 +353,7 @@ function OwnValue() {
           />
         ) : (
           <Text variant="meta" style={{ paddingVertical: space.s20 }} align="center">
-            No value recorded yet · every 15 minutes once you hold something
+            No value recorded yet
           </Text>
         )}
       </View>
@@ -459,7 +457,7 @@ function Positions({ wallet, isMe }: { wallet: string; isMe: boolean }) {
         </Press>
       ))}
       {!rows.length && !stocks.length ? (
-        <Empty text={isMe ? 'Nothing open right now' : 'No open perps on this wallet'} />
+        <Empty text={isMe ? 'Nothing open right now' : 'No open perps'} />
       ) : null}
       {perps.data?.failed.length ? (
         <Text variant="meta" color={colors.ink40} style={{ marginTop: space.s8 }}>
@@ -479,7 +477,7 @@ function Strategies({ wallet, isMe }: { wallet: string; isMe: boolean }) {
   const logos = useLogos(useMemo(() => mine.map((s) => s.instrument.label.replace(/[-/].*$/, '')), [mine]));
   if (listed.loading && !listed.data) return <LoadingRows count={2} />;
   if (listed.error && !listed.data) return <NoticeRow text="Strategies didn’t load" onAction={listed.reload} />;
-  if (!mine.length) return <Empty text={isMe ? 'You have not listed a strategy' : 'No strategies listed by this wallet'} />;
+  if (!mine.length) return <Empty text="No strategies listed" />;
   return (
     <View>
       {mine.map((s, i) => (

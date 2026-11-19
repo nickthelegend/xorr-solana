@@ -27,22 +27,22 @@ const SLIDES: readonly Slide[] = [
   {
     art: 'onb-agent',
     title: 'Your agent trades for you.',
-    body: 'It trades on Solana around the clock while you get on with your day.',
+    body: 'On Solana, around the clock.',
   },
   {
     art: 'onb-keys',
     title: 'Inside limits you sign.',
-    body: 'You pick what it may spend and for how long. One tap stops it.',
+    body: 'One tap stops it.',
   },
   {
     art: 'onb-copy',
     title: 'Copy strategies with receipts.',
-    body: 'Every strategy shows its live record on chain and a luck check before you copy it.',
+    body: 'Live records and a luck check.',
   },
   {
     art: 'onb-markets',
     title: 'Every market in one app.',
-    body: 'Tokenized stocks, perps, prediction markets and memecoins, from one wallet.',
+    body: 'Stocks, perps, predictions and memes.',
   },
 ];
 

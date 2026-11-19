@@ -29,12 +29,14 @@ import {
   Button,
   Eyebrow,
   Fill,
-  NoteStrip,
+  InfoButton,
+  InfoSheet,
   Progress,
   Screen,
   Text,
   border,
   colors,
+  divider,
   radius,
   space,
   typeScale,
@@ -62,7 +64,7 @@ const STEPS = [
 /** The step marker. 26pt, 2pt ring — screens 8/9 draw it at this size on both. */
 const MARK = 26;
 const RING = 2;
-const STEP_H = 62;
+const STEP_H = 56;
 const FIELD_H = 48;
 
 export default function WalletSetup() {
@@ -76,6 +78,7 @@ export default function WalletSetup() {
   const setWallet = useStore((s) => s.setWallet);
 
   const [email, setEmail] = useState('');
+  const [info, setInfo] = useState(false);
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -212,13 +215,28 @@ export default function WalletSetup() {
         <Text variant="title" align="center" style={{ marginTop: space.s8, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}>
           {returning ? 'Welcome back' : 'Sign in'}
         </Text>
-        {returning ? null : (
-          <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s8, maxWidth: 330 }}>
-            You get your own Solana wallet. XORR never holds your key; your agent only gets the limits you sign, and you can
-            take them back any time.
-          </Text>
-        )}
+        {/*
+          One line and an (i) (2026-11-20): who holds the key, what the agent gets, and that the way you sign in is the
+          way back are one tap away in the sheet, not a paragraph and a note strip on the screen.
+        */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8, marginTop: space.s8 }}>
+          {returning ? null : (
+            <Text variant="body" color={colors.ink55} align="center">
+              Your own Solana wallet
+            </Text>
+          )}
+          <InfoButton accessibilityLabel="Your wallet and your key" onPress={() => setInfo(true)} />
+        </View>
       </View>
+      <InfoSheet
+        visible={info}
+        title="Your wallet"
+        lines={[
+          'You get your own Solana wallet. XORR never holds your key; your agent only gets the limits you sign, and you can take them back any time.',
+          'However you sign in is how you get back to this wallet.',
+        ]}
+        onClose={() => setInfo(false)}
+      />
 
       <Fill style={{ marginTop: space.s16 }}>
         {/*
@@ -230,19 +248,17 @@ export default function WalletSetup() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Panel padding={space.s12} style={{ paddingHorizontal: space.s16, marginBottom: space.s12 }}>
+          <Panel plain style={{ marginBottom: space.s12 }}>
           {STEPS.map((s, i) => {
             const isDone = i < step;
             const isCurrent = i === step;
             return (
               <View
                 key={s.label}
-                style={{
-                  height: STEP_H,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.s14,
-                }}
+                accessible
+                accessibilityLabel={`${s.label}${isDone ? ', done' : isCurrent ? ', in progress' : ''}`}
+                accessibilityHint={s.detail}
+                style={[{ height: STEP_H, flexDirection: 'row', alignItems: 'center', gap: space.s14 }, divider]}
               >
                 <View
                   style={{
@@ -260,20 +276,13 @@ export default function WalletSetup() {
                     <Icon name="check" size={14} color={colors.accentInk} strokeWidth={2.4} />
                   ) : null}
                 </View>
-                <View style={{ flex: 1, gap: space.s2 }}>
-                  <Text
-                    variant="rowPrimary"
-                    color={isDone || isCurrent ? colors.ink : colors.ink32}
-                  >
-                    {s.label}
-                  </Text>
-                  <Text
-                    variant="secondarySm"
-                    color={isDone || isCurrent ? colors.ink38 : colors.ink28}
-                  >
-                    {s.detail}
-                  </Text>
-                </View>
+                <Text
+                  variant="rowPrimary"
+                  color={isDone || isCurrent ? colors.ink : colors.ink32}
+                  style={{ flex: 1 }}
+                >
+                  {s.label}
+                </Text>
               </View>
             );
           })}
@@ -339,9 +348,6 @@ export default function WalletSetup() {
             </View>
           ) : null}
 
-          <NoteStrip kind={authenticated ? 'acted' : 'risk'} style={{ marginTop: space.s16 }}>
-            However you sign in is how you get back to this wallet.
-          </NoteStrip>
         </ScrollView>
       </Fill>
 

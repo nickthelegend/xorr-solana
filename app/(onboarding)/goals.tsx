@@ -22,6 +22,7 @@ import {
   Screen,
   Text,
   colors,
+  divider,
   space,
 } from '@/ui';
 import { onboarding } from '@/data/fixtures/onboarding';
@@ -48,13 +49,13 @@ export default function Goals() {
         <Rise index={0} style={{ marginTop: space.s20, gap: space.s6 }}>
           <Text variant="onboardingTitle">What should your agent aim for?</Text>
           <Text variant="body" color={colors.ink55}>
-            Pick any. You can change this later.
+            Pick any. Change it later.
           </Text>
         </Rise>
 
-        {/* Sanctum's choice list (2026-11-19): one grey card of rows, each with its mark and a check that fills when picked. */}
+        {/* The choice list (2026-11-20, Home's look): roomy rows on black, each with its mark and a check that fills. */}
         <Rise index={1}>
-          <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+          <Panel plain>
             {onboarding.goals.map((g, i) => (
               <ListRise key={g} index={i} from={1}>
                 <ChoiceRow icon={GOAL_ICON[g] ?? 'target'} label={g} on={goals.includes(g)} onPress={() => toggleGoal(g)} />
@@ -63,17 +64,13 @@ export default function Goals() {
           </Panel>
         </Rise>
 
-        <Rise index={2}>
-          <Text variant="section" style={{ marginTop: space.s8 }}>
-            Biggest drop you can stomach?
-          </Text>
-        </Rise>
+
         {/*
           No caption under the drawdown pick: these answers are kept on this phone and no proposal, strategy or limit
           reads them. The limits that do bind are set two screens on, and signed.
         */}
         <Rise index={3}>
-          <Panel padding={space.s8} style={{ paddingHorizontal: space.s14 }}>
+          <Panel plain title="Biggest drop you can stomach?">
             {RISK_OPTIONS.map((o, i) => (
               <ListRise key={o.value} index={i} from={3}>
                 <ChoiceRow icon={RISK_ICON[o.value] ?? 'pulse'} label={o.label} on={riskQ === o.value} onPress={() => setRiskQ(o.value)} radio />
@@ -107,7 +104,7 @@ function ChoiceRow({ icon, label, on, onPress, radio }: { icon: IconName; label:
       accessibilityState={radio ? { selected: on } : { checked: on }}
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}
+      style={[{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.s12 }, divider]}
     >
       <PanelIcon name={icon} size={36} tone={on ? 'accent' : 'ink'} />
       <Text variant="rowTitle" style={{ flex: 1 }}>
