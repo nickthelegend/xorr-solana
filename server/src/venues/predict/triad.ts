@@ -156,7 +156,9 @@ const marketScan = keptRead(
       const client = triadClient(connection, PublicKey.default, { commitment: 'confirmed' });
       return client.market.getAllMarkets();
     }),
-  { fresh: 60_000, usable: 15 * 60_000 },
+  // Two hours usable (2026-11-19): the first visitor after a quiet spell sees the last list at once while a fresh scan
+  // runs, instead of waiting ~18 s for it; a market's own page still reads its account fresh.
+  { fresh: 60_000, usable: 2 * 60 * 60_000 },
 );
 const allMarkets = (): Promise<Market[]> => marketScan.get();
 export async function markets(input: { includeClosed?: boolean } = {}) {

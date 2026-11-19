@@ -80,8 +80,13 @@ function describeMarket(publicKey: PublicKey, m: MarketAccount) {
 // No fixed dataSize: retain newer extended market accounts (legacy desk used 443).
 const marketScan = keptRead(async () => (await context()).client.fetchAllMarkets(), {
   fresh: 60_000,
-  usable: 15 * 60_000,
+  // As Triad's (2026-11-19): two hours usable, so a quiet spell never makes the next visitor wait on a cold scan.
+  usable: 2 * 60 * 60_000,
 });
+/** Starts a scan in the background when the kept one is stale; the scheduler's Predict warm-up calls it. */
+export function warmPmammScan(): void {
+  marketScan.warm();
+}
 export async function markets(input: { includeClosed?: boolean; creator?: string } = {}) {
   const creator = input.creator ? address(input.creator) : undefined;
   const rows = (await marketScan.get()).filter(
