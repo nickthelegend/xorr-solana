@@ -1,45 +1,81 @@
 # Running the XORR backend in Docker (local)
 
-Written 2026-11-19. `docker-compose.yml` at the repository root runs the backend the phone's dev build talks to:
+Rewritten 2026-11-19 from what actually ran that day on this Mac (Mac mini M4, 16 GB, Colima 2 vCPU / 3 GiB VM,
+Docker Engine 29.5.2, linux/arm64). `docker-compose.yml` at the repository root is the local stack; the production
+stack (two API copies, a worker and Caddy) is `infra/prod/docker-compose.yml`, with its runbook in `docs/v2/RUNBOOK.md`.
 
-| Service | What it is |
-| --- | --- |
-| `postgres` | Postgres 17, data in the `pgdata` volume, on `127.0.0.1:5433` (5433 so it never collides with a Postgres on the Mac) |
-| `migrate` | One-shot: `schema.sql` plus every pending migration (`src/db/migrate.ts`, the image's form of `npm run migrate`), then exits 0 |
-| `server` | The Hono server, every role in one process (`XORR_ROLE=all`), on **:8732**, the port the phone app already uses |
-| `fork` (profile `fork`) | Optional: the mainnet-fork validator from `infra/solana-fork` (real USDC and xStocks mints, test-USDC authority, Jupiter routes) |
+| Service | What it is | Limits |
+| --- | --- | --- |
+| `postgres` | Postgres 17 (`postgres:17-bookworm`), data in the `pgdata` volume, on `127.0.0.1:5433` | `mem_limit: 512m` |
+| `migrate` | One-shot: `schema.sql` plus every pending migration (`src/db/migrate.ts`), then exits 0 | `mem_limit: 768m` |
+| `server` | The Hono server, every role in one process (`XORR_ROLE=all`), published on **`127.0.0.1:8742`** | `mem_limit: 768m`, V8 heap `--max-old-space-size=448` |
+| `fork` (profile `fork`) | Optional mainnet-fork validator from `infra/solana-fork` (x86_64; not run today) | |
 
-The production stack (two API copies, a worker and Caddy) is a different file: `infra/prod/docker-compose.yml`, with
-its runbook in `docs/INFRA.md`.
+The compose project is `xorr-local`, so its containers are `xorr-local-*` and it never touches another project's.
 
-> **Not run yet.** `docker compose config` validates both profiles, but the images were not built and the stack was
-> not started: the Mac was low on memory, so Docker Desktop stayed off. The first `up` below is the first real test.
+## What ran on 2026-11-19
+
+1. `docker compose build` (first build, cold cache): **4 min 48 s**. The image `xorr-server:local` is **995 MB** on disk
+   (`docker images`), 168 MB as compressed content (`docker image inspect`); 542 MB of that is the production
+   `node_modules` layer. Later rebuilds after a source change took 10–15 s (only the `src` layer changes).
+2. `docker compose up -d`: Postgres healthy in ~5 s, `migrate` applied `schema.sql` and all 55 migrations to an empty
+   database and exited 0, then the server started. Its boot log:
+
+   ```text
+   xorr executor on :8732 (role all)
+     db      postgres://xorr:***@postgres:5432/xorr
+     chain    solana-localnet http://host.docker.internal:8899
+     delegate CZqacbMj1p2e1ryUfdDHkr9Y4P7ryMnXmwG149qXsoeu (SPL)
+     auth     Privy (every route except /health)
+   [-] [leader] scheduler:solana-localnet: this process now leads (pid 6)
+     scheduler every 30000ms
+   ```
+
+3. Probes from the Mac: `/livez` 200 (`{"ok":true,"role":"all"}`), `/readyz` 200 (`"scheduler":"leader"`), `/health`
+   200 with postgres, rpc (the Mac's validator), gas and tessera up and Pyth `degraded` ("no usable equity marks on chain
+   right now", outside US market hours).
+4. `node scripts/e2e/smoke.mjs` through the container: **49 steps, 44 PASS, 0 FAIL, 4 BLOCKED, 1 SKIP** (the table is
+   in `docs/v2/LOAD-TEST-2026-11-19.md` §1).
+5. `scripts/loadtest/run.sh`: 100 users against the container, twice (before and after the fixes; same file, §2–3).
+   The server peaked at 456 MiB of its 768 MiB cap and Postgres at 97 MiB of 512 MiB.
+6. A second server container from the same image, with the CI job's environment (placeholder Privy values), against
+   the same Postgres: it stood by on the scheduler lock (`/readyz` `"scheduler":"standby"`), passed the smoke's
+   `probes,sign-in,crews,people` sections, and woke a held crew read on the first container through `LISTEN/NOTIFY`.
+7. `docker compose down` after measuring (the `pgdata` volume is kept). Sizes at the end: `xorr-server:local` 995 MB,
+   `postgres:17-bookworm` 675 MB.
+
+Midway, the Colima VM itself was stopped from outside (SIGINT to its host agent at 00:29:27 UTC, during the Mac's
+memory watchdog's critical sweep); `colima start` brought it back and the stack's `restart: unless-stopped` containers
+came up with it. If `docker` suddenly says it cannot connect to `/var/run/docker.sock`, check `colima list` first.
+
+### What had to be fixed for the image to run at all
+
+The image had never been started before today. Four things broke, in this order, each fixed in its own commit:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `EACCES: permission denied, mkdir '/app/.keys'` at import | `src/evm/client.ts` creates `XORR_KEY_DIR` on every chain; `/app` belongs to root and the server runs as `node` | `server/Dockerfile` creates `/app/.keys` owned by `node` (mode 700). This also broke `infra/prod`, which builds the same image |
+| `Cannot find module '@triton-one/yellowstone-grpc-napi-linux-arm64-gnu'` at import | The Velocity SDK requires yellowstone-grpc, which ships no linux-arm64 binding (npm, checked today) | `venues/perps/velocity.ts` loads the SDK on first use; on ARM Linux Velocity calls fail with one line naming the platform, every other venue works |
+| `Cannot find module 'bulk-keychain-linux-arm64-gnu'` at import | bulk-keychain bundles darwin, linux-x64 and win32 binaries only | `venues/perps/bulk.ts` requires it on first use; only Bulk order preparation needs it |
+| pm-AMM 502 and 4 of 8 perps venues unpriced in the container (fine on the host) | Venue reads fell back to `SOLANA_RPC_URL`, which here is the local validator, and failed the mainnet genesis check | `venues/perps/shared.ts` and `venues/memes/shared.ts` skip the server's own RPC when it is not mainnet |
+
+On an x86_64 host (Railway, most VMs) the two native modules load normally.
 
 ## First run
 
-1. Start Docker Desktop.
-2. Create the env file (it's gitignored; the example has names only):
+1. Docker: this Mac uses **Colima** (`colima start`; the `colima` context). Docker Desktop works the same way.
+2. The env file (gitignored; the example has names only):
 
    ```bash
    cp .env.docker.example .env.docker
    ```
 
-   Fill in `PRIVY_APP_ID` and `PRIVY_APP_SECRET` (the server refuses to start without them), and `ANTHROPIC_API_KEY`
-   if you want the agent to answer. The chain lines are already set for a validator on the Mac.
-3. Start the local validator on the Mac, as usual, if it isn't running:
-
-   ```bash
-   solana-test-validator --quiet --ledger "/Volumes/Extreme SSD/Projects/grokbot/runs/xorr-v2-ledger" --limit-ledger-size 1000000 --gossip-port 8110 --dynamic-port-range 8120-8160 --faucet-port 9910
-   ```
-
-   It listens on every interface (`*:8899`), so containers reach it at `host.docker.internal:8899`.
-
-4. Stop the Mac's own server first. Both use port 8732:
-
-   ```bash
-   kill $(cat "/Volumes/Extreme SSD/Projects/grokbot/runs/xorr-v2-keep.pid") 2>/dev/null; lsof -tiTCP:8732 -sTCP:LISTEN | xargs kill 2>/dev/null
-   ```
-
+   Fill in `PRIVY_APP_ID` and `PRIVY_APP_SECRET` (the server refuses to start without them) and `ANTHROPIC_API_KEY` for
+   the agent. The chain lines are already set for a validator on the Mac. Today's `.env.docker` was written by copying
+   only those three named lines out of the main env files, never by copying a whole file.
+3. The local validator on the Mac must be running and listening on every interface (`*:8899`), so containers reach it at
+   `host.docker.internal:8899`. Don't start a second one if it is already up (`lsof -iTCP:8899 -sTCP:LISTEN`).
+4. Check memory on the 16 GB Mac before building: `memory_pressure` (want ≥ 30 % free) and `sysctl vm.swapusage`.
 5. Build and start:
 
    ```bash
@@ -49,66 +85,42 @@ its runbook in `docs/INFRA.md`.
 6. Check it:
 
    ```bash
-   docker compose ps
-   ```
-
-   ```bash
-   curl -s localhost:8732/readyz
-   ```
-
-   ```bash
+   docker compose ps                     # migrate "Exited (0)", postgres and server "(healthy)"
+   curl -s 127.0.0.1:8742/readyz
+   node scripts/e2e/smoke.mjs            # the end-to-end table
    docker compose logs -f server
    ```
 
-The phone app's dev build reaches it unchanged (`localhost:8732` from the iOS simulator). Developer sign-in works
-because compose sets `NODE_ENV=development` and the env file sets `XORR_DEV_AUTH=1`.
+The host dev server keeps `:8732`. To have the phone's dev build (which calls `localhost:8732`) use the container
+instead, stop the host server and start the stack with `XORR_DOCKER_PORT=8732 docker compose up -d`. The port is
+published on loopback only, because developer sign-in is on in this stack.
 
 ## Everyday commands
 
 ```bash
-docker compose up -d
+docker compose up -d                      # start
+docker compose down                       # stop; keeps the database volume
+docker compose up -d --build server       # rebuild after changing server code
+docker compose exec postgres psql -U xorr # a database shell
+docker compose down -v                    # start the database again from nothing (deletes every local row)
 ```
 
-```bash
-docker compose down
-```
-
-Rebuild after changing server code:
-
-```bash
-docker compose up -d --build server
-```
-
-A database shell:
-
-```bash
-docker compose exec postgres psql -U xorr
-```
-
-Start the database again from nothing (deletes every local row):
-
-```bash
-docker compose down -v
-```
+Never `docker system prune`, `volume prune` or `image prune` here: other projects share the Colima VM.
 
 ## Chain options
 
 | Setup | `.env.docker` | Notes |
 | --- | --- | --- |
-| **Validator on the Mac** (default) | `XORR_CHAIN=solana-localnet`, `SOLANA_RPC_URL=http://host.docker.internal:8899`, `XORR_ALLOW_SEED_KEYS=yes` | The server derives its local keys from a public seed only when the RPC is loopback. From a container the Mac isn't loopback, so `XORR_ALLOW_SEED_KEYS=yes` says the validator is a throwaway. Off localnet and fork the server refuses derived keys whatever this says (`server/src/solana/keys.ts`) |
-| **Fork in Docker** (`--profile fork`) | `XORR_CHAIN=solana-fork`, `SOLANA_RPC_URL=http://fork:8080`, `XORR_ALLOW_SEED_KEYS=no`, and all four `XORR_KEY_*` | `docker compose --profile fork up -d --build`. Served on `127.0.0.1:8898`. Agave's binaries are x86_64, so on Apple Silicon this runs emulated and may be very slow or fail; it's meant for an x86 VM (it is the image the hosted executor's fork runs on Railway). Use the Mac's validator on this Mac |
-| **Devnet** | `XORR_CHAIN=solana-devnet`, `SOLANA_RPC_URL=<a devnet RPC>`, `XORR_ALLOW_SEED_KEYS=no`, all four `XORR_KEY_*` | No validator to run. Devnet has no xStocks or Jupiter liquidity, so trades that need them fail honestly |
+| **Validator on the Mac** (default, ran today) | `XORR_CHAIN=solana-localnet`, `SOLANA_RPC_URL=http://host.docker.internal:8899`, `XORR_ALLOW_SEED_KEYS=yes` | The server derives its local keys from a public seed only for a loopback RPC; from a container the Mac is not loopback, so `XORR_ALLOW_SEED_KEYS=yes` says the validator is a throwaway. The derived keys equal the host server's (same delegate `CZqacb…`) |
+| **Fork in Docker** (`--profile fork`) | `XORR_CHAIN=solana-fork`, `SOLANA_RPC_URL=http://fork:8080`, `XORR_ALLOW_SEED_KEYS=no`, all four `XORR_KEY_*` | Agave's binaries are x86_64: on Apple Silicon this runs emulated and is meant for an x86 VM. Not run today |
+| **Devnet** | `XORR_CHAIN=solana-devnet`, `SOLANA_RPC_URL=<a devnet RPC>`, `XORR_ALLOW_SEED_KEYS=no`, all four `XORR_KEY_*` | Devnet has no xStocks or Jupiter liquidity |
 
-Mainnet market reads (Triad, the perps venues, prices) use the public mainnet RPC unless `HELIUS_API_KEY`,
-`MAINNET_RPC` or a venue's own `*_RPC` (`TRIAD_RPC`, `PHOENIX_RPC`, …) is set. The public RPC rate-limits hard.
+Mainnet market reads (Triad, perps venues, pm-AMM, memes) use a venue's own `*_RPC` (`TRIAD_RPC`, `PMAMM_RPC`,
+`MEMES_RPC`…) when set, then `SOLANA_RPC_URL` only if it answers as mainnet, then the public mainnet RPC, which
+rate-limits hard.
 
-The Postgres password defaults to `xorr-local`. To change it, export `POSTGRES_PASSWORD` in the shell before `up`: it is
-interpolated into the compose file, so `.env.docker` can't set it.
+**What the Mac's validator cannot do today:** its USDC mint was cloned from mainnet with the real mint authority, so
+`POST /faucet` refuses honestly ("the chain has to be restarted with XORR's bootstrap", `npm run setup:solana-fork`).
+The delegation, limits and revoke flows do not need a balance and ran end to end.
 
-## What changed in the image to make this work
-
-`src/venues/predict/xorr.ts` imports `../../../keeper/*.mjs` (the XORR Markets guards, templates and stats), but
-`server/.dockerignore` excluded `keeper/` and the Dockerfile never copied it, so the image could not have started the
-predict routes. The Dockerfile now copies `keeper/`, and `.dockerignore` keeps the keeper's key, funding and
-resolution files out (`keeper/.keeper-*.json`, `keeper/.creator-*.json`, `keeper/.funding.json`, `keeper/resolutions/`).
-This also fixes `infra/prod`, which builds the same image.
+The Postgres password defaults to `xorr-local`. To change it, export `POSTGRES_PASSWORD` in the shell before `up`.
