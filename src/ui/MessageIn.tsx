@@ -21,10 +21,10 @@ import { arrival, duration, MESSAGE_RISE, useReducedMotion } from './motion';
  * Which of a room's messages arrived after it opened. `ready` is when the room first has its history (the first read
  * landed, the thread was restored); the ids present then are the history. Before then nothing counts as new.
  */
-export function useArrivals(ids: readonly string[], ready: boolean): (id: string) => boolean {
-  const history = useRef<ReadonlySet<string> | null>(null);
+export function useArrivals<Id extends string | number>(ids: readonly Id[], ready: boolean): (id: Id) => boolean {
+  const history = useRef<ReadonlySet<Id> | null>(null);
   if (ready && history.current === null) history.current = new Set(ids);
-  return (id: string) => history.current !== null && !history.current.has(id);
+  return (id: Id) => history.current !== null && !history.current.has(id);
 }
 
 export interface MessageInProps {

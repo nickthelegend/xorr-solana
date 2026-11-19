@@ -36,6 +36,9 @@ import {
   typeScale,
 } from '@/ui';
 import { HeaderIcon } from '@/trade/AssetDetail';
+import { Float } from '@/ui/Float';
+import { ListRise } from '@/ui/ListRise';
+import { TabFade } from '@/ui/TabFade';
 
 // Three agents huddled with a megaphone (2026-11-19 ChatGPT scene), for a crew list with nothing in it yet.
 const EMPTY_CREW = require('../../assets/art/scenes/crew.png');
@@ -111,87 +114,93 @@ export function DiscoverCrews({ initialTab }: { initialTab?: 'crews' | 'callers'
           />
         </View>
       ) : null}
-      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingTop: space.s12, paddingBottom: space.s30 }}>
-        {tab === 'callers' ? (
-          leaders.error ? (
-            <NoticeRow text="Top callers didn’t load" onAction={leaders.reload} />
-          ) : leaders.loading ? (
-            <LoadingRows count={6} />
-          ) : leaders.data?.leaders.length ? (
-            <LeaderList leaders={leaders.data.leaders} />
-          ) : (
-            <EmptyLine title="No calls copied yet" line="Callers rank by how often members copy them" art={TOP_CALLER} />
-          )
-        ) : (
-          <>
-            {!query ? <JoinWithCodeRow /> : null}
-            {crews.length && !shown.error && !shown.loading ? (
-              <Text variant="section" style={{ marginTop: space.s20, marginBottom: space.s4 }}>
-                {tab === 'mine' ? 'Your crews' : query ? 'Matches' : 'Public crews'}
-              </Text>
-            ) : null}
-            {shown.error ? (
-              <NoticeRow text="Crews didn’t load" onAction={shown.reload} style={{ marginTop: space.s8 }} />
-            ) : shown.loading ? (
-              <LoadingRows count={5} />
-            ) : crews.length ? (
-              <>
-                {crews.map((c) => (
-                  <CrewRow key={c.id} crew={c} onOpen={() => router.push(`/crew/${c.id}`)} />
-                ))}
-                {/*
-                  A short public list ends in the way to make one, with the crew scene (2026-11-19): one crew used to sit
-                  above an empty screen.
-                */}
-                {!query && crews.length < 5 ? (
-                  <Press
-                    onPress={() => (tab === 'mine' ? setChosen('discover') : router.push('/crew/new'))}
-                    accessibilityRole="button"
-                    accessibilityLabel={tab === 'mine' ? 'Discover more crews' : 'Start your own crew'}
-                    style={{
-                      marginTop: space.s24,
-                      borderRadius: radius.card,
-                      backgroundColor: colors.surfaceAlt,
-                      padding: space.s16,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: space.s12,
-                    }}
-                  >
-                    <View style={{ flex: 1, gap: space.s4 }}>
-                      <Text variant="rowTitle">{tab === 'mine' ? 'Find more crews' : 'Start your own crew'}</Text>
-                      <Text variant="meta">
-                        {tab === 'mine'
-                          ? 'Public crews post calls with an entry and a stop; copy any at your own size.'
-                          : 'Post calls with an entry and a stop; members copy them at their own size.'}
-                      </Text>
-                      <Text variant="control" color={colors.accent} style={{ marginTop: space.s6 }}>
-                        {tab === 'mine' ? 'Discover crews' : 'Create a crew'}
-                      </Text>
-                    </View>
-                    <Image source={EMPTY_CREW} style={{ width: 96, height: 96 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-                  </Press>
-                ) : null}
-              </>
-            ) : tab === 'mine' && !query ? (
-              <EmptyLine
-                title="No crews yet"
-                line="Callers post calls; copy them at your size"
-                action="Discover crews"
-                onAction={() => setChosen('discover')}
-                art={EMPTY_CREW}
-              />
+      <TabFade tab={tab} style={{ flex: 1 }}>
+        <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={{ paddingTop: space.s12, paddingBottom: space.s30 }}>
+          {tab === 'callers' ? (
+            leaders.error ? (
+              <NoticeRow text="Top callers didn’t load" onAction={leaders.reload} />
+            ) : leaders.loading ? (
+              <LoadingRows count={6} />
+            ) : leaders.data?.leaders.length ? (
+              <LeaderList leaders={leaders.data.leaders} />
             ) : (
-              <EmptyLine
-                title={query ? 'No crews match' : 'No public crews yet'}
-                action="Create a crew"
-                onAction={() => router.push('/crew/new')}
-                art={EMPTY_CREW}
-              />
-            )}
-          </>
-        )}
-      </ScrollView>
+              <EmptyLine title="No calls copied yet" line="Callers rank by how often members copy them" art={TOP_CALLER} />
+            )
+          ) : (
+            <>
+              {!query ? <JoinWithCodeRow /> : null}
+              {crews.length && !shown.error && !shown.loading ? (
+                <Text variant="section" style={{ marginTop: space.s20, marginBottom: space.s4 }}>
+                  {tab === 'mine' ? 'Your crews' : query ? 'Matches' : 'Public crews'}
+                </Text>
+              ) : null}
+              {shown.error ? (
+                <NoticeRow text="Crews didn’t load" onAction={shown.reload} style={{ marginTop: space.s8 }} />
+              ) : shown.loading ? (
+                <LoadingRows count={5} />
+              ) : crews.length ? (
+                <>
+                  {crews.map((c, i) => (
+                    <ListRise key={c.id} index={i}>
+                      <CrewRow crew={c} onOpen={() => router.push(`/crew/${c.id}`)} />
+                    </ListRise>
+                  ))}
+                  {/*
+                    A short public list ends in the way to make one, with the crew scene (2026-11-19): one crew used to sit
+                    above an empty screen.
+                  */}
+                  {!query && crews.length < 5 ? (
+                    <Press
+                      onPress={() => (tab === 'mine' ? setChosen('discover') : router.push('/crew/new'))}
+                      accessibilityRole="button"
+                      accessibilityLabel={tab === 'mine' ? 'Discover more crews' : 'Start your own crew'}
+                      style={{
+                        marginTop: space.s24,
+                        borderRadius: radius.card,
+                        backgroundColor: colors.surfaceAlt,
+                        padding: space.s16,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.s12,
+                      }}
+                    >
+                      <View style={{ flex: 1, gap: space.s4 }}>
+                        <Text variant="rowTitle">{tab === 'mine' ? 'Find more crews' : 'Start your own crew'}</Text>
+                        <Text variant="meta">
+                          {tab === 'mine'
+                            ? 'Public crews post calls with an entry and a stop; copy any at your own size.'
+                            : 'Post calls with an entry and a stop; members copy them at their own size.'}
+                        </Text>
+                        <Text variant="control" color={colors.accent} style={{ marginTop: space.s6 }}>
+                          {tab === 'mine' ? 'Discover crews' : 'Create a crew'}
+                        </Text>
+                      </View>
+                      <Float>
+                        <Image source={EMPTY_CREW} style={{ width: 96, height: 96 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+                      </Float>
+                    </Press>
+                  ) : null}
+                </>
+              ) : tab === 'mine' && !query ? (
+                <EmptyLine
+                  title="No crews yet"
+                  line="Callers post calls; copy them at your size"
+                  action="Discover crews"
+                  onAction={() => setChosen('discover')}
+                  art={EMPTY_CREW}
+                />
+              ) : (
+                <EmptyLine
+                  title={query ? 'No crews match' : 'No public crews yet'}
+                  action="Create a crew"
+                  onAction={() => router.push('/crew/new')}
+                  art={EMPTY_CREW}
+                />
+              )}
+            </>
+          )}
+        </ScrollView>
+      </TabFade>
     </Screen>
   );
 }

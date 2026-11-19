@@ -11,6 +11,7 @@ import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { since } from '@/crew/api';
 import { NoticeRow, Panel, Press, Text, WalletMark, colors, divider, radius, space } from '@/ui';
 import { toast } from '@/ui/Toast';
+import { ListRise } from '@/ui/ListRise';
 import { personName, socialApi } from './api';
 
 /** Two agents waving at each other (2026-11-19 ChatGPT scene). */
@@ -26,38 +27,39 @@ export function DmThreads() {
   if (!rows.length) return null;
   return (
     <View style={{ marginBottom: space.s8 }}>
-      {rows.map((t) => {
+      {rows.map((t, i) => {
         const wallet = t.with.wallet;
         const name = personName(t.with);
         return (
-          <Press
-            key={wallet ?? name}
-            accessibilityRole="button"
-            accessibilityLabel={`Conversation with ${name}${t.unread ? `, ${t.unread} unread` : ''}`}
-            disabled={!wallet}
-            onPress={() => wallet && router.push(`/dm/${wallet}` as never)}
-            style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68 }, divider]}
-          >
-            {wallet ? <WalletMark address={wallet} size={46} /> : <View style={{ width: 46 }} />}
-            <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
-              <Text variant="rowTitle" numberOfLines={1}>
-                {name}
-              </Text>
-              <Text variant="meta" color={t.unread ? colors.ink : colors.ink55} numberOfLines={1}>
-                {`${t.last.fromMe ? 'You: ' : ''}${t.last.body}`}
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: space.s6 }}>
-              <Text variant="label">{since(t.last.at)}</Text>
-              {t.unread ? (
-                <View style={{ minWidth: 18, height: 18, paddingHorizontal: space.s4, borderRadius: radius.full, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text variant="label" color={colors.accentInk}>
-                    {String(t.unread)}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-          </Press>
+          <ListRise key={wallet ?? name} index={i}>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel={`Conversation with ${name}${t.unread ? `, ${t.unread} unread` : ''}`}
+              disabled={!wallet}
+              onPress={() => wallet && router.push(`/dm/${wallet}` as never)}
+              style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68 }, divider]}
+            >
+              {wallet ? <WalletMark address={wallet} size={46} /> : <View style={{ width: 46 }} />}
+              <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                <Text variant="rowTitle" numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text variant="meta" color={t.unread ? colors.ink : colors.ink55} numberOfLines={1}>
+                  {`${t.last.fromMe ? 'You: ' : ''}${t.last.body}`}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: space.s6 }}>
+                <Text variant="label">{since(t.last.at)}</Text>
+                {t.unread ? (
+                  <View style={{ minWidth: 18, height: 18, paddingHorizontal: space.s4, borderRadius: radius.full, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text variant="label" color={colors.accentInk}>
+                      {String(t.unread)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </Press>
+          </ListRise>
         );
       })}
     </View>

@@ -9,6 +9,7 @@
  * signature. Callers (and the owner) get the Call button beside the composer; everyone can chat.
  */
 import { toast } from '@/ui/Toast';
+import { MessageIn, useArrivals } from '@/ui/MessageIn';
 import React, { useEffect, useRef, useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebCrews } from '@/web/crews/WebCrews';
@@ -88,6 +89,8 @@ function CrewRoom() {
   const [replyTo, setReplyTo] = useState<CrewMessage>();
   const askAgent = useChatDrawer((s) => s.ask);
   const scroller = useRef<ScrollView>(null);
+  // What the room opened with stays put; a message that lands while it is open slides in.
+  const isNew = useArrivals(messages.map((m) => m.id), loaded);
   const role = detail.data?.myRole ?? null;
 
   useEffect(() => {
@@ -265,86 +268,83 @@ function CrewRoom() {
               (prev?.kind !== 'text' || prev?.author.wallet !== m.author.wallet);
             if (m.kind === 'system')
               return (
-                <Text
-                  key={m.id}
-                  variant="secondarySm"
-                  color={colors.ink45}
-                  align="center"
-                  style={{ paddingVertical: space.s6 }}
-                >
-                  {youIn(m.text ?? '', me)} · {since(m.createdAt)}
-                </Text>
+                <MessageIn key={m.id} fresh={isNew(m.id)}>
+                  <Text variant="secondarySm" color={colors.ink45} align="center" style={{ paddingVertical: space.s6 }}>
+                    {youIn(m.text ?? '', me)} · {since(m.createdAt)}
+                  </Text>
+                </MessageIn>
               );
             return (
-              <Press
-                key={m.id}
-                accessibilityHint="Press and hold for reply, pin and copy"
-                onLongPress={() => setActing(m)}
-                delayLongPress={320}
-                style={{ gap: space.s4, marginTop: showAuthor ? space.s8 : 0 }}
-              >
-                {showAuthor ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-                    <Press
-                      accessibilityRole="link"
-                      accessibilityLabel={`${m.author.walletShort}'s profile`}
-                      onPress={() => router.push(`/u/${m.author.wallet}`)}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}
-                    >
-                      <WalletMark address={m.author.wallet} size={28} />
-                      <Text variant="pill" figure="market">
-                        {m.author.walletShort}
-                      </Text>
-                    </Press>
-                    {m.author.role === 'owner' || m.author.role === 'caller' ? (
-                      <MiniBadge label={m.author.role === 'owner' ? 'Owner' : 'Caller'} />
-                    ) : null}
-                    <Text variant="label">{since(m.createdAt)}</Text>
-                  </View>
-                ) : null}
-                {m.kind === 'call' && m.call ? (
-                  <CallCard message={m} now={nowOf(m.call)} mine={mine} onCopy={() => setCopy(m)} />
-                ) : (
-                  <View
-                    style={{
-                      alignSelf: mine ? 'flex-end' : 'flex-start',
-                      maxWidth: 300,
-                      paddingHorizontal: space.s14,
-                      paddingVertical: space.s10,
-                      borderRadius: radius.card,
-                      borderBottomRightRadius: mine ? radius.glyph : radius.card,
-                      borderBottomLeftRadius: mine ? radius.card : radius.glyph,
-                      backgroundColor: mine ? colors.accent : colors.surfaceAlt,
-                    }}
-                  >
-                    {m.replyTo ? (
-                      <View
-                        style={{
-                          borderLeftWidth: 2,
-                          borderLeftColor: mine ? colors.accentInk : colors.accent,
-                          paddingLeft: space.s8,
-                          marginBottom: space.s6,
-                          opacity: 0.85,
-                        }}
+              <MessageIn key={m.id} fresh={isNew(m.id)}>
+                <Press
+                  accessibilityHint="Press and hold for reply, pin and copy"
+                  onLongPress={() => setActing(m)}
+                  delayLongPress={320}
+                  style={{ gap: space.s4, marginTop: showAuthor ? space.s8 : 0 }}
+                >
+                  {showAuthor ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                      <Press
+                        accessibilityRole="link"
+                        accessibilityLabel={`${m.author.walletShort}'s profile`}
+                        onPress={() => router.push(`/u/${m.author.wallet}`)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}
                       >
-                        <Text variant="secondarySm" color={mine ? colors.accentInk : colors.accent}>
-                          {m.replyTo.walletShort}
+                        <WalletMark address={m.author.wallet} size={28} />
+                        <Text variant="pill" figure="market">
+                          {m.author.walletShort}
                         </Text>
-                        <Text
-                          variant="secondarySm"
-                          color={mine ? colors.accentInk : colors.ink55}
-                          numberOfLines={2}
+                      </Press>
+                      {m.author.role === 'owner' || m.author.role === 'caller' ? (
+                        <MiniBadge label={m.author.role === 'owner' ? 'Owner' : 'Caller'} />
+                      ) : null}
+                      <Text variant="label">{since(m.createdAt)}</Text>
+                    </View>
+                  ) : null}
+                  {m.kind === 'call' && m.call ? (
+                    <CallCard message={m} now={nowOf(m.call)} mine={mine} onCopy={() => setCopy(m)} />
+                  ) : (
+                    <View
+                      style={{
+                        alignSelf: mine ? 'flex-end' : 'flex-start',
+                        maxWidth: 300,
+                        paddingHorizontal: space.s14,
+                        paddingVertical: space.s10,
+                        borderRadius: radius.card,
+                        borderBottomRightRadius: mine ? radius.glyph : radius.card,
+                        borderBottomLeftRadius: mine ? radius.card : radius.glyph,
+                        backgroundColor: mine ? colors.accent : colors.surfaceAlt,
+                      }}
+                    >
+                      {m.replyTo ? (
+                        <View
+                          style={{
+                            borderLeftWidth: 2,
+                            borderLeftColor: mine ? colors.accentInk : colors.accent,
+                            paddingLeft: space.s8,
+                            marginBottom: space.s6,
+                            opacity: 0.85,
+                          }}
                         >
-                          {preview(m.replyTo)}
-                        </Text>
-                      </View>
-                    ) : null}
-                    <Text variant="body" color={mine ? colors.accentInk : colors.ink}>
-                      {m.text}
-                    </Text>
-                  </View>
-                )}
-              </Press>
+                          <Text variant="secondarySm" color={mine ? colors.accentInk : colors.accent}>
+                            {m.replyTo.walletShort}
+                          </Text>
+                          <Text
+                            variant="secondarySm"
+                            color={mine ? colors.accentInk : colors.ink55}
+                            numberOfLines={2}
+                          >
+                            {preview(m.replyTo)}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <Text variant="body" color={mine ? colors.accentInk : colors.ink}>
+                        {m.text}
+                      </Text>
+                    </View>
+                  )}
+                </Press>
+              </MessageIn>
             );
           })}
           {loaded && messages.length > 0 && messages.every((m) => m.kind === 'system') && detail.data ? (

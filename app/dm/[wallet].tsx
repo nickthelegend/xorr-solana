@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiReason } from '@/data/apiError';
 import { usePoll } from '@/data/usePoll';
+import { MessageIn, useArrivals } from '@/ui/MessageIn';
 import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
 import { since } from '@/crew/api';
@@ -58,6 +59,8 @@ export default function DirectThread() {
   useEffect(() => {
     scroller.current?.scrollToEnd({ animated: false });
   }, [messages.length]);
+  // The conversation it opened with stays put; a message sent or received while it is open slides in.
+  const isNew = useArrivals(messages.map((m) => m.id), !!data);
 
   async function send() {
     const body = draft.trim();
@@ -130,7 +133,7 @@ export default function DirectThread() {
             // The time goes under the last message of a run from one side.
             const endOfRun = !next || next.fromMe !== m.fromMe;
             return (
-              <View key={m.id} style={{ alignItems: m.fromMe ? 'flex-end' : 'flex-start', gap: space.s2 }}>
+              <MessageIn key={m.id} fresh={isNew(m.id)} style={{ alignItems: m.fromMe ? 'flex-end' : 'flex-start', gap: space.s2 }}>
                 <View
                   style={{
                     maxWidth: 300,
@@ -151,7 +154,7 @@ export default function DirectThread() {
                     {m.fromMe && m.readAt ? `Seen · ${since(m.at)}` : since(m.at)}
                   </Text>
                 ) : null}
-              </View>
+              </MessageIn>
             );
           })}
         </ScrollView>

@@ -16,6 +16,9 @@ import { useDesktop } from '@/desktop/useDesktop';
 import { WebCrewInfo } from '@/web/crews/WebCrewInfo';
 import { crewApi, type CrewMember } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
+import { ListRise } from '@/ui/ListRise';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
 import { Icon } from '@/design/Icon';
 import {
   BackButton,
@@ -69,8 +72,11 @@ function CrewInfo() {
           <LoadingRows count={4} />
         ) : (
           <>
-            <View style={{ alignItems: 'center', gap: space.s8 }}>
-              <CrewAvatar name={d.crew.name} size={88} />
+            <Rise index={0} style={{ alignItems: 'center', gap: space.s8 }}>
+              {/* The crest settles in once, the page's first thing. */}
+              <PopIn>
+                <CrewAvatar name={d.crew.name} size={88} />
+              </PopIn>
               <Text variant="title">{d.crew.name}</Text>
               <Text variant="meta">
                 @{d.crew.handle} · {d.crew.privacy === 'invite' ? 'Invite only' : 'Public'}
@@ -80,100 +86,109 @@ function CrewInfo() {
                   {d.crew.about}
                 </Text>
               ) : null}
-            </View>
-            <StatPair>
-              <StatPanel label="Members" value={String(d.crew.memberCount)} />
-              <StatPanel label="Calls" value={String(d.crew.callCount)} />
-            </StatPair>
+            </Rise>
+            <Rise index={1}>
+              <StatPair>
+                <StatPanel label="Members" value={String(d.crew.memberCount)} rolling />
+                <StatPanel label="Calls" value={String(d.crew.callCount)} rolling />
+              </StatPair>
+            </Rise>
             {owner && d.inviteCode ? (
-              <Panel
-                title="Invite code"
-                sub="Members join with it"
-                action={{
-                  label: 'New code',
-                  onPress: async () => {
-                    try {
-                      await crewApi.rotateInvite(id);
-                      detail.reload();
-                    } catch (e) {
-                      setProblem(apiReason(e) ?? 'Could not make a new code');
-                    }
-                  },
-                }}
-              >
-                <Text
-                  variant="title"
-                  selectable
-                  figure="market"
-                  style={{ marginVertical: space.s8 }}
-                >
-                  {d.inviteCode}
-                </Text>
-                <View style={{ flexDirection: 'row', gap: space.s10 }}>
-                  <Button
-                    style={{ flex: 1 }}
-                    label={copied ? 'Copied' : 'Copy'}
-                    variant="secondary"
-                    onPress={async () => {
-                      await Clipboard.setStringAsync(d.inviteCode!);
-                      toast.success('Invite code copied');
-                      setCopied(true);
-                    }}
-                  />
-                  <Button
-                    style={{ flex: 1 }}
-                    label="Share"
-                    variant="primary"
-                    onPress={() =>
-                      void Share.share({
-                        message: `Join ${d.crew.name} on XORR: open Crews, tap Have an invite code, and enter ${d.inviteCode}`,
-                      })
-                    }
-                  />
-                </View>
-              </Panel>
-            ) : null}
-            <Panel
-              title="Members"
-              sub={d.members.length ? `${d.members.length} in this crew` : 'Visible to members'}
-            >
-              {d.members.map((m) => (
-                <Press
-                  key={m.userId}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${m.walletShort}, ${m.role}. Open their profile`}
-                  accessibilityHint={
-                    owner && m.role !== 'owner' ? 'Press and hold to change their role' : undefined
-                  }
-                  onPress={() => router.push(`/u/${m.wallet}`)}
-                  onLongPress={owner && m.role !== 'owner' ? () => setMember(m) : undefined}
-                  delayLongPress={320}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.s12,
-                    minHeight: 52,
+              <Rise index={2}>
+                <Panel
+                  title="Invite code"
+                  sub="Members join with it"
+                  action={{
+                    label: 'New code',
+                    onPress: async () => {
+                      try {
+                        await crewApi.rotateInvite(id);
+                        detail.reload();
+                      } catch (e) {
+                        setProblem(apiReason(e) ?? 'Could not make a new code');
+                      }
+                    },
                   }}
                 >
-                  <WalletMark address={m.wallet} size={34} />
-                  <Text variant="rowTitle" figure="market" style={{ flex: 1 }}>
-                    {m.walletShort}
+                  <Text
+                    variant="title"
+                    selectable
+                    figure="market"
+                    style={{ marginVertical: space.s8 }}
+                  >
+                    {d.inviteCode}
                   </Text>
-                  {m.role !== 'member' ? (
-                    <MiniBadge label={m.role === 'owner' ? 'Owner' : 'Caller'} />
-                  ) : null}
-                  <Icon name="chevron" size={14} color={colors.ink40} />
-                </Press>
-              ))}
-            </Panel>
-            <Panel title="Details">
-              <PanelRow label="Handle" value={`@${d.crew.handle}`} />
-              <PanelRow
-                label="Who can join"
-                value={d.crew.privacy === 'invite' ? 'Invite only' : 'Anyone'}
-              />
-              <PanelRow label="Created" value={longDate(d.crew.createdAt)} />
-            </Panel>
+                  <View style={{ flexDirection: 'row', gap: space.s10 }}>
+                    <Button
+                      style={{ flex: 1 }}
+                      label={copied ? 'Copied' : 'Copy'}
+                      variant="secondary"
+                      onPress={async () => {
+                        await Clipboard.setStringAsync(d.inviteCode!);
+                        toast.success('Invite code copied');
+                        setCopied(true);
+                      }}
+                    />
+                    <Button
+                      style={{ flex: 1 }}
+                      label="Share"
+                      variant="primary"
+                      onPress={() =>
+                        void Share.share({
+                          message: `Join ${d.crew.name} on XORR: open Crews, tap Have an invite code, and enter ${d.inviteCode}`,
+                        })
+                      }
+                    />
+                  </View>
+                </Panel>
+              </Rise>
+            ) : null}
+            <Rise index={3}>
+              <Panel
+                title="Members"
+                sub={d.members.length ? `${d.members.length} in this crew` : 'Visible to members'}
+              >
+                {d.members.map((m, i) => (
+                  <ListRise key={m.userId} index={i} from={3}>
+                    <Press
+                      accessibilityRole="button"
+                      accessibilityLabel={`${m.walletShort}, ${m.role}. Open their profile`}
+                      accessibilityHint={
+                        owner && m.role !== 'owner' ? 'Press and hold to change their role' : undefined
+                      }
+                      onPress={() => router.push(`/u/${m.wallet}`)}
+                      onLongPress={owner && m.role !== 'owner' ? () => setMember(m) : undefined}
+                      delayLongPress={320}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space.s12,
+                        minHeight: 52,
+                      }}
+                    >
+                      <WalletMark address={m.wallet} size={34} />
+                      <Text variant="rowTitle" figure="market" style={{ flex: 1 }}>
+                        {m.walletShort}
+                      </Text>
+                      {m.role !== 'member' ? (
+                        <MiniBadge label={m.role === 'owner' ? 'Owner' : 'Caller'} />
+                      ) : null}
+                      <Icon name="chevron" size={14} color={colors.ink40} />
+                    </Press>
+                  </ListRise>
+                ))}
+              </Panel>
+            </Rise>
+            <Rise index={4}>
+              <Panel title="Details">
+                <PanelRow label="Handle" value={`@${d.crew.handle}`} />
+                <PanelRow
+                  label="Who can join"
+                  value={d.crew.privacy === 'invite' ? 'Invite only' : 'Anyone'}
+                />
+                <PanelRow label="Created" value={longDate(d.crew.createdAt)} />
+              </Panel>
+            </Rise>
             {problem ? (
               <Text variant="secondary" color={colors.down}>
                 {problem}

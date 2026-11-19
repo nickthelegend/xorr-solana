@@ -56,6 +56,7 @@ import { AgentPicker } from './AgentPicker';
 import { Composer } from './Composer';
 import { GlassOrb } from './GlassOrb';
 import { Thinking } from './Thinking';
+import { MessageIn, useArrivals } from '@/ui/MessageIn';
 import { XorrMark } from './XorrMark';
 import type { ChatAgent } from './agents';
 import { conversationOf } from './conversations';
@@ -188,6 +189,8 @@ export function Chat({
   const accent = agentGradient(agentName).c1;
   const conversation = useMemo(() => conversationOf(messages, agentName), [messages, agentName]);
   const items = useMemo(() => withDividers(conversation), [conversation]);
+  /* The whole thread's ids, so switching agent does not make another conversation's history arrive. */
+  const isNew = useArrivals(messages.map((m) => m.id), hydrated);
 
   /* An open conversation is a read one: what the agent has said, and whatever it says while you are here. */
   useEffect(() => {
@@ -348,63 +351,64 @@ export function Chat({
                 </Text>
               ) : item.type === 'proposal' ? (
                 proposal && item.proposalId === proposal.id ? (
-                  <ProposalCard
-                    key={item.id}
-                    proposal={proposal}
-                    decided={decided}
-                    busy={deciding}
-                    onDecide={async (d) => {
-                      /*
-                       * Decided once the executor has answered, and shown as what it answered.
-                       *
-                       * This marked the card decided before the request left, then drew a green fill
-                       * for any approve at all — so a refused order, a failed swap and a request that
-                       * never landed all looked like a trade. PLAN.md 1.3.
-                       */
-                      if (!proposal || deciding) return;
-                      setDeciding(true);
-                      /*
-                       * Only the request's own failure is said as one, and only a refusal the executor sent says nothing was
-                       * decided. The answer's rendering sat inside this try, so a fill whose sentence carried a number threw in
-                       * `voice()` and was reported as "did not reach the executor, so nothing was decided" about an order that
-                       * had filled (Android emulator, 2026-09-15). A request that timed out or lost its connection may still
-                       * have been decided and placed, so that is said as not known.
-                       */
-                      let res: ProposalDecision;
-                      try {
-                        res = await repos.bot.decideProposal(proposal.id, d);
-                      } catch (e) {
-                        const refused = e instanceof ApiError && e.status < 500;
-                        const why = apiReason(e);
-                        append(
-                          botProse(
-                            agentName,
-                            executorSentence(
-                              refused
-                                ? `${why ? why.replace(/[.\s]*$/, '.') : 'The executor refused that.'} Nothing was decided, so you can try again.`
-                                : 'I could not hear back from the executor, so I do not know whether this was placed. Check All runs before you try again.',
-                              'executor:decide',
+                  <MessageIn key={item.id} fresh={isNew(item.id)}>
+                    <ProposalCard
+                      proposal={proposal}
+                      decided={decided}
+                      busy={deciding}
+                      onDecide={async (d) => {
+                        /*
+                         * Decided once the executor has answered, and shown as what it answered.
+                         *
+                         * This marked the card decided before the request left, then drew a green fill
+                         * for any approve at all — so a refused order, a failed swap and a request that
+                         * never landed all looked like a trade. PLAN.md 1.3.
+                         */
+                        if (!proposal || deciding) return;
+                        setDeciding(true);
+                        /*
+                         * Only the request's own failure is said as one, and only a refusal the executor sent says nothing was
+                         * decided. The answer's rendering sat inside this try, so a fill whose sentence carried a number threw in
+                         * `voice()` and was reported as "did not reach the executor, so nothing was decided" about an order that
+                         * had filled (Android emulator, 2026-09-15). A request that timed out or lost its connection may still
+                         * have been decided and placed, so that is said as not known.
+                         */
+                        let res: ProposalDecision;
+                        try {
+                          res = await repos.bot.decideProposal(proposal.id, d);
+                        } catch (e) {
+                          const refused = e instanceof ApiError && e.status < 500;
+                          const why = apiReason(e);
+                          append(
+                            botProse(
+                              agentName,
+                              executorSentence(
+                                refused
+                                  ? `${why ? why.replace(/[.\s]*$/, '.') : 'The executor refused that.'} Nothing was decided, so you can try again.`
+                                  : 'I could not hear back from the executor, so I do not know whether this was placed. Check All runs before you try again.',
+                                'executor:decide',
+                              ),
                             ),
-                          ),
-                        );
-                        setDeciding(false);
-                        return;
-                      }
-                      try {
-                        setDecided(d);
-                        append(decisionMessage(agentName, res));
-                        // A perp signal is signed, not placed: its approval answers with the order to open and sign.
-                        if (res.status === 'ticket' && res.ticket) setTicket(res.ticket);
-                      } finally {
-                        setDeciding(false);
-                      }
-                    }}
-                    onExpire={() => {
-                      if (decided || deciding) return;
-                      setDecided('skip');
-                      append(expiredMessage());
-                    }}
-                  />
+                          );
+                          setDeciding(false);
+                          return;
+                        }
+                        try {
+                          setDecided(d);
+                          append(decisionMessage(agentName, res));
+                          // A perp signal is signed, not placed: its approval answers with the order to open and sign.
+                          if (res.status === 'ticket' && res.ticket) setTicket(res.ticket);
+                        } finally {
+                          setDeciding(false);
+                        }
+                      }}
+                      onExpire={() => {
+                        if (decided || deciding) return;
+                        setDecided('skip');
+                        append(expiredMessage());
+                      }}
+                    />
+                  </MessageIn>
                 ) : (
                   // A card whose proposal is no longer the open one: what it offered is not held here, so it is not redrawn.
                   <Text key={item.id} color={chat.faint} align="center" style={chatType.small}>
@@ -412,7 +416,9 @@ export function Chat({
                   </Text>
                 )
               ) : (
-                <Turn key={item.id} message={item} onOpen={onOpenScreen} />
+                <MessageIn key={item.id} fresh={isNew(item.id)}>
+                  <Turn message={item} onOpen={onOpenScreen} />
+                </MessageIn>
               ),
             )
           ) : (
@@ -420,7 +426,12 @@ export function Chat({
           )}
 
           {/* Where the answer is about to land, not in the header above it. */}
-          {thinking ? <ThinkingTurn agentName={agentName} accent={accent} /> : null}
+          {thinking ? (
+            // The dots slide in where the answer will land, and the answer takes their place.
+            <MessageIn fresh>
+              <ThinkingTurn agentName={agentName} accent={accent} />
+            </MessageIn>
+          ) : null}
         </ScrollView>
 
         {agentsOpen && onSwitchAgent ? (
@@ -601,7 +612,7 @@ function Turn({ message, onOpen }: { message: ThreadMessage; onOpen?: (href: Hre
 
   useEffect(() => {
     // animations.md "If you add motion" #2: a single 250ms scale-in on the filled-order
-    // card, once, on arrival. Nothing else in the thread animates.
+    // card, once, on arrival. The turn itself slides in around it (`MessageIn`) when it is new.
     if (message.type === 'fill') {
       scale.value = withTiming(1, timing(duration.slow, reduced));
     }

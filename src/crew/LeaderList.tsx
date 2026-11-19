@@ -10,6 +10,9 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Press, Text, WalletMark, colors, divider, radius, size, space } from '@/ui';
 import { GlassIcon, type GlassIconName } from '@/ui/GlassIcon';
+import { ListRise } from '@/ui/ListRise';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
 import type { Leader } from './api';
 
 function plural(n: number, word: string, many = `${word}s`): string {
@@ -19,13 +22,15 @@ function plural(n: number, word: string, many = `${word}s`): string {
 const MEDAL: Record<1 | 2 | 3, GlassIconName> = { 1: 'medal-gold', 2: 'medal-silver', 3: 'medal-bronze' };
 /** How tall each step stands, first in the middle and highest. */
 const STEP: Record<1 | 2 | 3, number> = { 1: 74, 2: 54, 3: 40 };
+/** The podium arrives third, second, first, so the top spot lands last; each medal settles in after its place. */
+const BEAT: Record<1 | 2 | 3, number> = { 3: 0, 2: 1, 1: 2 };
 
 function PodiumPlace({ place, leader }: { place: 1 | 2 | 3; leader: Leader | undefined }) {
   const router = useRouter();
   const first = place === 1;
   const mark = first ? 60 : 48;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+    <Rise index={BEAT[place]} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
       {leader ? (
         <Press
           accessibilityRole="button"
@@ -35,9 +40,9 @@ function PodiumPlace({ place, leader }: { place: 1 | 2 | 3; leader: Leader | und
         >
           <View>
             <WalletMark address={leader.wallet} size={mark} />
-            <View style={{ position: 'absolute', right: -10, bottom: -8 }}>
+            <PopIn index={BEAT[place] + 2} style={{ position: 'absolute', right: -10, bottom: -8 }}>
               <GlassIcon name={MEDAL[place]} size={first ? 32 : 28} />
-            </View>
+            </PopIn>
           </View>
           <Text variant="rowTitle" figure="market" numberOfLines={1} style={{ marginTop: space.s4 }}>
             {leader.walletShort}
@@ -70,7 +75,7 @@ function PodiumPlace({ place, leader }: { place: 1 | 2 | 3; leader: Leader | und
           {String(place)}
         </Text>
       </View>
-    </View>
+    </Rise>
   );
 }
 
@@ -88,31 +93,32 @@ export function LeaderList({ leaders }: { leaders: readonly Leader[] }) {
         </View>
       ) : null}
       {/* §8 Top callers from fourth down: rank, the caller's mark, their record, and how often they are copied. */}
-      {rest.map((l) => (
-        <Press
-          key={l.userId}
-          accessibilityRole="button"
-          accessibilityLabel={`Rank ${l.rank}, ${l.walletShort}. Open their profile`}
-          onPress={() => router.push(`/u/${l.wallet}`)}
-          style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: size.listRow }, divider]}
-        >
-          <Text variant="rowValue" color={colors.ink55} style={{ width: 24 }}>
-            {l.rank}
-          </Text>
-          <WalletMark address={l.wallet} size={size.listMark} />
-          <View style={{ flex: 1, gap: space.s2 }}>
-            <Text variant="rowTitle" figure="market">
-              {l.walletShort}
+      {rest.map((l, i) => (
+        <ListRise key={l.userId} index={i} from={3}>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel={`Rank ${l.rank}, ${l.walletShort}. Open their profile`}
+            onPress={() => router.push(`/u/${l.wallet}`)}
+            style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: size.listRow }, divider]}
+          >
+            <Text variant="rowValue" color={colors.ink55} style={{ width: 24 }}>
+              {l.rank}
             </Text>
-            <Text variant="meta">
-              {`${plural(l.calls, 'call')} · ${plural(l.crews, 'crew')}`}
-            </Text>
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: space.s2 }}>
-            <Text variant="rowValue">{l.copies.toLocaleString('en-US')}</Text>
-            <Text variant="label">copies</Text>
-          </View>
-        </Press>
+            <WalletMark address={l.wallet} size={size.listMark} />
+            <View style={{ flex: 1, gap: space.s2 }}>
+              <Text variant="rowTitle" figure="market">
+                {l.walletShort}
+              </Text>
+              <Text variant="meta">
+                {`${plural(l.calls, 'call')} · ${plural(l.crews, 'crew')}`}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: space.s2 }}>
+              <Text variant="rowValue">{l.copies.toLocaleString('en-US')}</Text>
+              <Text variant="label">copies</Text>
+            </View>
+          </Press>
+        </ListRise>
       ))}
       <Text variant="label" style={{ marginTop: space.s12 }}>
         Ranked by copies in public crews
