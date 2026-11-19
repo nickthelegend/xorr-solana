@@ -74,6 +74,8 @@ import { xorrApi } from '@/trade/xorr';
 import { useDesktop } from '@/desktop/useDesktop';
 import { marketHref } from '@/web/routes';
 import { VenueName } from '@/ui/VenueLogo';
+import { Rise } from '@/ui/Rise';
+import { TabFade } from '@/ui/TabFade';
 
 const cents = (v: number | null | undefined) =>
   v == null ? '—' : `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })}¢`;
@@ -310,7 +312,7 @@ function AssetPage() {
             ) : kind === 'stocks' ? (
               <>
                 {/* §3 block 2: the token's price and day on the left, the real share price on the right. */}
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
+                <Rise index={0} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
                   <View style={{ flex: 1, gap: space.s2 }}>
                     <Price variant="displayM" figure="market" numberOfLines={1} adjustsFontSizeToFit>
                       {data.price == null ? '\u2014' : price(data.price)}
@@ -329,7 +331,7 @@ function AssetPage() {
                       ) : null}
                     </View>
                   ) : null}
-                </View>
+                </Rise>
                 <PriceChart kind="stocks" symbol={market} height={260} bleed fills={fills} onMove={onMove} />
                 {holding ? <PositionRow holding={holding} symbol={market} /> : null}
                 <TextTabs
@@ -341,54 +343,57 @@ function AssetPage() {
                   value={tab}
                   onChange={setTab}
                 />
-                {tab === 'calls' ? (
-                  <CallsTab kind="stocks" market={market} onFindCrew={findCrew} />
-                ) : tab === 'about' ? (
-                  <StockAbout symbol={market} company={data.stock?.company ?? data.stat} sector={data.stock?.sector ?? '\u2014'} />
-                ) : (
-                  // Sanctum's detail layout (2026-11-19): two figures as stat cards, then the profile as one grey card.
-                  <View style={{ gap: space.s10 }}>
-                    <StatPair>
-                      <StatPanel
-                        label="24h move"
-                        value={data.change != null ? percent(data.change) : '\u2014'}
-                        tone={data.change == null ? 'muted' : data.change >= 0 ? 'up' : 'down'}
-                        caption={`${market} on Solana`}
-                      />
-                      <StatPanel
-                        label="Liquidity"
-                        value={data.stock?.liquidity != null ? compactMoney(data.stock.liquidity) : '\u2014'}
-                        caption={`Pool depth \u00B7 ${venueName(data.asset.venue)}`}
-                      />
-                    </StatPair>
-                    <Panel
-                      title={data.stock?.company ?? data.stat ?? market}
-                      sub="Profile"
-                      mark={
-                        <AssetMark gradient={assetGradient(name)} {...logoProps(logos, name)} size={32} />
-                      }
-                    >
-                      <PanelRow label="Sector" value={data.stock?.sector ?? '\u2014'} />
-                      <PanelRow
-                        label="Share price"
-                        value={data.stock?.sharePrice != null ? price(data.stock.sharePrice) : '\u2014'}
-                      />
-                      {data.stock?.sharePrice != null && data.price ? (
-                        <PanelRow
-                          label="Share vs token"
-                          value={percent(((data.stock.sharePrice - data.price) / data.price) * 100)}
+                {/* A new tab's content fades in (`<TabFade>`); the prices in it still snap. */}
+                <TabFade tab={tab}>
+                  {tab === 'calls' ? (
+                    <CallsTab kind="stocks" market={market} onFindCrew={findCrew} />
+                  ) : tab === 'about' ? (
+                    <StockAbout symbol={market} company={data.stock?.company ?? data.stat} sector={data.stock?.sector ?? '\u2014'} />
+                  ) : (
+                    // Sanctum's detail layout (2026-11-19): two figures as stat cards, then the profile as one grey card.
+                    <View style={{ gap: space.s10 }}>
+                      <StatPair>
+                        <StatPanel
+                          label="24h move"
+                          value={data.change != null ? percent(data.change) : '\u2014'}
+                          tone={data.change == null ? 'muted' : data.change >= 0 ? 'up' : 'down'}
+                          caption={`${market} on Solana`}
                         />
-                      ) : null}
-                      <PanelRow label="Venue" value={<VenueName venue={data.asset.venue} name={venueName(data.asset.venue)} />} />
-                      <PanelRow label="Company" value="About" onPress={() => setTab('about')} />
-                    </Panel>
-                  </View>
-                )}
+                        <StatPanel
+                          label="Liquidity"
+                          value={data.stock?.liquidity != null ? compactMoney(data.stock.liquidity) : '\u2014'}
+                          caption={`Pool depth \u00B7 ${venueName(data.asset.venue)}`}
+                        />
+                      </StatPair>
+                      <Panel
+                        title={data.stock?.company ?? data.stat ?? market}
+                        sub="Profile"
+                        mark={
+                          <AssetMark gradient={assetGradient(name)} {...logoProps(logos, name)} size={32} />
+                        }
+                      >
+                        <PanelRow label="Sector" value={data.stock?.sector ?? '\u2014'} />
+                        <PanelRow
+                          label="Share price"
+                          value={data.stock?.sharePrice != null ? price(data.stock.sharePrice) : '\u2014'}
+                        />
+                        {data.stock?.sharePrice != null && data.price ? (
+                          <PanelRow
+                            label="Share vs token"
+                            value={percent(((data.stock.sharePrice - data.price) / data.price) * 100)}
+                          />
+                        ) : null}
+                        <PanelRow label="Venue" value={<VenueName venue={data.asset.venue} name={venueName(data.asset.venue)} />} />
+                        <PanelRow label="Company" value="About" onPress={() => setTab('about')} />
+                      </Panel>
+                    </View>
+                  )}
+                </TabFade>
               </>
             ) : kind === 'perps' ? (
               <>
                 {/* §4 block 2, Hyperliquid's top: the mark and the leverage, funding on the right. */}
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
+                <Rise index={0} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s12 }}>
                   <View style={{ flex: 1, gap: space.s6 }}>
                     <Price variant="displayM" figure="market" numberOfLines={1} adjustsFontSizeToFit>
                       {data.price == null ? '\u2014' : price(data.price)}
@@ -416,7 +421,7 @@ function AssetPage() {
                       </View>
                     ) : null}
                   </View>
-                </View>
+                </Rise>
                 <PriceChart kind="perps" symbol={base.toUpperCase()} height={240} bleed fills={fills} onMove={onMove} caption="Spot reference price" />
                 {perpPosition ? (
                   <PerpPositionRow side={perpPosition.side} pnl={perpPosition.unrealizedPnlUsd} venue={venue} />
@@ -430,48 +435,50 @@ function AssetPage() {
                   value={tab}
                   onChange={setTab}
                 />
-                {tab === 'venues' ? (
-                  <VenuesTab market={market} current={venue} />
-                ) : tab === 'calls' ? (
-                  <CallsTab kind="perps" market={market} onFindCrew={findCrew} />
-                ) : (
-                  // Sanctum's detail layout (2026-11-19): funding and leverage as stat cards, the market as one grey card.
-                  <View style={{ gap: space.s10 }}>
-                    <StatPair>
-                      <StatPanel
-                        label="Funding"
-                        value={
-                          data.funding
-                            ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%`
-                            : 'Not reported'
-                        }
-                        caption={
-                          data.funding
-                            ? `Per ${data.funding.interval} \u00B7 ${data.funding.ratePercent >= 0 ? 'longs pay shorts' : 'shorts pay longs'}`
-                            : undefined
-                        }
-                      />
-                      <StatPanel
-                        label="Max leverage"
-                        value={`${data.asset.maxLeverage ?? '\u2014'}\u00D7`}
-                        caption={`On ${venueName(data.asset.venue)}`}
-                      />
-                    </StatPair>
-                    <Panel title={`${base}-PERP`} sub="Perpetual" mark={mark ? <AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={32} /> : undefined}>
-                      <PanelRow
-                        label="Funding, yearly"
-                        value={
-                          data.funding?.yearlyPercent != null
-                            ? `${data.funding.yearlyPercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`
-                            : '\u2014'
-                        }
-                      />
-                      <PanelRow label="Funding interval" value={data.funding?.interval ?? '\u2014'} />
-                      <PanelRow label="Venue" value={<VenueName venue={data.asset.venue} name={venueName(data.asset.venue)} />} />
-                      <PanelRow label="Other venues" value="Compare" onPress={() => setTab('venues')} />
-                    </Panel>
-                  </View>
-                )}
+                <TabFade tab={tab}>
+                  {tab === 'venues' ? (
+                    <VenuesTab market={market} current={venue} />
+                  ) : tab === 'calls' ? (
+                    <CallsTab kind="perps" market={market} onFindCrew={findCrew} />
+                  ) : (
+                    // Sanctum's detail layout (2026-11-19): funding and leverage as stat cards, the market as one grey card.
+                    <View style={{ gap: space.s10 }}>
+                      <StatPair>
+                        <StatPanel
+                          label="Funding"
+                          value={
+                            data.funding
+                              ? `${data.funding.ratePercent.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}%`
+                              : 'Not reported'
+                          }
+                          caption={
+                            data.funding
+                              ? `Per ${data.funding.interval} \u00B7 ${data.funding.ratePercent >= 0 ? 'longs pay shorts' : 'shorts pay longs'}`
+                              : undefined
+                          }
+                        />
+                        <StatPanel
+                          label="Max leverage"
+                          value={`${data.asset.maxLeverage ?? '\u2014'}\u00D7`}
+                          caption={`On ${venueName(data.asset.venue)}`}
+                        />
+                      </StatPair>
+                      <Panel title={`${base}-PERP`} sub="Perpetual" mark={mark ? <AssetMark gradient={assetGradient(base)} {...perpLogoProps(logos, base)} size={32} /> : undefined}>
+                        <PanelRow
+                          label="Funding, yearly"
+                          value={
+                            data.funding?.yearlyPercent != null
+                              ? `${data.funding.yearlyPercent.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`
+                              : '\u2014'
+                          }
+                        />
+                        <PanelRow label="Funding interval" value={data.funding?.interval ?? '\u2014'} />
+                        <PanelRow label="Venue" value={<VenueName venue={data.asset.venue} name={venueName(data.asset.venue)} />} />
+                        <PanelRow label="Other venues" value="Compare" onPress={() => setTab('venues')} />
+                      </Panel>
+                    </View>
+                  )}
+                </TabFade>
               </>
             ) : (
               <>
@@ -516,11 +523,13 @@ function AssetPage() {
                   value={tab}
                   onChange={setTab}
                 />
-                {tab === 'calls' ? (
-                  <CallsTab kind="memes" market={market} onFindCrew={findCrew} />
-                ) : (
-                  <AuditTab safety={data.meme?.safety ?? null} warning={data.safety?.warning} />
-                )}
+                <TabFade tab={tab}>
+                  {tab === 'calls' ? (
+                    <CallsTab kind="memes" market={market} onFindCrew={findCrew} />
+                  ) : (
+                    <AuditTab safety={data.meme?.safety ?? null} warning={data.safety?.warning} />
+                  )}
+                </TabFade>
               </>
             )}
           </>
