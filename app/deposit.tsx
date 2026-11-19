@@ -36,6 +36,7 @@ import {
 import { Icon } from '@/design/Icon';
 import { AddressQR } from '@/ui/AddressQR';
 import { RollingNumber } from '@/ui/RollingNumber';
+import { Rise } from '@/ui/Rise';
 import { successTap } from '@/ui/haptics';
 import { shortAddress } from '@/format';
 import { chainLabel, depositQrNote, depositQrWorks, depositUri, isSolana } from '@/chain';
@@ -115,7 +116,7 @@ function Deposit() {
             Sanctum's add-money card (2026-11-19): the one filled colour block on the screen, holding the address and its
             code, with Copy as the pill on it. The address is in full and selectable: it is going to be pasted somewhere.
           */}
-          <View style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s14 }}>
+          <Rise index={0} style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s14 }}>
             {address && depositQrWorks ? (
               <View style={{ alignSelf: 'center', padding: space.s10, borderRadius: radius.panel, backgroundColor: colors.scanBg }}>
                 <AddressQR value={depositUri(address)} size={QR_SIZE} />
@@ -153,11 +154,13 @@ function Deposit() {
                 </Text>
               </Press>
             ) : null}
-          </View>
-          <Text variant="footnote" color={colors.ink55} align="center" style={{ paddingHorizontal: space.s8 }}>
-            {/* On Solana the note also asks for SOL: without it no fee can be paid, and mainnet has no faucet. */}
-            {depositQrWorks && !isSolana ? `Send only USDC on ${chainLabel}.` : depositQrNote}
-          </Text>
+          </Rise>
+          <Rise index={1}>
+            <Text variant="footnote" color={colors.ink55} align="center" style={{ paddingHorizontal: space.s8 }}>
+              {/* On Solana the note also asks for SOL: without it no fee can be paid, and mainnet has no faucet. */}
+              {depositQrWorks && !isSolana ? `Send only USDC on ${chainLabel}.` : depositQrNote}
+            </Text>
+          </Rise>
 
           {address && cardsReachHere && moonPay.data?.configured ? (
             <Button label="Buy with card · MoonPay Sandbox" variant="secondary" loading={openingMoonPay} onPress={buyWithMoonPay} />
@@ -168,7 +171,9 @@ function Deposit() {
             </Text>
           ) : null}
 
-          <Funds funds={funds} address={address} />
+          <Rise index={2}>
+            <Funds funds={funds} address={address} />
+          </Rise>
 
           {/* Test funds only where this network has them; elsewhere the section is simply not there. */}
           {faucet.error && !status ? (
@@ -176,26 +181,28 @@ function Deposit() {
           ) : !status ? (
             <Placeholder height={size.button} style={{ borderRadius: radius.card }} />
           ) : status.available && status.usdc !== null ? (
-            <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
-              <Button
-                label={`Get ${quantity(status.usdc, 0)} test USDC`}
-                loading={asking}
-                disabled={!status.wallet?.canAsk}
-                onPress={ask}
-                style={{ marginTop: space.s6 }}
-              />
-              {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
-              {status.wallet === null ? (
-                <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
-                  Set up your wallet first.
-                </Text>
-              ) : status.wallet?.nextAt ? (
-                <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
-                  {`Available again ${againIn(status.wallet.nextAt, now)}`}
-                </Text>
-              ) : null}
-              <Outcome outcome={outcome} />
-            </Panel>
+            <Rise index={3}>
+              <Panel title="Test money" sub="Free on this test network" mark={<PanelIcon name="gift" />}>
+                <Button
+                  label={`Get ${quantity(status.usdc, 0)} test USDC`}
+                  loading={asking}
+                  disabled={!status.wallet?.canAsk}
+                  onPress={ask}
+                  style={{ marginTop: space.s6 }}
+                />
+                {/* A disabled button always says why: no wallet on file yet, or asked within the window. */}
+                {status.wallet === null ? (
+                  <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
+                    Set up your wallet first.
+                  </Text>
+                ) : status.wallet?.nextAt ? (
+                  <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s8 }}>
+                    {`Available again ${againIn(status.wallet.nextAt, now)}`}
+                  </Text>
+                ) : null}
+                <Outcome outcome={outcome} />
+              </Panel>
+            </Rise>
           ) : null}
 
           {address && !cardsReachHere ? (
