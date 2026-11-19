@@ -54,10 +54,10 @@ const STEPS = [
 
 /** The parts, from README.md "How it works" and docs/v2/FEES.md "Shared execution". */
 const PARTS = [
-  { icon: "/art/icons/device.png", title: "The app", body: "Web and iPhone, one design. Your Privy wallet signs the grant, the revoke, your own trades and withdrawals." },
-  { icon: "/art/icons/gear.png", title: "The executor", body: "The grant record, the one spend path every agent trade goes through, the scheduler for agents and exits, and the venue adapters." },
-  { icon: "/art/icons/compass.png", title: "Solana", body: "USDC, xStocks as Token-2022 tokens, and every venue's program. Each fill is a transaction you can open in an explorer." },
-  { icon: "/art/icons/pulse.png", title: "Fast sends", body: "Priority fee from recent fees, compute from simulation, Helius Sender when configured, websocket confirmation, and the time to land measured on every trade." },
+  { icon: "/art/icons/device.png", title: "The app", body: "Web and iPhone. Your own wallet signs everything that matters." },
+  { icon: "/art/icons/gear.png", title: "XORR's server", body: "Runs your agent and checks your limits before every trade." },
+  { icon: "/art/icons/compass.png", title: "Solana", body: "Every trade is a Solana transaction you can look up yourself." },
+  { icon: "/art/icons/pulse.png", title: "Fast sends", body: "Fees tuned to the network, and the time to land measured on every trade." },
 ];
 
 export default function HowItWorks() {
