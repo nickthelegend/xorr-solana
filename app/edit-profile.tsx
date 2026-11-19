@@ -31,6 +31,8 @@ import {
   typeScale,
 } from '@/ui';
 import { toast } from '@/ui/Toast';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
 
 const NAME_MAX = 40;
 const BIO_MAX = 160;
@@ -104,114 +106,121 @@ export default function EditProfile() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ gap: space.s16, paddingBottom: space.s20 }}
           >
-            <View style={{ alignItems: 'center', paddingVertical: space.s8 }}>
-              {avatar ? (
-                <Image
-                  source={AVATARS[avatar]}
-                  style={{ width: 96, height: 96, borderRadius: 48 }}
-                  accessibilityLabel="Your look"
-                />
-              ) : address ? (
-                <WalletMark address={address} size={76} />
-              ) : null}
-            </View>
-            <Panel padding={space.s16}>
-              <Text variant="meta">Your look</Text>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  rowGap: space.s10,
-                  marginTop: space.s10,
-                }}
-              >
-                {AVATAR_KEYS.map((k) => {
-                  const on = k === avatar;
-                  return (
-                    <View key={k} style={{ width: '25%', alignItems: 'center' }}>
-                      <Press
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={`${k} look`}
-                        onPress={() => {
-                          selectionTick();
-                          setAvatar(k);
-                        }}
-                        style={{
-                          padding: 2,
-                          borderRadius: 34,
-                          borderWidth: 2,
-                          borderColor: on ? colors.accent : 'transparent',
-                        }}
-                      >
-                        <Image
-                          source={AVATARS[k]}
-                          style={{ width: 56, height: 56, borderRadius: 28 }}
-                        />
-                      </Press>
-                    </View>
-                  );
-                })}
-              </View>
-            </Panel>
-            <Panel padding={space.s16}>
-              <Field label="Name" hint={`${name.trim().length}/${NAME_MAX}`}>
-                <TextInput
-                  value={name}
-                  onChangeText={(v) => setName(v.slice(0, NAME_MAX))}
-                  placeholder="What people call you"
-                  placeholderTextColor={colors.ink30}
-                  accessibilityLabel="Name"
-                  autoCorrect={false}
-                  style={[typeScale.body, { color: colors.ink, paddingVertical: space.s8 }]}
-                />
-              </Field>
-              <Field
-                label="Handle"
-                hint={problem ?? 'Letters, digits and underscores'}
-                bad={!!problem}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text variant="body" color={colors.ink55}>
-                    @
-                  </Text>
+            <Rise index={0} style={{ alignItems: 'center', paddingVertical: space.s8 }}>
+              {/* The look you just picked settles in, each time you pick one. */}
+              <PopIn key={avatar ?? 'wallet'}>
+                {avatar ? (
+                  <Image
+                    source={AVATARS[avatar]}
+                    style={{ width: 96, height: 96, borderRadius: 48 }}
+                    accessibilityLabel="Your look"
+                  />
+                ) : address ? (
+                  <WalletMark address={address} size={76} />
+                ) : null}
+              </PopIn>
+            </Rise>
+            <Rise index={1}>
+              <Panel padding={space.s16}>
+                <Text variant="meta">Your look</Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    rowGap: space.s10,
+                    marginTop: space.s10,
+                  }}
+                >
+                  {AVATAR_KEYS.map((k) => {
+                    const on = k === avatar;
+                    return (
+                      <View key={k} style={{ width: '25%', alignItems: 'center' }}>
+                        <Press
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={`${k} look`}
+                          onPress={() => {
+                            selectionTick();
+                            setAvatar(k);
+                          }}
+                          style={{
+                            padding: 2,
+                            borderRadius: 34,
+                            borderWidth: 2,
+                            borderColor: on ? colors.accent : 'transparent',
+                          }}
+                        >
+                          <Image
+                            source={AVATARS[k]}
+                            style={{ width: 56, height: 56, borderRadius: 28 }}
+                          />
+                        </Press>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Panel>
+            </Rise>
+            <Rise index={2}>
+              <Panel padding={space.s16}>
+                <Field label="Name" hint={`${name.trim().length}/${NAME_MAX}`}>
                   <TextInput
-                    value={handle}
-                    onChangeText={(v) => setHandle(v.replace(/^@/, '').slice(0, 21))}
-                    placeholder="your_handle"
+                    value={name}
+                    onChangeText={(v) => setName(v.slice(0, NAME_MAX))}
+                    placeholder="What people call you"
                     placeholderTextColor={colors.ink30}
-                    accessibilityLabel="Handle"
-                    autoCapitalize="none"
+                    accessibilityLabel="Name"
                     autoCorrect={false}
+                    style={[typeScale.body, { color: colors.ink, paddingVertical: space.s8 }]}
+                  />
+                </Field>
+                <Field
+                  label="Handle"
+                  hint={problem ?? 'Letters, digits and underscores'}
+                  bad={!!problem}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text variant="body" color={colors.ink55}>
+                      @
+                    </Text>
+                    <TextInput
+                      value={handle}
+                      onChangeText={(v) => setHandle(v.replace(/^@/, '').slice(0, 21))}
+                      placeholder="your_handle"
+                      placeholderTextColor={colors.ink30}
+                      accessibilityLabel="Handle"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      style={[
+                        typeScale.body,
+                        { flex: 1, color: colors.ink, paddingVertical: space.s8 },
+                      ]}
+                    />
+                  </View>
+                </Field>
+                <Field label="Bio" hint={`${bio.trim().length}/${BIO_MAX}`} last>
+                  <TextInput
+                    value={bio}
+                    onChangeText={(v) => setBio(v.slice(0, BIO_MAX))}
+                    placeholder="What you trade, and how"
+                    placeholderTextColor={colors.ink30}
+                    accessibilityLabel="Bio"
+                    multiline
                     style={[
                       typeScale.body,
-                      { flex: 1, color: colors.ink, paddingVertical: space.s8 },
+                      {
+                        color: colors.ink,
+                        minHeight: 72,
+                        paddingVertical: space.s8,
+                        textAlignVertical: 'top',
+                      },
                     ]}
                   />
-                </View>
-              </Field>
-              <Field label="Bio" hint={`${bio.trim().length}/${BIO_MAX}`} last>
-                <TextInput
-                  value={bio}
-                  onChangeText={(v) => setBio(v.slice(0, BIO_MAX))}
-                  placeholder="What you trade, and how"
-                  placeholderTextColor={colors.ink30}
-                  accessibilityLabel="Bio"
-                  multiline
-                  style={[
-                    typeScale.body,
-                    {
-                      color: colors.ink,
-                      minHeight: 72,
-                      paddingVertical: space.s8,
-                      textAlignVertical: 'top',
-                    },
-                  ]}
-                />
-              </Field>
-            </Panel>
+                </Field>
+              </Panel>
+            </Rise>
             <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
-              Anyone signed in to XORR can find you by your handle or name and see this profile.
+              Anyone signed in to XORR can find you and see this profile.
             </Text>
           </ScrollView>
         )}

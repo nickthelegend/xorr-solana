@@ -16,7 +16,6 @@ import { day } from '@/format';
 import {
   radius,
   alpha,
-  SplitFigure,
   Panel,
   Button,
   EmptyState,
@@ -41,6 +40,10 @@ import {
 import { strategyMarket, type MySubscription, type StrategyView } from '@/strategyMarket/api';
 import { daysLive, instrumentSymbol, priceShort, returnPct } from '@/strategyMarket/format';
 import { InstrumentMark, VerdictBadge } from '@/strategyMarket/parts';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
+import { RollingNumber } from '@/ui/RollingNumber';
+import { TabFade } from '@/ui/TabFade';
 
 type Tab = 'made' | 'following';
 
@@ -96,7 +99,7 @@ export default function MyStrategies() {
         contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.s18, paddingBottom: space.s30, gap: space.s18 }}
       >
         {/* Sanctum's balance card (2026-11-19): what this person has earned as a creator, on the one lavender card. */}
-        <View style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s4 }}>
+        <Rise index={0} style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s4 }}>
           <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
             Earned as a creator
           </Text>
@@ -104,9 +107,14 @@ export default function MyStrategies() {
             <ErrorState error={earnings.error} onRetry={earnings.reload} />
           ) : (
             <>
-              <SplitFigure variant="displayL" color={colors.brandCardInk}>
-                {e ? money(e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : '—'}
-              </SplitFigure>
+              {/* What you earned rolls in at its true value, and rolls changed digits over as fees accrue. */}
+              <RollingNumber
+                value={e ? money(e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : '—'}
+                variant="displayL"
+                color={colors.brandCardInk}
+                split
+                roll
+              />
               <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)} figure="own">
                 {e
                   ? `${money(e.asCreator.settledUsdc)} settled · ${money(e.asCreator.accruedUsdc)} accrued · you owe ${money(e.asSubscriber.owedUsdc)}`
@@ -114,66 +122,75 @@ export default function MyStrategies() {
               </Text>
             </>
           )}
-        </View>
-        <Text variant="meta" color={colors.ink40} style={{ marginTop: -space.s8, paddingHorizontal: space.s4 }}>
-          Fees accrue as subscribers follow. Settling them is a USDC transfer the subscriber signs; nothing is sent for anyone.
-        </Text>
+        </Rise>
+        <Rise index={1}>
+          <Text variant="meta" color={colors.ink40} style={{ marginTop: -space.s8, paddingHorizontal: space.s4 }}>
+            Fees build up as people follow. Each subscriber signs their own USDC payment.
+          </Text>
+        </Rise>
 
-        <Segmented<Tab>
-          options={[
-            { value: 'made', label: `Made${mine.data ? ` · ${made.length}` : ''}` },
-            { value: 'following', label: `Following${subs.data ? ` · ${following.length}` : ''}` },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+        <Rise index={2}>
+          <Segmented<Tab>
+            options={[
+              { value: 'made', label: `Made${mine.data ? ` · ${made.length}` : ''}` },
+              { value: 'following', label: `Following${subs.data ? ` · ${following.length}` : ''}` },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </Rise>
 
-        {tab === 'made' ? (
-          mine.error && !mine.data ? (
-            <ErrorState error={mine.error} onRetry={mine.reload} />
-          ) : !mine.data ? (
-            <LoadingRows count={3} height={size.rowLg + space.s10} />
-          ) : made.length === 0 ? (
+        <TabFade tab={tab}>
+          {tab === 'made' ? (
+            mine.error && !mine.data ? (
+              <ErrorState error={mine.error} onRetry={mine.reload} />
+            ) : !mine.data ? (
+              <LoadingRows count={3} height={size.rowLg + space.s10} />
+            ) : made.length === 0 ? (
+              <EmptyState
+                icon="strategies"
+                title="Nothing made yet"
+                text="Describe a strategy in a sentence, backtest it and list it. Its live record starts the moment it is listed."
+                actionLabel="Make a strategy"
+                onAction={() => router.push('/market/new')}
+              />
+            ) : (
+              <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
+                {made.map((s, i) => (
+                  <ListRise key={s.id} index={i} from={3}>
+                    <MadeRow
+                      s={s}
+                      logos={logos}
+                      earned={earnedBy.get(s.id) ?? 0}
+                      last={i === made.length - 1}
+                      onPress={() => router.push(`/market/${s.id}`)}
+                    />
+                  </ListRise>
+                ))}
+              </Panel>
+            )
+          ) : subs.error && !subs.data ? (
+            <ErrorState error={subs.error} onRetry={subs.reload} />
+          ) : !subs.data ? (
+            <LoadingRows count={3} height={size.rowLg + space.s22} />
+          ) : following.length === 0 ? (
             <EmptyState
-              icon="strategies"
-              title="Nothing made yet"
-              text="Describe a strategy in a sentence, backtest it and list it. Its live record starts the moment it is listed."
-              actionLabel="Make a strategy"
-              onAction={() => router.push('/market/new')}
+              icon="compass"
+              title="Not following anything"
+              text="Subscribe to a listing and its signals come to you as proposals, inside the budget and limits you set."
+              actionLabel="Browse the market"
+              onAction={() => router.push('/market')}
             />
           ) : (
             <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-              {made.map((s, i) => (
-                <MadeRow
-                  key={s.id}
-                  s={s}
-                  logos={logos}
-                  earned={earnedBy.get(s.id) ?? 0}
-                  last={i === made.length - 1}
-                  onPress={() => router.push(`/market/${s.id}`)}
-                />
+              {following.map((s, i) => (
+                <ListRise key={s.id} index={i} from={3}>
+                  <FollowRow s={s} logos={logos} last={i === following.length - 1} onChanged={subs.reload} />
+                </ListRise>
               ))}
             </Panel>
-          )
-        ) : subs.error && !subs.data ? (
-          <ErrorState error={subs.error} onRetry={subs.reload} />
-        ) : !subs.data ? (
-          <LoadingRows count={3} height={size.rowLg + space.s22} />
-        ) : following.length === 0 ? (
-          <EmptyState
-            icon="compass"
-            title="Not following anything"
-            text="Subscribe to a listing and its signals come to you as proposals, inside the budget and limits you set."
-            actionLabel="Browse the market"
-            onAction={() => router.push('/market')}
-          />
-        ) : (
-          <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-            {following.map((s, i) => (
-              <FollowRow key={s.id} s={s} logos={logos} last={i === following.length - 1} onChanged={subs.reload} />
-            ))}
-          </Panel>
-        )}
+          )}
+        </TabFade>
       </ScrollView>
     </Screen>
   );
