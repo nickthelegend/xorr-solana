@@ -175,7 +175,7 @@ export default function StrategyMarket() {
           title="Strategy Market"
           lines={[
             'Each strategy runs on a sealed live record anchored on Solana, scored for luck.',
-            'You see its trades, never its rules: they are committed to a hash when it is listed.',
+            'You see its trades, never its rules. The rules are sealed when it is listed.',
           ]}
           onClose={() => setAbout(false)}
         />

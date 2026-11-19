@@ -26,6 +26,8 @@ import { ChanceChart, type ChanceLine } from './ChanceChart';
 import { CATEGORY_LABEL, chanceText, endsText } from './events';
 import { HISTORY_WINDOWS, useChanceHistory, type HistoryWindow } from './history';
 import { OutcomeMark } from './PredictFeed';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
 
 const AGENT_ART = require('../../assets/art/agent-avatar.png');
 
@@ -87,8 +89,8 @@ export function PredictMarketView({
 
   return (
     <View style={{ gap: space.s14 }}>
-      {/* 1–2: the status line over the title. */}
-      <View style={{ gap: space.s6 }}>
+      {/* 1–2: the status line over the title. Each block arrives in reading order (`<Rise>`); nothing else changes. */}
+      <Rise index={0} style={{ gap: space.s6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6, flexWrap: 'wrap' }}>
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: data.tradable ? colors.accent : colors.ink30 }} />
           <Text variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -107,11 +109,11 @@ export function PredictMarketView({
         {p.volumeUsd != null ? (
           <Text variant="meta">{`${compactMoney(p.volumeUsd)} vol${grouped ? ` · ${p.outcomes.length} outcomes` : ''}`}</Text>
         ) : null}
-      </View>
+      </Rise>
 
       {/* 3: Polymarket's participant rows, here the two outcomes the chart draws. */}
       {venue === 'world' ? null : (
-        <View>
+        <Rise index={1}>
           {picks.map((x) => (
             <View key={`${x.market}:${x.label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: 40 }}>
               {x.image ? <OutcomeMark name={x.label} image={x.image} size={26} /> : (
@@ -126,12 +128,12 @@ export function PredictMarketView({
               </Text>
             </View>
           ))}
-        </View>
+        </Rise>
       )}
 
       {/* 4–5: the chart, then the watermark and the range tabs. */}
       {charted ? (
-        <View style={{ gap: space.s8 }}>
+        <Rise index={2} style={{ gap: space.s8 }}>
           {history.error && !history.data ? (
             <Press
               accessibilityRole="button"
@@ -171,59 +173,65 @@ export function PredictMarketView({
             </View>
           </View>
           {reading ? null : <Text variant="label">Marks after sampled fills, read from Triad on Solana</Text>}
-        </View>
+        </Rise>
       ) : null}
 
       {/* 6: Polymarket's chat card, as a question to the XORR agent. */}
-      <Press
-        testID="predict-ask-agent"
-        accessibilityRole="button"
-        accessibilityLabel="Ask the XORR agent about this market"
-        onPress={() => ask(DEFAULT_AGENT.name, `What could move ${question}?`)}
-        style={{ borderRadius: radius.tile, backgroundColor: colors.surfaceAlt, padding: space.s12, gap: space.s10 }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Text variant="meta" color={colors.ink} style={{ flex: 1 }}>
-            Ask the XORR agent
-          </Text>
-          <Icon name="chat" size={16} color={colors.ink55} />
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-          <Image source={AGENT_ART} style={{ width: 28, height: 28, borderRadius: 14 }} contentFit="cover" />
-          <View style={{ flex: 1 }}>
-            <Text variant="meta" color={colors.ink} numberOfLines={2}>
-              {`What could move ${question}?`}
+      <Rise index={3}>
+        <Press
+          testID="predict-ask-agent"
+          accessibilityRole="button"
+          accessibilityLabel="Ask the XORR agent about this market"
+          onPress={() => ask(DEFAULT_AGENT.name, `What could move ${question}?`)}
+          style={{ borderRadius: radius.tile, backgroundColor: colors.surfaceAlt, padding: space.s12, gap: space.s10 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text variant="meta" color={colors.ink} style={{ flex: 1 }}>
+              Ask the XORR agent
             </Text>
+            <Icon name="chat" size={16} color={colors.ink55} />
           </View>
-          <View
-            style={{
-              height: 28,
-              paddingHorizontal: space.s10,
-              borderRadius: radius.full,
-              backgroundColor: colors.accentBg,
-              justifyContent: 'center',
-            }}
-          >
-            <Text variant="label" color={colors.accent}>
-              Ask
-            </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
+            <Image source={AGENT_ART} style={{ width: 28, height: 28, borderRadius: 14 }} contentFit="cover" />
+            <View style={{ flex: 1 }}>
+              <Text variant="meta" color={colors.ink} numberOfLines={2}>
+                {`What could move ${question}?`}
+              </Text>
+            </View>
+            <View
+              style={{
+                height: 28,
+                paddingHorizontal: space.s10,
+                borderRadius: radius.full,
+                backgroundColor: colors.accentBg,
+                justifyContent: 'center',
+              }}
+            >
+              <Text variant="label" color={colors.accent}>
+                Ask
+              </Text>
+            </View>
           </View>
-        </View>
-      </Press>
+        </Press>
+      </Rise>
 
       {/* 7: every outcome of the event, likeliest first. */}
       {grouped ? (
         <View>
-          <Text variant="section" style={{ paddingBottom: space.s4 }}>
-            Outcomes
-          </Text>
+          <Rise index={4}>
+            <Text variant="section" style={{ paddingBottom: space.s4 }}>
+              Outcomes
+            </Text>
+          </Rise>
           {[...p.outcomes]
             .sort((a, b) => (b.yesCents ?? -1) - (a.yesCents ?? -1))
-            .map((o) => {
+            .map((o, i) => {
               const here = o.market === market;
               return (
-                <View
+                <ListRise
                   key={o.market}
+                  index={i}
+                  from={4}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: size.row, borderBottomWidth: 1, borderBottomColor: colors.hairline }}
                 >
                   <Press
@@ -269,7 +277,7 @@ export function PredictMarketView({
                       No
                     </Text>
                   </Press>
-                </View>
+                </ListRise>
               );
             })}
         </View>
