@@ -65,6 +65,10 @@ import { toast } from '@/ui/Toast';
 import { avatarFor } from './avatars';
 import { profileApi, type Profile } from './api';
 import { dayStreak } from './streak';
+import { ListRise } from '@/ui/ListRise';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
+import { TabFade } from '@/ui/TabFade';
 import { FollowButtons } from '@/social/FollowButtons';
 
 const BANNER_ART = require('../../assets/art/scenes/profile-banner.png');
@@ -141,7 +145,7 @@ export function ProfileView({
   return (
     <View style={{ gap: space.s20 }}>
       {/* Identity: the mark with the actions beside it, the name, the handle and wallet, the bio, the badges. */}
-      <View style={{ gap: space.s12 }}>
+      <Rise index={0} style={{ gap: space.s12 }}>
         {/*
           Clashy's profile header (2026-11-19): a banner of XORR's glass objects on a shelf with the agent at its end, the
           avatar row pulled up over its lower edge.
@@ -151,13 +155,16 @@ export function ProfileView({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: -46, paddingLeft: space.s12 }}>
           {/* The avatar they picked (onboarding or Edit profile), else the wallet's own mark. */}
-          {avatarFor(p?.avatar) ? (
-            <Image source={avatarFor(p?.avatar)!} style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: colors.bg }} accessibilityLabel="Avatar" />
-          ) : (
-            <View style={{ borderRadius: 46, borderWidth: 4, borderColor: colors.bg }}>
-              <WalletMark address={wallet} size={76} />
-            </View>
-          )}
+          {/* It settles in once, a beat after the banner; a new pick re-keys it. */}
+          <PopIn key={p?.avatar ?? wallet} index={1}>
+            {avatarFor(p?.avatar) ? (
+              <Image source={avatarFor(p?.avatar)!} style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: colors.bg }} accessibilityLabel="Avatar" />
+            ) : (
+              <View style={{ borderRadius: 46, borderWidth: 4, borderColor: colors.bg }}>
+                <WalletMark address={wallet} size={76} />
+              </View>
+            )}
+          </PopIn>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
             {isMe ? (
               <Press
@@ -211,52 +218,72 @@ export function ProfileView({
           ) : null}
         </View>
         {streak > 0 || caller || (!isMe && t?.isMe) ? (
+          // Badges are earned: each settles in once.
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s6 }}>
-            {streak > 0 ? <MiniBadge label={`${streak}-day streak`} /> : null}
-            {caller ? <MiniBadge label="Caller" /> : null}
+            {streak > 0 ? (
+              <PopIn index={2}>
+                <MiniBadge label={`${streak}-day streak`} />
+              </PopIn>
+            ) : null}
+            {caller ? (
+              <PopIn index={3}>
+                <MiniBadge label="Caller" />
+              </PopIn>
+            ) : null}
             {!isMe && t?.isMe ? <MiniBadge label="You" /> : null}
           </View>
         ) : null}
-      </View>
+      </Rise>
 
-      {isMe ? <OwnValue /> : null}
+      {isMe ? (
+        <Rise index={1}>
+          <OwnValue />
+        </Rise>
+      ) : null}
 
-      {/* The record: only figures a source gave. */}
-      <View style={{ flexDirection: 'row', gap: space.s8 }}>
+      {/* The record: only figures a source gave, rolling in. */}
+      <Rise index={2} style={{ flexDirection: 'row', gap: space.s8 }}>
         {isMe ? (
-          <StatPanel label="Trades" value={fills.data ? String(fills.data.fills.length) : fills.error ? '—' : '·'} caption="Landed" />
+          <StatPanel label="Trades" value={fills.data ? String(fills.data.fills.length) : fills.error ? '—' : '·'} caption="Landed" rolling />
         ) : (
-          <StatPanel label="Copies" value={t ? String(t.stats.copies) : '—'} caption={t ? `${t.stats.copiers} copier${t.stats.copiers === 1 ? '' : 's'}` : undefined} />
+          <StatPanel label="Copies" value={t ? String(t.stats.copies) : '—'} caption={t ? `${t.stats.copiers} copier${t.stats.copiers === 1 ? '' : 's'}` : undefined} rolling />
         )}
         <StatPanel
+          rolling
           label="Calls up"
           value={record && record.priced ? `${record.up}/${record.priced}` : t ? String(t.stats.calls) : '—'}
           caption={record && record.priced ? 'At today’s price' : t ? 'Calls posted' : undefined}
           tone={record && record.priced ? (record.up * 2 >= record.priced ? 'up' : 'down') : 'ink'}
         />
-        <StatPanel label="Streak" value={String(streak)} caption={streak === 1 ? 'Day' : 'Days'} art={STREAK_ART} />
-      </View>
+        <StatPanel label="Streak" value={String(streak)} caption={streak === 1 ? 'Day' : 'Days'} art={STREAK_ART} rolling />
+      </Rise>
       {trader.error ? <NoticeRow text="Their calls didn’t load" onAction={trader.reload} /> : null}
 
       <View>
-        <TextTabs
-          options={[
-            { value: 'positions', label: 'Positions' },
-            { value: 'calls', label: t ? `Calls ${t.stats.calls}` : 'Calls' },
-            { value: 'strategies', label: 'Strategies' },
-            { value: 'crews', label: t ? `Crews ${t.crews.length}` : 'Crews' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-        <View style={{ marginTop: space.s8 }}>
+        <Rise index={3}>
+          <TextTabs
+            options={[
+              { value: 'positions', label: 'Positions' },
+              { value: 'calls', label: t ? `Calls ${t.stats.calls}` : 'Calls' },
+              { value: 'strategies', label: 'Strategies' },
+              { value: 'crews', label: t ? `Crews ${t.crews.length}` : 'Crews' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </Rise>
+        <TabFade tab={tab} style={{ marginTop: space.s8 }}>
           {tab === 'positions' ? (
             <Positions wallet={wallet} isMe={isMe} />
           ) : tab === 'calls' ? (
             !t ? (
               trader.loading ? <LoadingRows count={3} /> : <Empty text={isMe ? 'You have not posted a call in a crew yet' : 'No calls you can see'} />
             ) : t.calls.length ? (
-              t.calls.map((m) => <CallLine key={m.id} m={m} now={nowOf(m.call!)} />)
+              t.calls.map((m, i) => (
+                <ListRise key={m.id} index={i} from={3}>
+                  <CallLine m={m} now={nowOf(m.call!)} />
+                </ListRise>
+              ))
             ) : (
               <Empty text={isMe ? 'You have not posted a call in a crew yet' : 'No calls you can see'} />
             )
@@ -265,28 +292,29 @@ export function ProfileView({
           ) : !t || !t.crews.length ? (
             trader.loading ? <LoadingRows count={2} /> : <Empty text={isMe ? 'You are not in a crew yet' : 'No crews you can see'} />
           ) : (
-            t.crews.map((c) => (
-              <Press
-                key={c.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${c.name}`}
-                onPress={() => router.push(`/crew/${c.id}`)}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 58 }}
-              >
-                <CrewAvatar name={c.name} size={38} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text variant="rowTitle" numberOfLines={1}>
-                    {c.name}
-                  </Text>
-                  <Text variant="meta" numberOfLines={1}>
-                    {`${c.role === 'owner' ? 'Owner' : c.role === 'caller' ? 'Caller' : 'Member'} · ${c.memberCount} member${c.memberCount === 1 ? '' : 's'}${c.privacy === 'invite' ? ' · invite-only' : ''}`}
-                  </Text>
-                </View>
-                {c.mine && !isMe ? <MiniBadge label="Joined" /> : null}
-              </Press>
+            t.crews.map((c, i) => (
+              <ListRise key={c.id} index={i} from={3}>
+                <Press
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${c.name}`}
+                  onPress={() => router.push(`/crew/${c.id}`)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 58 }}
+                >
+                  <CrewAvatar name={c.name} size={38} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text variant="rowTitle" numberOfLines={1}>
+                      {c.name}
+                    </Text>
+                    <Text variant="meta" numberOfLines={1}>
+                      {`${c.role === 'owner' ? 'Owner' : c.role === 'caller' ? 'Caller' : 'Member'} · ${c.memberCount} member${c.memberCount === 1 ? '' : 's'}${c.privacy === 'invite' ? ' · invite-only' : ''}`}
+                    </Text>
+                  </View>
+                  {c.mine && !isMe ? <MiniBadge label="Joined" /> : null}
+                </Press>
+              </ListRise>
             ))
           )}
-        </View>
+        </TabFade>
       </View>
 
       {footer}

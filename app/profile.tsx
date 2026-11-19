@@ -32,7 +32,6 @@ import {
   space,
 } from '@/ui';
 import { Icon, type IconName } from '@/design/Icon';
-import { Rise } from '@/ui/Rise';
 import { ProfileView } from '@/profile/ProfileView';
 import { usePrivyIdentity } from '@/auth/usePrivyIdentity';
 import { useAsync } from '@/data/useAsync';
@@ -123,7 +122,8 @@ function Profile() {
           </View>
         ) : (
           /* One profile screen for you and everyone else (2026-11-19): `ProfileView`, with your account's extras under it. */
-          <Rise index={0} style={{ paddingHorizontal: space.gutter, marginTop: space.s6 }}>
+          // ProfileView arrives section by section itself, so the page is not wrapped in one rise.
+          <View style={{ paddingHorizontal: space.gutter, marginTop: space.s6 }}>
             <ProfileView
               wallet={address}
               isMe
@@ -154,7 +154,7 @@ function Profile() {
                 </View>
               }
             />
-          </Rise>
+          </View>
         )}
       </ScrollView>
     </Screen>
