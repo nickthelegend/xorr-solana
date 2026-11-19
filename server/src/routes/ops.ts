@@ -135,10 +135,19 @@ function solanaDeps(): Promise<Dep>[] {
  */
 const HEALTH_CACHE_MS = intFromEnv('HEALTH_CACHE_MS', 10_000);
 let lastCheck: { at: number; deps: Promise<Dep[]> } | undefined;
+/**
+ * The last probe that finished (2026-11-19). When the window has passed, a caller gets this answer at once while the next
+ * probe runs, instead of waiting for it. A probe takes seconds when an upstream is slow (Pyth's read retries 429s from a
+ * throttled RPC), and every phone that asked in those seconds waited too: `/health` p95 was 2.7–3.5 s under the
+ * 100-user load test (docs/v2/LOAD-TEST-2026-11-19.md) while its p50 was 3 ms. `checkedAt` still says when the
+ * answer was probed, so an answer is never more than one probe behind.
+ */
+let lastSettled: { at: number; deps: Dep[] } | undefined;
 
-/** Testing only: the next `/health` probes again. */
+/** Testing only: the next `/health` probes again, and waits for it. */
 export function resetHealthCache(): void {
   lastCheck = undefined;
+  lastSettled = undefined;
 }
 
 function checkDependencies(): { at: number; deps: Promise<Dep[]> } {
@@ -146,16 +155,23 @@ function checkDependencies(): { at: number; deps: Promise<Dep[]> } {
   if (lastCheck && now - lastCheck.at < HEALTH_CACHE_MS) return lastCheck;
   const check = { at: now, deps: probeDependencies() };
   // `probe` never rejects, but a check that somehow did must not be served for the next ten seconds.
-  check.deps.catch(() => {
-    if (lastCheck === check) lastCheck = undefined;
-  });
+  check.deps.then(
+    (deps) => {
+      if (!lastSettled || lastSettled.at < check.at) lastSettled = { at: check.at, deps };
+    },
+    () => {
+      if (lastCheck === check) lastCheck = undefined;
+    },
+  );
   lastCheck = check;
   return check;
 }
 
 ops.get('/health', async (c) => {
-  const check = checkDependencies();
-  const deps = await check.deps;
+  const running = checkDependencies();
+  // The probe in flight if it is the one that last finished; otherwise the last finished one, while this one runs.
+  const check = lastSettled && lastSettled.at !== running.at ? lastSettled : undefined;
+  const deps = check ? check.deps : await running.deps;
 
   const down = deps.some((d) => d.status === 'down');
   const degraded = deps.some((d) => d.status === 'degraded');
@@ -168,7 +184,7 @@ ops.get('/health', async (c) => {
       ok: !down,
       status,
       /** When the dependencies below were probed: up to `HEALTH_CACHE_MS` ago. */
-      checkedAt: new Date(check.at).toISOString(),
+      checkedAt: new Date((check ?? running).at).toISOString(),
       chain: SOLANA ? activeClusterKey() : CHAIN_KEY,
       version: BUILD_SHA,
       // On Solana the permission is an SPL delegation to this key, not a contract.
