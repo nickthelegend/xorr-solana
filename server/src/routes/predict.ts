@@ -5,8 +5,12 @@ import { gate, notices, verifiedCountry } from '../venues/predict/compliance.js'
 import { PredictionError, categories } from '../venues/predict/shared.js';
 import * as xorr from '../venues/predict/xorr.js';
 import { triadMeta } from '../venues/predict/triad-meta.js';
+import { within } from '../venues/predict/deadline.js';
 import { WINDOWS, requestHistory, type Window } from '../venues/predict/triad-history.js';
 import { venueOf as perpsVenue, venueIds as perpsVenueIds } from '../venues/perps/index.js';
+
+/** How long the combined list waits for any one venue before answering without it (2026-11-19). */
+const LIST_DEADLINE_MS = Number(process.env.PREDICT_LIST_DEADLINE_MS ?? 6_000);
 
 export const predictRoutes = new Hono();
 /** What each venue's routes can do; a false entry answers 409 with the documented blocker. */
@@ -190,7 +194,8 @@ predictRoutes.get('/predict/markets', async (c) => {
   const settled = await Promise.all(
     Object.entries(loaders).map(async ([venue, load]) => {
       try {
-        const rows = await load();
+        // Bounded per venue: the list no longer waits for its slowest venue (venues/predict/deadline.ts).
+        const rows = await within(load(), LIST_DEADLINE_MS, venue);
         // Triad answers whole events (its outcomes are rows); the limit counts events there, not outcomes.
         if (venue === 'triad') {
           const keep = new Set([...new Set(rows.map((r) => r.event ?? r.market))].slice(0, limit));
