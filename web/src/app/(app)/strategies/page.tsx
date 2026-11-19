@@ -86,7 +86,7 @@ function Market() {
   return (
     <Page>
       <Hero all={all.data?.strategies} failed={!!all.error && !all.data} />
-      <Receipts all={all.data?.strategies} />
+      <Receipts all={all.data?.strategies} failed={!!all.error && !all.data} />
 
       <section aria-labelledby="market-title" className="mt-6">
         <div className="flex flex-col gap-3">
@@ -278,13 +278,15 @@ function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
 }
 
 /** What a receipt is, in three parts: a plain line each, then the counts over the whole market. */
-function Receipts({ all }: { all?: ListedStrategy[] }) {
+function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
   const r = all ? receipts(all) : null;
   const n = (v: number | undefined, word: string, plural = `${word}s`) =>
     r && v !== undefined ? (
       <span className="whitespace-nowrap">
         <b className="num font-semibold text-ink">{v}</b> {v === 1 ? word : plural}
       </span>
+    ) : failed ? (
+      <span className="whitespace-nowrap">— {plural}</span>
     ) : (
       <Skeleton className="inline-block h-4 w-16 align-middle" />
     );
