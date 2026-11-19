@@ -14,7 +14,7 @@ import { Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
 import { Page, PageHead, PersonAvatar, PillLink, RowsSkeleton } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
-import { leaderRows, personName, plural, podium, shortWallet, type Leader, type LeaderSort, type Profile } from "@/lib/social";
+import { leaderRows, personName, personSub, plural, podium, type Leader, type LeaderSort, type Profile } from "@/lib/social";
 import { useApi } from "@/lib/useApi";
 
 const MEDAL = { 1: "medal-gold", 2: "medal-silver", 3: "medal-bronze" } as const;
@@ -90,8 +90,7 @@ function LeaderRow({ l, me }: { l: Leader; me: string | null }) {
               {mine && <span className="shrink-0 rounded bg-peri-tint px-1 text-[10px] font-semibold text-peri">You</span>}
             </span>
             <span className="num block truncate text-[12px] text-mute">
-              {p?.handle && name !== `@${p.handle}` ? `@${p.handle} · ` : ""}
-              {shortWallet(l.wallet)}
+              {personSub(p, l.wallet)}
               <span className="sm:hidden"> · {plural(l.calls, "call")}</span>
             </span>
           </span>
