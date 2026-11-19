@@ -27,6 +27,8 @@ import {
   personSub,
   podium,
   positionHref,
+  priceAlertBody,
+  priceAlertProblem,
   profileEdit,
   roiOf,
   termLeft,
@@ -289,4 +291,24 @@ describe("kill switch transaction", () => {
     expect(revokeInstructions(owner, usdc, [])).toEqual([]);
     // web3.js is a heavy first import on a loaded machine.
   }, 30_000);
+});
+
+describe("price alerts", () => {
+  it("checks a draft before asking", () => {
+    expect(priceAlertProblem({ symbol: "", direction: "above", level: "80" })).toBe("Pick a market");
+    expect(priceAlertProblem({ symbol: "SOL", direction: "above", level: "0" })).toBe("Enter a price above zero");
+    expect(priceAlertProblem({ symbol: "SO L", direction: "below", level: "5" })).toMatch(/ticker/);
+    expect(priceAlertProblem({ symbol: "SOL", direction: "below", level: "70.5" })).toBeNull();
+  });
+  it("builds the body the server takes, keeping an xStock's lowercase x", () => {
+    expect(priceAlertBody({ symbol: " sol ", direction: "above", level: "80" })).toEqual({
+      kind: "price",
+      symbol: "SOL",
+      name: "SOL above $80",
+      detail: "Tells you when SOL goes above $80.",
+      config: { above: 80 },
+    });
+    expect(priceAlertBody({ symbol: "TSLAx", direction: "below", level: "300.5" }).symbol).toBe("TSLAx");
+    expect(priceAlertBody({ symbol: "bonk", direction: "below", level: "0.00002" }).name).toBe("BONK below $0.00002");
+  });
 });

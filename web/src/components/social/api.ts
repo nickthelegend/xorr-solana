@@ -82,6 +82,9 @@ export const social = {
 
   // Notifications
   alerts: () => api.get<AlertRow[]>("/alerts"),
+  createAlert: (body: { kind: "price"; symbol: string; name: string; detail: string; config: Record<string, number> }) => api.post<AlertRow>("/alerts", body),
+  setAlert: (id: string, enabled: boolean) => api.post<AlertRow>(`/alerts/${enc(id)}`, { enabled }),
+  deleteAlert: (id: string) => api.del<unknown>(`/alerts/${enc(id)}`),
 
   // Positions
   venuePositions: (venue: string, owner: string) =>

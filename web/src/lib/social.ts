@@ -306,7 +306,18 @@ export function filterThreads(threads: readonly Thread[], q: string): Thread[] {
 /* ───────────────────────── notifications ───────────────────────── */
 
 export type FeedCall = CrewMessage & { crew: { id: string; name: string; handle: string } };
-export type AlertRow = { id: string; name: string; lastFiredAt?: string | null; fireCount?: number; armed?: boolean; symbol?: string | null; kind?: string };
+export type AlertRow = {
+  id: string;
+  name: string;
+  lastFiredAt?: string | null;
+  fireCount?: number;
+  armed?: boolean;
+  symbol?: string | null;
+  kind?: string;
+  detail?: string;
+  enabled?: boolean;
+  config?: Record<string, unknown>;
+};
 export type NoticeTab = "all" | "calls" | "alerts" | "agent";
 export type NoticeKind =
   | "proposal-awaiting"
@@ -680,4 +691,38 @@ export function parsePositionPath(parts: readonly string[]): { kind: "venue"; ve
 export function byAuthor<S extends { author: { wallet: string; isYou?: boolean } }>(rows: readonly S[], wallet: string, isMe: boolean): S[] {
   const short = shortWallet(wallet);
   return rows.filter((s) => (isMe && s.author.isYou) || s.author.wallet === wallet || s.author.wallet === short);
+}
+
+/* ───────────────────────── price alerts ───────────────────────── */
+
+export type PriceAlertDraft = { symbol: string; direction: "above" | "below"; level: string };
+
+/** Why a price alert would be refused before asking the server, or null. */
+export function priceAlertProblem(d: PriceAlertDraft): string | null {
+  const sym = d.symbol.trim();
+  if (!sym) return "Pick a market";
+  if (!/^[A-Za-z0-9.\-/]{1,20}$/.test(sym)) return "Use a ticker like SOL or TSLAx";
+  const n = Number(d.level);
+  if (!d.level.trim() || !Number.isFinite(n) || n <= 0) return "Enter a price above zero";
+  return null;
+}
+
+/** A ticker as the price feeds name it: upper case, except an xStock's trailing lowercase x ("TSLAx"). */
+export function alertSymbol(raw: string): string {
+  const s = raw.trim();
+  return s.length > 2 && s.endsWith("x") ? `${s.slice(0, -1).toUpperCase()}x` : s.toUpperCase();
+}
+
+/** The body `POST /alerts` takes for a price alert, named the way the list reads it: "SOL above $80". */
+export function priceAlertBody(d: PriceAlertDraft): { kind: "price"; symbol: string; name: string; detail: string; config: Record<string, number> } {
+  const symbol = alertSymbol(d.symbol);
+  const level = Number(d.level);
+  const shown = level.toLocaleString("en-US", { maximumFractionDigits: level >= 1 ? 2 : 8 });
+  return {
+    kind: "price",
+    symbol,
+    name: `${symbol} ${d.direction} $${shown}`,
+    detail: `Tells you when ${symbol} goes ${d.direction} $${shown}.`,
+    config: { [d.direction]: level },
+  };
 }

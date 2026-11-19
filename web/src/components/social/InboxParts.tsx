@@ -84,7 +84,7 @@ export function Notifications() {
           action={tab === "agent" ? { label: "Your agents", href: "/agents" } : { label: "Find a crew", href: "/crews" }}
         />
       ) : (
-        <ul className="divide-y divide-line">
+        <ul key={tab} className="divide-y divide-line">
           {items.map((it, i) =>
             it.type === "call" ? (
               <li key={it.key} {...rise(i)}>

@@ -272,8 +272,8 @@ export default function SettingsPage() {
             <Row
               glass="bell"
               label="Price alerts"
-              href="/inbox?tab=notifications"
-              sub="Set them in the phone app. They show up in your inbox."
+              href="/settings/alerts"
+              sub="Get told when a price crosses a level."
               value={alerts.data ? plural(alerts.data.length, "alert") : alerts.error ? "Unavailable" : reading}
             />
           </Group>
