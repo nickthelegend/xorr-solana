@@ -532,6 +532,11 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
   const me = useApi("profile:me", xorr.profile, { staleMs: 60_000 });
   const myAvatar = avatarSrc(me.data?.avatar);
   const unread = useInboxCount();
+  // On a phone the nav is a scrolling row; keep the current page's tab in view.
+  const mobileNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mobileNav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [path]);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="flex h-[52px] items-center gap-2 px-3 lg:px-5">
@@ -627,7 +632,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
         </div>
       </div>
       {/* Below desktop width the nav becomes its own scrolling row, so the page itself never scrolls sideways. */}
-      <nav className="scroll flex items-center gap-1 overflow-x-auto border-t border-line px-3 py-1.5 lg:hidden" aria-label="Main">
+      <nav ref={mobileNav} className="scroll flex items-center gap-1 overflow-x-auto border-t border-line px-3 py-1.5 lg:hidden" aria-label="Main">
         {[...NAV, { href: "/agents", label: "Trade with AI" }].map((n) => (
           <Link
             key={n.href}

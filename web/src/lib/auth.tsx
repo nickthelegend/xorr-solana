@@ -13,7 +13,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Buffer } from "buffer";
 import bs58 from "bs58";
-import { Keypair, VersionedTransaction } from "@solana/web3.js";
 import { PrivyProvider, getAccessToken, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
 import {
   toSolanaWalletConnectors,
@@ -27,6 +26,12 @@ import { setBearerSource } from "./api";
 import { DEV_AUTH, PRIVY_APP_ID, PRIVY_CLIENT_ID, SOLANA_RPC } from "./env";
 import { chooseBearer } from "./token";
 import { clearApiCache } from "./useApi";
+
+/**
+ * @solana/web3.js is needed only to sign (reading the transaction) and for a developer session's address, so it loads
+ * on first use instead of with every page: it is one of the largest modules the app ships.
+ */
+const web3 = () => import("@solana/web3.js");
 
 export type Auth = {
   ready: boolean;
@@ -105,7 +110,7 @@ function useHydrated(): boolean {
 function startDev() {
   if (!DEV_AUTH) return;
   // A fresh public key; its secret is dropped at once. The server accepts it only in a dev deployment.
-  writeDev(Keypair.generate().publicKey.toBase58());
+  void web3().then(({ Keypair }) => writeDev(Keypair.generate().publicKey.toBase58()));
 }
 
 /*
@@ -194,6 +199,7 @@ function PrivyAuth({ children }: { children: React.ReactNode }) {
     async (base64: string) => {
       if (!wallet || !address) throw new Error("Your wallet is not ready yet. Give it a moment.");
       const bytes = Buffer.from(base64, "base64");
+      const { VersionedTransaction } = await web3();
       const tx = VersionedTransaction.deserialize(bytes);
       // The executor builds the transaction; the wallet signs only one that it pays for and nobody signed yet.
       if (
@@ -212,6 +218,7 @@ function PrivyAuth({ children }: { children: React.ReactNode }) {
     async (base64: string) => {
       if (!wallet || !address) throw new Error("Your wallet is not ready yet. Give it a moment.");
       const bytes = Buffer.from(base64, "base64");
+      const { VersionedTransaction } = await web3();
       const tx = VersionedTransaction.deserialize(bytes);
       const signers = tx.message.staticAccountKeys.slice(0, tx.message.header.numRequiredSignatures).map((k) => k.toBase58());
       if (!signers.includes(address)) throw new Error("This venue transaction does not ask your wallet to sign.");
