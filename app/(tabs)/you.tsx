@@ -188,11 +188,11 @@ function PhoneYou() {
           <QuickAction icon="receipt" label="History" onPress={() => router.push('/trades')} />
           <QuickAction icon="gift" label="Invite" onPress={() => router.push('/invite')} />
         </Rise>
-        {/* Sanctum's settings groups (2026-11-19): a section title over one grey card of icon rows. */}
+        {/* Sanctum's settings groups (2026-11-19): a section title over the icon rows. */}
         {GROUPS.map((group, i) => (
-          <Rise key={group.title} index={2 + i} style={{ gap: space.s8 }}>
-            <Text variant="section">{group.title}</Text>
-            <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
+          <Rise key={group.title} index={2 + i}>
+            {/* Home's look (2026-11-20): a section heading over roomy rows on black, no grey card. */}
+            <Panel plain title={group.title}>
               {group.links.map(([label, href, icon, detail]) => (
                 <PanelRow
                   key={href}
