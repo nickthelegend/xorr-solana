@@ -11,6 +11,7 @@
  */
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
@@ -35,6 +36,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { useAsync } from '@/data/useAsync';
 import { api } from '@/data/api';
 import { useGrantDelegation } from '@/auth/useGrantDelegation';
+import { devAuthAvailable, useDevSession } from '@/auth/devSession';
 import { CAP_MAX, CAP_MIN, RUN_FOR, capLabel, runForMs } from '@/state/derived';
 import { useStore } from '@/state/store';
 import { readDelegationIntoStore } from '@/wallet/readDelegation';
@@ -63,6 +65,9 @@ export default function GrantDelegation() {
   // The grant is signed by the USER's own wallet. The executor cannot grant itself
   // permission — that is the whole point of the delegation being on-chain.
   const { grant: signGrant, busy, error: grantError, ready: canSign, walletStatus, walletError } = useGrantDelegation();
+  // A developer session holds an address, not a key (src/auth/devSession.ts): it can read this permission but never sign
+  // it, so the button says so instead of spinning on a wallet that will not come (2026-11-19, as the order sheet does).
+  const devOnly = useDevSession((s) => devAuthAvailable && !!s.address) && !canSign;
   /*
    * How many signatures this is actually going to ask for.
    *
@@ -256,6 +261,16 @@ export default function GrantDelegation() {
         ) : null}
 
         </ScrollView>
+        {/* The list fades out above the button rather than being cut mid-line under the note (2026-11-19). */}
+        <Svg pointerEvents="none" width="100%" height={28} style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+          <Defs>
+            <LinearGradient id="delegateFade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+              <Stop offset="1" stopColor={colors.bg} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height={28} fill="url(#delegateFade)" />
+        </Svg>
       </Fill>
 
       {/*
@@ -275,7 +290,12 @@ export default function GrantDelegation() {
            * What the wait is waiting on (2026-09-25). The button only spins until the wallet can sign; on a phone it spun
            * with nothing to say why, and a wallet Privy could not connect looked like a slow one.
            */}
-          {!canSign && walletStatus && walletStatus !== 'connected' ? (
+          {devOnly ? (
+            <Text variant="footnote" color={colors.ink55} align="center" style={{ marginBottom: space.s8 }}>
+              A developer sign-in can read this permission but cannot sign it. Sign in with your wallet to give the agent
+              these limits.
+            </Text>
+          ) : !canSign && walletStatus && walletStatus !== 'connected' ? (
             <Text variant="footnote" color={colors.ink55} align="center" style={{ marginBottom: space.s8 }}>
               {walletStatus === 'needs-recovery'
                 ? 'Your wallet needs to be recovered on this device before it can sign.'
@@ -285,9 +305,10 @@ export default function GrantDelegation() {
             </Text>
           ) : null}
           <Button
-            label="Sign this permission"
+            label={devOnly ? 'Developer sign-in cannot sign' : 'Sign this permission'}
             // Loading until the wallet can sign — a tap before then has nothing to sign with.
-            loading={busy || !canSign}
+            loading={!devOnly && (busy || !canSign)}
+            disabled={devOnly}
             onPress={grant}
           />
         </>
