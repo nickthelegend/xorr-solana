@@ -12,7 +12,9 @@ export default function Tour() {
   const router = useRouter();
   useEffect(() => {
     startTour();
-    router.replace('/');
+    // Back to the tabs: a sheet left open would sit above the walkthrough.
+    if (router.canDismiss()) router.dismissAll();
+    router.navigate('/');
   }, [router]);
   return <Screen gutter="none" />;
 }

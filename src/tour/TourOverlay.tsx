@@ -79,9 +79,12 @@ function TourLayer() {
     shown.value = withTiming(1, { duration: reduced ? 0 : 220 });
   }, [reduced, shown]);
 
-  // Each step runs on its own tab: move there first.
+  // Each step runs on its own tab: move there first. A screen shown as a sheet is drawn by iOS above this layer, so any
+  // open sheet or pushed screen is closed first, back to the tabs.
   useEffect(() => {
-    if (!onRoute) router.navigate(current.route);
+    if (onRoute) return;
+    if (router.canDismiss()) router.dismissAll();
+    router.navigate(current.route);
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Find the step's thing on screen once it has stopped moving (screens rise in), then light it.
