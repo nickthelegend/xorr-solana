@@ -14,6 +14,7 @@ import { repos } from '@/data';
 import { system } from '@/data/system';
 import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
+import { useRetryOnReconnect } from '@/data/useRetryOnReconnect';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { logoProps, useLogos } from '@/data/useLogos';
 import { assetGradient } from '@/design/gradients';
@@ -81,6 +82,7 @@ export function SimpleHome() {
   const strategies = useCachedAsync('home:strategies', () => strategyMarket.list({ sort: 'forward_return' }), []);
   useFreshOnReturn(balance);
   useFreshOnReturn(history);
+  useRetryOnReconnect(balance, history, stocks, strategies);
   const signedIn = !!wallet;
   useEffect(() => {
     if (!signedIn) return;
