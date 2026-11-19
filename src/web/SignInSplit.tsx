@@ -61,7 +61,7 @@ export function SignInSplit({ children }: { children: React.ReactNode }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3 }}>
           <WebMark size={36} />
           <WText role="title" style={{ fontSize: 24 }}>
-            xorr
+            XORR
           </WText>
         </View>
         <View style={{ gap: wspace.x4, maxWidth: 600 }}>
@@ -77,7 +77,7 @@ export function SignInSplit({ children }: { children: React.ReactNode }) {
             color={colors.ink55}
             style={{ fontSize: 15, lineHeight: 22, maxWidth: 520 }}
           >
-            xorr is a Solana trading app. Trade from the terminal, follow your crew&apos;s calls,
+            XORR is a Solana trading app. Trade from the terminal, follow your crew&apos;s calls,
             and ask the agent what is moving.
           </WText>
         </View>

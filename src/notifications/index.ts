@@ -59,7 +59,7 @@ export async function register(): Promise<RegistrationResult> {
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('xorr', {
-        name: 'xorr',
+        name: 'XORR',
         importance: Notifications.AndroidImportance.DEFAULT,
         sound: null,
         vibrationPattern: [0, 120],

@@ -141,7 +141,7 @@ describe('when it comes back', () => {
       state({ reachable: false, downSince: NOW, attempts: 1, nextAttemptAt: NOW + 2_000, recoveredAt: NOW - 500 }),
       NOW,
     )!;
-    expect(dropped.title).toBe('Can’t reach xorr');
+    expect(dropped.title).toBe('Can’t reach XORR');
   });
 });
 

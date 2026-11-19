@@ -19,7 +19,7 @@ export function WebMark({ size = 28 }: { size?: number }) {
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="xorr"
+      accessibilityLabel="XORR"
       style={{
         width: size,
         height: size,

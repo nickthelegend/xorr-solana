@@ -338,7 +338,7 @@ export function classify(e: unknown): Failure {
   if (TRANSPORT.test(message)) {
     return {
       kind: 'offline',
-      message: 'Can’t reach xorr. Your funds and your permission are on chain and unaffected.',
+      message: 'Can’t reach XORR. Your funds and your permission are on chain and unaffected.',
       retryable: true,
       // Nothing left the device, so nothing can have happened.
       outcomeUnknown: false,

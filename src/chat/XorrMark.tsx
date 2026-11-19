@@ -12,7 +12,7 @@ import { chatShadow } from './theme';
 export function XorrMark({ size = 40, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, boxShadow: chatShadow }, style]}>
-      <XorrLogo size={size} label="xorr" />
+      <XorrLogo size={size} label="XORR" />
     </View>
   );
 }

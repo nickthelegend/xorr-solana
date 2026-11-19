@@ -99,7 +99,7 @@ export function WebRecovery() {
         {keyExport.supported ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3 }}>
             <WText role="small" color={colors.ink55} style={{ flex: 1 }}>
-              Shown in a secure window. xorr never sees it. Anyone with it controls your money, so keep it offline.
+              Shown in a secure window. XORR never sees it. Anyone with it controls your money, so keep it offline.
             </WText>
             <Btn label="Export private key" loading={exporting} onPress={() => void exportKey()} />
           </View>

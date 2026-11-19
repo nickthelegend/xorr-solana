@@ -45,7 +45,7 @@ const XSTOCKS_RISK: LegalDoc['sections'] = [
 ];
 
 const REVIEW_NOTE =
-  'This is xorr’s own draft. It has not yet been reviewed by counsel in every market where the app is available.';
+  'This is XORR’s own draft. It has not yet been reviewed by counsel in every market where the app is available.';
 
 export const LEGAL: Record<string, LegalDoc> = {
   terms: {
@@ -53,17 +53,17 @@ export const LEGAL: Record<string, LegalDoc> = {
     updated: 'Draft — September 2026',
     sections: [
       {
-        heading: 'What xorr is',
+        heading: 'What XORR is',
         paragraphs: [
-          'xorr is software that runs trading strategies on your behalf. It is not a broker, an exchange, or a custodian.',
-          'Your funds stay in a wallet you control. xorr never holds them and cannot move them to an address you have not allowlisted.',
+          'XORR is software that runs trading strategies on your behalf. It is not a broker, an exchange, or a custodian.',
+          'Your funds stay in a wallet you control. XORR never holds them and cannot move them to an address you have not allowlisted.',
         ],
       },
       {
         heading: 'What you are agreeing to',
         paragraphs: [
           'When you grant the bot permission to trade, you are authorising software to place orders with your capital, inside the limits you set, without asking you first.',
-          'You can revoke that permission at any time. Revocation takes effect on-chain, not on our servers, so it does not depend on xorr being reachable.',
+          'You can revoke that permission at any time. Revocation takes effect on-chain, not on our servers, so it does not depend on XORR being reachable.',
           'Revoking stops every trade the bot could make, stop-losses included. It does not unwind positions already open, and a trade already sent may still settle.',
         ],
       },
@@ -107,7 +107,7 @@ export const LEGAL: Record<string, LegalDoc> = {
       },
       {
         heading: 'Crash reports and analytics',
-        paragraphs: ['xorr sends no crash reports and runs no analytics.'],
+        paragraphs: ['XORR sends no crash reports and runs no analytics.'],
       },
     ],
     footer: REVIEW_NOTE,

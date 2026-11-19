@@ -662,7 +662,7 @@ function AccountTabs({
           compact
           icon="sort"
           title="No resting orders"
-          body="xorr fills at market through the venue, so nothing waits on a book. Take profit and stop loss are set on an open position from Positions."
+          body="XORR fills at market through the venue, so nothing waits on a book. Take profit and stop loss are set on an open position from Positions."
         />
       ) : history.error ? (
         <WError error={history.error} onRetry={history.reload} label="History" />

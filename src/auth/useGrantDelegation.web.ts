@@ -102,7 +102,7 @@ export function useGrantDelegation() {
     () =>
       new Error(
         wallets?.length
-          ? 'This needs your xorr wallet, not a browser extension. Sign out and back in to use it.'
+          ? 'This needs your XORR wallet, not a browser extension. Sign out and back in to use it.'
           : 'No wallet yet. Finish sign-in first.',
       ),
     [wallets],

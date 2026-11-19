@@ -312,7 +312,7 @@ function Sidebar({ path }: { path: string }) {
       >
         <Hoverable
           accessibilityRole="link"
-          accessibilityLabel="xorr home"
+          accessibilityLabel="XORR home"
           onPress={() => router.navigate('/')}
           hoverStyle={{ opacity: 0.85 }}
           style={{
@@ -325,7 +325,7 @@ function Sidebar({ path }: { path: string }) {
           <WebMark size={28} />
           {collapsed ? null : (
             <WText role="title" style={{ fontSize: 18, letterSpacing: -0.3 }}>
-              xorr
+              XORR
             </WText>
           )}
         </Hoverable>

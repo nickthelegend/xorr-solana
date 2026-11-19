@@ -2,7 +2,7 @@
  * The main screens say what the bot did, not where it settled, and shorten what the trail keeps in full.
  */
 import { describe, expect, it } from 'vitest';
-import { plainAction, plainDetail } from './activity';
+import { plainAction, plainAgent, plainDetail } from './activity';
 
 describe('an activity line on a main screen', () => {
   it('says what the bot did, without the venue it settled on', () => {
@@ -42,5 +42,12 @@ describe('an activity detail on a main screen', () => {
     expect(plainDetail(line)).toBe(line);
     // An amount that happens to start with 0x-like digits is not an address.
     expect(plainDetail('Sold 0.0020 WETH for $5.01.')).toBe('Sold 0.0020 WETH for $5.01.');
+  });
+});
+
+describe('who acted, on a main screen', () => {
+  it("names the system by the product's name, and every agent as it was written", () => {
+    expect(plainAgent('xorr')).toBe('XORR');
+    for (const agent of ['Yield Keeper', 'Drawdown Guard', 'You', '']) expect(plainAgent(agent)).toBe(agent);
   });
 });

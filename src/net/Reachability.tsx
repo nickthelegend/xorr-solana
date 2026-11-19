@@ -268,7 +268,7 @@ function CompactBanner({
           <Press
             onPress={onRetryNow}
             accessibilityRole="button"
-            accessibilityLabel={banner.tone === 'back' ? 'Check the connection again' : 'Try to reach xorr now'}
+            accessibilityLabel={banner.tone === 'back' ? 'Check the connection again' : 'Try to reach XORR now'}
             hitHeight={size.hit}
           >
             <Text variant="control">{banner.tone === 'back' ? 'Check again' : 'Try now'}</Text>

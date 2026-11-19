@@ -12,6 +12,7 @@ import { callTitle, since } from '@/crew/api';
 import { callMove } from '@/crew/CallCard';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { useCallPrices } from '@/crew/useCallPrices';
+import { plainAgent } from '@/format/activity';
 import { useInbox, type InboxItem, type InboxTab } from '@/inbox/useInbox';
 import { AgentMark, colors, price } from '@/ui';
 import {
@@ -405,7 +406,7 @@ function AgentDetail({ item }: { item: Extract<InboxItem, { type: 'agent' }> }) 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x3 }}>
         <AgentMark size={40} />
         <View style={{ flex: 1 }}>
-          <WText role="small" color={colors.ink50}>{`${e.agent || 'Your agent'} · ${item.when}`}</WText>
+          <WText role="small" color={colors.ink50}>{`${plainAgent(e.agent) || 'Your agent'} · ${item.when}`}</WText>
           <WText role="title">{item.title}</WText>
         </View>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: item.dot }} />

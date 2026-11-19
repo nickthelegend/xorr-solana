@@ -19,7 +19,7 @@ import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useStore } from '@/state/store';
-import { plainAction, plainDetail } from '@/format/activity';
+import { plainAction, plainAgent, plainDetail } from '@/format/activity';
 import { stamp } from '@/format';
 import { EXPORTS, EXPORT_ORDER, useActivityExports } from '@/export/activityExports';
 import type { ActivityEvent } from '@/data/types';
@@ -73,7 +73,7 @@ export function WebActivity() {
       width: 160,
       render: (r) => (
         <WText role="bodyStrong" color={colors.ink70} numberOfLines={1}>
-          {r.agent}
+          {plainAgent(r.agent)}
         </WText>
       ),
     },

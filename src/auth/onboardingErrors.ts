@@ -75,7 +75,7 @@ export function oauthFailure(e: unknown, method: string): string {
 export function connectFailure(e: unknown): string {
   if (e instanceof ApiError && e.status >= 500) {
     // Nothing retries on its own: the screen's Try again is the retry, so the sentence points at it.
-    return 'We could not reach xorr just now. Your wallet is fine. Try again in a moment.';
+    return 'We could not reach XORR just now. Your wallet is fine. Try again in a moment.';
   }
   return stated(e, 'Your wallet could not be registered with the executor.');
 }

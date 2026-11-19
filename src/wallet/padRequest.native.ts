@@ -14,7 +14,7 @@ export async function signPadRequest(request: WalletRequest, network?: string): 
   try {
     const { transact } = await import('@solana-mobile/mobile-wallet-adapter-protocol-web3js');
     return await transact(async wallet => {
-      const authorization = await wallet.authorize({ chain: 'solana:devnet', identity: { name: 'xorr', uri: 'https://xorr.finance', icon: 'favicon.ico' } });
+      const authorization = await wallet.authorize({ chain: 'solana:devnet', identity: { name: 'XORR', uri: 'https://xorr.finance', icon: 'favicon.ico' } });
       if (!authorization.accounts.some(a => Buffer.from(a.address, 'base64').equals(owner.toBuffer()))) throw new Error('Setup required: select the phone wallet configured on the desk');
       const response = await fetch(url.href, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: owner.toBase58() }), signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error('Setup required: a fresh Solana Pay transaction request');

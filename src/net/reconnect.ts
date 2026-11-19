@@ -73,7 +73,7 @@ export function outageLabel(downSince: number, now: number): string {
 export function reconnectBanner(state: ReconnectState, now: number): Banner | null {
   if (!state.reachable) {
     return {
-      title: 'Can’t reach xorr',
+      title: 'Can’t reach XORR',
       detail: downDetail(state, now),
       tone: 'down',
       /*

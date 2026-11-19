@@ -118,7 +118,7 @@ function TopBar({ path }: { path: string }) {
       >
         <Pressable onPress={() => router.navigate('/')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 18 }}>
           <Image source={require('../../assets/icon.png')} style={{ width: 30, height: 30, borderRadius: 8 }} />
-          <Text variant="screenTitle">xorr</Text>
+          <Text variant="screenTitle">XORR</Text>
           <View
             style={{
               flexDirection: 'row',
@@ -308,7 +308,7 @@ function Pitch() {
     <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 72, gap: 36 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Image source={require('../../assets/icon.png')} style={{ width: 40, height: 40, borderRadius: 10 }} />
-        <Text variant="titleLg">xorr</Text>
+        <Text variant="titleLg">XORR</Text>
       </View>
       <View style={{ gap: 14, maxWidth: 620 }}>
         <Text variant="heroAmount" style={{ fontSize: 54, lineHeight: 58 }}>

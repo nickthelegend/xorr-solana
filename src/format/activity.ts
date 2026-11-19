@@ -31,3 +31,11 @@ const FULL_HEX = /\b0x(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{40})\b/g;
 export function plainDetail(detail: string): string {
   return detail.replace(FULL_HEX, (hex) => shortAddress(hex)).replace(/,? by the executor['’]s clock/g, '');
 }
+
+/**
+ * Who a row says acted. The trail records the system acting as itself as `xorr` (server/src/agents/attribution.ts), and
+ * that value stays as written because it is part of the row's hash; a person reads the product's name, XORR.
+ */
+export function plainAgent(agent: string): string {
+  return agent === 'xorr' ? 'XORR' : agent;
+}

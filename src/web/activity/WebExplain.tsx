@@ -10,6 +10,7 @@ import { Linking, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { api } from '@/data/api';
 import { useAsync } from '@/data/useAsync';
+import { plainAgent } from '@/format/activity';
 import { explainLines, type TradeExplanation } from '@/bot/explain';
 import { colors } from '@/ui';
 import { Btn, SkeletonRows, WError, WText } from '../kit';
@@ -50,7 +51,7 @@ export function WebExplain() {
             No decision record was stored for this one, so there is nothing to show. Only the autonomous agent writes
             down why it acted; a trade placed by hand has no reasoning behind it to read back.
           </WNote>
-          <Line label="Recorded by" value={found.agent} last />
+          <Line label="Recorded by" value={plainAgent(found.agent)} last />
         </>
       ) : (
         <>
