@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/Icon";
+import { AgentConversation } from "@/components/ChatHub";
 import { useShell } from "@/components/Shell";
 import { Button, Change, Empty, Failure, Skeleton, Sparkline, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
@@ -410,9 +411,8 @@ function AgentsInner() {
   const search = useSearchParams();
   const router = useRouter();
   const tab = (NAV.some((n) => n.value === search.get("tab")) ? search.get("tab") : "arena") as Tab;
-  const { openChat } = useShell();
   return (
-    <div className="grid grid-cols-1 min-h-[calc(100dvh-52px-34px)] lg:grid-cols-[200px_minmax(0,1fr)]">
+    <div className="grid min-h-[calc(100dvh-52px-34px)] grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_400px]">
       <aside className="flex flex-col border-b border-line p-2 lg:border-b-0 lg:border-r">
         <div className="mb-2 hidden items-center gap-2 px-2 py-2 lg:flex">
           <Icon name="sparkle" size={16} className="text-peri" />
@@ -433,16 +433,33 @@ function AgentsInner() {
             </button>
           ))}
         </nav>
-        <button type="button" onClick={() => openChat()} className="mt-auto hidden items-center gap-2 rounded-md px-2.5 py-2 text-[13px] text-mute hover:text-ink lg:flex">
-          <Icon name="chat" size={14} /> Ask an agent
-        </button>
+        <p className="mt-auto hidden px-2.5 py-2 text-[11px] leading-relaxed text-faint lg:block">
+          Agents trade only inside the spending limits you sign. Every step they take is shown.
+        </p>
       </aside>
       <div className="min-w-0 p-3 lg:p-4">
+        {/* Trade with AI starts with a conversation: inline here below 1280px, a column beside the arena above it. */}
+        <section className="mb-3 overflow-hidden rounded-panel bg-panel xl:hidden">
+          <header className="flex items-center gap-2 border-b border-line px-3 py-2.5">
+            <Icon name="sparkle" size={15} className="text-peri" />
+            <h1 className="text-[14px] font-semibold">Trade with AI</h1>
+            <span className="hidden text-[12px] text-mute sm:inline">Ask an agent; it reads the live tape and shows its steps.</span>
+          </header>
+          <AgentConversation className="h-[440px]" />
+        </section>
         {tab === "arena" && <Arena />}
         {tab === "fleet" && <Fleet />}
         {tab === "positions" && <Positions />}
         {tab === "runs" && <Runs />}
       </div>
+      <aside className="hidden min-h-0 border-l border-line xl:flex xl:flex-col">
+        <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-3">
+          <Icon name="sparkle" size={15} className="text-peri" />
+          <h1 className="text-[14px] font-semibold">Trade with AI</h1>
+          <span className="text-[11px] text-mute">reads the live tape, shows each step</span>
+        </header>
+        <AgentConversation className="sticky top-[52px] h-[calc(100dvh-52px-34px-49px)]" />
+      </aside>
     </div>
   );
 }

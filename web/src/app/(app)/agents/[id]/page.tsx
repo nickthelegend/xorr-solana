@@ -8,14 +8,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { useShell } from "@/components/Shell";
-import { ValueChart } from "@/components/ValueChart";
+import dynamic from "next/dynamic";
+import { AgentConversation } from "@/components/ChatHub";
 import { Button, Change, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
 import { describe } from "@/lib/errors";
 import { age, duration, signedUsd, usd } from "@/lib/format";
 import { prime, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { THEME } from "@/lib/theme";
+
+const ValueChart = dynamic(() => import("@/components/ValueChart").then((m) => m.ValueChart), { ssr: false, loading: () => <Skeleton className="absolute inset-4" /> });
 
 type Range = "1D" | "1W" | "1M" | "ALL";
 
@@ -27,7 +29,6 @@ export default function AgentPage() {
   const board = useApi("agents:leaderboard", xorr.leaderboard, { refreshMs: 60_000 });
   const roster = useApi("agents", xorr.agents);
   const hist = useApi(`agents:history:${id}:${range}`, () => xorr.agentHistory(id, range), { refreshMs: 300_000 });
-  const { openChat } = useShell();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -78,11 +79,12 @@ export default function AgentPage() {
   const c2 = agent?.c2 ?? row?.c2 ?? "#1b44ce";
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-px px-3 py-4 lg:px-5">
-      <Link href="/agents" className="mb-3 inline-flex items-center gap-1 text-[12px] text-mute hover:text-ink">
-        <span aria-hidden>←</span> Arena
+    <div className="mx-auto grid w-full max-w-[1480px] grid-cols-1 gap-3 px-3 py-4 lg:px-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="min-w-0 space-y-2">
+      <Link href="/agents" className="mb-1 inline-flex h-8 items-center gap-1 text-[12px] text-mute hover:text-ink">
+        <Icon name="chevronLeft" size={12} /> Arena
       </Link>
-      <section className="flex flex-wrap items-center gap-4 rounded-t-[8px] bg-panel p-4">
+      <section className="flex flex-wrap items-center gap-4 rounded-panel bg-panel p-4">
         <span
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[16px] font-semibold text-white"
           style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }}
@@ -99,9 +101,9 @@ export default function AgentPage() {
           <p className="mt-0.5 text-[12px] text-mute">{agent?.role ?? row?.role ?? ""}</p>
         </div>
         <div className="flex gap-2">
-          <Button kind="grey" size="md" icon="chat" onClick={() => openChat(undefined, id)}>
-            Ask {name.split(" ")[0]}
-          </Button>
+          <a href="#ask" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-chip px-3 text-[13px] font-semibold text-ink hover:bg-[#26272a] xl:hidden">
+            <Icon name="chat" size={14} /> Ask {name.split(" ")[0]}
+          </a>
           {agent && (
             <Button kind={agent.hired ? "outline" : "primary"} disabled={busy} onClick={() => void toggleHire()}>
               {busy ? "Saving…" : agent.hired ? "Let go" : "Hire"}
@@ -130,7 +132,7 @@ export default function AgentPage() {
         ))}
       </div>
 
-      <section className="rounded-b-[8px] bg-panel">
+      <section className="overflow-hidden rounded-panel bg-panel">
         <header className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <Icon name="chart" size={14} className="text-mute" />
           <h2 className="text-[13px] font-semibold">History</h2>
@@ -180,6 +182,15 @@ export default function AgentPage() {
           fills at that moment; nothing is back-filled.
         </p>
       </section>
+    </div>
+    {/* The agent is chat-driven: its conversation sits beside its record, with every step it takes shown. */}
+    <section id="ask" className="flex h-[560px] min-h-0 flex-col overflow-hidden rounded-panel bg-panel xl:sticky xl:top-[68px] xl:h-[calc(100dvh-52px-34px-32px)]">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
+        <Icon name="sparkle" size={15} className="text-peri" />
+        <h2 className="text-[13px] font-semibold">Ask {name}</h2>
+      </header>
+      <AgentConversation key={id} agent={id} className="min-h-0 flex-1" />
+    </section>
     </div>
   );
 }
