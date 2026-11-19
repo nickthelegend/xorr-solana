@@ -14,7 +14,7 @@ import { Icon } from "@/components/Icon";
 import { MemeSpark, QuickBuyBox, TimeframeChips, Txns, spanNote, tfLabel } from "@/components/MarketBits";
 import { SolGlyph } from "@/components/Shell";
 import { VirtualRows } from "@/components/VirtualRows";
-import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Sparkline, Star, Tabs, TokenAvatar, cx, useFlash } from "@/components/ui";
+import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Sparkline, Star, Tabs, Ticker, TokenAvatar, cx, useFlash } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price } from "@/lib/format";
 import {
   TIMEFRAMES,
@@ -60,6 +60,8 @@ const COLS = "grid-cols-[minmax(220px,2.2fr)_118px_minmax(96px,1fr)_minmax(80px,
 const ROW_H = 66;
 
 type RowProps = {
+  /** The row's place in the list: the first screenful rises in, staggered. */
+  index?: number;
   r: MarketRow;
   stats: WindowStats;
   tf: Timeframe;
@@ -215,8 +217,14 @@ const Row = memo(
     return (
       <div
         role="row"
-        className={cx("group relative grid items-center gap-3 border-b border-line px-4 transition-colors hover:bg-hover", COLS, flash === "up" && "flash-up", flash === "down" && "flash-down")}
-        style={{ height: ROW_H }}
+        className={cx(
+          "group relative grid items-center gap-3 border-b border-line px-4 transition-colors hover:bg-hover",
+          COLS,
+          flash === "up" && "flash-up",
+          flash === "down" && "flash-down",
+          (p.index ?? 99) < 14 && "rise-in",
+        )}
+        style={{ height: ROW_H, ["--i" as string]: p.index ?? 0 }}
       >
         <Link
           href={marketHref(r.kind, r.market)}
@@ -228,7 +236,9 @@ const Row = memo(
           <Glyph {...p} />
         </div>
         <div className="num min-w-0">
-          <div className="truncate text-[13px] font-medium">{r.marketCap != null ? compactUsd(r.marketCap) : price(r.price)}</div>
+          <div className="truncate text-[13px] font-medium">
+            {r.marketCap != null ? <Ticker value={r.marketCap} format={compactUsd} /> : <Ticker value={r.price} format={price} />}
+          </div>
           <ChangeLine stats={stats} tf={tf} className="text-[12px]" />
         </div>
         <div className="num text-[13px]">{compactUsd(r.liquidity)}</div>
@@ -260,7 +270,7 @@ const Row = memo(
 const Card = memo(function Card(p: RowProps) {
   const { r, stats, tf, amount } = p;
   return (
-    <div className="relative border-b border-line px-3 py-3 hover:bg-hover">
+    <div className={cx("relative border-b border-line px-3 py-3 hover:bg-hover", (p.index ?? 99) < 10 && "rise-in")} style={{ ["--i" as string]: p.index ?? 0 }}>
       <Link href={marketHref(r.kind, r.market)} aria-label={`Open ${r.symbol}`} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-peri" />
       <div className="flex items-center justify-between gap-3">
         <PairInfo r={r} starred={p.starred} onStar={p.onStar} />
@@ -537,7 +547,7 @@ export default function Discover() {
               }}
             />
           ) : scope === "starred" && sort !== "new" ? (
-            <Empty icon="star" art="search" title="Nothing starred yet" detail="Star a market with the ☆ beside its age; your watchlist follows you on every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
+            <Empty icon="star" art="search" title="Nothing starred yet" detail="Tap ☆ on a market. Your watchlist syncs to every device." action={{ label: "Show all markets", onClick: () => setScope("all") }} />
           ) : (
             <Empty
               icon="search"
@@ -553,12 +563,12 @@ export default function Discover() {
             rowHeight={ROW_H}
             label="Markets"
             className="scroll max-h-[calc(100dvh-218px)] min-h-[320px] overflow-y-auto"
-            render={(r) => <Row key={`${r.kind}:${r.pool ?? r.market}`} {...props(r)} />}
+            render={(r, i) => <Row key={`${r.kind}:${r.pool ?? r.market}`} index={i} {...props(r)} />}
           />
         ) : (
           <div>
-            {rows.map((r) => (
-              <Card key={`${r.kind}:${r.pool ?? r.market}`} {...props(r)} />
+            {rows.map((r, i) => (
+              <Card key={`${r.kind}:${r.pool ?? r.market}`} index={i} {...props(r)} />
             ))}
           </div>
         )}
@@ -569,7 +579,7 @@ export default function Discover() {
         </span>
         <span>{rows.length} markets</span>
         {observed && <span>Memes observed {age(observed, now || undefined)} ago via GeckoTerminal</span>}
-        {queued > 0 && <span title="GeckoTerminal allows about ten calls a minute; the server fetches a few series a minute">{queued} meme charts drawn from window changes until their 5-minute closes arrive</span>}
+        {queued > 0 && <span title="GeckoTerminal allows a few chart reads a minute.">{queued} meme charts drawn from window changes until their 5-minute closes arrive</span>}
         <span>xStocks via Jupiter, perps via {perps.data ? new Set(perps.data.rows.flatMap((r) => r.venues)).size : "—"} venues</span>
         {(trending.data?.stale || fresh.data?.stale) && <Badge tone="warn">Meme feed stale</Badge>}
         {fav.error ? <span className="text-down">Watchlist not saved</span> : null}

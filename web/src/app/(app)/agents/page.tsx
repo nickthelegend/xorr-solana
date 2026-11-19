@@ -94,7 +94,7 @@ function Arena() {
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-56 w-[520px] -translate-x-1/2 rounded-full bg-blue/15 blur-3xl" />
         {board.data && totalTrades === 0 && (
           <p className="relative mb-4 text-center text-[12px] text-mute">
-            No agent has traded on this wallet yet. The podium ranks real fills, so for now every agent stands at zero.
+            No agent has traded yet. Ranks come from real trades.
           </p>
         )}
         <div className="relative mx-auto grid max-w-[720px] grid-cols-3 items-end gap-3">
@@ -104,7 +104,7 @@ function Arena() {
                 const place = (i === 1 ? 1 : i === 0 ? 2 : 3) as 1 | 2 | 3;
                 if (!a) return <div key={place} />;
                 return (
-                  <div key={a.id} className="flex flex-col items-center text-center">
+                  <div key={a.id} className="rise-in flex flex-col items-center text-center" style={{ ["--i" as string]: place === 1 ? 0 : place * 2 }}>
                     <Medal place={place} size={place === 1 ? 84 : 68} />
                     <p className="mt-2 text-[13px] font-semibold">{a.name}</p>
                     <p className="line-clamp-1 text-[11px] text-mute">{a.role}</p>
@@ -276,7 +276,7 @@ function Fleet() {
         {!roster.data
           ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-none" />)
           : roster.data.map((a) => (
-              <div key={a.id} className="flex flex-col overflow-hidden rounded-panel bg-panel p-4">
+              <div key={a.id} className="lift rise-in flex flex-col rounded-panel bg-panel p-4">
                 <div className="flex items-start gap-3">
                   <AgentFace a={a} size={40} />
                   <div className="min-w-0 flex-1">
@@ -314,8 +314,7 @@ function Fleet() {
             ))}
       </div>
       <p className="text-[11px] leading-relaxed text-faint">
-        Hiring records the agent on your wallet. It trades only inside the spending limits you sign in the XORR app; until
-        then it can propose, not spend.
+        Hiring adds the agent to your wallet. It can only suggest trades until you sign its spending limits in the XORR app.
       </p>
     </div>
   );
@@ -434,7 +433,7 @@ function AgentsInner() {
           ))}
         </nav>
         <p className="mt-auto hidden px-2.5 py-2 text-[11px] leading-relaxed text-faint lg:block">
-          Agents trade only inside the spending limits you sign. Every step they take is shown.
+          Agents spend only within limits you sign.
         </p>
       </aside>
       <div className="min-w-0 p-3 lg:p-4">

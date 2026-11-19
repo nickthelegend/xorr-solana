@@ -16,7 +16,7 @@ import { Icon } from "@/components/Icon";
 import { OrderTicket } from "@/components/OrderTicket";
 import { OrderBook } from "@/components/OrderBook";
 import { PerpTicket } from "@/components/PerpTicket";
-import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Star, Tabs, TokenAvatar, cx } from "@/components/ui";
+import { Age, Badge, Change, CopyButton, Empty, Failure, Skeleton, Star, Tabs, Ticker, TokenAvatar, cx, useFlash } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price, shortAddress, signedUsd, units } from "@/lib/format";
 import { stockRow, type Kind } from "@/lib/markets";
 import { useApi } from "@/lib/useApi";
@@ -49,6 +49,9 @@ type Meta = {
   symbol: string;
   image: string | null;
   headline: React.ReactNode;
+  /** The headline as a number and its format, so it can roll and flash on each tick. */
+  headlineValue?: number | null;
+  headlineFormat?: (n: number) => string;
   change: number | null;
   stats: Stat[];
   chartKey: string | null;
@@ -85,6 +88,8 @@ function useMeme(mint: string): Meta {
     image: pool?.imageUrl ?? info.data?.image ?? null,
     createdAt: pool?.createdAt ?? null,
     headline: compactUsd(mc),
+    headlineValue: mc,
+    headlineFormat: compactUsd,
     change: pool?.change24hPct ?? null,
     stats: [
       { label: "Price", value: price(priceUsd) },
@@ -116,6 +121,8 @@ function useStock(symbol: string): Meta {
     symbol,
     image: null,
     headline: price(r?.price),
+    headlineValue: r?.price ?? null,
+    headlineFormat: price,
     change: r?.change24hPct ?? null,
     stats: [
       { label: "Share price", value: price(r?.underlyingPrice) },
@@ -140,6 +147,8 @@ function usePerp(base: string): Meta {
     symbol: `${base}-PERP`,
     image: null,
     headline: price(r?.markPrice),
+    headlineValue: r?.markPrice ?? null,
+    headlineFormat: price,
     change: null,
     stats: [
       { label: "Max leverage", value: r ? `${r.maxLeverage}×` : "—" },
@@ -154,6 +163,16 @@ function usePerp(base: string): Meta {
     venues: hit?.venues,
     maxLeverage: r?.maxLeverage,
   };
+}
+
+/** The market's live figure: its changed digits roll, and the figure washes green or red on each tick. */
+function Headline({ meta }: { meta: Meta }) {
+  const flash = useFlash(meta.headlineValue);
+  return (
+    <div className={cx("-mx-1 rounded-md px-1 text-[18px] font-semibold", flash === "up" && "flash-up text-up", flash === "down" && "flash-down text-down")}>
+      {meta.headlineFormat ? <Ticker value={meta.headlineValue} format={meta.headlineFormat} /> : <span className="num">{meta.headline}</span>}
+    </div>
+  );
 }
 
 function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null; label: string }) {
@@ -219,7 +238,9 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
         ) : rows.length < 2 ? (
           <Empty icon="candles" title="Not enough history to draw" detail="Fewer than two candles in this range." />
         ) : (
-          <CandleChart key={mode} rows={rows} mode={mode} className="absolute inset-0" />
+          <div key={`${mode}:${range}`} className="draw-in absolute inset-0">
+            <CandleChart rows={rows} mode={mode} className="absolute inset-0" />
+          </div>
         )}
       </div>
       <div className="flex h-6 items-center justify-between border-t border-line px-3 text-[10px] text-faint">
@@ -349,7 +370,7 @@ function Below({ kind, market, symbol, meta }: { kind: Kind; market: string; sym
             </table>
           ))}
         {tab === "orders" && (
-          <Empty icon="list" title="No resting orders" detail="XORR fills Solana market orders at once; there are no limit orders to rest here." />
+          <Empty icon="list" title="No resting orders" detail="Orders fill right away, so none wait here." />
         )}
       </div>
     </div>
@@ -405,7 +426,7 @@ function Terminal() {
             </div>
           </div>
           <div>
-            <div className="num text-[18px] font-semibold">{meta.headline}</div>
+            <Headline meta={meta} />
             <Change value={meta.change} className="text-[11px]">
               {meta.change == null ? <span className="text-faint">{kind === "memes" ? "Market cap" : kind === "perps" ? "Mark" : "Price"}</span> : `${pct(meta.change)} 24h`}
             </Change>
@@ -481,7 +502,7 @@ function Terminal() {
             <Skeleton className="h-11" />
           </div>
         ) : (
-          <Empty icon="lock" title="Ticket unavailable" detail="This market could not be read, so there is nothing to price an order against." />
+          <Empty icon="lock" title="Ticket unavailable" detail="We could not read this market, so there is no price to trade at." />
         )}
         {kind === "memes" && meme.ok && (
           <TokenInfoPanel info={meme.info?.data} error={meme.info?.error} reload={meme.info?.reload ?? (() => {})} safety={meme.safety} />
@@ -493,7 +514,9 @@ function Terminal() {
       <div className="fixed inset-x-0 bottom-[34px] z-30 flex items-center gap-3 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[12px] text-mute">{meta.symbol || meta.name}</div>
-          <div className="num truncate text-[15px] font-semibold">{meta.headline}</div>
+          <div className="num truncate text-[15px] font-semibold">
+            {meta.headlineFormat ? <Ticker value={meta.headlineValue} format={meta.headlineFormat} /> : meta.headline}
+          </div>
         </div>
         <a href="#ticket" className="inline-flex h-11 items-center rounded-full bg-btn px-6 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover">
           {kind === "perps" ? "Trade" : kind === "memes" ? "Buy / Sell" : "Trade"}

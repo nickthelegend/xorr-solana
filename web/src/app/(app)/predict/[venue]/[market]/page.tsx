@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, CopyButton, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
+import { Button, CopyButton, Empty, Failure, Skeleton, Tabs, Ticker, cx } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { describe } from "@/lib/errors";
 import { execute, type Outcome } from "@/lib/execute";
@@ -24,6 +24,7 @@ import { useNow } from "@/lib/useNow";
 import { VENUE_LABEL } from "@/lib/predict";
 import { THEME } from "@/lib/theme";
 import { xorr } from "@/lib/xorr";
+import { OddsBar } from "@/components/OddsBar";
 import { VenueLogo } from "@/components/VenueLogo";
 
 type Venue = "jupiter" | "pmamm" | "triad" | "world";
@@ -208,11 +209,13 @@ function History({ venue, ids, names }: { venue: Venue; ids: string[]; names: Re
         <Skeleton className="h-[240px] rounded-xl" />
       ) : series.length === 0 ? (
         <p className="py-8 text-center text-[12px] text-mute">
-          {h.data.pending.length ? "XORR is reading this market's fills from Solana; its history appears here within a few minutes." : "No fills in this window."}
+          {h.data.pending.length ? "Reading this market's trades from Solana. Back in a few minutes." : "No fills in this window."}
         </p>
       ) : (
         <>
-          <ChanceChart series={series} names={names} />
+          <div key={win} className="draw-in">
+            <ChanceChart series={series} names={names} />
+          </div>
           <p className="mt-2 text-[11px] text-faint">{h.data.source}</p>
         </>
       )}
@@ -261,7 +264,7 @@ function Detail() {
   const shares = price && amt > 0 ? amt / (price / 100) : null;
   const blocked =
     auth.cannotSign ??
-    (devnetPreview ? "XORR Markets are a devnet preview here and cannot be traded with mainnet funds." : d && !d.tradable ? "This market is not open for trading." : !accepted ? "Accept the venue's eligibility terms first." : null);
+    (devnetPreview ? "XORR Markets are a test preview. They take no real money." : d && !d.tradable ? "This market is not open for trading." : !accepted ? "Accept the venue's eligibility terms first." : null);
 
   // The chart draws this market and, in an event, the likeliest other outcomes beside it (the route reads up to 8).
   const chartIds = useMemo(() => {
@@ -274,7 +277,7 @@ function Detail() {
 
   return (
     <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-3 px-3 py-4 pb-[80px] lg:grid-cols-[minmax(0,1fr)_360px] lg:px-5 lg:pb-4">
-      <div className="min-w-0 space-y-3">
+      <div className="rise-in min-w-0 space-y-3">
         <section className="rounded-[18px] bg-panel p-4 sm:p-5">
           <Link href="/predict" className="mb-3 inline-flex h-8 items-center gap-1 rounded-full pr-2 text-[12px] text-mute hover:text-ink">
             <Icon name="chevronLeft" size={12} /> Predict
@@ -309,8 +312,11 @@ function Detail() {
               </div>
               <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-2">
                 <div>
-                  <span className="num text-[34px] font-semibold leading-none text-peri">{d.yes == null ? "—" : `${Math.round(d.yes)}%`}</span>
+                  <Ticker value={d.yes == null ? null : Math.round(d.yes)} format={(n) => `${n}%`} className="text-[34px] font-semibold leading-none text-peri" />
                   <span className="ml-2 text-[13px] text-mute">chance</span>
+                  <div className="mt-2 w-48">
+                    <OddsBar yes={d.yes} />
+                  </div>
                 </div>
                 <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[12px]">
                   {d.volume != null && (
@@ -378,12 +384,12 @@ function Detail() {
 
         {d && (
           <section className="rounded-[18px] bg-panel p-4">
-            <h2 className="mb-2 text-[13px] font-semibold">Rules and facts</h2>
+            <h2 className="mb-2 text-[13px] font-semibold">Rules</h2>
             <p className="text-[12px] leading-relaxed text-mute">
               {venue === "triad"
-                ? "Triad creates and resolves this market with its own authority. A winning share pays $1 into your Triad predictor balance, which you withdraw."
+                ? "Triad runs and settles this market. A winning share pays $1 to your Triad balance."
                 : venue === "world"
-                  ? "World's markets settle in CASH on World's own terms; XORR lists them read-only."
+                  ? "World settles this market in CASH. XORR shows it view-only."
                   : venue === "jupiter"
                     ? "Jupiter settles winning contracts at $1 each, automatically."
                     : "The pm-AMM prices Yes and No on chain; a winning share pays $1."}
@@ -426,8 +432,7 @@ function Detail() {
         <aside className="h-fit space-y-3 rounded-[18px] bg-panel p-4 text-[12px] lg:sticky lg:top-[68px]">
           <p className="text-[14px] font-semibold">Trading on World happens on world.xyz</p>
           <p className="leading-relaxed text-mute">
-            XORR lists World&apos;s markets read-only. A World fill needs World&apos;s own co-signer and World publishes no public order
-            API, so XORR cannot build an order you could sign.
+            World markets are view-only here. World signs its own fills and has no public order API.
           </p>
           <a
             href="https://world.xyz"
@@ -439,7 +444,7 @@ function Detail() {
           </a>
         </aside>
       ) : (
-        <aside id="ticket" className="h-fit scroll-mt-[64px] space-y-3 rounded-[18px] bg-panel p-4 lg:sticky lg:top-[68px]">
+        <aside id="ticket" className="rise-in h-fit scroll-mt-[64px] space-y-3 rounded-[18px] bg-panel p-4 [--i:3] lg:sticky lg:top-[68px]">
           <div className="flex items-center justify-between">
             <span className="text-[14px] font-semibold">Buy</span>
             {d && <span className="line-clamp-1 max-w-[220px] text-right text-[12px] text-mute">{d.name}</span>}
@@ -506,7 +511,7 @@ function Detail() {
               <dd className="num text-[20px] font-semibold text-up">{shares ? `$${shares.toFixed(2)}` : "—"}</dd>
             </div>
           </dl>
-          <p className="text-[11px] text-faint">At the current price, before the venue&apos;s fee; the fill can move up to 1% (slippage limit).</p>
+          <p className="text-[11px] text-faint">At today&apos;s price, before fees. The fill can move up to 1%.</p>
           <div className="rounded-xl border border-line bg-white/[0.02] p-3 text-[11px] leading-relaxed text-mute">
             {compliance.error ? (
               <Failure error={compliance.error} compact />

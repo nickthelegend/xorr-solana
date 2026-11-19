@@ -11,7 +11,7 @@
  * around it that every page can open from the status bar.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { describe } from "@/lib/errors";
 import { price } from "@/lib/format";
 import { marketHref } from "@/lib/markets";
@@ -62,9 +62,9 @@ export function AgentFace({ agent, size = 28 }: { agent?: Pick<Agent, "name" | "
 }
 
 /** One step the server took for a reply, drawn as a tool call: a name, its state, and what it returned. */
-function Step({ state, name, children }: { state: "done" | "running" | "failed" | "skipped"; name: string; children?: React.ReactNode }) {
+function Step({ state, name, children, reveal }: { state: "done" | "running" | "failed" | "skipped"; name: string; children?: React.ReactNode; reveal?: number }) {
   return (
-    <li className="flex items-start gap-2">
+    <li className={cx("flex items-start gap-2", reveal != null && "rise-in")} style={reveal != null ? { animationDelay: `${reveal * 180}ms` } : undefined}>
       <span
         className={cx(
           "mt-[3px] flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full",
@@ -85,7 +85,7 @@ function Step({ state, name, children }: { state: "done" | "running" | "failed" 
   );
 }
 
-function Steps({ turn, busy }: { turn?: Extract<Turn, { role: "agent" }>; busy?: boolean }) {
+function Steps({ turn, busy, fresh }: { turn?: Extract<Turn, { role: "agent" }>; busy?: boolean; fresh?: boolean }) {
   if (busy)
     return (
       <ul className="space-y-1 rounded-xl border border-line bg-black/30 px-2.5 py-2" aria-label="Agent steps" aria-live="polite">
@@ -98,16 +98,43 @@ function Steps({ turn, busy }: { turn?: Extract<Turn, { role: "agent" }>; busy?:
   const answered = !!turn.text;
   return (
     <ul className="space-y-1 rounded-xl border border-line bg-black/30 px-2.5 py-2" aria-label="Agent steps">
-      <Step state={turn.failed ? "failed" : "done"} name="read_market_tape">
+      <Step state={turn.failed ? "failed" : "done"} name="read_market_tape" reveal={fresh ? 0 : undefined}>
         {turn.failed ? "the request did not reach the agent" : "live xStocks, perps and memes"}
       </Step>
-      <Step state={turn.failed ? "skipped" : answered ? "done" : "failed"} name="ask_model">
+      <Step state={turn.failed ? "skipped" : answered ? "done" : "failed"} name="ask_model" reveal={fresh ? 1 : undefined}>
         {turn.failed ? "" : answered ? `${turn.model ?? "model"}${turn.ms ? ` · ${(turn.ms / 1000).toFixed(1)}s` : ""}` : "no model available"}
       </Step>
-      <Step state={answered ? "done" : "skipped"} name="match_markets">
+      <Step state={answered ? "done" : "skipped"} name="match_markets" reveal={fresh ? 2 : undefined}>
         {answered ? (turn.mentions.length ? `${turn.mentions.length} market${turn.mentions.length === 1 ? "" : "s"} named` : "none named") : ""}
       </Step>
     </ul>
+  );
+}
+
+/**
+ * A reply that has just arrived, revealed a few words at a time after its steps, the way a model streams. The server
+ * sends the whole reply at once; this only paces drawing it. Shown whole under reduced motion.
+ */
+function StreamText({ text, delayMs = 0 }: { text: string; delayMs?: number }) {
+  const words = useMemo(() => text.split(/(\s+)/), [text]);
+  const [n, setN] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? Number.MAX_SAFE_INTEGER : 0,
+  );
+  useEffect(() => {
+    let tick: ReturnType<typeof setInterval> | undefined;
+    const start = setTimeout(() => {
+      tick = setInterval(() => setN((k) => (k >= words.length ? k : k + 4)), 30);
+    }, delayMs);
+    return () => {
+      clearTimeout(start);
+      if (tick) clearInterval(tick);
+    };
+  }, [words, delayMs]);
+  return (
+    <>
+      {words.slice(0, n).join("")}
+      {n < words.length && <span aria-hidden className="ml-0.5 inline-block h-3 w-1.5 translate-y-0.5 rounded-sm bg-peri/70" />}
+    </>
   );
 }
 
@@ -135,6 +162,8 @@ export function AgentConversation({
   const [all, setAll] = useState<Record<string, Turn[]>>(() => (typeof window === "undefined" ? {} : loadTurns()));
   const [draft, setDraft] = useState(seed ?? "");
   const [busy, setBusy] = useState(false);
+  // The reply that arrived during this visit (by its time), which streams in; earlier ones draw whole.
+  const [fresh, setFresh] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const turns = all[persona] ?? [];
   const agent = roster.data?.find((a) => (a.personaId ?? a.id) === persona && !a.custom);
@@ -175,6 +204,7 @@ export function AgentConversation({
               at: Date.now(),
               ms,
             };
+      setFresh(reply.at);
       setAll((a) => ({ ...a, [persona]: [...(a[persona] ?? []), reply] }));
     } catch (e) {
       const f = describe(e);
@@ -217,7 +247,7 @@ export function AgentConversation({
             <AgentFace agent={agent} size={48} />
             <p className="text-[14px] font-semibold">{agent?.name ?? "Agent"}</p>
             <p className="max-w-[300px] text-[12px] text-mute">{agent?.role ?? "Loading the roster"}</p>
-            <p className="max-w-[300px] text-[11px] text-faint">It reads XORR&apos;s live tape for every answer and shows each step it took. It trades only inside limits you sign.</p>
+            <p className="max-w-[300px] text-[11px] text-faint">It reads live prices and shows every step. It spends only within limits you sign.</p>
             <div className="mt-3 flex w-full max-w-[340px] flex-col gap-1.5">
               {SUGGESTIONS.map((q) => (
                 <button
@@ -237,20 +267,22 @@ export function AgentConversation({
         {turns.map((t, i) =>
           t.role === "user" ? (
             <div key={i} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-peri-tint px-3 py-2 text-[13px]">{t.text}</p>
+              <p className={cx("max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-peri-tint px-3 py-2 text-[13px]", i === turns.length - 1 && "rise-in")}>{t.text}</p>
             </div>
           ) : (
             <div key={i} className="flex gap-2">
               <AgentFace agent={agent} size={26} />
               <div className="min-w-0 max-w-[88%] space-y-1.5">
-                <Steps turn={t} />
+                <Steps turn={t} fresh={t.at === fresh} />
                 {t.text ? (
-                  <p className="whitespace-pre-wrap rounded-2xl rounded-tl-md bg-raise px-3 py-2 text-[13px] leading-relaxed">{t.text}</p>
+                  <p className={cx("whitespace-pre-wrap rounded-2xl rounded-tl-md bg-raise px-3 py-2 text-[13px] leading-relaxed", t.at === fresh && "rise-in")} style={t.at === fresh ? { animationDelay: "540ms" } : undefined}>
+                    {t.at === fresh ? <StreamText text={t.text} delayMs={600} /> : t.text}
+                  </p>
                 ) : (
-                  <p className={cx("rounded-xl border px-3 py-2 text-[12px]", t.failed ? "border-down/30 text-down" : "border-line-strong text-mute")}>{t.note}</p>
+                  <p className={cx("rounded-xl border px-3 py-2 text-[12px]", t.failed ? "border-down/30 text-down" : "border-line-strong text-mute", t.at === fresh && "pop-in")}>{t.note}</p>
                 )}
                 {t.mentions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className={cx("flex flex-wrap gap-1.5", t.at === fresh && "rise-in")} style={t.at === fresh ? { animationDelay: "900ms" } : undefined}>
                     {t.mentions.map((m) => (
                       <Link
                         key={`${m.kind}:${m.market}`}
@@ -272,10 +304,15 @@ export function AgentConversation({
           ),
         )}
         {busy && (
-          <div className="flex gap-2">
+          <div className="rise-in flex gap-2">
             <AgentFace agent={agent} size={26} />
-            <div className="min-w-0 max-w-[88%]">
+            <div className="min-w-0 max-w-[88%] space-y-1.5">
               <Steps busy />
+              <span className="dot-typing inline-flex items-center gap-1 rounded-2xl rounded-tl-md bg-raise px-3 py-2.5 text-mute" aria-label={`${agent?.name ?? "The agent"} is writing`}>
+                <span />
+                <span />
+                <span />
+              </span>
             </div>
           </div>
         )}
@@ -327,7 +364,7 @@ export function ChatHub({ onClose, seed, agent }: { onClose: () => void; seed?: 
     <aside
       role="dialog"
       aria-label="Chat hub"
-      className="fixed bottom-[34px] right-0 top-0 z-[55] flex w-full max-w-[420px] flex-col border-l border-line-strong bg-[#0d0d0f] shadow-2xl shadow-black/70 sm:top-[52px]"
+      className="sheet-in-right fixed bottom-[34px] right-0 top-0 z-[55] flex w-full max-w-[420px] flex-col border-l border-line-strong bg-[#0d0d0f] shadow-2xl shadow-black/70 sm:top-[52px]"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <Icon name="chat" size={15} className="text-peri" />

@@ -52,7 +52,7 @@ export default function RewardsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] px-3 py-5 lg:px-5">
-      <section className="relative flex flex-col items-center overflow-hidden rounded-panel bg-panel px-4 pb-8 pt-10 text-center">
+      <section className="rise-in relative flex flex-col items-center overflow-hidden rounded-panel bg-panel px-4 pb-8 pt-10 text-center">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 h-48 w-48 -translate-x-1/2 rounded-full bg-blue/25 blur-3xl" />
         {/* Two agents waving at each other (2026-11-19 art), for bringing a friend in. */}
         <img src="/art/scenes/follow.png" alt="" width={150} height={150} className="relative h-[150px] w-[150px] object-contain" />
@@ -92,11 +92,11 @@ export default function RewardsPage() {
       {/* How it works, in three steps: only what the beta gate actually does. */}
       <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {[
-          { glass: "gem", title: "Share your code", detail: "Send the link or the code. The link opens XORR's invite page with it filled in." },
-          { glass: "key", title: "They redeem it", detail: "A friend signs in and redeems the code; each use counts against its limit." },
-          { glass: "star", title: "They are in", detail: "They join the beta with their own wallet, and show in your joined count." },
+          { glass: "gem", title: "Share your code", detail: "Send your link or code to a friend." },
+          { glass: "key", title: "They redeem it", detail: "They sign in and enter the code." },
+          { glass: "star", title: "They are in", detail: "They join with their own wallet. You see them here." },
         ].map((st, i) => (
-          <li key={st.title} className="flex items-start gap-3 rounded-panel bg-panel p-4">
+          <li key={st.title} className="lift rise-in flex items-start gap-3 rounded-panel bg-panel p-4" style={{ ["--i" as string]: i + 2 }}>
             <img src={`/art/icons/${st.glass}.png`} alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
             <div>
               <p className="text-[13px] font-semibold">

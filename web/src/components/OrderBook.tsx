@@ -11,7 +11,7 @@ import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import type { BookLevel } from "@/lib/types";
 import { compactUsd, price as fmtPrice, units } from "@/lib/format";
-import { Failure, Skeleton, cx } from "./ui";
+import { Failure, Skeleton, Ticker, cx, useFlash } from "./ui";
 import { VenueLogo } from "./VenueLogo";
 
 const VENUE = "phoenix";
@@ -59,7 +59,7 @@ export function OrderBook({ market }: { market: string }) {
             ))}
           </div>
           <div className="my-1 flex shrink-0 items-center justify-between border-y border-line px-3 py-1.5">
-            <span className="num text-[14px] font-semibold">{b.mid == null ? "—" : fmtPrice(b.mid)}</span>
+            <Ticker value={b.mid} format={fmtPrice} className="text-[14px] font-semibold" />
             <span className="text-[11px] text-mute">
               {b.spreadBps == null ? "No spread" : `Spread ${b.spreadBps.toFixed(2)} bps`}
             </span>
@@ -77,8 +77,10 @@ export function OrderBook({ market }: { market: string }) {
 
 function Row({ level, side, deepest }: { level: BookLevel; side: "ask" | "bid"; deepest: number }) {
   const depth = Math.min(100, (level.totalUsd / deepest) * 100);
+  // A level whose size changed between reads washes green (grew) or red (shrank), as Hyperliquid's book does.
+  const flash = useFlash(level.size);
   return (
-    <div className="relative grid shrink-0 grid-cols-3 px-3 py-[3px] text-[12px]">
+    <div className={cx("relative grid shrink-0 grid-cols-3 px-3 py-[3px] text-[12px]", flash === "up" && "flash-up", flash === "down" && "flash-down")}>
       <span
         aria-hidden
         className={cx("absolute inset-y-0 right-0", side === "ask" ? "bg-down/10" : "bg-up/10")}

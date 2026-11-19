@@ -1,7 +1,7 @@
 "use client";
 /** The terminal's small parts: buttons, tabs, avatars, sparklines and the loading, empty and error states. */
 import Link from "next/link";
-import { memo, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { describe } from "@/lib/errors";
 import { age as fmtAge, tone } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
@@ -70,7 +70,7 @@ export function Button({
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:coarse)]:min-h-11",
+        "press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-45 [@media(pointer:coarse)]:min-h-11",
         size === "sm" && "h-7 px-2.5 text-[12px]",
         size === "md" && "h-8 px-3 text-[13px]",
         size === "lg" && "h-11 px-4 text-[14px]",
@@ -98,7 +98,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
+        "press inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11",
         active ? "bg-white/10 text-ink" : "text-ink-2 hover:bg-white/5 hover:text-ink",
         className,
       )}
@@ -123,8 +123,28 @@ export function Tabs<T extends string>({
   kind?: "plain" | "pill" | "underline";
   className?: string;
 }) {
+  // The underline is one bar that slides to the selected tab (transform only), measured after layout.
+  const box = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    if (kind !== "underline") return;
+    const el = box.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el) return;
+    const measure = () => setBar({ x: el.offsetLeft + 8, w: Math.max(0, el.offsetWidth - 16) });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, kind, items.length]);
   return (
-    <div role="tablist" className={cx("flex items-center gap-1", className)}>
+    <div ref={box} role="tablist" className={cx("relative flex items-center gap-1", className)}>
+      {kind === "underline" && bar && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 left-0 h-[2px] w-px origin-left bg-ink transition-transform duration-200 ease-out"
+          style={{ transform: `translateX(${bar.x}px) scaleX(${bar.w})` }}
+        />
+      )}
       {items.map((it) => {
         const v = typeof it === "string" ? it : it.value;
         const label = typeof it === "string" ? it : it.label;
@@ -148,7 +168,7 @@ export function Tabs<T extends string>({
             )}
           >
             {label}
-            {kind === "underline" && on && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-ink" />}
+            {kind === "underline" && on && !bar && <span className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-ink" />}
           </button>
         );
       })}
@@ -297,6 +317,51 @@ export function Star({ on, onToggle, label, className }: { on: boolean; onToggle
 }
 
 /**
+ * A number that rolls: when the formatted figure changes, only the digits that changed roll in, from below when it
+ * rose and from above when it fell. Tabular figures, so nothing shifts sideways. Off under reduced motion (globals.css).
+ */
+export function Ticker({
+  value,
+  format,
+  className,
+  empty = "—",
+}: {
+  value: number | null | undefined;
+  format: (n: number) => string;
+  className?: string;
+  empty?: string;
+}) {
+  const ok = value != null && Number.isFinite(value);
+  const text = ok ? format(value) : empty;
+  const [shown, setShown] = useState({ text, prev: text, value: ok ? value : null, dir: "up" as "up" | "down", gen: 0 });
+  // Derived from the previous render, React's documented pattern: no effect, no extra paint.
+  if (shown.text !== text)
+    setShown({
+      text,
+      prev: shown.text,
+      value: ok ? value : null,
+      dir: ok && shown.value != null && value < shown.value ? "down" : "up",
+      gen: shown.gen + 1,
+    });
+  const chars = [...text];
+  const before = [...shown.prev];
+  const pad = before.length - chars.length;
+  return (
+    <span className={cx("num inline-flex whitespace-nowrap", className)} aria-label={text}>
+      {chars.map((ch, i) => {
+        const was = before[i + pad];
+        const changed = shown.gen > 0 && was !== ch && /\d/.test(ch);
+        return (
+          <span key={changed ? `${shown.gen}:${i}` : `s:${i}:${ch}`} aria-hidden className={changed ? (shown.dir === "up" ? "digit-up" : "digit-down") : undefined}>
+            {ch}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+/**
  * "up" or "down" for a moment after a live figure moves, so a row can flash the way Axiom's tables do; null otherwise
  * and on the first render. The flash is a CSS class (`flash-up` / `flash-down` in globals.css), off under reduced motion.
  */
@@ -354,7 +419,7 @@ export function Empty({
   className?: string;
 }) {
   return (
-    <div className={cx("flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
+    <div className={cx("rise-in flex flex-col items-center justify-center gap-2 px-6 py-10 text-center", className)}>
       {art ? (
         <img src={`/art/scenes/${art}.png`} alt="" width={120} height={120} className="h-[120px] w-[120px] object-contain" />
       ) : (

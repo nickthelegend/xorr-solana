@@ -245,9 +245,9 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
         </Button>
       )}
       <p className="text-center text-[11px] text-faint">{auth.cannotSign ?? (built.ok ? "Your wallet shows the full transaction or order message before you sign." : built.reason)}</p>
-      {problem && <div className="rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
+      {problem && <div className="pop-in rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
       {outcome && (
-        <div className="rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">
+        <div className="pop-in rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">
           {outcome.kind === "landed" ? (
             <>
               <p className="font-semibold text-up">Confirmed{outcome.ms != null ? ` in ${outcome.ms.toLocaleString("en-US")} ms` : ""}</p>

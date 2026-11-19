@@ -89,19 +89,35 @@ body {
   background: rgb(171 159 242 / 0.4);
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -200px 0;
+@layer components {
+/*
+ * Skeletons: a quiet block with a light band sweeping across it. The band moves by transform on a pseudo-element, so
+ * the sweep never repaints the block. `.shimmer` is the same thing under the motion system's name.
+ */
+@keyframes shimmer-x {
+  from {
+    transform: translateX(-100%);
   }
-  100% {
-    background-position: 200px 0;
+  to {
+    transform: translateX(100%);
   }
 }
-.skeleton {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.04) 0, rgb(255 255 255 / 0.08) 40px, rgb(255 255 255 / 0.04) 80px);
-  background-size: 400px 100%;
-  animation: shimmer 1.4s linear infinite;
+.skeleton,
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.045);
   border-radius: 4px;
+}
+.skeleton::after,
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  animation: shimmer-x 1.4s ease-in-out infinite;
+}
 }
 
 @keyframes pulse-dot {
@@ -133,41 +149,285 @@ body {
   }
 }
 
-/* A live figure that just moved: a brief green or red wash (useFlash in components/ui.tsx). */
-@keyframes flash-up {
+/* In the components layer, so a page's own utilities (absolute, rounded-*) still win over these. */
+@layer components {
+/*
+ * XORR's motion system (2026-11-19). Small named primitives, transform and opacity only, every one off under
+ * prefers-reduced-motion. Sibling pages can use them by class name:
+ *
+ *   .rise-in    enters with a 10px rise and a fade, 220ms; set --i on siblings to stagger them 35ms apart (capped).
+ *   .pop-in     a confirmation arriving: from 96% scale and transparent.
+ *   .fade-in    a plain 150ms fade (route changes use it).
+ *   .press      shrinks to 97% while pressed.
+ *   .lift       rises 2px on hover with a soft lavender glow under it.
+ *   .flash-up / .flash-down   a live figure moved: a green or red wash that fades (useFlash in components/ui.tsx).
+ *   .flash-new  a row that just arrived: a lavender wash that fades, after its rise.
+ *   .draw-in    a chart revealed left to right by a panel-coloured cover sliding off (canvas or SVG alike).
+ *   .sheet-in / .sheet-in-right / .pop-open   drawers and dialogs opening.
+ *   .dot-typing three dots pulsing, for an agent that is writing.
+ * Number rolls are the <Ticker> component; the sliding tab underline lives in <Tabs kind="underline">.
+ */
+@keyframes rise-in {
   from {
-    background-color: rgb(48 209 88 / 0.14);
+    opacity: 0;
+    transform: translateY(10px);
   }
   to {
-    background-color: transparent;
+    opacity: 1;
+    transform: none;
   }
 }
-@keyframes flash-down {
+.rise-in {
+  animation: rise-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(min(var(--i, 0), 12) * 35ms);
+}
+
+@keyframes pop-in {
   from {
-    background-color: rgb(255 69 58 / 0.14);
+    opacity: 0;
+    transform: scale(0.96);
   }
   to {
-    background-color: transparent;
+    opacity: 1;
+    transform: none;
   }
 }
-.flash-up {
-  animation: flash-up 1.2s ease-out;
+.pop-in {
+  animation: pop-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
-.flash-down {
-  animation: flash-down 1.2s ease-out;
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: fade-in 150ms ease-out backwards;
+}
+
+.press {
+  transition: transform 120ms ease-out;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.lift {
+  position: relative;
+  isolation: isolate;
+  transition: transform 180ms ease-out;
+}
+.lift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 14px 32px -14px rgb(171 159 242 / 0.35);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+  .lift:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Washes: an overlay whose opacity fades, so the row's own background never animates. */
+@keyframes wash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.flash-up,
+.flash-down,
+.flash-new {
+  position: relative;
+}
+.flash-up::after,
+.flash-down::after,
+.flash-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: wash 1.2s ease-out both;
+}
+.flash-up::after {
+  background: rgb(48 209 88 / 0.13);
+}
+.flash-down::after {
+  background: rgb(255 69 58 / 0.13);
+}
+.flash-new {
+  animation: rise-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.flash-new::after {
+  background: rgb(171 159 242 / 0.14);
+  animation-duration: 1.6s;
+}
+
+/* A chart revealed left to right: a cover in the panel's colour slides off to the right. */
+@keyframes draw-cover {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.draw-in {
+  position: relative;
+}
+.draw-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--draw-bg, var(--color-panel));
+  transform-origin: right;
+  pointer-events: none;
+  animation: draw-cover 800ms cubic-bezier(0.3, 0.6, 0.2, 1) 80ms both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-in-right {
+  from {
+    opacity: 0.4;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sheet-in {
+  animation: sheet-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.sheet-in-right {
+  animation: sheet-in-right 240ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.pop-open {
+  transform-origin: top right;
+  animation: pop-open 160ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* A number's changed digits roll in from below (up) or above (down); see <Ticker>. */
+@keyframes digit-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes digit-down {
+  from {
+    opacity: 0;
+    transform: translateY(-0.55em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.digit-up,
+.digit-down {
+  display: inline-block;
+}
+.digit-up {
+  animation: digit-up 280ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.digit-down {
+  animation: digit-down 280ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+/* A bar growing from its left edge to its own width (its transform is set inline); see OddsBar. */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@keyframes dot-typing {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+.dot-typing > span {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: dot-typing 1s ease-in-out infinite;
+}
+.dot-typing > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dot-typing > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flash-up,
-  .flash-down,
-  .skeleton,
-  .live-dot {
+  .skeleton::after,
+  .shimmer::after,
+  .live-dot,
+  .dot-typing > span {
     animation: none;
+  }
+  .draw-in::after {
+    display: none;
   }
   *,
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

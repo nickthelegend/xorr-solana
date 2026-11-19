@@ -91,12 +91,12 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/70 p-3 pt-[10vh] sm:p-4 sm:pt-[12vh]" onMouseDown={onClose}>
+    <div className="fade-in fixed inset-0 z-[60] flex items-start justify-center bg-black/70 p-3 pt-[10vh] sm:p-4 sm:pt-[12vh]" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Search markets"
-        className="w-full max-w-[640px] overflow-hidden rounded-xl border border-line-strong bg-[#121212] shadow-2xl"
+        className="pop-in w-full max-w-[640px] overflow-hidden rounded-xl border border-line-strong bg-[#121212] shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-line px-3">

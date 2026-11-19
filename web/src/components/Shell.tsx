@@ -119,7 +119,7 @@ function Popover({ open, onClose, children, className }: { open: boolean; onClos
     <div
       ref={ref}
       className={cx(
-        "absolute right-0 top-[calc(100%+6px)] z-50 w-[320px] max-w-[calc(100vw-24px)] rounded-lg border border-line-strong bg-[#141414] shadow-2xl shadow-black/60",
+        "pop-open absolute right-0 top-[calc(100%+6px)] z-50 w-[320px] max-w-[calc(100vw-24px)] rounded-lg border border-line-strong bg-[#141414] shadow-2xl shadow-black/60",
         className,
       )}
     >
@@ -250,11 +250,11 @@ function DepositDialog({ onClose }: { onClose: () => void }) {
   const { address } = useAuth();
   const wallet = useApi("wallet", xorr.wallet);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
+    <div className="fade-in fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-label="Deposit"
-        className="w-full max-w-[420px] rounded-xl border border-line-strong bg-[#121212] p-5"
+        className="pop-in w-full max-w-[420px] rounded-xl border border-line-strong bg-[#121212] p-5"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -264,8 +264,7 @@ function DepositDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="text-[12px] leading-relaxed text-mute">
-          Send SOL or USDC on Solana to your XORR wallet. Every trade is signed from this address; XORR never holds the
-          key.
+          Send SOL or USDC on Solana to this address. You hold the key, not XORR.
         </p>
         <div className="mt-4 rounded-lg border border-line bg-panel p-3">
           <div className="mb-1 flex items-center gap-1.5 text-[11px] text-mute"><VenueLogo venue="solana" size={13} round />Your Solana address</div>
@@ -788,7 +787,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="w-full max-w-[420px] rounded-2xl border border-line-strong bg-[#121214] p-5" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="pop-in w-full max-w-[420px] rounded-2xl border border-line-strong bg-[#121214] p-5" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold">Keyboard shortcuts</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
@@ -916,7 +915,10 @@ export function Shell({ children }: { children: ReactNode }) {
             Wallet not registered with XORR: <span className="text-ink-2">{walletFailure.detail}</span>
           </div>
         )}
-        <main>{children}</main>
+        {/* Pages cross-fade in on every route change (150ms; off under reduced motion). */}
+        <main key={path} className="fade-in">
+          {children}
+        </main>
         <StatusBar onChat={() => setChat({ open: !chat.open })} onKeys={() => setKeys(true)} />
         {chat.open && <ChatHub key={`${chat.agent ?? ""}:${chat.seed ?? ""}`} seed={chat.seed} agent={chat.agent} onClose={() => setChat({ open: false })} />}
         {search && <SearchDialog onClose={() => setSearch(false)} />}

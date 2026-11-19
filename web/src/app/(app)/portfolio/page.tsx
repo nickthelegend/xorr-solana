@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { SolGlyph, useShell } from "@/components/Shell";
-import { Button, Change, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
+import { Button, Change, Empty, Failure, Skeleton, Tabs, Ticker, cx } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { checklistSteps, progress } from "@/lib/checklist";
 import { age, compactUsd, pct, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
@@ -173,7 +173,7 @@ export default function PortfolioPage() {
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         {/* Value and its line, Robinhood's account hero. */}
-        <section className="flex min-h-[360px] flex-col overflow-hidden rounded-panel bg-panel">
+        <section className="rise-in flex min-h-[360px] flex-col overflow-hidden rounded-panel bg-panel">
           <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4">
             <div>
               <div className="text-[12px] text-mute">Total value</div>
@@ -182,7 +182,7 @@ export default function PortfolioPage() {
               ) : !bal.data ? (
                 <Skeleton className="mt-2 h-10 w-44" />
               ) : (
-                <div className="num mt-1 text-[38px] font-semibold leading-none tracking-[-0.03em]">{usd(bal.data.usd)}</div>
+                <Ticker value={bal.data.usd} format={usd} className="mt-1 text-[38px] font-semibold leading-none tracking-[-0.03em]" />
               )}
               <div className="mt-2 text-[13px]">
                 {change == null ? (
@@ -218,14 +218,16 @@ export default function PortfolioPage() {
                 title={flat ? "Nothing to chart yet" : "No value history yet"}
                 detail={
                   flat
-                    ? `Every snapshot in this range reads $0.00. Your line starts with your first deposit${history.data.everyMinutes ? `; XORR records it every ${history.data.everyMinutes} minutes and at each fill` : ""}.`
-                    : "XORR records your balance on a schedule and at every fill; the line starts with your first snapshots."
+                    ? "Your balance is $0 here. The line starts with your first deposit."
+                    : "Your line starts after the next balance snapshot."
                 }
                 action={{ label: "Deposit", onClick: openDeposit }}
                 className="py-6"
               />
             ) : (
-              <ValueChart points={pts} className="absolute inset-0" />
+              <div key={range} className="draw-in absolute inset-0">
+                <ValueChart points={pts} className="absolute inset-0" />
+              </div>
             )}
           </div>
           {history.data?.everyMinutes && !flat && pts.length > 1 ? (
@@ -234,7 +236,7 @@ export default function PortfolioPage() {
         </section>
 
         {/* The account's figures, Hyperliquid's summary column. */}
-        <section className="flex flex-col gap-3 rounded-panel bg-panel p-4">
+        <section className="rise-in flex flex-col gap-3 rounded-panel bg-panel p-4 [--i:2]">
           <div className="grid grid-cols-2 gap-2">
             <Stat label="Cash" sub="Tradeable in your wallet">
               {bal.data?.cashUsd != null ? usd(bal.data.cashUsd) : "—"}
@@ -243,7 +245,9 @@ export default function PortfolioPage() {
               {bal.data?.agentsUsd != null ? usd(bal.data.agentsUsd) : "—"}
             </Stat>
             <Stat label="Unrealized P&L">
-              <Change value={unreal}>{unreal == null ? "—" : signedUsd(unreal)}</Change>
+              <Change value={unreal}>
+                <Ticker value={unreal} format={signedUsd} />
+              </Change>
             </Stat>
             <Stat label="Realized P&L">
               <Change value={realised.data?.total ?? null}>{realised.data ? signedUsd(realised.data.total) : "—"}</Change>
@@ -264,7 +268,7 @@ export default function PortfolioPage() {
             </div>
           </div>
           <div>
-            <div className="mb-2 text-[11px] text-mute">Open positions by return</div>
+            <div className="mb-2 text-[11px] text-mute">Positions by return</div>
             <div className="space-y-2">
               {(dist ?? []).map((d) => (
                 <div key={d.key} className="flex items-center gap-3 text-[12px]">
@@ -285,7 +289,7 @@ export default function PortfolioPage() {
       <Checklist />
 
       {/* One account panel, Hyperliquid's tabs. */}
-      <section id="activity" className="min-h-[320px] overflow-hidden rounded-panel bg-panel">
+      <section id="activity" className="rise-in min-h-[320px] overflow-hidden rounded-panel bg-panel [--i:4]">
         <div className="scroll overflow-x-auto border-b border-line px-1">
           <Tabs
             kind="underline"
@@ -344,7 +348,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : positions.data.length === 0 ? (
-              <Empty art="empty-positions" title="No open positions" detail="Stocks, perps and memes you hold show here with their live mark and P&L." action={{ label: "Find a market", href: "/" }} />
+              <Empty art="empty-positions" title="No open positions" detail="What you hold shows here, with live P&L." action={{ label: "Find a market", href: "/" }} />
             ) : (
               <Table head={["Market", "Size", "Entry", "Mark", "Value", "P&L"]}>
                 {positions.data.map((p) => (
@@ -376,7 +380,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : fills.data.fills.length === 0 ? (
-              <Empty art="empty-positions" title="No trades yet" detail="Every fill lands here with its venue and its Solscan receipt." action={{ label: "Make your first trade", href: "/" }} />
+              <Empty art="empty-positions" title="No trades yet" detail="Every trade shows here with its receipt." action={{ label: "Make your first trade", href: "/" }} />
             ) : (
               <Table head={["Market", "Side", "Amount", "Venue", "Age", "Receipt"]}>
                 {fills.data.fills.map((f) => (
@@ -407,7 +411,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : activity.data.length === 0 ? (
-              <Empty art="empty-inbox" title="No activity yet" detail="Fills, agent moves and risk events land here." />
+              <Empty art="empty-inbox" title="No activity yet" detail="Trades and agent moves show here." />
             ) : (
               <ul>
                 {activity.data.map((a) => (

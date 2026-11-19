@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Empty, Failure, Skeleton, cx, Mark } from "@/components/ui";
+import { Empty, Failure, Skeleton, Ticker, cx, Mark } from "@/components/ui";
 import { compactUsd, duration } from "@/lib/format";
 import {
   VENUE_LABEL,
@@ -78,7 +78,9 @@ function Gauge({ yes }: { yes: number | null }) {
         <path d={arc} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="5" strokeLinecap="round" />
         {p != null && <path d={arc} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(p / 100) * len} ${len}`} />}
       </svg>
-      <span className="num absolute top-[17px] text-[14px] font-semibold leading-none">{p == null ? "—" : `${Math.round(p)}%`}</span>
+      <span className="absolute top-[17px] text-[14px] font-semibold leading-none">
+        <Ticker value={p == null ? null : Math.round(p)} format={(n) => `${n}%`} />
+      </span>
       <span className="text-[10px] leading-none text-faint">chance</span>
     </div>
   );
@@ -111,7 +113,7 @@ function Footer({ volume, endsAt, now, source, extra }: { volume: number | null;
   );
 }
 
-const CARD = "group relative flex h-full min-h-[184px] flex-col rounded-[14px] border border-line bg-panel p-3.5 transition-colors hover:border-line-strong hover:bg-hover";
+const CARD = "lift rise-in group relative flex h-full min-h-[184px] flex-col rounded-[14px] border border-line bg-panel p-3.5 transition-colors hover:border-line-strong hover:bg-hover";
 const OVERLAY = "absolute inset-0 rounded-[14px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-peri";
 
 function SideButtons({ r, size = "md" }: { r: PredictRow; size?: "sm" | "md" }) {
@@ -134,9 +136,9 @@ function SideButtons({ r, size = "md" }: { r: PredictRow; size?: "sm" | "md" }) 
   );
 }
 
-function SingleCard({ r, now }: { r: PredictRow; now: number }) {
+function SingleCard({ r, now, i }: { r: PredictRow; now: number; i: number }) {
   return (
-    <article className={CARD}>
+    <article className={CARD} style={{ ["--i" as string]: i % 24 }}>
       <Link href={hrefOf(r)} className={OVERLAY} aria-label={r.name} />
       <div className="flex items-start gap-3">
         <Thumb source={r.source} />
@@ -157,11 +159,11 @@ function SingleCard({ r, now }: { r: PredictRow; now: number }) {
   );
 }
 
-function EventCard({ c, now }: { c: Extract<PredictCard, { kind: "event" }>; now: number }) {
+function EventCard({ c, now, i }: { c: Extract<PredictCard, { kind: "event" }>; now: number; i: number }) {
   const shown = c.outcomes.slice(0, 3);
   const more = c.size - shown.length;
   return (
-    <article className={CARD}>
+    <article className={CARD} style={{ ["--i" as string]: i % 24 }}>
       <Link href={hrefOf(c.outcomes[0]!)} className={OVERLAY} aria-label={c.title} />
       <div className="flex items-start gap-3">
         <Thumb source={c.source} />
@@ -171,7 +173,9 @@ function EventCard({ c, now }: { c: Extract<PredictCard, { kind: "event" }>; now
         {shown.map((o) => (
           <li key={o.market} className="flex items-center gap-2 text-[13px]">
             <span className="min-w-0 flex-1 truncate text-ink-2">{o.name}</span>
-            <span className="num w-10 text-right font-semibold">{o.yes == null ? "—" : `${Math.round(o.yes)}%`}</span>
+            <span className="w-10 text-right font-semibold">
+              <Ticker value={o.yes == null ? null : Math.round(o.yes)} format={(n) => `${n}%`} className="justify-end" />
+            </span>
             <SideButtons r={o} size="sm" />
           </li>
         ))}
@@ -279,7 +283,7 @@ export default function PredictPage() {
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 lg:px-5">
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-[20px] font-semibold tracking-tight">Predict</h1>
-        <p className="hidden text-[12px] text-mute md:block">Every Solana prediction venue in one list. You sign every order in your own wallet.</p>
+        <p className="hidden text-[12px] text-mute md:block">Every prediction market on Solana. You sign every order.</p>
         <label className="relative ml-auto w-full sm:w-64">
           <Icon name="search" size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input
@@ -351,7 +355,7 @@ export default function PredictPage() {
       )}
       {chip === "world" && (
         <p className="mb-3 text-[12px] text-mute">
-          World&apos;s markets are listed here read-only: its fills need World&apos;s own co-signer, so trading happens on{" "}
+          World markets are view-only here. Trade them on{" "}
           <a href={WORLD_URL} target="_blank" rel="noreferrer" className="text-peri hover:underline">
             world.xyz
           </a>
@@ -367,7 +371,7 @@ export default function PredictPage() {
       ) : loading ? (
         <>
           <p className="mb-2 flex items-center gap-2 text-[12px] text-mute" role="status">
-            <span className="live-dot h-1.5 w-1.5 rounded-full bg-peri" /> Reading every venue. The first scan after a restart can take the server a few seconds.
+            <span className="live-dot h-1.5 w-1.5 rounded-full bg-peri" /> Loading every venue. The first load can take a few seconds.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -401,7 +405,7 @@ export default function PredictPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {shown.slice(0, limit).map((c) => (c.kind === "single" ? <SingleCard key={c.key} r={c.row} now={now} /> : <EventCard key={c.key} c={c} now={now} />))}
+            {shown.slice(0, limit).map((c, i) => (c.kind === "single" ? <SingleCard key={c.key} r={c.row} now={now} i={i} /> : <EventCard key={c.key} c={c} now={now} i={i} />))}
           </div>
           {limit < shown.length && (
             <div ref={sentinel} className="mt-4 flex justify-center">
@@ -422,7 +426,7 @@ export default function PredictPage() {
           <span>
             {shown.length} {shown.length === 1 ? "card" : "cards"} from {rows.length} markets
           </span>
-          <span>Chance is the Yes price; volume is what the venue reports.</span>
+          <span>Chance = the Yes price.</span>
         </p>
       )}
     </div>

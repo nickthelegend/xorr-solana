@@ -42,14 +42,14 @@ function NewCrew({ onDone, onClose }: { onDone: (d: CrewDetail) => void; onClose
     }
   }
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
+    <div className="fade-in fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
       <form
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
-        className="w-full max-w-[400px] space-y-3 rounded-xl border border-line-strong bg-raise p-5"
+        className="pop-in w-full max-w-[400px] space-y-3 rounded-xl border border-line-strong bg-raise p-5"
       >
         <div className="flex items-center justify-between">
           <Tabs value={mode} onChange={setMode} items={[{ value: "join", label: "Join with a code" }, { value: "create", label: "Create a crew" }]} />
@@ -145,6 +145,8 @@ function Room({ crew }: { crew: string }) {
   const [myRole, setMyRole] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loaded, setLoaded] = useState(false);
+  // The newest message id at the first read: anything after it arrived live and rises in.
+  const [baseline, setBaseline] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [replyTo, setReplyTo] = useState<CrewMessage | null>(null);
   const [sending, setSending] = useState(false);
@@ -175,6 +177,7 @@ function Room({ crew }: { crew: string }) {
           const r = await xorr.messages(crew, last.current || undefined, last.current ? 25 : undefined);
           if (!alive) return;
           take(r.messages, r.pinned ?? null);
+          setBaseline((b) => b ?? last.current);
           setMyRole(r.myRole);
           setLoaded(true);
           setError(null);
@@ -270,7 +273,7 @@ function Room({ crew }: { crew: string }) {
             <Skeleton className="h-24 w-1/2" />
           </div>
         ) : messages.length === 0 ? (
-          <Empty icon="chat" art="empty-inbox" title="No messages yet" detail="Say hello, or post a call from the XORR app so the crew can copy it." />
+          <Empty icon="chat" art="empty-inbox" title="No messages yet" detail="Say hello, or post a call the crew can copy." />
         ) : (
           messages.map((m, i) => {
             const mine = m.author.wallet === address;
@@ -306,7 +309,7 @@ function Room({ crew }: { crew: string }) {
             );
             return [
               sep,
-              <div key={m.id} className={cx("group flex gap-2", mine ? "justify-end" : "justify-start", cont ? "-mt-2" : "")}>
+              <div key={m.id} className={cx("group flex gap-2", mine ? "justify-end" : "justify-start", cont ? "-mt-2" : "", baseline != null && m.id > baseline && "rise-in")}>
                 {!mine &&
                   (cont ? (
                     <span className="w-8 shrink-0" />
@@ -485,7 +488,7 @@ export default function CrewsPage() {
               ) : (
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   {discover.data.crews.map((c) => (
-                    <div key={c.id} className="flex items-start gap-3 rounded-[8px] border border-line p-3">
+                    <div key={c.id} className="lift flex items-start gap-3 rounded-[14px] border border-line bg-panel p-3">
                       <CrewCrest name={c.name} size={36} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold">{c.name}</p>
@@ -516,7 +519,7 @@ export default function CrewsPage() {
                 icon="users"
                 art="crew"
                 title="No crew room yet"
-                detail="Crews share calls you can copy from your own wallet. Join one with a code, or start your own."
+                detail="Crews share trade calls you can copy. Join one or start your own."
                 action={{ label: "Create or join a crew", onClick: () => setDialog(true) }}
               />
               {(discover.data?.crews.length ?? 0) > 0 && (

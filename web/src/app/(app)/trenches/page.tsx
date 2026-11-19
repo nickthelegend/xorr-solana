@@ -37,17 +37,24 @@ type CardProps = {
   sparkWindow: "h1" | "h6" | "h24";
   starred: boolean;
   onStar: (p: MemePool) => void;
+  /** Arrived since the column first drew: it rises in with a lavender wash. */
+  isNew?: boolean;
 };
 
 const PoolCard = memo(
-  function PoolCard({ p, tf, amount, spark, sparkPending, sparkWindow, starred, onStar }: CardProps) {
+  function PoolCard({ p, tf, amount, spark, sparkPending, sparkWindow, starred, onStar, isNew }: CardProps) {
     const mc = p.marketCapUsd ?? p.fdvUsd ?? null;
     const w = p.windows?.[tf];
     const change = w?.changePct ?? (tf === "h24" ? (p.change24hPct ?? null) : null);
     const volume = w?.volumeUsd ?? (tf === "h24" ? (p.volume24hUsd ?? null) : null);
     const flash = useFlash(mc);
     return (
-      <div className={cx("relative flex gap-3 border-b border-line px-3 py-2.5 transition-colors hover:bg-hover", flash === "up" && "flash-up", flash === "down" && "flash-down")}>
+      <div
+        className={cx(
+          "relative flex gap-3 border-b border-line px-3 py-2.5 transition-colors hover:bg-hover",
+          isNew ? "flash-new" : flash === "up" ? "flash-up" : flash === "down" ? "flash-down" : null,
+        )}
+      >
         <Link
           href={marketHref("memes", p.mint)}
           aria-label={`Open ${p.symbol} ${p.name}`}
@@ -132,6 +139,7 @@ const PoolCard = memo(
     a.tf === b.tf &&
     a.amount === b.amount &&
     a.starred === b.starred &&
+    a.isNew === b.isNew &&
     a.sparkPending === b.sparkPending &&
     a.sparkWindow === b.sparkWindow &&
     (a.spark ?? []).join() === (b.spark ?? []).join(),
@@ -219,6 +227,16 @@ export default function TrenchesPage() {
     [fresh.data, trending.data],
   );
   const sparks = useMemeSparks(allPools, tf);
+  // Pools seen since the page first drew; one that appears after that is new and washes in. Derived from the previous
+  // render's lists (React's pattern for it), so nothing waits for an effect.
+  const poolKey = allPools.join(",");
+  const [seen, setSeen] = useState<{ key: string; known: Set<string>; fresh: Set<string> }>({ key: "", known: new Set(), fresh: new Set() });
+  // Both feeds must have answered once, or the second feed's whole first page would read as new.
+  const bothRead = !!fresh.data && !!trending.data;
+  if (bothRead && poolKey && seen.key !== poolKey) {
+    const arrived = seen.known.size ? new Set(allPools.filter((p) => !seen.known.has(p))) : new Set<string>();
+    setSeen({ key: poolKey, known: new Set([...seen.known, ...allPools]), fresh: arrived });
+  }
   const toggle = fav.toggle;
   const onStar = useCallback((p: MemePool) => void toggle({ kind: "memes", market: p.mint, venue: "jupiter", name: p.symbol }), [toggle]);
   const card = (p: MemePool) => (
@@ -232,6 +250,7 @@ export default function TrenchesPage() {
       sparkWindow={sparks.window}
       starred={fav.has("memes", p.mint)}
       onStar={onStar}
+      isNew={seen.fresh.has(p.pool)}
     />
   );
 
@@ -290,8 +309,7 @@ export default function TrenchesPage() {
         ))}
       </div>
       <p className="mt-2 text-[11px] text-faint">
-        Figures are GeckoTerminal&apos;s own: market cap (or FDV where the pool reports none), pool liquidity, and {tfLabel(tf)} change,
-        volume and buys/sells. Charts are each pool&apos;s 5-minute closes; GeckoTerminal&apos;s rate limit lets the server fetch a few a minute.
+        All figures come from GeckoTerminal. Charts fill in a few pools a minute.
       </p>
     </div>
   );
