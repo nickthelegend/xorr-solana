@@ -1,266 +1,105 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Inter, the face the app and the web app use (src/ui/fonts.ts, web/src/app/layout.tsx). */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  /* The web app maps mono to Inter too: hashes and formulas stay in the one face. */
-  --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
-  /*
-   * XORR's theme, the phone's (src/ui/tokens.ts, dark): a black ground, one grey panel surface with no outlines, one
-   * lavender accent with deep ink on it, white type, and green and red for numbers only.
-   */
-  --color-bg: #000000;
-  --color-panel: #0f0f12;
-  --color-raise: #1e1c25;
-  --color-raise-hover: #26232f;
-  --color-ink: #f7f7f8;
-  --color-mute: #a0a0aa;
-  --color-accent: #ab9ff2;
-  --color-accent-hover: #bdb3f5;
-  --color-accent-ink: #160f33;
-  --color-accent-deep: #7d6fd9;
-  --color-up: #30d158;
-  --color-down: #ff453a;
+  /* The art direction's palette: near-black ground, warm off-white type, electric lime first, cobalt second, lavender last. */
+  --color-ink: #f3f0e8;
+  --color-night: #030304;
+  --color-lime: #c8f53c;
+  --color-mint: #0dd87e;
+  --color-cobalt: #2f5bff;
+  --color-lavender: #b7a6ff;
 
-  --animate-float: float 6s ease-in-out infinite;
-  --animate-float-slow: float-slow 9s ease-in-out infinite;
-  --animate-pulse-dot: pulse-dot 2.2s ease-out infinite;
-  --animate-rise: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-marquee: marquee 70s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 11s ease-in-out infinite;
+  --animate-twinkle: twinkle 4.5s ease-in-out infinite;
+  --animate-ripple: ripple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  --animate-orbit: orbit 20s linear infinite;
+  --animate-glow: glow 3.4s ease-in-out infinite;
 
-  @keyframes marquee {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-
-  /* 2–6 px of drift: art that breathes rather than bounces. */
   @keyframes float {
     0%,
     100% {
       transform: translate3d(0, 0, 0);
     }
     50% {
-      transform: translate3d(0, -6px, 0);
+      transform: translate3d(0, -12px, 0);
     }
   }
-  @keyframes float-slow {
+  @keyframes twinkle {
     0%,
     100% {
-      transform: translate3d(0, 0, 0) rotate(0deg);
+      opacity: 0.15;
     }
     50% {
-      transform: translate3d(0, -4px, 0) rotate(-1deg);
+      opacity: 0.9;
     }
   }
-  @keyframes pulse-dot {
+  @keyframes ripple {
     0% {
-      box-shadow: 0 0 0 0 rgb(171 159 242 / 0.55);
+      transform: scale(0.7);
+      opacity: 0;
+    }
+    25% {
+      opacity: 0.55;
     }
     100% {
-      box-shadow: 0 0 0 9px rgb(171 159 242 / 0);
+      transform: scale(1.65);
+      opacity: 0;
     }
   }
-  @keyframes rise {
-    from {
-      transform: translate3d(0, 14px, 0);
-    }
+  @keyframes orbit {
     to {
-      transform: translate3d(0, 0, 0);
+      transform: rotate(360deg);
     }
   }
-  @keyframes shimmer {
-    from {
-      background-position: 200% 0;
+  @keyframes glow {
+    0%,
+    100% {
+      opacity: 0.35;
     }
-    to {
-      background-position: -200% 0;
+    50% {
+      opacity: 1;
     }
   }
 }
 
 html {
-  background: var(--color-bg);
+  background: var(--color-night);
   color-scheme: dark;
-  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--color-bg);
+  background: var(--color-night);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
-  /* `clip`, not `hidden`: hidden would make the body a scroll container and break sticky children. */
+  /* `clip`, not `hidden`: hidden would make the body a scroll container and break the sticky sheet. */
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
+  background: var(--color-lime);
+  color: #07080a;
 }
 
-/* One focus ring everywhere: the accent, offset from the control, only for keyboard focus. */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-  border-radius: 10px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Film grain over the lit areas only. */
+/* Film grain: an SVG turbulence tile, overlaid so it textures what is lit and leaves the black alone. */
 .noise {
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
   mix-blend-mode: overlay;
-  opacity: 0.12;
+  opacity: 0.16;
 }
 
-/* The loading bar a live number shows while it is being read. */
-.skeleton {
-  background: linear-gradient(90deg, rgb(247 247 248 / 0.05) 0%, rgb(247 247 248 / 0.12) 50%, rgb(247 247 248 / 0.05) 100%);
-  background-size: 200% 100%;
-  animation: var(--animate-shimmer);
-}
-
-/* A faint dot grid behind the trading band, the exchange-floor texture. */
-.dot-grid {
-  background-image: radial-gradient(rgb(247 247 248 / 0.07) 1px, transparent 1px);
-  background-size: 22px 22px;
-}
-
-/*
- * Motion (2026-11-19, Nick: "a lot of animations, all nicely done"). Transform and opacity only, and all of it off for
- * anyone who asked for less motion. The hidden starting states apply only once the `js` class is on <html>, so the page
- * never depends on script to be readable.
- */
-
-/* Sections and blocks rise 16 px and fade in once, when they scroll into view (components/motion/ScrollFX.tsx). */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translate3d(0, 16px, 0);
-  transition:
-    opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.js [data-reveal][data-in] {
-  opacity: 1;
-  transform: none;
-}
-
-/* The hero headline, word by word, once. */
-.word-in {
-  display: inline-block;
-  animation: word-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes word-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 0.32em, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Cards lift 2 px under the pointer. */
-@media (hover: hover) {
-  .lift {
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .lift:hover {
-    transform: translate3d(0, -2px, 0);
-  }
-}
-
-/* Product frames lean with the scroll, at most 4 degrees (ScrollFX sets --tilt). */
-[data-tilt] {
-  transform: perspective(1400px) rotateX(var(--tilt, 0deg));
-  transition: transform 0.15s linear;
-  will-change: transform;
-}
-
-/* A line chart drawn in from the left: the clip rectangle grows when its section is in view. */
-.draw-clip {
-  transform: scaleX(0);
-  transform-origin: 0 0;
-  transform-box: fill-box;
-  transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1) 0.2s;
-}
-[data-in] .draw-clip,
-.no-js-draw .draw-clip {
-  transform: scaleX(1);
-}
-
-/* A row that drifts sideways forever and stops under the pointer. */
-.marquee-track {
-  animation: marquee 80s linear infinite;
-}
-.marquee-track.reverse {
-  animation-direction: reverse;
-}
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
-
-/* Pages cross-fade in on navigation (app/template.tsx). */
-.page-in {
-  animation: page-in 0.45s ease-out both;
-}
-@keyframes page-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .word-in,
-  .page-in {
-    animation: none;
-  }
-  [data-tilt] {
-    transform: none;
-  }
-  .draw-clip {
-    transform: scaleX(1);
-    transition: none;
-  }
-  .marquee-track {
-    animation: none;
-  }
-  .lift:hover {
-    transform: none;
-  }
+/* A receipt's torn bottom edge. */
+.receipt {
+  --zig: 9px;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--zig)) 100%;
 }

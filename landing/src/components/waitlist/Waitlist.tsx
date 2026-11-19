@@ -22,9 +22,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
  * One waitlist state for the page. The hero and the closing section both show the form; joining in one shows your place
  * in both, and the live count is read once and shared.
  */
-/** `down`: the last count read failed, so the page does not call the line open. */
-type State = { total: number | null; place: Place | null; fresh: boolean; checked: boolean; down: boolean };
-let state: State = { total: null, place: null, fresh: false, checked: false, down: false };
+type State = { total: number | null; place: Place | null; fresh: boolean; checked: boolean };
+let state: State = { total: null, place: null, fresh: false, checked: false };
 const listeners = new Set<() => void>();
 function set(next: Partial<State>) {
   state = { ...state, ...next };
@@ -35,7 +34,7 @@ function subscribe(l: () => void) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
-const SERVER_STATE: State = { total: null, place: null, fresh: false, checked: false, down: false };
+const SERVER_STATE: State = { total: null, place: null, fresh: false, checked: false };
 
 let started = false;
 function start() {
@@ -43,8 +42,8 @@ function start() {
   started = true;
   const refresh = () =>
     waitlistTotal()
-      .then((total) => set({ total: Math.max(total, state.place?.total ?? 0), down: false }))
-      .catch(() => set({ down: true }));
+      .then((total) => set({ total: Math.max(total, state.place?.total ?? 0) }))
+      .catch(() => undefined);
   void refresh();
   // A live line: the count moves while the page is open.
   setInterval(refresh, 20_000);
@@ -67,7 +66,7 @@ function useWaitlist() {
 }
 
 export function Waitlist({ className = "" }: { className?: string }) {
-  const { total, place, fresh, down } = useWaitlist();
+  const { total, place, fresh } = useWaitlist();
   return (
     <div className={`flex w-full max-w-[520px] flex-col items-center ${className}`}>
       <AnimatePresence mode="wait" initial={false}>
@@ -92,7 +91,7 @@ export function Waitlist({ className = "" }: { className?: string }) {
             className="flex w-full flex-col items-center"
           >
             <JoinForm />
-            <LiveCount total={total} down={down} />
+            <LiveCount total={total} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -126,9 +125,9 @@ function JoinForm() {
   return (
     <form onSubmit={submit} className="flex w-full flex-col items-center" noValidate>
       {ref ? (
-        <p className="mb-3 text-[13px] text-accent">A friend sent you. Joining moves them up the line.</p>
+        <p className="mb-3 text-[13px] text-lime/90">A friend sent you. Joining moves them up the line.</p>
       ) : null}
-      <div className="group flex h-[52px] w-full items-center rounded-full border border-white/10 bg-white/[0.05] p-1 pl-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_50px_-20px_rgba(171,159,242,0.35)] backdrop-blur-md transition-colors duration-200 focus-within:border-white/25">
+      <div className="group flex h-[52px] w-full items-center rounded-full border border-white/10 bg-white/[0.05] p-1 pl-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_50px_-20px_rgba(47,91,255,0.55)] backdrop-blur-md transition-colors duration-200 focus-within:border-white/25">
         <label htmlFor="waitlist-email" className="sr-only">
           Email
         </label>
@@ -157,16 +156,16 @@ function JoinForm() {
         <button
           type="submit"
           disabled={busy}
-          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-ink transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover active:scale-[0.97] disabled:opacity-70"
+          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-medium text-[#07080a] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97] disabled:opacity-70"
         >
           {busy ? (
             <>
-              <span className="size-3.5 animate-spin rounded-full border-2 border-accent-ink/30 border-t-accent-ink" />
+              <span className="size-3.5 animate-spin rounded-full border-2 border-[#07080a]/30 border-t-[#07080a]" />
               Joining
             </>
           ) : (
             <>
-              Join<span className="sr-only sm:not-sr-only">the waitlist</span>
+              Join the waitlist
               <Icon name="arrowUpRight" className="size-4" strokeWidth={2} />
             </>
           )}
@@ -179,7 +178,7 @@ function JoinForm() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="mt-3 text-[13px] text-down"
+            className="mt-3 text-[13px] text-[#ff8a8a]"
           >
             {error}
           </motion.p>
@@ -189,19 +188,12 @@ function JoinForm() {
   );
 }
 
-function LiveCount({ total, down }: { total: number | null; down: boolean }) {
-  if (down && total === null)
-    return (
-      <p className="mt-4 flex min-h-5 items-center gap-2 text-[13px] text-ink/55">
-        <span className="inline-flex size-2 shrink-0 rounded-full bg-ink/30" />
-        The waitlist is not answering right now. Try again in a minute.
-      </p>
-    );
+function LiveCount({ total }: { total: number | null }) {
   return (
     <p className="mt-4 flex h-5 items-center gap-2 text-[13px] text-ink/55">
       <span className="relative flex size-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/70 motion-reduce:animate-none" />
-        <span className="relative inline-flex size-2 rounded-full bg-accent" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint/70 motion-reduce:animate-none" />
+        <span className="relative inline-flex size-2 rounded-full bg-mint" />
       </span>
       {total === null ? (
         "The line is open"
@@ -248,7 +240,7 @@ function Counter({ value, from, className, duration = 1.2 }: { value: number; fr
 function PlaceCard({ place, total, celebrate }: { place: Place; total: number; celebrate: boolean }) {
   const link = shareLink(place.refCode);
   const [copied, setCopied] = useState(false);
-  const text = `I'm #${place.position} in line for XORR: stocks, perps, predictions and memes in one Solana app. Jump the line with my link:`;
+  const text = `I'm #${place.position} in line for xorr: AI agents that trade tokenized US stocks and perps on Solana. Jump the line with my link:`;
 
   async function copy() {
     try {
@@ -261,16 +253,16 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
   }
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(160deg,rgba(22,24,34,0.96),rgba(8,9,13,0.96))] p-5 text-left shadow-[0_30px_80px_-30px_rgba(171,159,242,0.45),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl sm:p-6">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-[radial-gradient(circle,rgba(171,159,242,0.35),transparent_65%)] blur-2xl" />
+    <div className="relative w-full overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(160deg,rgba(22,24,34,0.96),rgba(8,9,13,0.96))] p-5 text-left shadow-[0_30px_80px_-30px_rgba(47,91,255,0.7),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl sm:p-6">
+      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-[radial-gradient(circle,rgba(200,245,60,0.35),transparent_65%)] blur-2xl" />
       {celebrate ? <Burst /> : null}
       <div className="relative flex items-start justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-lime">
             <Icon name="check" className="size-3.5" strokeWidth={2.4} />
             {place.already ? "You're already in" : "You're in"}
           </p>
-          <p className="mt-2 text-[clamp(2.8rem,8vw,4.2rem)] font-medium leading-none tracking-[-0.05em] text-ink">
+          <p className="mt-2 font-display text-[clamp(2.8rem,8vw,4.2rem)] font-medium leading-none tracking-[-0.05em] text-ink">
             #<Counter value={place.position} from={celebrate ? total : place.position} duration={celebrate ? 1.6 : 0.01} className="tabular-nums" />
           </p>
           <p className="mt-2 text-[14px] text-ink/55">
@@ -289,12 +281,12 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
       <p className="relative mt-4 text-[13.5px] leading-relaxed text-ink/65">
         Every friend who joins with your link moves you <span className="text-ink">{BOOST_PER_REFERRAL} places</span> up.
       </p>
-      <div className="relative mt-3 flex h-[52px] items-center rounded-full border border-white/10 bg-black/30 p-1 pl-4">
+      <div className="relative mt-3 flex h-12 items-center rounded-full border border-white/10 bg-black/30 p-1 pl-4">
         <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-ink/75">{link.replace("https://", "")}</span>
         <button
           type="button"
           onClick={copy}
-          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-ink transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover active:scale-[0.97]"
+          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-[#07080a] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97]"
         >
           <Icon name={copied ? "check" : "copy"} className="size-3.5" strokeWidth={2.2} />
           {copied ? "Copied" : "Copy"}
@@ -315,7 +307,7 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
           forget();
           set({ place: null, fresh: false });
         }}
-        className="relative mt-2 min-h-11 text-[12px] text-ink/40 underline-offset-4 transition-colors hover:text-ink/70 hover:underline"
+        className="relative mt-4 text-[12px] text-ink/40 underline-offset-4 transition-colors hover:text-ink/70 hover:underline"
       >
         Not you? Use another email
       </button>
@@ -330,10 +322,10 @@ function ShareLink({ href, children }: { href: string; children: React.ReactNode
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Share on ${typeof children === "string" ? children : "social"}`}
-      className="inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2 text-[13px] text-ink/80 transition-colors duration-200 hover:border-white/20 hover:text-ink"
+      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 text-[13px] text-ink/80 transition-colors duration-200 hover:border-white/20 hover:text-ink"
     >
       {children}
-      <Icon name="arrowUpRight" className="hidden size-3.5 shrink-0 sm:block" />
+      <Icon name="arrowUpRight" className="size-3.5" />
     </a>
   );
 }

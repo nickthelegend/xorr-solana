@@ -1,56 +1,39 @@
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { AgentSection } from "@/components/home/AgentSection";
-import { CrewsSection } from "@/components/home/CrewsSection";
-import { Faq, FAQ } from "@/components/home/Faq";
-import { FeesBand } from "@/components/home/FeesBand";
-import { Hero } from "@/components/home/Hero";
-import { IosBeta } from "@/components/home/IosBeta";
-import { LimitsSection } from "@/components/home/LimitsSection";
-import { MarketsSection } from "@/components/home/MarketsSection";
-import { ScreensReel } from "@/components/home/ScreensReel";
-import { SecurityBand } from "@/components/home/SecurityBand";
-import { StrategiesSection } from "@/components/home/StrategiesSection";
-import { VenueWall } from "@/components/home/VenueWall";
-import { LiveStrip } from "@/components/live/LiveStrip";
-import { SITE_URL } from "@/lib/links";
-
-/** Structured data for search: the product, and the FAQ in the same words the page shows. */
-const JSON_LD = [
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "XORR",
-    applicationCategory: "FinanceApplication",
-    operatingSystem: "Web, iOS",
-    url: SITE_URL,
-    description:
-      "An AI agent that trades tokenized stocks, perps, prediction markets and memecoins on Solana inside limits you sign, with a one-tap kill switch.",
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.text } })),
-  },
-];
+import { Cta } from "@/components/sections/Cta";
+import { Features } from "@/components/sections/Features";
+import { Films } from "@/components/sections/Films";
+import { Hero } from "@/components/sections/Hero";
+import { Overview } from "@/components/sections/Overview";
+import { Solution } from "@/components/sections/Solution";
+import { StackedSheets } from "@/components/sections/StackedSheets";
 
 export default function Home() {
   return (
-    <main>
+    <main className="pb-3">
       <SmoothScroll />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
-      <Hero />
-      <LiveStrip />
-      <AgentSection />
-      <LimitsSection />
-      <StrategiesSection />
-      <CrewsSection />
-      <MarketsSection />
-      <ScreensReel />
-      <VenueWall />
-      <SecurityBand />
-      <FeesBand />
-      <IosBeta />
-      <Faq />
+      <StackedSheets
+        first={
+          <div className="mx-2 mt-2 overflow-hidden rounded-[32px] border border-white/[0.06] bg-[#060608] sm:mx-3 sm:mt-3">
+            <Hero />
+            <Films />
+            <Overview />
+          </div>
+        }
+        second={
+          <div className="relative mx-2 mt-3 overflow-hidden rounded-[32px] border border-white/[0.09] bg-[#040612] sm:mx-3">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_42%_at_50%_0%,rgba(47,91,255,0.42),rgba(20,40,150,0.16)_45%,transparent_75%),radial-gradient(70%_30%_at_50%_100%,rgba(47,91,255,0.2),transparent_70%)]"
+            />
+            <div aria-hidden className="noise pointer-events-none absolute inset-0" />
+            <div className="relative">
+              <Solution />
+              <Features />
+              <Cta />
+            </div>
+          </div>
+        }
+      />
     </main>
   );
 }

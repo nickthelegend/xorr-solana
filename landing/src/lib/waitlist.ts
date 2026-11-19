@@ -1,4 +1,3 @@
-import { SITE_URL } from "@/lib/links";
 
 /** Your place in line, as the executor answers it. */
 export type Place = { refCode: string; referrals: number; position: number; total: number; already?: boolean };
@@ -71,5 +70,5 @@ export function arrivedWithRef(): string | null {
 }
 
 export function shareLink(code: string): string {
-  return `${SITE_URL}/?ref=${code}`;
+  return `https://xorr.finance/?ref=${code}`;
 }
