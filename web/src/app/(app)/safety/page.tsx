@@ -265,7 +265,9 @@ export default function SafetyPage() {
                 <p className="text-[12px] text-mute">As the chain holds it</p>
               </div>
             </div>
-            {d === undefined ? (
+            {d === undefined && delegation.error ? (
+              <p className="px-4 pb-1 pt-3 text-[13px] leading-relaxed text-mute">Couldn’t read it right now. Anything you signed still holds.</p>
+            ) : d === undefined ? (
               <div className="space-y-2 p-4">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-2/3" />
