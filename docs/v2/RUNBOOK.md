@@ -15,7 +15,9 @@ change named. Nothing in this file prints a secret: keys are referred to by vari
 | Testnet (~100 testers) | Railway service from `server/` (`server/railway.json`), or `infra/prod` on one VM | Railway Postgres (direct URL) | the mainnet fork (`infra/solana-fork`) | Nick |
 | Mainnet | same image, `XORR_CHAIN=solana-mainnet`, `ALLOW_MAINNET=yes` | managed Postgres | Helius | Nick, deliberately |
 
-The image is the same everywhere. Only the environment changes it.
+Locally and on a VM the server is the Docker image (`server/Dockerfile`). Railway does not use that file:
+`server/railway.json` builds `server/` with Railpack and starts `npm start` (tsx), with `npm run migrate` as the
+pre-deploy command and `/readyz` as the health check. The code is the same; only the build and the environment differ.
 
 ## 1. Deploy
 

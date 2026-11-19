@@ -646,8 +646,9 @@ CAX11 (€6.49) were both shown "not available" today, and the CAX11 is Arm, whe
 1. **Chain: the mainnet fork** (`infra/solana-fork`, x86_64). It is the only test chain with real xStocks mints,
    Jupiter routes and a test-USDC authority, so the faucet works there (the Mac's plain validator could not mint).
 2. **Server:** one `XORR_ROLE=all` service from `server/` on an x86 host (Railway, `server/railway.json`; health check
-   `/readyz`), `NODE_ENV=production` (developer sign-in off), `XORR_BETA_GATE=1`, the memory cap and heap measured here
-   (768 MB / 448 MB).
+   `/readyz`; Railway builds with Railpack and runs `npm start`, not the Dockerfile), `NODE_ENV=production` (developer
+   sign-in off), `XORR_BETA_GATE=1`, and the memory measured here: a 768 MB service limit with
+   `NODE_OPTIONS=--max-old-space-size=448`.
 3. **Postgres:** Railway Postgres in the same project; `DATABASE_URL_UNPOOLED` = its direct URL.
 4. **Mainnet reads:** a Helius key in `TRIAD_RPC`, `WORLD_RPC`, `PMAMM_RPC`, `MEMES_RPC`, `VELOCITY_RPC`, `ADRENA_RPC`,
    `GMTRADE_RPC`, `JUPPERPS_RPC` (the public RPC refused list scans at 100 users).
