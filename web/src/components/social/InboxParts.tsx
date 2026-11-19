@@ -88,7 +88,7 @@ export function Notifications() {
           {items.map((it, i) =>
             it.type === "call" ? (
               <li key={it.key} {...rise(i)}>
-                <Link href={`/crews?crew=${encodeURIComponent(it.call.crew.id)}`} className="flex min-h-[68px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
+                <Link href={`/crews/${encodeURIComponent(it.call.crew.id)}`} className="flex min-h-[68px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
                   <CrewCrest name={it.call.crew.name} size={42} />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-1.5">

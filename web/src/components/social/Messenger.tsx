@@ -132,7 +132,7 @@ function CrewRooms() {
         const last = c.lastMessage;
         const enter = rise(i + 2);
         return (
-          <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} style={enter.style} className={cx("flex min-h-[64px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]", enter.className)}>
+          <Link key={c.id} href={`/crews/${encodeURIComponent(c.id)}`} style={enter.style} className={cx("flex min-h-[64px] items-center gap-3 rounded-[14px] px-3 py-2 transition-colors hover:bg-white/[0.04]", enter.className)}>
             <CrewCrest name={c.name} size={44} />
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-1.5">

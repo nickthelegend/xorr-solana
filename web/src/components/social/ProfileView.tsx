@@ -277,7 +277,7 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
           <section className="rounded-panel bg-panel p-1.5">
             <h2 className="px-2.5 pb-1 pt-2.5 text-[13px] font-semibold">In {plural(t.crews.length, "crew")}</h2>
             {t.crews.slice(0, 4).map((c) => (
-              <Link key={c.id} href={`/crews?crew=${encodeURIComponent(c.id)}`} className="sx-lift flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 hover:bg-white/[0.04]">
+              <Link key={c.id} href={`/crews/${encodeURIComponent(c.id)}`} className="sx-lift flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2 hover:bg-white/[0.04]">
                 <CrewCrest name={c.name} size={30} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium">{c.name}</span>
@@ -570,7 +570,7 @@ function Crews({ trader, isMe }: { trader: TraderRead; isMe: boolean }) {
     <ul className="divide-y divide-line">
       {t.crews.map((c, i) => (
         <li key={c.id} {...rise(i)}>
-          <Link href={`/crews?crew=${encodeURIComponent(c.id)}`} className="flex min-h-[64px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
+          <Link href={`/crews/${encodeURIComponent(c.id)}`} className="flex min-h-[64px] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]">
             <CrewCrest name={c.name} size={40} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-semibold">{c.name}</span>
