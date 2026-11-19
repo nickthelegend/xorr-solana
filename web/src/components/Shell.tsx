@@ -6,6 +6,7 @@
  * signed-in wallet is registered with the executor (`GET /wallet`, then `POST /wallet/connect` when it differs), as the
  * Expo app does in `src/wallet/useHydrateWallet.ts`.
  */
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -17,11 +18,13 @@ import { age, price as fmtPrice, shortAddress, units } from "@/lib/format";
 import { activeAmount, setQuickBuy, useQuickBuy } from "@/lib/quickBuy";
 import { load, useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
-import { ChatHub } from "./ChatHub";
 import { Icon, type IconName } from "./Icon";
-import { SearchDialog } from "./SearchDialog";
 import { VenueLogo } from "./VenueLogo";
 import { CopyButton, Empty, Failure, Mark, Skeleton, Wordmark, cx } from "./ui";
+
+// The Chat hub and the search dialog load when first opened, not with every page.
+const ChatHub = dynamic(() => import("./ChatHub").then((m) => m.ChatHub), { ssr: false });
+const SearchDialog = dynamic(() => import("./SearchDialog").then((m) => m.SearchDialog), { ssr: false });
 
 type ShellCtx = { openChat: (seed?: string, agent?: string) => void; openDeposit: () => void };
 const Ctx = createContext<ShellCtx>({ openChat: () => {}, openDeposit: () => {} });
@@ -31,6 +34,7 @@ const NAV = [
   { href: "/", label: "Discover" },
   { href: "/trenches", label: "Trenches" },
   { href: "/predict", label: "Predict" },
+  { href: "/strategies", label: "Strategies" },
   { href: "/crews", label: "Crews" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/rewards", label: "Rewards" },
@@ -64,6 +68,32 @@ function useWalletSync() {
     };
   }, [authenticated, address]);
   return problem;
+}
+
+/**
+ * What waits for you in the inbox: unread direct messages (`GET /social/dm`, its `unread` total) plus follow requests
+ * (`GET /social/requests`). Null until both have answered, so a badge never shows a guess.
+ */
+export function useInboxCount(): number | null {
+  const dm = useApi("inbox:summary", xorr.inboxSummary, { refreshMs: 60_000, staleMs: 30_000 });
+  const req = useApi("inbox:requests", xorr.followRequests, { refreshMs: 120_000, staleMs: 60_000 });
+  if (!dm.data && !req.data) return null;
+  return (dm.data?.unread ?? 0) + (req.data?.requests.length ?? 0);
+}
+
+function CountBadge({ n, className }: { n: number | null; className?: string }) {
+  if (!n) return null;
+  return (
+    <span
+      className={cx(
+        "num inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-peri px-1 text-[10px] font-bold leading-none text-btn-ink",
+        className,
+      )}
+      aria-label={`${n} unread`}
+    >
+      {n > 99 ? "99+" : n}
+    </span>
+  );
 }
 
 function Popover({ open, onClose, children, className }: { open: boolean; onClose: () => void; children: ReactNode; className?: string }) {
@@ -108,7 +138,7 @@ function WalletMenu({ open, onToggle, onClose, onDeposit }: { open: boolean; onT
   const sol = bal.data?.holdings?.find((h) => h.symbol === "SOL")?.units;
   const usdc = bal.data?.holdings?.find((h) => h.symbol === "USDC")?.units;
   return (
-    <div className="relative hidden md:block">
+    <div className="relative hidden xl:block">
       <button
         type="button"
         aria-haspopup="menu"
@@ -329,12 +359,34 @@ function Glass({ name, size = 18 }: { name: string; size?: number }) {
   return <img src={`/art/icons/${name}.png`} alt="" width={size} height={size} className="shrink-0" style={{ width: size, height: size }} />;
 }
 
-function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** One row of the account menu: a glass icon, a label, and an optional count or hint on the right. */
+function MenuLink({ href, glass, label, onClose, right, active }: { href: string; glass: string; label: string; onClose: () => void; right?: ReactNode; active?: boolean }) {
+  return (
+    <Link
+      href={href}
+      onClick={onClose}
+      role="menuitem"
+      aria-current={active ? "page" : undefined}
+      className={cx(
+        "flex min-h-[40px] items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] outline-none transition-colors hover:bg-white/5 focus-visible:bg-white/[0.07] focus-visible:ring-1 focus-visible:ring-peri/60",
+        active && "text-peri",
+      )}
+    >
+      <Glass name={glass} />
+      <span className="flex-1">{label}</span>
+      {right}
+    </Link>
+  );
+}
+
+function AccountMenu({ open, onClose, unread }: { open: boolean; onClose: () => void; unread: number | null }) {
   const { address, email, mode, logout } = useAuth();
   const router = useRouter();
+  const path = usePathname();
   const profile = useApi(open ? "profile:me" : null, xorr.profile, { staleMs: 60_000 });
   const p = profile.data;
   const avatar = avatarSrc(p?.avatar);
+  const at = (href: string) => isActive(path, href);
   return (
     <Popover open={open} onClose={onClose} className="w-[300px] overflow-hidden">
       {/* The phone's profile header (2026-11-19): the banner of XORR's glass objects, the avatar over its edge. */}
@@ -342,14 +394,21 @@ function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) 
         <img src="/art/scenes/profile-banner.png" alt="" className="absolute inset-x-3 top-2 h-[60px] w-[calc(100%-24px)] object-contain" />
       </div>
       <div className="px-3 pb-3">
-        <div className="relative z-10 -mt-6 mb-2">
+        <div className="relative z-10 -mt-6 mb-2 flex items-end justify-between">
           {avatar ? (
-            <img src={avatar} alt="" width={48} height={48} className="h-12 w-12 rounded-full ring-4 ring-panel" />
+            <img src={avatar} alt="" width={48} height={48} className="h-12 w-12 rounded-full ring-4 ring-[#141414]" />
           ) : (
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-bg ring-4 ring-panel">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-bg ring-4 ring-[#141414]">
               <Mark size={26} />
             </span>
           )}
+          <Link
+            href="/u/me"
+            onClick={onClose}
+            className="inline-flex h-7 items-center rounded-full border border-line-strong px-2.5 text-[12px] font-medium text-ink-2 transition-colors hover:bg-white/5 hover:text-ink"
+          >
+            View profile
+          </Link>
         </div>
         <div className="text-[13px] font-semibold">{p?.displayName ?? email ?? "Signed in"}</div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-mute">
@@ -361,28 +420,30 @@ function AccountMenu({ open, onClose }: { open: boolean; onClose: () => void }) 
           <div className="mt-2 rounded bg-warn/10 px-2 py-1 text-[11px] text-warn">Developer session: cannot sign trades</div>
         )}
       </div>
-      <div className="px-1.5 pb-1.5">
-        <Link href="/rewards" onClick={onClose} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-white/5">
-          <Glass name="gem" /> Invites
-        </Link>
-        <Link href="/agents" onClick={onClose} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-white/5">
-          <Glass name="tab-agents" /> Your agents
-        </Link>
-        <Link href="/portfolio" onClick={onClose} className="flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] hover:bg-white/5">
-          <Glass name="pie" /> Portfolio
-        </Link>
+      <nav role="menu" aria-label="Account" className="scroll max-h-[min(60dvh,420px)] overflow-y-auto px-1.5 pb-1.5">
+        <MenuLink href="/u/me" glass="tab-home" label="Profile" onClose={onClose} active={path.startsWith("/u/")} />
+        <MenuLink href="/inbox" glass="chat" label="Inbox" onClose={onClose} active={at("/inbox") || at("/dm")} right={<CountBadge n={unread} />} />
+        <MenuLink href="/leaderboard" glass="star" label="Leaderboard" onClose={onClose} active={at("/leaderboard")} />
+        <MenuLink href="/agents" glass="tab-agents" label="Your agents" onClose={onClose} active={at("/agents")} />
+        <MenuLink href="/rewards" glass="gem" label="Invites and rewards" onClose={onClose} active={at("/rewards")} />
+        <div className="mx-2 my-1 h-px bg-line" />
+        <MenuLink href="/settings" glass="gear" label="Settings" onClose={onClose} active={at("/settings")} />
+        <MenuLink href="/safety" glass="shield" label="Safety" onClose={onClose} active={at("/safety")} />
+        <MenuLink href="/help" glass="lifebuoy" label="Help" onClose={onClose} active={at("/help")} />
+        <div className="mx-2 my-1 h-px bg-line" />
         <button
           type="button"
+          role="menuitem"
           onClick={async () => {
             onClose();
             await logout();
             router.replace("/login");
           }}
-          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] text-down hover:bg-white/5"
+          className="flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] text-down outline-none hover:bg-white/5 focus-visible:bg-white/[0.07]"
         >
           <Glass name="door" /> Sign out
         </button>
-      </div>
+      </nav>
     </Popover>
   );
 }
@@ -470,6 +531,7 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
   // The avatar picked on the phone (onboarding or Edit profile), on the account button (2026-11-19).
   const me = useApi("profile:me", xorr.profile, { staleMs: 60_000 });
   const myAvatar = avatarSrc(me.data?.avatar);
+  const unread = useInboxCount();
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
       <div className="flex h-[52px] items-center gap-2 px-3 lg:px-5">
@@ -481,8 +543,9 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             <Link
               key={n.href}
               href={n.href}
+              aria-current={isActive(path, n.href) ? "page" : undefined}
               className={cx(
-                "rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
+                "rounded-md px-2.5 py-1.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-peri/60",
                 isActive(path, n.href) ? "text-peri" : "text-ink hover:text-white/70",
               )}
             >
@@ -518,27 +581,48 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
             <span className="hidden sm:inline">Deposit</span>
           </button>
           <WalletMenu open={menu === "wallet"} onToggle={() => setMenu(menu === "wallet" ? null : "wallet")} onClose={() => setMenu(null)} onDeposit={onDeposit} />
-          <div className="relative hidden sm:block">
-            <button type="button" aria-label="Watchlist" onClick={() => setMenu(menu === "watch" ? null : "watch")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
+          <div className="relative hidden xl:block">
+            <button type="button" aria-label="Watchlist" aria-expanded={menu === "watch"} onClick={() => setMenu(menu === "watch" ? null : "watch")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
               <Icon name="star" size={15} />
             </button>
             <Watchlist open={menu === "watch"} onClose={() => setMenu(null)} />
           </div>
+          <Link
+            href="/inbox"
+            aria-label={unread ? `Inbox, ${unread} unread` : "Inbox"}
+            title="Inbox"
+            className={cx(
+              "relative hidden h-8 w-8 items-center justify-center rounded-full bg-raise transition-colors hover:bg-hover hover:text-ink sm:flex",
+              isActive(path, "/inbox") || isActive(path, "/dm") ? "text-peri" : "text-ink-2",
+            )}
+          >
+            <Icon name="chat" size={15} />
+            <CountBadge n={unread} className="absolute -right-1 -top-1 ring-2 ring-bg" />
+          </Link>
           <div className="relative">
-            <button type="button" aria-label="Notifications" onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
+            <button type="button" aria-label="Notifications" aria-expanded={menu === "bell"} onClick={() => setMenu(menu === "bell" ? null : "bell")} className="flex h-8 w-8 items-center justify-center rounded-full bg-raise text-ink-2 hover:bg-hover hover:text-ink">
               <Icon name="bell" size={15} />
             </button>
             <Notifications open={menu === "bell"} onClose={() => setMenu(null)} />
           </div>
           <div className="relative">
-            <button type="button" aria-label="Account" onClick={() => setMenu(menu === "account" ? null : "account")} className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 hover:text-ink">
+            <button
+              type="button"
+              aria-label="Account menu"
+              aria-haspopup="menu"
+              aria-expanded={menu === "account"}
+              onClick={() => setMenu(menu === "account" ? null : "account")}
+              className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-raise text-ink-2 ring-peri/60 hover:text-ink aria-expanded:ring-2"
+            >
               {myAvatar ? (
                 <img src={myAvatar} alt="" width={32} height={32} className="h-8 w-8" />
               ) : (
                 <Icon name="user" size={15} />
               )}
             </button>
-            <AccountMenu open={menu === "account"} onClose={() => setMenu(null)} />
+            {/* On a phone the inbox lives in this menu, so its count shows on the avatar. */}
+            {unread ? <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-peri ring-2 ring-bg sm:hidden" aria-hidden /> : null}
+            <AccountMenu open={menu === "account"} onClose={() => setMenu(null)} unread={unread} />
           </div>
         </div>
       </div>
@@ -548,8 +632,9 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
           <Link
             key={n.href}
             href={n.href}
+            aria-current={isActive(path, n.href) ? "page" : undefined}
             className={cx(
-              "shrink-0 rounded-md px-2.5 py-1 text-[13px] font-medium",
+              "flex h-9 shrink-0 items-center rounded-md px-3 text-[13px] font-medium",
               isActive(path, n.href) ? "bg-peri-tint text-peri" : "text-ink-2",
             )}
           >

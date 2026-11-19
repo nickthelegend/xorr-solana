@@ -34,9 +34,23 @@ export const xorr = {
   // Predict
   predictMarkets: (limit = 40) =>
     api.get<{ data: import("./predict").VenueMarket[]; venues: import("./predict").VenueStatus[] }>(`/predict/markets?limit=${limit}`),
+  /** A Triad market's chance over time, read from the venue's own fills (up to 8 markets). */
+  predictHistory: (markets: string[], window: "1d" | "1w" | "1m" | "all") =>
+    api.get<{
+      window: string;
+      series: Record<string, { marks: [number, number][]; complete: boolean; refreshedAt: string }>;
+      pending: string[];
+      source: string;
+    }>(`/predict/triad/history?markets=${markets.map(enc).join(",")}&window=${window}`),
   triadMarket: (market: string) =>
     api.get<{
       market: string;
+      address?: string;
+      event?: string | null;
+      eventTitle?: string | null;
+      category?: string | null;
+      startTs?: number;
+      outcomes?: { market: string; title: string; yesCents: number | null; noCents: number | null; tradable: boolean; volumeUsd: number; image: string | null }[];
       question: string;
       yesLabel?: string;
       noLabel?: string;
@@ -88,6 +102,10 @@ export const xorr = {
   checklist: () =>
     api.get<{ hasWallet: boolean; trades: number; copies: number; crews: number; devices: number; alerts: number }>("/me/checklist"),
   catchup: () => api.get<T.Catchup>("/catchup"),
+  /** Direct-message threads with the unread total across them (server/src/routes/social.ts). */
+  inboxSummary: () => api.get<{ threads: unknown[]; unread: number }>("/social/dm"),
+  /** Follow requests waiting on you. */
+  followRequests: () => api.get<{ requests: unknown[] }>("/social/requests"),
   watchlist: () => api.get<{ items: T.WatchItem[] }>("/watchlist/items"),
   saveWatchlist: (items: T.WatchItem[]) => api.put<{ items: T.WatchItem[] }>("/watchlist/items", { items }),
 

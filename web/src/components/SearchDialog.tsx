@@ -15,12 +15,21 @@ const KIND_LABEL = { memes: "Meme", stocks: "xStock", perps: "Perp" } as const;
 const PAGES: { label: string; href: string; icon: IconName; words: string }[] = [
   { label: "Discover", href: "/", icon: "globe", words: "discover markets home top trending" },
   { label: "Trenches", href: "/trenches", icon: "flame", words: "trenches memes new pairs pump" },
-  { label: "Predict", href: "/predict", icon: "target", words: "predict predictions markets odds" },
+  { label: "Predict", href: "/predict", icon: "target", words: "predict predictions markets odds polymarket" },
+  { label: "Strategies", href: "/strategies", icon: "layers", words: "strategies copy trading receipts follow" },
   { label: "Crews", href: "/crews", icon: "users", words: "crews chat calls groups" },
   { label: "Portfolio", href: "/portfolio", icon: "chart", words: "portfolio pnl positions wallet balance history" },
-  { label: "Agents arena", href: "/agents", icon: "robot", words: "agents ai arena trade with ai leaderboard fleet" },
+  { label: "Trade with AI", href: "/agents", icon: "robot", words: "agents ai arena trade with ai fleet bot" },
   { label: "Rewards", href: "/rewards", icon: "gift", words: "rewards invites referral beta codes" },
+  { label: "Profile", href: "/u/me", icon: "user", words: "profile me account avatar" },
+  { label: "Inbox", href: "/inbox", icon: "chat", words: "inbox messages dm direct requests" },
+  { label: "Leaderboard", href: "/leaderboard", icon: "trophy", words: "leaderboard top traders ranks" },
+  { label: "Settings", href: "/settings", icon: "settings", words: "settings preferences account" },
+  { label: "Safety", href: "/safety", icon: "lock", words: "safety limits kill switch security" },
+  { label: "Help", href: "/help", icon: "info", words: "help support faq docs" },
 ];
+/** Shown before anything is typed: the places people jump to most. */
+const QUICK = ["/", "/trenches", "/predict", "/strategies", "/portfolio", "/agents"];
 const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 type Hit =
@@ -36,13 +45,13 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
   const list = useRef<HTMLDivElement>(null);
   const hits = useMemo<Hit[]>(() => {
     const s = q.trim().toLowerCase();
-    const pages: Hit[] = s
-      ? PAGES.filter((p) => p.words.includes(s) || p.label.toLowerCase().includes(s)).map((p) => ({ type: "page", key: `page:${p.href}`, ...p }))
-      : [];
+    const pages: Hit[] = (
+      s ? PAGES.filter((p) => p.words.includes(s) || p.label.toLowerCase().includes(s)) : PAGES.filter((p) => QUICK.includes(p.href))
+    ).map((p) => ({ type: "page", key: `page:${p.href}`, ...p }));
     const markets: Hit[] = rows
       .filter((r) => matches(r, q))
       .slice(0, 40)
-      .map((r) => ({ type: "market", key: `${r.kind}:${r.market}`, href: marketHref(r.kind, r.market), row: r }));
+      .map((r) => ({ type: "market", key: `${r.kind}:${r.pool ?? r.market}`, href: marketHref(r.kind, r.market), row: r }));
     const pasted = q.trim();
     const mint: Hit[] =
       MINT.test(pasted) && !rows.some((r) => r.market === pasted)
@@ -119,7 +128,12 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
               No listed market or page matches &ldquo;{q}&rdquo;. Paste a Solana mint address to open any token.
             </p>
           ) : (
-            hits.map((h, i) => (
+            hits.map((h, i) => [
+              i === 0 || hits[i - 1]!.type !== h.type ? (
+                <div key={`head:${h.type}`} role="presentation" className="px-3 pb-1 pt-2.5 text-[11px] font-medium uppercase tracking-wide text-faint">
+                  {h.type === "page" ? (q.trim() ? "Pages" : "Jump to") : h.type === "mint" ? "Token" : q.trim() ? "Markets" : "Markets you can trade"}
+                </div>
+              ) : null,
               <button
                 key={h.key}
                 id={`search-${i}`}
@@ -129,7 +143,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 onMouseMove={() => i !== cursor && setCursor(i)}
                 onClick={() => open(i)}
-                className={cx("flex w-full items-center gap-3 px-3 py-2 text-left", i === cursor && "bg-white/[0.06]")}
+                className={cx("flex min-h-[44px] w-full items-center gap-3 px-3 py-2 text-left", i === cursor && "bg-white/[0.06]")}
               >
                 {h.type === "market" ? (
                   <>
@@ -168,8 +182,8 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                     </span>
                   </>
                 )}
-              </button>
-            ))
+              </button>,
+            ])
           )}
         </div>
         <div className="flex items-center gap-3 border-t border-line px-3 py-2 text-[11px] text-faint">
@@ -178,6 +192,9 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
           </span>
           <span>
             <kbd className="rounded bg-white/[0.06] px-1">Enter</kbd> open
+          </span>
+          <span className="hidden sm:inline">
+            <kbd className="rounded bg-white/[0.06] px-1">/</kbd> or <kbd className="rounded bg-white/[0.06] px-1">⌘K</kbd> opens this anywhere
           </span>
           <span className="ml-auto">{rows.length} markets listed</span>
         </div>
