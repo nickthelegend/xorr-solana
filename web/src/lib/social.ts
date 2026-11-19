@@ -454,7 +454,7 @@ export function permissionLine(s: PermissionState, running?: { agents: number; s
   if (s === "asking") return "Asking the chain what your agent may do.";
   if (s === "unknown") return "Anything you granted stays in force.";
   if (s === "disconnected") return "Reconnect to trade again. Your funds are untouched.";
-  if (s === "none") return "Nothing is granted yet, so nothing can trade.";
+  if (s === "none") return "Your agent can’t trade until you sign its limits.";
   if (s === "expired") return "It reached its end date. Grant again to continue.";
   if (s === "stopped") return "Nothing trades until you resume.";
   if (!running) return "Couldn’t count what is running.";

@@ -236,6 +236,23 @@ export default function SafetyPage() {
               </p>
             )}
           </div>
+
+          {/* How the permission works, in three lines. */}
+          <ul className="mt-auto w-full max-w-[420px] space-y-2 pt-8 text-left">
+            {[
+              { glass: "gauge", title: "A daily cap", line: "The most your agent can spend in a day." },
+              { glass: "clock", title: "A run time", line: "It stops by itself when the time is up." },
+              { glass: "shield", title: "A kill switch", line: "Hold it here to stop everything at once." },
+            ].map((x, i) => (
+              <li key={x.title} {...rise(i + 2, "sx-lift flex items-center gap-3 rounded-[14px] bg-raise/60 px-3.5 py-3")}>
+                <Glass name={x.glass} size={28} />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold">{x.title}</span>
+                  <span className="block text-[12px] text-mute">{x.line}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <div className="min-w-0 space-y-4">

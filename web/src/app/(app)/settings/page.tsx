@@ -281,7 +281,7 @@ export default function SettingsPage() {
           <Group id="help" title="Help and legal" note="A first draft in plain words. Not legal advice.">
             <Row glass="book" label="How XORR works" href="/help" />
             {(["terms", "privacy", "risk"] as const).map((k) => (
-              <Row key={k} glass={k === "terms" ? "document" : k === "privacy" ? "lock" : "warning"} label={LEGAL[k]!.title} sub={`Updated ${LEGAL[k]!.updated}`} onClick={() => setDoc(k)} />
+              <Row key={k} glass={k === "terms" ? "document" : k === "privacy" ? "lock" : "warning"} label={LEGAL[k]!.title} sub={LEGAL[k]!.updated} onClick={() => setDoc(k)} />
             ))}
           </Group>
 
@@ -338,7 +338,7 @@ function LegalDialog({ doc, onClose }: { doc: string; onClose: () => void }) {
         <div className="flex items-center gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-[17px] font-semibold">{d.title}</h2>
-            <p className="text-[12px] text-mute">Updated {d.updated}</p>
+            <p className="text-[12px] text-mute">{d.updated}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
             <Icon name="close" size={18} />
