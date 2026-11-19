@@ -48,8 +48,10 @@ export function Hero() {
           id="hero-title"
           className="mt-7 max-w-5xl text-balance text-[clamp(2.9rem,8vw,7rem)] font-semibold leading-[0.96] tracking-[-0.055em] text-ink"
         >
-          <WordsIn text="Your agent trades." start={80} />{" "}
-          <span className="text-accent">
+          <span className="block">
+            <WordsIn text="Your agent trades." start={80} />
+          </span>
+          <span className="block text-accent">
             <WordsIn text="You set limits." start={320} />
           </span>
         </h1>
