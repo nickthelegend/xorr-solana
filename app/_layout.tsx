@@ -12,6 +12,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/ui/Toast';
+import { TourOverlay } from '@/tour/TourOverlay';
 import { CallWatcher } from '@/crew/CallWatcher';
 import { BetaGuard } from '@/beta/BetaGuard';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -234,6 +235,8 @@ export default function RootLayout() {
         <ToastHost />
         </Frame>
         </ReachabilityProvider>
+        {/* The guided walkthrough (src/tour): over everything, the connection banner included, on phones only. */}
+        <PhoneTour />
       </SafeAreaProvider>
       </AppPrivyProvider>
     </GestureHandlerRootView>
@@ -254,6 +257,11 @@ function Frame({ children, overlay }: { children: React.ReactNode; overlay: Reac
       {overlay}
     </PhoneFrame>
   );
+}
+
+/** The walkthrough lives on the phone layout; a desktop window has its own shell and no tab bar to point at. */
+function PhoneTour() {
+  return useDesktop() ? null : <TourOverlay />;
 }
 
 /** The navigator itself, so a hidden route can render nothing while the guard navigates away. */

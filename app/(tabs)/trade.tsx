@@ -1,5 +1,6 @@
 /** Four discovery segments, one shared asset page and order sheet. All rows come from live adapters. */
 import React, { useCallback, useMemo, useState } from 'react';
+import { TourTarget } from '@/tour/TourTarget';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { prefetch, useCachedAsync } from '@/data/cache';
@@ -95,36 +96,40 @@ function Trade() {
   return (
     <Screen tabBar>
       {/* G3 level 1 in the header position (OKX's market tabs), the Discover deck's compass at the right end. */}
-      <TextTabs
-        testID="trade-kinds"
-        options={KINDS}
-        value={kind}
-        onChange={(k) => {
-          router.setParams({ kind: k });
-          setQuery({ kind: k, text: '' });
-        }}
-        style={{ height: 52 }}
-        right={
-          <Press
-            testID="trade-deck"
-            accessibilityRole="button"
-            accessibilityLabel="Swipe the market, card by card"
-            onPress={() => router.push('/deck')}
-            hitHeight={size.hit}
-            hitWidth={size.hit}
-            style={{
-              width: size.headerButton,
-              height: size.headerButton,
-              borderRadius: radius.full,
-              backgroundColor: colors.control,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="compass" size={18} color={colors.ink} />
-          </Press>
-        }
-      />
+      <TourTarget id="trade-kinds">
+        <TextTabs
+          testID="trade-kinds"
+          options={KINDS}
+          value={kind}
+          onChange={(k) => {
+            router.setParams({ kind: k });
+            setQuery({ kind: k, text: '' });
+          }}
+          style={{ height: 52 }}
+          right={
+            <TourTarget id="trade-deck">
+              <Press
+                testID="trade-deck"
+                accessibilityRole="button"
+                accessibilityLabel="Swipe the market, card by card"
+                onPress={() => router.push('/deck')}
+                hitHeight={size.hit}
+                hitWidth={size.hit}
+                style={{
+                  width: size.headerButton,
+                  height: size.headerButton,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.control,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="compass" size={18} color={colors.ink} />
+              </Press>
+            </TourTarget>
+          }
+        />
+      </TourTarget>
       <SearchField
         value={search}
         onChange={(text) => setQuery({ kind, text })}

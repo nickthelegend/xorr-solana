@@ -57,6 +57,7 @@ const GROUPS: { title: string; links: [string, string, IconName, string?][] }[] 
     title: 'App',
     links: [
       ['How XORR works', '/help', 'document'],
+      ['Take the tour', '/tour', 'compass'],
       ['Notifications', '/notifications', 'bell'],
       ['Settings', '/settings', 'gear'],
       ['xorrpad', '/pad', 'device'],
@@ -85,6 +86,7 @@ const GLASS: Record<string, GlassIconName> = {
   '/recovery': 'lifebuoy',
   '/return-funds': 'wallet',
   '/help': 'book',
+  '/tour': 'compass',
   '/notifications': 'bell',
   '/settings': 'gear',
   '/pad': 'device',

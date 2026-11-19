@@ -27,6 +27,8 @@ import { todayChange } from '@/nav/home';
 import { strategyMarket, type ListedStrategy } from '@/strategyMarket/api';
 import { KIND_LABEL, VERDICT_LABEL, daysLive, returnPct } from '@/strategyMarket/format';
 import { tourSeen } from '@/home/tour';
+import { TourTarget } from '@/tour/TourTarget';
+import { startTour, useTour } from '@/tour/store';
 import { markHomePaint } from '@/perf/probe';
 import {
   AssetMark,
@@ -87,13 +89,16 @@ export function SimpleHome() {
   useEffect(() => {
     if (!signedIn) return;
     let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The first time Home opens signed in on this phone, the guided walkthrough starts once the screen has risen in.
     void tourSeen().then((seen) => {
-      if (alive && !seen) router.push('/tour');
+      if (alive && !seen && !useTour.getState().active) timer = setTimeout(startTour, 700);
     });
     return () => {
       alive = false;
+      if (timer) clearTimeout(timer);
     };
-  }, [signedIn, router]);
+  }, [signedIn]);
 
   const held = (balance.data?.holdings ?? []).filter((h) => h.units > 0);
   // Nothing held yet: the most-traded stocks, live, so the first screen is still a market and not an empty card.
@@ -105,6 +110,7 @@ export function SimpleHome() {
           .slice(0, 4)
       : [];
   const logos = useLogos([...held.map((h) => h.symbol), ...popular.map((r) => r.symbol)]);
+  const me = useCachedAsync('profile:me', () => profileApi.me().catch(() => null), []);
   if (hydrated && walletChecked && !wallet) return <Redirect href="/welcome" />;
 
   const change = !history.loading && !history.error ? todayChange(history.data?.points, new Date()) : null;
@@ -114,7 +120,6 @@ export function SimpleHome() {
   const running = agent.label === 'Running';
   const dayChange = new Map((stocks.data?.rows ?? []).map((r) => [r.symbol, r.change24hPct]));
   const cards = (strategies.data?.strategies ?? []).slice(0, 4);
-  const me = useCachedAsync('profile:me', () => profileApi.me().catch(() => null), []);
   const inkOnCard = colors.brandCardInk;
 
   return (
@@ -123,20 +128,22 @@ export function SimpleHome() {
       <PullToFind onOpen={() => router.push('/find')} onLayout={markHomePaint} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 140 }}>
         {/* Sanctum's top row: the mascot avatar (the wallet), and two round light buttons. */}
         <Rise index={0} style={{ height: 56, flexDirection: 'row', alignItems: 'center' }}>
-          <Press
-            testID="home-wallet"
-            accessibilityRole="button"
-            accessibilityLabel="Open wallet"
-            hitHeight={size.hit}
-            hitWidth={size.hit}
-            onPress={() => router.push('/you')}
-            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brandCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}
-          >
-            {/* The avatar they picked settles in once; a new pick re-keys it. */}
-            <PopIn key={me.data?.avatar ?? 'agent'}>
-              <Image source={avatarFor(me.data?.avatar) ?? AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
-            </PopIn>
-          </Press>
+          <TourTarget id="home-wallet">
+            <Press
+              testID="home-wallet"
+              accessibilityRole="button"
+              accessibilityLabel="Open wallet"
+              hitHeight={size.hit}
+              hitWidth={size.hit}
+              onPress={() => router.push('/you')}
+              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brandCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}
+            >
+              {/* The avatar they picked settles in once; a new pick re-keys it. */}
+              <PopIn key={me.data?.avatar ?? 'agent'}>
+                <Image source={avatarFor(me.data?.avatar) ?? AGENT_ART} style={{ width: 40, height: 40 }} contentFit="cover" />
+              </PopIn>
+            </Press>
+          </TourTarget>
           {/* Clashy's greeting (2026-11-19): who this is, once they have picked a handle. */}
           <View style={{ flex: 1, marginLeft: space.s10, minWidth: 0 }}>
             {me.data?.handle ? (
@@ -161,60 +168,62 @@ export function SimpleHome() {
 
         {/* The one brand-coloured card: the balance centred, today's move, the agent's chip; the agent spills out. */}
         <Rise index={1} style={{ marginTop: space.s10 }}>
-          <Press
-            testID="home-balance"
-            accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
-            onPress={() => {
-              selectionTick();
-              toggle();
-              AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
-            }}
-            style={{
-              height: 212,
-              borderRadius: 28,
-              backgroundColor: colors.brandCard,
-              alignItems: 'center',
-              paddingTop: space.s38,
-              gap: space.s4,
-            }}
-          >
-            {balance.loading ? (
-              <Placeholder height={space.s44} width={180} />
-            ) : (
-              // The balance rolls in at its true value, and hands changed digits over when money moves.
-              <RollingNumber value={total !== null ? money(total) : '—'} variant="displayL" color={inkOnCard} split roll />
-            )}
-            <Text variant="meta" color={alpha(inkOnCard, 0.72)}>
-              {hidden
-                ? 'Balance hidden'
-                : change !== null
-                  ? `${money(change, { signed: true })}${changePct !== null ? ` (${percent(changePct)})` : ''} today`
-                  : balance.error
-                    ? 'Balance didn’t load'
-                    : 'Your money, on Solana'}
-            </Text>
+          <TourTarget id="home-balance">
             <Press
+              testID="home-balance"
               accessibilityRole="button"
-              accessibilityLabel="Open your agent"
-              onPress={() => router.push('/agent-home')}
+              accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+              onPress={() => {
+                selectionTick();
+                toggle();
+                AccessibilityInfo.announceForAccessibility(hidden ? 'Balance shown' : 'Balance hidden');
+              }}
               style={{
-                marginTop: space.s12,
-                flexDirection: 'row',
+                height: 212,
+                borderRadius: 28,
+                backgroundColor: colors.brandCard,
                 alignItems: 'center',
-                gap: space.s6,
-                height: 30,
-                paddingHorizontal: space.s12,
-                borderRadius: radius.full,
-                backgroundColor: alpha(inkOnCard, 0.14),
+                paddingTop: space.s38,
+                gap: space.s4,
               }}
             >
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(inkOnCard, 0.45) }} />
-              <Text variant="label" color={inkOnCard}>
-                {running ? 'Agent trading' : agent.label === 'Checking' ? 'Checking your agent' : 'Agent paused'}
+              {balance.loading ? (
+                <Placeholder height={space.s44} width={180} />
+              ) : (
+                // The balance rolls in at its true value, and hands changed digits over when money moves.
+                <RollingNumber value={total !== null ? money(total) : '—'} variant="displayL" color={inkOnCard} split roll />
+              )}
+              <Text variant="meta" color={alpha(inkOnCard, 0.72)}>
+                {hidden
+                  ? 'Balance hidden'
+                  : change !== null
+                    ? `${money(change, { signed: true })}${changePct !== null ? ` (${percent(changePct)})` : ''} today`
+                    : balance.error
+                      ? 'Balance didn’t load'
+                      : 'Your money, on Solana'}
               </Text>
+              <Press
+                accessibilityRole="button"
+                accessibilityLabel="Open your agent"
+                onPress={() => router.push('/agent-home')}
+                style={{
+                  marginTop: space.s12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.s6,
+                  height: 30,
+                  paddingHorizontal: space.s12,
+                  borderRadius: radius.full,
+                  backgroundColor: alpha(inkOnCard, 0.14),
+                }}
+              >
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(inkOnCard, 0.45) }} />
+                <Text variant="label" color={inkOnCard}>
+                  {running ? 'Agent trading' : agent.label === 'Checking' ? 'Checking your agent' : 'Agent paused'}
+                </Text>
+              </Press>
             </Press>
-          </Press>
+          </TourTarget>
           {/* Sanctum's mascot spills over the card's lower left edge. */}
           <Image
             source={AGENT_ART}
@@ -226,9 +235,11 @@ export function SimpleHome() {
         </Rise>
 
         {/* Sanctum's two grey pills. */}
-        <Rise index={2} style={{ flexDirection: 'row', gap: space.s10, marginTop: space.s34 }}>
-          <Pill icon="plus" label="Add money" onPress={() => router.push('/deposit')} />
-          <Pill icon="swap" label="Trade" onPress={() => router.push('/trade')} />
+        <Rise index={2} style={{ marginTop: space.s34 }}>
+          <TourTarget id="home-actions" style={{ flexDirection: 'row', gap: space.s10 }}>
+            <Pill icon="plus" label="Add money" onPress={() => router.push('/deposit')} />
+            <Pill icon="swap" label="Trade" onPress={() => router.push('/trade')} />
+          </TourTarget>
         </Rise>
 
         {/* The assets, Sanctum's roomy rows, arriving one after another. */}

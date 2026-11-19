@@ -11,6 +11,7 @@
  * Every line is read live: the agent's state from chain, its last runs, your subscriptions, the listings and your crews.
  */
 import React from 'react';
+import { TourTarget } from '@/tour/TourTarget';
 import { ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -71,42 +72,44 @@ export function AgentsHome() {
 
         {/* The XORR agent's brand card: what it is doing, and the two things you do with it. */}
         <Rise index={1} style={{ marginTop: space.s10 }}>
-          <View style={{ borderRadius: 28, backgroundColor: colors.brandCard, padding: space.s20, paddingLeft: 128, minHeight: 176, gap: space.s6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(ink, 0.45) }} />
-              <Text variant="label" color={alpha(ink, 0.75)}>
-                {status.label === 'Running' ? 'Trading' : status.label}
+          <TourTarget id="agent-card">
+            <View style={{ borderRadius: 28, backgroundColor: colors.brandCard, padding: space.s20, paddingLeft: 128, minHeight: 176, gap: space.s6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: running ? colors.up : alpha(ink, 0.45) }} />
+                <Text variant="label" color={alpha(ink, 0.75)}>
+                  {status.label === 'Running' ? 'Trading' : status.label}
+                </Text>
+              </View>
+              <Text variant="section" color={ink}>
+                XORR Agent
               </Text>
+              <Text variant="meta" color={alpha(ink, 0.75)} numberOfLines={2}>
+                {signedOut ? 'Ask it anything about the markets' : (line ?? (running ? 'Watching the markets for you' : 'Not trading right now'))}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: space.s8, marginTop: space.s8 }}>
+                <Press
+                  accessibilityRole="button"
+                  accessibilityLabel="Chat with your XORR agent"
+                  onPress={() => showChat(null)}
+                  style={{ height: 36, paddingHorizontal: space.s16, borderRadius: radius.full, backgroundColor: ink, justifyContent: 'center' }}
+                >
+                  <Text variant="pill" color={colors.brandCard}>
+                    Chat
+                  </Text>
+                </Press>
+                <Press
+                  accessibilityRole="button"
+                  accessibilityLabel="Agent limits and kill switch"
+                  onPress={() => router.push('/agent-home')}
+                  style={{ height: 36, paddingHorizontal: space.s16, borderRadius: radius.full, backgroundColor: alpha(ink, 0.14), justifyContent: 'center' }}
+                >
+                  <Text variant="pill" color={ink}>
+                    Limits
+                  </Text>
+                </Press>
+              </View>
             </View>
-            <Text variant="section" color={ink}>
-              XORR Agent
-            </Text>
-            <Text variant="meta" color={alpha(ink, 0.75)} numberOfLines={2}>
-              {signedOut ? 'Ask it anything about the markets' : (line ?? (running ? 'Watching the markets for you' : 'Not trading right now'))}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: space.s8, marginTop: space.s8 }}>
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel="Chat with your XORR agent"
-                onPress={() => showChat(null)}
-                style={{ height: 36, paddingHorizontal: space.s16, borderRadius: radius.full, backgroundColor: ink, justifyContent: 'center' }}
-              >
-                <Text variant="pill" color={colors.brandCard}>
-                  Chat
-                </Text>
-              </Press>
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel="Agent limits and kill switch"
-                onPress={() => router.push('/agent-home')}
-                style={{ height: 36, paddingHorizontal: space.s16, borderRadius: radius.full, backgroundColor: alpha(ink, 0.14), justifyContent: 'center' }}
-              >
-                <Text variant="pill" color={ink}>
-                  Limits
-                </Text>
-              </Press>
-            </View>
-          </View>
+          </TourTarget>
           <Image
             source={AGENT_ART}
             pointerEvents="none"
@@ -143,32 +146,34 @@ export function AgentsHome() {
           })
         ) : (
           <Text variant="meta" style={{ paddingVertical: space.s8 }}>
-            Nothing yet. Pick a strategy below and your agent trades it inside your limits.
+            Nothing copied yet
           </Text>
         )}
 
-        {/* Sanctum's Library cards. */}
-        <Rise index={3}>
-          <Section title="Copy a strategy" action={{ label: 'See all', onPress: () => router.push('/market') }} />
-        </Rise>
-        {listed.loading && !listed.data ? (
-          <Placeholder height={200} />
-        ) : cards.length ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: space.s12, paddingHorizontal: space.gutter }}
-            style={{ marginHorizontal: -space.gutter }}
-          >
-            {cards.map((s, i) => (
-              <ListRise key={s.id} index={i} from={3}>
-                <StrategyCard s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
-              </ListRise>
-            ))}
-          </ScrollView>
-        ) : (
-          <Text variant="meta">{listed.error ? 'Strategies didn’t load' : 'No strategies listed yet'}</Text>
-        )}
+        {/* Sanctum's Library cards; the guided walkthrough lights the section. */}
+        <TourTarget id="agent-strategies">
+          <Rise index={3}>
+            <Section title="Copy a strategy" action={{ label: 'See all', onPress: () => router.push('/market') }} />
+          </Rise>
+          {listed.loading && !listed.data ? (
+            <Placeholder height={200} />
+          ) : cards.length ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: space.s12, paddingHorizontal: space.gutter }}
+              style={{ marginHorizontal: -space.gutter }}
+            >
+              {cards.map((s, i) => (
+                <ListRise key={s.id} index={i} from={3}>
+                  <StrategyCard s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+                </ListRise>
+              ))}
+            </ScrollView>
+          ) : (
+            <Text variant="meta">{listed.error ? 'Strategies didn’t load' : 'No strategies listed yet'}</Text>
+          )}
+        </TourTarget>
 
         {/* Your crews. */}
         <Rise index={4}>
@@ -197,7 +202,7 @@ export function AgentsHome() {
           ))
         ) : (
           <Text variant="meta" style={{ paddingVertical: space.s8 }}>
-            Callers post calls; copy them at your size.
+            No crews yet
           </Text>
         )}
       </ScrollView>

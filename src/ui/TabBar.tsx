@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { arrival, duration, timing, useReducedMotion } from './motion';
 import { Press } from './Press';
+import { TourTarget } from '@/tour/TourTarget';
 import { Text } from './Text';
 import { TabGlyph } from './TabIcons';
 import { colors, space } from './tokens';
@@ -17,6 +18,8 @@ export const TAB_ORDER: readonly TabKey[] = ['home', 'trade', 'agent', 'you'];
 
 const BAR_H = 60;
 const ITEM_H = 50;
+/** A walkthrough wrapper takes the item's place in the row: a share of the width at the item's height. */
+const TOUR_SLOT = { flex: 1, height: ITEM_H } as const;
 /** Where the mark under the open place starts and ends: nothing, to itself. */
 const MARK_FROM = 0;
 const GLYPH = 26;
@@ -99,40 +102,47 @@ export function TabBar({
           <Item label="Home" place selected={home} onPress={onHome} reduced={reduced}>
             <TabGlyph name="home" on={home} />
           </Item>
-          <Item label="Markets" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
-            <TabGlyph name="markets" on={active === 'trade'} />
-          </Item>
-          <Item
-            label="Agents"
-            place
-            selected={active === 'agent'}
-            onPress={onAgent}
-            reduced={reduced}
-            badge={agentBadge}
-          >
-            <TabGlyph name="agents" on={active === 'agent'} />
-          </Item>
+          {/* The guided walkthrough (src/tour) lights these two; the wrappers hold the item's own size. */}
+          <TourTarget id="tab-markets" style={TOUR_SLOT}>
+            <Item label="Markets" place selected={active === 'trade'} onPress={onTrade} reduced={reduced}>
+              <TabGlyph name="markets" on={active === 'trade'} />
+            </Item>
+          </TourTarget>
+          <TourTarget id="tab-agents" style={TOUR_SLOT}>
+            <Item
+              label="Agents"
+              place
+              selected={active === 'agent'}
+              onPress={onAgent}
+              reduced={reduced}
+              badge={agentBadge}
+            >
+              <TabGlyph name="agents" on={active === 'agent'} />
+            </Item>
+          </TourTarget>
         </View>
         {onPlus ? (
-          <Press
-            testID="tab-plus"
-            onPress={onPlus}
-            accessibilityRole="button"
-            accessibilityLabel="Quick actions"
-            hitHeight={BAR_H}
-            style={{
-              width: BAR_H,
-              height: BAR_H,
-              borderRadius: BAR_H / 2,
-              backgroundColor: colors.accent,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Svg width={22} height={22} viewBox="0 0 24 24">
-              <Path d="M12 4.5v15M4.5 12h15" stroke={colors.accentInk} strokeWidth={2.6} strokeLinecap="round" />
-            </Svg>
-          </Press>
+          <TourTarget id="tab-plus">
+            <Press
+              testID="tab-plus"
+              onPress={onPlus}
+              accessibilityRole="button"
+              accessibilityLabel="Quick actions"
+              hitHeight={BAR_H}
+              style={{
+                width: BAR_H,
+                height: BAR_H,
+                borderRadius: BAR_H / 2,
+                backgroundColor: colors.accent,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Path d="M12 4.5v15M4.5 12h15" stroke={colors.accentInk} strokeWidth={2.6} strokeLinecap="round" />
+              </Svg>
+            </Press>
+          </TourTarget>
         ) : null}
       </View>
     </Animated.View>
