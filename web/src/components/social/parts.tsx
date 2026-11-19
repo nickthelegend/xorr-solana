@@ -357,13 +357,21 @@ export function SlideTabs<T extends string>({ value, onChange, items, className 
   useLayoutEffect(() => {
     const measure = () => {
       const el = wrap.current?.querySelector<HTMLElement>('[aria-selected="true"]');
-      if (el) setBar({ x: el.offsetLeft + 8, w: Math.max(0, el.offsetWidth - 16) });
+      if (!el) return;
+      const x = el.offsetLeft + 8;
+      const w = Math.max(0, el.offsetWidth - 16);
+      // Only a real move sets state, so a re-render with a fresh items array never loops.
+      setBar((b) => (b && b.x === x && b.w === w ? b : { x, w }));
     };
     measure();
+    // Each tab is watched too: a count loading into a label ("Calls" → "Calls 3") moves the tabs after it.
     const ro = new ResizeObserver(measure);
-    if (wrap.current) ro.observe(wrap.current);
+    if (wrap.current) {
+      ro.observe(wrap.current);
+      wrap.current.querySelectorAll('[role="tab"]').forEach((el) => ro.observe(el));
+    }
     return () => ro.disconnect();
-  }, [value, items]);
+  }, [value, items.length]);
   return (
     <div ref={wrap} role="tablist" className={cx("relative flex items-center gap-1", className)}>
       {items.map((it) => {
