@@ -472,26 +472,28 @@ four other agents used the same machine; the host was swapping. Treat latencies 
 - **Load test** (`scripts/loadtest/run.sh`, 100 users, 30 s ramp + 240 s hold, the v2 mix; details in
   `docs/v2/LOAD-TEST-2026-11-19.md`):
 
-  | | Run 1 (before) | Run 2 (deadline + last-scan caching) | Run 3 (+ World metadata cache) |
-  | --- | --- | --- | --- |
-  | Requests, rate | 7,626 in 291 s, 26.2 req/s | 7,437 in 294 s, 25.3 req/s | 7,679 in 293 s, 26.2 req/s |
-  | Errors | 1.49 % | 0.35 % | 0.18 % (all GeckoTerminal refusals on meme token pages) |
-  | Non-held p50 / p95 / p99 | 4 / 666 / 4,999 ms | 5 / 276 / 3,137 ms | 4 / 165 / 4,823 ms |
-  | `/predict/markets` | 47.7 % timeouts, p50 27.8 s | 0 errors, p95 6.1 s (deadline) | 0 errors, p95 6.0 s (deadline; see below) |
-  | Server CPU mean / p95 (of one core) | 12.7 % / 37.4 % | 15.8 % / 47.0 % | 9.2 % / 35.7 % |
-  | Server memory mean / max | 422 / 456 MiB | 384 / 415 MiB | 371 / 389 MiB |
-  | Postgres connections max | 13 | 13 | 13 |
-  | Crew post-to-reader p95 | 1,479 ms | 1,358 ms | 1,186 ms |
+  | | Run 1 (before) | Run 2 (deadline, last-scan caching) | Run 3 (+ World metadata) | Run 4 (+ `/health` from last probe) |
+  | --- | --- | --- | --- | --- |
+  | Requests, rate | 7,626 in 291 s, 26.2 req/s | 7,437 in 294 s, 25.3 req/s | 7,679 in 293 s, 26.2 req/s | 8,027 in 294 s, 27.3 req/s |
+  | Errors | 1.49 % | 0.35 % | 0.18 % | 0.02 % (no meme token pages this run) |
+  | Non-held p50 / p95 / p99 | 4 / 666 / 4,999 ms | 5 / 276 / 3,137 ms | 4 / 165 / 4,823 ms | **5 / 61 / 494 ms** |
+  | `/predict/markets` | 47.7 % timeouts, p50 27.8 s | p95 6.1 s (deadline) | p95 6.0 s (deadline) | **p50 10 ms, p95 77 ms** |
+  | `/health` p95 | 3,513 ms | 566 ms | 2,682 ms | **14 ms** |
+  | Server CPU mean / p95 (of one core) | 12.7 % / 37.4 % | 15.8 % / 47.0 % | 9.2 % / 35.7 % | 13.9 % / 37.6 % |
+  | Server memory mean / max | 422 / 456 MiB | 384 / 415 MiB | 371 / 389 MiB | 401 / 439 MiB |
+  | Postgres connections max | 13 | 13 | 13 | 13 |
+  | Crew post-to-reader p95 | 1,479 ms | 1,358 ms | 1,186 ms | 1,176 ms |
 
-  In a fourth, shorter run (100 users, 100 s hold) the Predict list measured p50 9 ms, p95 40 ms once World's first
-  ranking had landed (~20 s after boot); in run 3 that first ranking never finished on the throttled public RPC, so every
-  list waited the deadline and answered without World. Cheap DB-backed reads stayed at p95 11–22 ms client-side and
-  8–22 ms in the server's own log throughout.
+  In runs 2 and 3 the Predict list sat at its 6 s deadline because World's first ranking had not finished on the
+  throttled public RPC (the limit is per client IP and shared with everything else on the Mac); once it lands, as in
+  run 4 and a short probe run, the list answers in milliseconds with every venue. The slowest endpoint left is
+  `/perps/quote` (p95 1.2–9 s across runs): eight venues' own APIs and the public RPC on every quote.
 
 - **First bottleneck:** not CPU, memory or Postgres, but reads on the public mainnet RPC and keyless APIs on the request
-  path: the combined Predict list waited for World's ranking sweep, pm-AMM scanned per request, GeckoTerminal allows
-  about 10 calls a minute. Fixed: a per-venue deadline on the combined list and last-result caching for pm-AMM and
-  World (`81960b8`, `2f3bcf9`, `d2ab11b`). Not fixable in code: the public RPC's and GeckoTerminal's keyless limits,
+  path: the combined Predict list waited for World's ranking sweep, pm-AMM scanned per request, `/health` callers waited
+  on a slow Pyth read, GeckoTerminal allows about 10 calls a minute. Fixed: a per-venue deadline on the combined list,
+  last-result caching for pm-AMM and World, and `/health` from the last finished probe (`81960b8`, `2f3bcf9`, `d2ab11b`,
+  `e704f2b`). Not fixable in code: the public RPC's and GeckoTerminal's keyless limits,
   which are shared per client IP; the fix is a paid RPC on the venue `*_RPC` variables (§10).
 - **Two copies, one database:** a second `all` process stood by on the scheduler lock, and a crew message posted on one
   copy woke a held read on the other in about 0.1 s.
@@ -556,15 +558,15 @@ four other agents used the same machine; the host was swapping. Treat latencies 
 
 ## 9. Scaling path
 
-**Measured at 100 users:** 25–26 req/s for 100 people with the app open and browsing (about 0.25 req/s each); the
+**Measured at 100 users:** 25–27 req/s for 100 people with the app open and browsing (about 0.25 req/s each); the
 server used 9–16 % of one core on average (p95 36–47 %) and at most 456 MiB; Postgres idled at 13 connections. CPU per
-request, from the three runs: **0.35–0.6 % of a core per req/s** of this mix (9.2 ÷ 26.2, 12.7 ÷ 26.2, 15.8 ÷ 25.3;
-the spread is the host's own load). Everything below takes the high end and is an **Estimate**: it assumes CPU grows
+request, from the four runs: **0.35–0.6 % of a core per req/s** of this mix (9.2 ÷ 26.2, 12.7 ÷ 26.2, 13.9 ÷ 27.3,
+15.8 ÷ 25.3; the spread is the host's own load). Everything below takes the high end and is an **Estimate**: it assumes CPU grows
 linearly with requests and the mix stays the same.
 
 | Open at once | Requests | Server | Postgres | Mainnet reads | Auth | Breaks first |
 | --- | --- | --- | --- | --- | --- | --- |
-| **100** (testnet) | 25–26 req/s (measured) | One `XORR_ROLE=all`, 768 MB cap (measured peak 456 MiB) | One small instance, 13 connections (measured) | A Helius plan for the venue `*_RPC` variables: the public RPC refused list scans at this load (measured) | Privy Free | Keyless upstreams (measured) |
+| **100** (testnet) | 25–27 req/s (measured) | One `XORR_ROLE=all`, 768 MB cap (measured peak 456 MiB) | One small instance, 13 connections (measured) | A Helius plan for the venue `*_RPC` variables: the public RPC refused list scans at this load (measured) | Privy Free | Keyless upstreams (measured) |
 | **1,000** | ~250 req/s if all are open; ~50 if one in five is | ~1.5 cores ⇒ 2 API copies + 1 worker (`infra/prod`) | 2 × 12 + 13 = 37 connections (code arithmetic) | Each copy runs its own list scans and caches: about 2–3× the background RPC load | **Privy Core, $299/month from the 500th MAU** (vendor) | The Privy cost step; per-process rate limits become N× looser |
 | **10,000** | ~2,500 req/s all open; ~500 at one in five | ~15 cores ⇒ 8+ API copies | 100+ direct connections: put a transaction pooler under the query pool and keep `LISTEN` and the advisory lock on direct sessions (today `db/index.ts` uses the unpooled URL for the pool too) | Helius Business ($499, 200 req/s, vendor) or a dedicated node; move list scans into the worker and serve lists from Postgres, so N copies do not scan N times | Above 2,499 MAU: the next Privy tier's price was not read | The scheduler: ≤ 20 strategies per 30 s tick, run one after another (code) — at ~2 s a run, 20 runs fill 40 s, the next tick is skipped, and one leader manages at most ~1,200 runs an hour, so runs must go parallel across wallets |
 
