@@ -40,6 +40,7 @@ import { isSolana } from '@/chain';
 import { stoppedDetail, useKillSwitch } from '@/wallet/useKillSwitch';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebSafety } from '@/web/safety/WebSafety';
+import { Rise } from '@/ui/Rise';
 
 const KILL_SWITCH_ART = require('../assets/art/scenes/kill-switch.png');
 
@@ -107,7 +108,7 @@ function Safety() {
           contentContainerStyle={{ paddingBottom: space.s16, gap: space.s12 }}
         >
           {/* Sanctum's security sheet (2026-11-19): the shield, the state and what it means, centred, before any detail. */}
-          <View style={{ alignItems: 'center', paddingTop: space.s12 }}>
+          <Rise index={0} style={{ alignItems: 'center', paddingTop: space.s12 }}>
             {/* The agent at its stop button (2026-11-19 ChatGPT scene); dimmed while there is no live permission to stop. */}
             <Image
               source={KILL_SWITCH_ART}
@@ -115,8 +116,8 @@ function Safety() {
               resizeMode="contain"
               accessibilityIgnoresInvertColors
             />
-          </View>
-          <View>
+          </Rise>
+          <Rise index={1}>
           <View
             style={{
               flexDirection: 'row',
@@ -198,25 +199,27 @@ function Safety() {
                   : killExplanation(killed, running, unusable, granted, expired)}
             </Text>
           )}
-          </View>
+          </Rise>
           {/* Today's cap used and the time left, while the permission can trade: a stopped or ended one has neither. */}
           {live ? (
-            <Panel>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-                <Ring
-                  fraction={spent}
-                  value={capUsedFigure(spent)}
-                  label="Cap used"
-                  accessibilityLabel={`Cap used, ${spent === undefined ? 'unknown' : capUsedFigure(spent)}`}
-                />
-                <Ring
-                  fraction={term}
-                  value={left.figure}
-                  label="Time left"
-                  accessibilityLabel={`Time left, ${left.words}`}
-                />
-              </View>
-            </Panel>
+            <Rise index={2}>
+              <Panel>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+                  <Ring
+                    fraction={spent}
+                    value={capUsedFigure(spent)}
+                    label="Cap used"
+                    accessibilityLabel={`Cap used, ${spent === undefined ? 'unknown' : capUsedFigure(spent)}`}
+                  />
+                  <Ring
+                    fraction={term}
+                    value={left.figure}
+                    label="Time left"
+                    accessibilityLabel={`Time left, ${left.words}`}
+                  />
+                </View>
+              </Panel>
+            </Rise>
           ) : null}
 
           {/*
@@ -228,35 +231,39 @@ function Safety() {
           ) : asking ? (
             <Placeholder height={110} style={{ borderRadius: radius.panel }} />
           ) : record || chainPolicy ? (
-            <Panel title="Permission" sub="As the chain holds it" mark={<PanelIcon name="key" />}>
-              <PanelRow
-                label="Your wallet"
-                value={
-                  <Text variant="rowValue" color={colors.ink55} selectable>
-                    {ownerShown ? shortAddress(ownerShown) : '—'}
-                  </Text>
-                }
-              />
-              <PanelRow
-                label="Agent key"
-                value={
-                  <Text variant="rowValue" color={colors.ink55} selectable>
-                    {delegateShown ? shortAddress(delegateShown) : '—'}
-                  </Text>
-                }
-              />
-              {/*
-                On Solana the key holds an SPL approval: it can move the approved USDC, and only that (2026-09-19). Its own
-                line in full (2026-09-25): cut to one line it lost the half that says what the key may sell.
-              */}
-              <Text variant="meta" color={colors.ink40}>
-                {isSolana ? 'The agent key can spend your approved USDC and sell your stock tokens.' : 'The agent key can’t withdraw.'}
-              </Text>
-            </Panel>
+            <Rise index={3}>
+              <Panel title="Permission" sub="As the chain holds it" mark={<PanelIcon name="key" />}>
+                <PanelRow
+                  label="Your wallet"
+                  value={
+                    <Text variant="rowValue" color={colors.ink55} selectable>
+                      {ownerShown ? shortAddress(ownerShown) : '—'}
+                    </Text>
+                  }
+                />
+                <PanelRow
+                  label="Agent key"
+                  value={
+                    <Text variant="rowValue" color={colors.ink55} selectable>
+                      {delegateShown ? shortAddress(delegateShown) : '—'}
+                    </Text>
+                  }
+                />
+                {/*
+                  On Solana the key holds an SPL approval: it can move the approved USDC, and only that (2026-09-19). Its own
+                  line in full (2026-09-25): cut to one line it lost the half that says what the key may sell.
+                */}
+                <Text variant="meta" color={colors.ink40}>
+                  {isSolana ? 'The agent key can spend your approved USDC and sell your stock tokens.' : 'The agent key can’t withdraw.'}
+                </Text>
+              </Panel>
+            </Rise>
           ) : unreadable ? null : (
-            <Panel title="Permission" sub="Choose what an agent may spend, and for how long" mark={<PanelIcon name="key" />}>
-              <Button label="Set limits" variant="secondary" onPress={() => router.push('/delegate')} style={{ marginTop: space.s6 }} />
-            </Panel>
+            <Rise index={3}>
+              <Panel title="Permission" sub="Choose what your agent may spend, and for how long" mark={<PanelIcon name="key" />}>
+                <Button label="Set limits" variant="secondary" onPress={() => router.push('/delegate')} style={{ marginTop: space.s6 }} />
+              </Panel>
+            </Rise>
           )}
 
           {/* The deadline the contract enforces whether or not anyone is watching — only when it is close. */}
@@ -268,79 +275,83 @@ function Safety() {
 
           {/* What the contract can still pull, and the way to take it back. Only when something is approved. */}
           {approvals && heldApprovals.length > 0 ? (
-            <Panel title="Token approvals" mark={<PanelIcon name="receipt" />}>
-              <View style={{ gap: space.s10, marginTop: space.s4 }}>
-                {heldApprovals.map((t) => (
-                  <View
-                    key={t.address}
-                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s10 }}
-                  >
-                    <View style={{ flexShrink: 1 }}>
-                      <Text variant="rowPrimary">{t.symbol}</Text>
-                      {/*
-                        The number, not the word: "Limited" tells nobody whether they are comfortable with it. Only a
-                        number the executor actually sent — `Number(null)` is 0, which read "Up to 0.0000".
-                      */}
-                      <Text variant="footnote" color={colors.ink55}>
-                        {t.unlimited
-                          ? 'No limit'
-                          : typeof t.display === 'string' && t.display.trim() !== '' && Number.isFinite(Number(t.display))
-                            ? `Up to ${quantity(Number(t.display), Number(t.display) >= 1 ? 2 : 4)}`
-                            : 'Limited'}
-                      </Text>
+            <Rise index={4}>
+              <Panel title="Token approvals" mark={<PanelIcon name="receipt" />}>
+                <View style={{ gap: space.s10, marginTop: space.s4 }}>
+                  {heldApprovals.map((t) => (
+                    <View
+                      key={t.address}
+                      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s10 }}
+                    >
+                      <View style={{ flexShrink: 1 }}>
+                        <Text variant="rowPrimary">{t.symbol}</Text>
+                        {/*
+                          The number, not the word: "Limited" tells nobody whether they are comfortable with it. Only a
+                          number the executor actually sent — `Number(null)` is 0, which read "Up to 0.0000".
+                        */}
+                        <Text variant="footnote" color={colors.ink55}>
+                          {t.unlimited
+                            ? 'No limit'
+                            : typeof t.display === 'string' && t.display.trim() !== '' && Number.isFinite(Number(t.display))
+                              ? `Up to ${quantity(Number(t.display), Number(t.display) >= 1 ? 2 : 4)}`
+                              : 'Limited'}
+                        </Text>
+                      </View>
+                      <Button
+                        label="Revoke"
+                        variant="ghost"
+                        loading={revoking === `${approvals.spender}:${t.symbol}`}
+                        onPress={() => revokeApproval(t, approvals.spender)}
+                      />
                     </View>
-                    <Button
-                      label="Revoke"
-                      variant="ghost"
-                      loading={revoking === `${approvals.spender}:${t.symbol}`}
-                      onPress={() => revokeApproval(t, approvals.spender)}
-                    />
-                  </View>
-                ))}
-              </View>
-            </Panel>
+                  ))}
+                </View>
+              </Panel>
+            </Rise>
           ) : null}
 
           {signedOut ? null : (
-            <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
-              {/* The Privy wallet policy is the Base build's; Solana has no policy row (`src/nav/solanaRoutes.ts`). */}
-              {shownHere('/policy') ? (
+            <Rise index={5}>
+              <Panel padding={space.s8} style={{ paddingHorizontal: space.s16 }}>
+                {/* The Privy wallet policy is the Base build's; Solana has no policy row (`src/nav/solanaRoutes.ts`). */}
+                {shownHere('/policy') ? (
+                  <PanelRow
+                    icon="shield"
+                    label="Wallet policy"
+                    // A policy nobody could read is not a policy that is off, and not a row to leave out.
+                    value={privy.error ? '—' : privy.data ? (privy.data.enforced ? 'On' : 'Off') : '· · ·'}
+                    tone="muted"
+                    onPress={() => router.push('/policy')}
+                  />
+                ) : null}
                 <PanelRow
-                  icon="shield"
-                  label="Wallet policy"
-                  // A policy nobody could read is not a policy that is off, and not a row to leave out.
-                  value={privy.error ? '—' : privy.data ? (privy.data.enforced ? 'On' : 'Off') : '· · ·'}
+                  icon="send"
+                  label="Allowlist"
+                  // A count the executor has not given is not zero addresses.
+                  value={
+                    allowlistError
+                      ? '—'
+                      : allowlistLoading
+                        ? '· · ·'
+                        : addresses.length === 1
+                          ? '1 address'
+                          : `${addresses.length} addresses`
+                  }
                   tone="muted"
-                  onPress={() => router.push('/policy')}
+                  onPress={() => router.push('/allowlist')}
                 />
-              ) : null}
-              <PanelRow
-                icon="send"
-                label="Allowlist"
-                // A count the executor has not given is not zero addresses.
-                value={
-                  allowlistError
-                    ? '—'
-                    : allowlistLoading
-                      ? '· · ·'
-                      : addresses.length === 1
-                        ? '1 address'
-                        : `${addresses.length} addresses`
-                }
-                tone="muted"
-                onPress={() => router.push('/allowlist')}
-              />
-              <PanelRow
-                icon="eye"
-                label="Recovery"
-                value={
-                  <Text variant="rowValue" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
-                    {recoveryBackedUp ? 'Done' : 'Review'}
-                  </Text>
-                }
-                onPress={() => router.push('/recovery')}
-              />
-            </Panel>
+                <PanelRow
+                  icon="eye"
+                  label="Recovery"
+                  value={
+                    <Text variant="rowValue" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
+                      {recoveryBackedUp ? 'Done' : 'Review'}
+                    </Text>
+                  }
+                  onPress={() => router.push('/recovery')}
+                />
+              </Panel>
+            </Rise>
           )}
         </ScrollView>
       </Fill>

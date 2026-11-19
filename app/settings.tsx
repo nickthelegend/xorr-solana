@@ -42,6 +42,7 @@ import { useVoice } from '@/chat/voice';
 import { NotSignedIn, errorText } from '@/data/apiError';
 import { VersionRow } from '@/about/VersionRow';
 import { VenueLogo } from '@/ui/VenueLogo';
+import { Rise } from '@/ui/Rise';
 
 const SETTING_ROW = 54;
 const TONE_OPTIONS = TONES.map((t) => ({ value: t.id, label: t.label }));
@@ -163,7 +164,7 @@ function PhoneSettings() {
       <Fill style={{ marginTop: space.s12 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s20, paddingBottom: space.s30 }}>
           {signedOut ? null : (
-            <Group title="Wallet">
+            <Group title="Wallet" index={0}>
               <PanelRow
                 icon={wallet ? undefined : 'assets'}
                 mark={wallet ? <WalletMark address={wallet.address} size={22} /> : undefined}
@@ -203,7 +204,7 @@ function PhoneSettings() {
             </Group>
           )}
           {signedOut ? (
-            <Group title="Explore">
+            <Group title="Explore" index={0}>
               <PanelRow mark={<GlassIcon name="compass" />} label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
             </Group>
           ) : null}
@@ -214,7 +215,7 @@ function PhoneSettings() {
                 The permission as the chain has it: "Not granted" before any grant, never the slider's unsigned cap, and
                 the cap that was signed (`dailyCapUsd` off the delegation itself).
               */}
-              <Group title="Permission">
+              <Group title="Permission" index={1}>
                 <PanelRow
                   mark={<GlassIcon name="shield" />}
                   label="Status"
@@ -257,7 +258,7 @@ function PhoneSettings() {
                 />
               </Group>
 
-              <Group title="Voice">
+              <Group title="Voice" index={2}>
                 <Segmented options={TONE_OPTIONS} value={tone} onChange={setTone} height={size.segThumbSm} />
                 <Text variant="meta" style={{ marginTop: space.s12 }}>
                   {/* With no language model nothing speaks in any tone: the choice is kept for when one exists, and says so. */}
@@ -269,24 +270,24 @@ function PhoneSettings() {
             </>
           )}
 
-          <Group title="Notifications">
+          <Group title="Notifications" index={3}>
             {/* Named for where it goes. It read "Notifications" and opened Alerts. */}
             <PanelRow mark={<GlassIcon name="bell" />} label="Alerts" value="Manage" tone="muted" onPress={() => router.push('/alerts')} />
             <PanelRow mark={<GlassIcon name="gem" />} label="XORR Pro" value="Coming soon · no billing yet" tone="muted" />
           </Group>
 
-          <Group title="Help">
+          <Group title="Help" index={4}>
             <PanelRow mark={<GlassIcon name="book" />} label="How XORR works" onPress={() => router.push('/help' as never)} />
             <PanelRow mark={<GlassIcon name="chat" />} label="Send feedback" onPress={() => router.push('/feedback?from=%2Fsettings' as never)} />
           </Group>
 
-          <Group title="Legal">
+          <Group title="Legal" index={5}>
             <PanelRow mark={<GlassIcon name="document" />} label="Terms" onPress={() => router.push('/legal/terms')} />
             <PanelRow mark={<GlassIcon name="lock" />} label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
             <PanelRow mark={<GlassIcon name="warning" />} label="Risk disclosure" onPress={() => router.push('/legal/risk')} />
           </Group>
 
-          <Group title="Session">
+          <Group title="Session" index={6}>
             {signedOut ? (
               <PanelRow mark={<GlassIcon name="key" />} label="Sign in" onPress={signIn} />
             ) : (
@@ -312,7 +313,7 @@ function PhoneSettings() {
           </Group>
 
           {/* Which code this is, and whether the server runs the same (FEATURES.md #53, `src/about/VersionRow.tsx`). */}
-          <Group title="About">
+          <Group title="About" index={7}>
             <VersionRow height={SETTING_ROW} />
           </Group>
         </ScrollView>
@@ -321,15 +322,15 @@ function PhoneSettings() {
   );
 }
 
-/** Sanctum's settings group (2026-11-19): a section title over one grey card. */
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+/** Sanctum's settings group (2026-11-19): a section title over one grey card, rising in on its beat. */
+function Group({ title, index = 0, children }: { title: string; index?: number; children: React.ReactNode }) {
   return (
-    <View style={{ gap: space.s8 }}>
+    <Rise index={index} style={{ gap: space.s8 }}>
       <Text variant="section">{title}</Text>
       <Panel padding={space.s12} style={{ paddingHorizontal: space.s16 }}>
         {children}
       </Panel>
-    </View>
+    </Rise>
   );
 }
 
