@@ -20,12 +20,32 @@ export function ownerKey(value: string): PublicKey {
   if (!PublicKey.isOnCurve(key.toBytes())) throw new MemeError('Invalid wallet public key', 400);
   return key;
 }
+/**
+ * The mainnet connection meme reads use: `MEMES_RPC`, else this server's RPC when it is mainnet, else the public endpoint.
+ *
+ * `SOLANA_RPC_URL` is the server's own chain. Off mainnet it is a local validator, the fork or devnet, and reading meme
+ * mints and pools there answered 409 "Memes require Solana mainnet-beta" (found running the Docker stack against the
+ * Mac's validator, 2026-11-19). It is skipped when it is not mainnet; `MEMES_RPC` pointing elsewhere still refuses.
+ */
 export async function connection(): Promise<Connection> {
-  const endpoint =
-    process.env.MEMES_RPC || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+  if (process.env.MEMES_RPC) return connectTo(process.env.MEMES_RPC);
+  const own = process.env.SOLANA_RPC_URL;
+  if (own) {
+    try {
+      return await connectTo(own);
+    } catch (e) {
+      if (!(e instanceof MemeError && e.status === 409)) throw e;
+    }
+  }
+  return connectTo('https://api.mainnet-beta.solana.com');
+}
+/** Endpoints that answered for another chain; remembered, since a URL's chain does not change while the process runs. */
+const notMainnet = new Set<string>();
+async function connectTo(endpoint: string): Promise<Connection> {
+  if (notMainnet.has(endpoint)) throw new MemeError('Memes require Solana mainnet-beta', 409);
   return cached(`mainnet:${endpoint}`, 300_000, async () => {
     const conn = new Connection(
-      process.env.MEMES_RPC || process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com',
+      endpoint,
       {
         commitment: 'confirmed',
         disableRetryOnRateLimit: true,
@@ -39,8 +59,10 @@ export async function connection(): Promise<Connection> {
       },
     );
     try {
-      if ((await conn.getGenesisHash()) !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d')
+      if ((await conn.getGenesisHash()) !== '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d') {
+        notMainnet.add(endpoint);
         throw new MemeError('Memes require Solana mainnet-beta', 409);
+      }
     } catch (e) {
       if (e instanceof MemeError) throw e;
       throw new MemeError('Mainnet RPC unavailable');

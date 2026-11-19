@@ -37,8 +37,28 @@ export function walletKey(value: string | undefined, setup: string): string {
 // Only exported public configuration is consumed; no dotenv, wallet providers or key files.
 const connections = new Map<string, { at: number; promise: Promise<Connection> }>();
 export const PUBLIC_MAINNET_RPC = 'https://api.mainnet-beta.solana.com';
+/**
+ * A genesis-checked mainnet connection for a venue's reads: the venue's own variable, else this server's RPC, else the
+ * public mainnet endpoint.
+ *
+ * `SOLANA_RPC_URL` is this server's own chain, and off mainnet (localnet, the fork, devnet) that is not mainnet. The
+ * fallback used it anyway, so with SOLANA_RPC_URL pointing at a local validator every on-chain venue read (pm-AMM,
+ * Velocity, Adrena, GMTrade, Jupiter Perps…) failed with "Perps require Solana mainnet-beta RPC" (found running the
+ * Docker stack against the Mac's validator, 2026-11-19). The server's own RPC is now skipped when it is not mainnet. A
+ * venue variable that points anywhere but mainnet still fails loudly: that one is a configuration mistake.
+ */
 export async function mainnetConnection(variable = 'SOLANA_RPC_URL'): Promise<Connection> {
-  return connectionFor(process.env[variable] || process.env.SOLANA_RPC_URL || PUBLIC_MAINNET_RPC);
+  const venue = variable === 'SOLANA_RPC_URL' ? undefined : process.env[variable];
+  if (venue) return connectionFor(venue);
+  const own = process.env.SOLANA_RPC_URL;
+  if (own) {
+    try {
+      return await connectionFor(own);
+    } catch (e) {
+      if (!(e instanceof NotMainnetRpc)) throw e;
+    }
+  }
+  return connectionFor(PUBLIC_MAINNET_RPC);
 }
 /**
  * Program-account scans only. Some app relays carry no getProgramAccounts; the public
@@ -60,7 +80,14 @@ export async function withScanConnection<T>(
   }
   throw failure instanceof Error ? new Error('Mainnet program-account scan unavailable') : failure;
 }
+/**
+ * Endpoints that answered for a chain other than mainnet (2026-11-19). A URL's chain does not become mainnet while the
+ * process runs, so it is remembered and refused at once instead of asked again on every venue read.
+ */
+const notMainnet = new Set<string>();
+export class NotMainnetRpc extends Error {}
 async function connectionFor(endpoint: string): Promise<Connection> {
+  if (notMainnet.has(endpoint)) throw new NotMainnetRpc('Perps require Solana mainnet-beta RPC');
   const hit = connections.get(endpoint);
   if (hit && Date.now() - hit.at < 60_000) return hit.promise;
   const entry = { at: Date.now(), promise: connectMainnet(endpoint) };
@@ -88,7 +115,10 @@ async function connectMainnet(endpoint: string): Promise<Connection> {
   } catch {
     throw new Error('Mainnet RPC unavailable');
   }
-  if (genesis !== MAINNET_GENESIS) throw new Error('Perps require Solana mainnet-beta RPC');
+  if (genesis !== MAINNET_GENESIS) {
+    notMainnet.add(endpoint);
+    throw new NotMainnetRpc('Perps require Solana mainnet-beta RPC');
+  }
   return c;
 }
 
