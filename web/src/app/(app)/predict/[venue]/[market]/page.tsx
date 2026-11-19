@@ -137,7 +137,8 @@ function ChanceChart({ series, names }: { series: { id: string; marks: [number, 
         })}
         {tHover != null && <span className="num ml-auto text-faint">{fmtDate(tHover * 1000)}</span>}
       </div>
-      <div className="relative">
+      {/* The lines stop short of the right edge, so the percent labels never sit on them. */}
+      <div className="relative pr-10">
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
@@ -164,13 +165,13 @@ function ChanceChart({ series, names }: { series: { id: string; marks: [number, 
         </svg>
         <div className="pointer-events-none absolute inset-y-0 right-0 flex flex-col justify-between py-0 text-[10px] text-faint">
           {[100, 75, 50, 25, 0].map((g) => (
-            <span key={g} className="num -translate-y-1/2 bg-panel/70 pl-1 first:translate-y-0 last:-translate-y-full">
+            <span key={g} className="num -translate-y-1/2 pl-1 first:translate-y-0 last:-translate-y-full">
               {g}%
             </span>
           ))}
         </div>
       </div>
-      <div className="num mt-1 flex justify-between text-[10px] text-faint">
+      <div className="num mt-1 flex justify-between pr-10 text-[10px] text-faint">
         <span>{fmtDate(t0 * 1000)}</span>
         <span>{fmtDate(t1 * 1000)}</span>
       </div>
