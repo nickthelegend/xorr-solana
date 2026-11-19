@@ -38,7 +38,6 @@ import {
   PanelIcon,
   Screen,
   SignInPrompt,
-  SplitFigure,
   Text,
   TextTabs,
   TimeChips,
@@ -50,6 +49,10 @@ import {
   space,
 } from '@/ui';
 import { HeaderIcon } from '@/trade/AssetDetail';
+import { ListRise } from '@/ui/ListRise';
+import { Rise } from '@/ui/Rise';
+import { RollingNumber } from '@/ui/RollingNumber';
+import { TabFade } from '@/ui/TabFade';
 
 const EMPTY_WALLET = require('../assets/art/empty-wallet.png');
 
@@ -111,10 +114,11 @@ function PhonePortfolio() {
         contentContainerStyle={{ gap: space.s14, paddingTop: space.s8, paddingBottom: space.s30 }}
       >
         {/* §16, fomo's value block and Robinhood's chart: the value, its move, the line full-bleed, the range. */}
-        <View style={{ gap: space.s12 }}>
+        <Rise index={0} style={{ gap: space.s12 }}>
           <View style={{ gap: space.s2 }}>
             <Text variant="label">Account value</Text>
-            <SplitFigure variant="displayL">{last == null ? '\u2014' : money(last)}</SplitFigure>
+            {/* Rolls in at its true value, and hands changed digits over when it moves. */}
+            <RollingNumber value={last == null ? '\u2014' : money(last)} variant="displayL" split roll />
             {change != null ? (
               <Price variant="pill" tone={pnlTone(change)} figure="own">
                 {`${signed(change)}${first ? ` (${percent((change / first) * 100)})` : ''} this ${range === 'ALL' ? 'history' : range === '1D' ? 'day' : range === '1W' ? 'week' : 'month'}`}
@@ -148,95 +152,105 @@ function PhonePortfolio() {
             value={range}
             onChange={setRange}
           />
-        </View>
+        </Rise>
 
-        <Panel title="Where it sits" sub={alloc.total > 0 ? `${money(alloc.total)} across ${alloc.classes.filter((c) => (c.value ?? 0) > 0).length} places` : undefined} mark={<PanelIcon name="pie" />}>
-          {alloc.loading && !alloc.total ? (
-            <Placeholder height={120} />
-          ) : (
-            <>
-              <AllocationBar classes={alloc.classes} total={alloc.total} />
-              <View>
-                {alloc.classes.map((c) => (
-                  <ListRow
-                    key={c.key}
-                    style={{ minHeight: 56 }}
-                    mark={<View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: classColor(c.key) }} />}
-                    title={c.label}
-                    meta={c.error ? 'Could not be read' : c.note}
-                    value={
-                      c.key === 'perps'
-                        ? undefined
-                        : c.value == null
-                          ? '\u2014'
-                          : money(c.value)
-                    }
-                    valueFigure="own"
-                    change={
-                      c.key === 'perps' && c.pnl != null ? { label: signed(c.pnl), tone: pnlTone(c.pnl) } : null
-                    }
-                    valueMeta={
-                      c.key === 'perps' ? (
-                        c.pnl == null ? <Text variant="meta">{c.count ? '\u2014' : 'None open'}</Text> : undefined
-                      ) : c.value != null && alloc.total > 0 && c.value > 0 ? (
-                        <Text variant="meta">{`${Math.round((c.value / alloc.total) * 100)}%`}</Text>
-                      ) : undefined
-                    }
+        <Rise index={1}>
+          <Panel title="Where it sits" sub={alloc.total > 0 ? `${money(alloc.total)} across ${alloc.classes.filter((c) => (c.value ?? 0) > 0).length} places` : undefined} mark={<PanelIcon name="pie" />}>
+            {alloc.loading && !alloc.total ? (
+              <Placeholder height={120} />
+            ) : (
+              <>
+                <AllocationBar classes={alloc.classes} total={alloc.total} />
+                <View>
+                  {alloc.classes.map((c, i) => (
+                    <ListRise key={c.key} index={i} from={1}>
+                      <ListRow
+                        style={{ minHeight: 56 }}
+                        mark={<View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: classColor(c.key) }} />}
+                        title={c.label}
+                        meta={c.error ? 'Could not be read' : c.note}
+                        value={
+                          c.key === 'perps'
+                            ? undefined
+                            : c.value == null
+                              ? '\u2014'
+                              : money(c.value)
+                        }
+                        valueFigure="own"
+                        change={
+                          c.key === 'perps' && c.pnl != null ? { label: signed(c.pnl), tone: pnlTone(c.pnl) } : null
+                        }
+                        valueMeta={
+                          c.key === 'perps' ? (
+                            c.pnl == null ? <Text variant="meta">{c.count ? '\u2014' : 'None open'}</Text> : undefined
+                          ) : c.value != null && alloc.total > 0 && c.value > 0 ? (
+                            <Text variant="meta">{`${Math.round((c.value / alloc.total) * 100)}%`}</Text>
+                          ) : undefined
+                        }
+                      />
+                    </ListRise>
+                  ))}
+                </View>
+              </>
+            )}
+          </Panel>
+        </Rise>
+
+        <Rise index={2}>
+          <Panel title="Profit and loss" mark={<PanelIcon name="pulse" />}>
+            <TextTabs
+              options={[
+                { value: 'unrealized', label: 'Unrealized' },
+                { value: 'realized', label: 'Realized' },
+              ]}
+              value={pnlTab}
+              onChange={setPnlTab}
+            />
+            <TabFade tab={pnlTab}>
+              {pnlTab === 'realized' ? (
+                <View>
+                  <PnlLine label="Stocks" value={totals.anyUsd ? signed(totals.usd) : null} tone={totals.anyUsd ? totals.usd : null} note={totals.anyUsd ? 'Sales at average cost' : 'Nothing sold yet'} />
+                  <PnlLine
+                    label="Memes"
+                    value={totals.anySol ? `${totals.sol >= 0 ? '+' : '\u2212'}${solAmount(Math.abs(totals.sol))}` : null}
+                    tone={totals.anySol ? totals.sol : null}
+                    note="In SOL"
                   />
-                ))}
-              </View>
-            </>
-          )}
-        </Panel>
+                </View>
+              ) : (
+                <View>
+                  <PnlLine label="Stocks" value={unrealisedStocks == null ? null : signed(unrealisedStocks)} tone={unrealisedStocks} note={unrealisedStocks == null ? 'No held stock with a known cost' : 'Held, against what you paid'} />
+                  <PnlLine label="Perps" value={perps?.pnl == null ? null : signed(perps.pnl)} tone={perps?.pnl ?? null} note={perps?.count ? `${perps.count} open, as the venues report` : 'None open'} />
+                </View>
+              )}
+            </TabFade>
+            {totals.incomplete ? <NoticeRow text="Some figures are partial" onInfo={() => router.push('/trades')} /> : null}
+          </Panel>
+        </Rise>
 
-        <Panel title="Profit and loss" mark={<PanelIcon name="pulse" />}>
-          <TextTabs
-            options={[
-              { value: 'unrealized', label: 'Unrealized' },
-              { value: 'realized', label: 'Realized' },
-            ]}
-            value={pnlTab}
-            onChange={setPnlTab}
-          />
-          {pnlTab === 'realized' ? (
-            <View>
-              <PnlLine label="Stocks" value={totals.anyUsd ? signed(totals.usd) : null} tone={totals.anyUsd ? totals.usd : null} note={totals.anyUsd ? 'Sales at average cost' : 'Nothing sold yet'} />
-              <PnlLine
-                label="Memes"
-                value={totals.anySol ? `${totals.sol >= 0 ? '+' : '\u2212'}${solAmount(Math.abs(totals.sol))}` : null}
-                tone={totals.anySol ? totals.sol : null}
-                note="In SOL"
-              />
-            </View>
-          ) : (
-            <View>
-              <PnlLine label="Stocks" value={unrealisedStocks == null ? null : signed(unrealisedStocks)} tone={unrealisedStocks} note={unrealisedStocks == null ? 'No held stock with a known cost' : 'Held, against what you paid'} />
-              <PnlLine label="Perps" value={perps?.pnl == null ? null : signed(perps.pnl)} tone={perps?.pnl ?? null} note={perps?.count ? `${perps.count} open, as the venues report` : 'None open'} />
-            </View>
-          )}
-          {totals.incomplete ? <NoticeRow text="Some figures are partial" onInfo={() => router.push('/trades')} /> : null}
-        </Panel>
-
-        <Panel title="Latest trades" mark={<PanelIcon name="receipt" />} action={{ label: 'All', onPress: () => router.push('/trades') }}>
-          {alloc.fills.error ? (
-            <NoticeRow text="Trades didn\u2019t load" onAction={alloc.fills.reload} />
-          ) : fills.length ? (
-            fills.slice(0, 4).map((f) => (
-              <ListRow
-                key={f.signature}
-                title={fillTitle(f)}
-                meta={new Date(f.landedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                value={fillNotional(f) ?? undefined}
-                valueFigure="own"
-                onPress={() => router.push({ pathname: '/position/[id]', params: { id: f.signature, kind: 'fill' } })}
-              />
-            ))
-          ) : (
-            <Text variant="meta" style={{ paddingVertical: space.s8 }}>
-              No trades yet
-            </Text>
-          )}
-        </Panel>
+        <Rise index={3}>
+          <Panel title="Latest trades" mark={<PanelIcon name="receipt" />} action={{ label: 'All', onPress: () => router.push('/trades') }}>
+            {alloc.fills.error ? (
+              <NoticeRow text="Trades didn\u2019t load" onAction={alloc.fills.reload} />
+            ) : fills.length ? (
+              fills.slice(0, 4).map((f, i) => (
+                <ListRise key={f.signature} index={i} from={3}>
+                  <ListRow
+                    title={fillTitle(f)}
+                    meta={new Date(f.landedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    value={fillNotional(f) ?? undefined}
+                    valueFigure="own"
+                    onPress={() => router.push({ pathname: '/position/[id]', params: { id: f.signature, kind: 'fill' } })}
+                  />
+                </ListRise>
+              ))
+            ) : (
+              <Text variant="meta" style={{ paddingVertical: space.s8 }}>
+                No trades yet
+              </Text>
+            )}
+          </Panel>
+        </Rise>
       </ScrollView>
     </Screen>
   );

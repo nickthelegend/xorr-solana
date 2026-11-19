@@ -238,7 +238,7 @@ export function LuckPanel({ luck, walkForward }: { luck: Luck; walkForward?: Bac
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
         <VerdictBadge verdict={luck.verdict} small={false} />
         <Text variant="secondarySm" color={colors.ink55} figure="market">
-          Deflated Sharpe {ratio(luck.deflatedSharpe)}
+          Skill score {ratio(luck.deflatedSharpe)}
         </Text>
       </View>
       <Text variant="body" color={colors.ink}>

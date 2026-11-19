@@ -34,10 +34,12 @@ import { strategyMarket, type InstrumentKind, type MarketSort, type Verdict } fr
 import { instrumentSymbol } from '@/strategyMarket/format';
 import { MarketRow } from '@/strategyMarket/parts';
 import { StrategyCard } from '@/home/SimpleHome';
+import { ListRise } from '@/ui/ListRise';
 
 const SORTS: readonly { value: MarketSort; label: string }[] = [
   { value: 'forward_return', label: 'Proven live' },
-  { value: 'deflated_sharpe', label: 'Deflated Sharpe' },
+  // The deflated Sharpe ratio: return for the risk, with luck taken out.
+  { value: 'deflated_sharpe', label: 'Skill score' },
   { value: 'subscribers', label: 'Subscribers' },
   { value: 'drawdown', label: 'Drawdown' },
 ];
@@ -144,7 +146,9 @@ export default function StrategyMarket() {
                 contentContainerStyle={{ paddingHorizontal: space.gutter, gap: space.s12, paddingTop: space.s12 }}
               >
                 {featured.map((s, i) => (
-                  <StrategyCard key={s.id} s={s} index={i} rank={i + 1} onPress={() => router.push(`/market/${s.id}`)} />
+                  <ListRise key={s.id} index={i}>
+                    <StrategyCard s={s} index={i} rank={i + 1} onPress={() => router.push(`/market/${s.id}`)} />
+                  </ListRise>
                 ))}
               </ScrollView>
             ) : null}
@@ -155,13 +159,9 @@ export default function StrategyMarket() {
                 </Text>
               ) : null}
               {rest.map((s, i) => (
-                <MarketRow
-                  key={s.id}
-                  s={s}
-                  logos={logos}
-                  last={i === rest.length - 1}
-                  onPress={() => router.push(`/market/${s.id}`)}
-                />
+                <ListRise key={s.id} index={i} from={featured.length ? 1 : 0}>
+                  <MarketRow s={s} logos={logos} last={i === rest.length - 1} onPress={() => router.push(`/market/${s.id}`)} />
+                </ListRise>
               ))}
               <Text variant="label" color={colors.ink45} style={{ marginTop: space.s16 }}>
                 {`${list.data?.total ?? rows.length} listed \u00B7 Past performance says nothing about tomorrow.`}
