@@ -94,7 +94,7 @@ export function SubscribeDialog({
           </div>
           <div>
             <Fact label="Budget" value={usd(done.budgetUsdc)} />
-            <Fact label="Price" value={priceLabel(done.price)} />
+            <Fact label="Price" value={priceLabel(done.price)} text />
             <Fact label="Started" value={dayTime(done.startedAt)} last />
           </div>
         </div>
@@ -132,8 +132,8 @@ export function SubscribeDialog({
     >
       <div className="space-y-5">
         <div>
-          <Fact label="Price" value={priceLabel(strategy.price)} />
-          <Fact label="Trades" value={`${strategy.instrument.label} · ${sideText(strategy.side, leverage)}`} last />
+          <Fact label="Price" value={priceLabel(strategy.price)} text />
+          <Fact label="Trades" value={`${strategy.instrument.label} · ${sideText(strategy.side, leverage)}`} last text />
         </div>
         <AmountField
           label="Budget"

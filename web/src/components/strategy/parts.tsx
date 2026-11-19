@@ -73,9 +73,9 @@ export function InstrumentMark({
 const VERDICT_TONE: Record<Verdict, "peri" | "mute" | "warn"> = { robust: "peri", fragile: "mute", "likely luck": "warn" };
 
 export function VerdictBadge({ verdict, className }: { verdict: Verdict | null | undefined; className?: string }) {
-  if (!verdict) return <Badge className={className}>Unscored</Badge>;
+  if (!verdict) return <Badge className={cx("shrink-0 whitespace-nowrap", className)}>Unscored</Badge>;
   return (
-    <Badge tone={VERDICT_TONE[verdict]} className={className}>
+    <Badge tone={VERDICT_TONE[verdict]} className={cx("shrink-0 whitespace-nowrap", className)}>
       {VERDICT_LABEL[verdict]}
     </Badge>
   );
@@ -115,12 +115,15 @@ export function Fact({
   tone,
   hint,
   last,
+  text,
 }: {
   label: ReactNode;
   value: ReactNode;
   tone?: "up" | "down" | "flat" | "peri" | "warn";
   hint?: string;
   last?: boolean;
+  /** A value in words rather than a figure: no tabular digits. */
+  text?: boolean;
 }) {
   return (
     <div className={cx("flex min-h-[40px] items-center justify-between gap-4 py-2", !last && "border-b border-line")}>
@@ -129,7 +132,8 @@ export function Fact({
       </span>
       <span
         className={cx(
-          "num shrink-0 text-right text-[13px] font-medium",
+          "shrink-0 text-right text-[13px] font-medium",
+          !text && "num",
           tone === "up" ? "text-up" : tone === "down" ? "text-down" : tone === "peri" ? "text-peri" : tone === "warn" ? "text-warn" : "text-ink",
         )}
       >
@@ -147,6 +151,7 @@ export function StatTile({
   tone,
   icon,
   art,
+  tag,
   className,
   children,
 }: {
@@ -156,6 +161,8 @@ export function StatTile({
   tone?: "up" | "down" | "flat";
   icon?: IconName;
   art?: string;
+  /** Where the figure comes from ("live", "backtest"), as a small tag beside the label. */
+  tag?: string;
   className?: string;
   children?: ReactNode;
 }) {
@@ -167,6 +174,7 @@ export function StatTile({
           <span className="truncate">{label}</span>
         </span>
         {art && <img src={art} alt="" width={28} height={28} className="h-7 w-7 shrink-0 object-contain" />}
+        {tag && <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-mute">{tag}</span>}
       </div>
       <span className={cx("num truncate text-[24px] font-semibold leading-tight tracking-tight", tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-ink")}>
         {value}
@@ -212,15 +220,18 @@ export function Chips<T extends string>({
   items,
   label,
   className,
+  nowrap,
 }: {
   value: T;
   onChange: (v: T) => void;
   items: readonly { value: T; label: ReactNode; title?: string }[];
   label: string;
   className?: string;
+  /** One line that scrolls sideways (inside a scroller) instead of wrapping. */
+  nowrap?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx("flex flex-wrap items-center gap-1.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cx("flex items-center gap-1.5", nowrap ? "flex-nowrap" : "flex-wrap", className)}>
       {items.map((it) => {
         const on = it.value === value;
         return (
