@@ -317,6 +317,10 @@ function Notifications({ open, onClose }: { open: boolean; onClose: () => void }
           ))
         )}
       </div>
+      <Link href="/inbox" onClick={onClose} className="flex items-center justify-between border-t border-line px-3 py-2.5 text-[12px] text-ink-2 hover:bg-white/5 hover:text-ink">
+        Messages and follow requests are in your inbox
+        <Icon name="chevronRight" size={12} />
+      </Link>
     </Popover>
   );
 }
