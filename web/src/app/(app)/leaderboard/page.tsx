@@ -10,11 +10,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
+import { Change, Empty, Failure, Skeleton, Tabs, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
-import { Page, PageHead, PersonAvatar, PillLink, RowsSkeleton } from "@/components/social/parts";
+import { Page, PageHead, PersonAvatar, PillLink, RowsSkeleton, useLivePrices } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
-import { leaderRows, personName, personSub, plural, podium, type Leader, type LeaderSort, type Profile } from "@/lib/social";
+import { pct } from "@/lib/format";
+import { leaderRows, personName, personSub, plural, podium, traderRecord, type Leader, type LeaderSort, type Profile } from "@/lib/social";
 import { useApi } from "@/lib/useApi";
 
 const MEDAL = { 1: "medal-gold", 2: "medal-silver", 3: "medal-bronze" } as const;
@@ -66,8 +67,10 @@ function PodiumPerson({ leader, place, size, me }: { leader: Leader; place: 1 | 
   );
 }
 
-function LeaderRow({ l, me }: { l: Leader; me: string | null }) {
+function LeaderRow({ l, me, nowOf }: { l: Leader; me: string | null; nowOf: ReturnType<typeof useLivePrices> }) {
   const p = usePerson(l.wallet);
+  const trader = useApi(`social:trader:${l.wallet}`, () => social.trader(l.wallet), { staleMs: 60_000 });
+  const rec = trader.data ? traderRecord(trader.data.calls, nowOf) : null;
   const name = personName(p, l.wallet);
   const mine = me === l.wallet;
   return (
@@ -75,7 +78,7 @@ function LeaderRow({ l, me }: { l: Leader; me: string | null }) {
       <Link
         href={`/u/${l.wallet}`}
         className={cx(
-          "grid min-h-[60px] grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.03] sm:grid-cols-[48px_minmax(0,1fr)_88px_88px_96px]",
+          "grid min-h-[60px] grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/[0.03] sm:grid-cols-[48px_minmax(0,1fr)_72px_72px_minmax(96px,120px)_88px]",
           mine && "bg-peri-tint/50",
         )}
       >
@@ -97,6 +100,26 @@ function LeaderRow({ l, me }: { l: Leader; me: string | null }) {
         </span>
         <span className="num hidden text-right text-[13px] text-ink-2 sm:block">{l.calls.toLocaleString("en-US")}</span>
         <span className="num hidden text-right text-[13px] text-ink-2 sm:block">{l.crews.toLocaleString("en-US")}</span>
+        <span className="hidden text-right sm:block">
+          {trader.loading && !trader.data ? (
+            <Skeleton className="ml-auto h-3.5 w-12" />
+          ) : rec && rec.priced ? (
+            <span className="num text-[13px]">
+              <span className="text-ink-2">
+                {rec.up}/{rec.priced}
+              </span>{" "}
+              {rec.median != null && (
+                <Change value={rec.median} className="text-[12px]">
+                  {pct(rec.median, 1)}
+                </Change>
+              )}
+            </span>
+          ) : (
+            <span className="text-[12px] text-faint" title="None of their calls has a live price right now">
+              —
+            </span>
+          )}
+        </span>
         <span className="text-right">
           <span className="num block text-[14px] font-semibold">{l.copies.toLocaleString("en-US")}</span>
           <span className="text-[11px] text-faint sm:hidden">copies</span>
@@ -109,6 +132,7 @@ function LeaderRow({ l, me }: { l: Leader; me: string | null }) {
 export default function LeaderboardPage() {
   const { address } = useAuth();
   const leaders = useApi("social:leaders", social.leaders, { refreshMs: 60_000 });
+  const nowOf = useLivePrices();
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<LeaderSort>("copies");
   const all = useMemo(() => leaders.data?.leaders ?? [], [leaders.data]);
@@ -165,11 +189,14 @@ export default function LeaderboardPage() {
                 ]}
               />
             </div>
-            <div className="hidden grid-cols-[48px_minmax(0,1fr)_88px_88px_96px] gap-3 border-b border-line px-4 py-2 text-[11px] font-medium text-mute sm:grid">
+            <div className="hidden grid-cols-[48px_minmax(0,1fr)_72px_72px_minmax(96px,120px)_88px] gap-3 border-b border-line px-4 py-2 text-[11px] font-medium text-mute sm:grid">
               <span>Rank</span>
               <span>Caller</span>
               <span className={cx("text-right", sort === "calls" && "text-ink")}>Calls</span>
               <span className={cx("text-right", sort === "crews" && "text-ink")}>Crews</span>
+              <span className="text-right" title="Of their calls that can be priced now, how many are in the caller's favour at today's price, and the middle move">
+                Up now
+              </span>
               <span className={cx("text-right", sort === "copies" && "text-ink")}>Copies</span>
             </div>
             {leaders.error && !leaders.data ? null : !leaders.data ? (
@@ -177,7 +204,7 @@ export default function LeaderboardPage() {
             ) : rows.length ? (
               <ul className="divide-y divide-line">
                 {rows.map((l) => (
-                  <LeaderRow key={l.userId} l={l} me={address} />
+                  <LeaderRow key={l.userId} l={l} me={address} nowOf={nowOf} />
                 ))}
               </ul>
             ) : all.length ? (
@@ -186,7 +213,7 @@ export default function LeaderboardPage() {
               <p className="px-4 py-8 text-center text-[13px] text-mute">The table fills as calls in public crews are copied.</p>
             )}
             <p className="border-t border-line px-4 py-2.5 text-[11px] text-faint">
-              Ranked by copies in public crews, then calls. {leaders.data ? `${plural(all.length, "caller")} ranked.` : ""} Invite-only crews stay out of it.
+              Ranked by copies in public crews, then calls. Up now is each caller’s calls at today’s price, live. {leaders.data ? `${plural(all.length, "caller")} ranked.` : ""} Invite-only crews stay out of it.
             </p>
           </section>
         </div>
