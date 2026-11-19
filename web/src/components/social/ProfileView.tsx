@@ -73,6 +73,8 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
   const fills = useApi(isMe ? "fills" : null, xorr.fills, { staleMs: 30_000 });
   const realised = useApi(isMe ? "pnl:realised" : null, xorr.realised, { staleMs: 30_000 });
   const perps = useOpenPerps(wallet);
+  const requests = useApi(isMe ? "social:requests" : null, social.requests, { staleMs: 30_000 });
+  const asks = requests.data?.requests.length ?? 0;
   const nowOf = useLivePrices();
   const [tab, setTab] = useState<Tab>("positions");
 
@@ -156,6 +158,12 @@ export function ProfileView({ wallet, isMe }: { wallet: string; isMe: boolean })
               </span>
             )}
             {caller && <Badge tone="peri">Caller</Badge>}
+            {isMe && asks > 0 && (
+              <Link href="/inbox?tab=requests" className="inline-flex h-6 items-center gap-1.5 rounded-full bg-peri-tint px-2.5 text-[12px] font-medium text-peri hover:bg-peri/25">
+                <Icon name="users" size={12} />
+                {asks === 1 ? "1 follow request" : `${asks} follow requests`}
+              </Link>
+            )}
             {!isMe && t?.isMe && <Badge>You</Badge>}
             {t?.since && (
               <span className="inline-flex items-center gap-1.5">
