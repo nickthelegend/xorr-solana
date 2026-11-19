@@ -1,105 +1,142 @@
 @import "tailwindcss";
 
 @theme inline {
+  /* Inter, the face the app and the web app use (src/ui/fonts.ts, web/src/app/layout.tsx). */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* The web app maps mono to Inter too: hashes and formulas stay in the one face. */
+  --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
-  /* The art direction's palette: near-black ground, warm off-white type, electric lime first, cobalt second, lavender last. */
-  --color-ink: #f3f0e8;
-  --color-night: #030304;
-  --color-lime: #c8f53c;
-  --color-mint: #0dd87e;
-  --color-cobalt: #2f5bff;
-  --color-lavender: #b7a6ff;
+  /*
+   * XORR's theme, the phone's (src/ui/tokens.ts, dark): a black ground, one grey panel surface with no outlines, one
+   * lavender accent with deep ink on it, white type, and green and red for numbers only.
+   */
+  --color-bg: #000000;
+  --color-panel: #0f0f12;
+  --color-raise: #1e1c25;
+  --color-raise-hover: #26232f;
+  --color-ink: #f7f7f8;
+  --color-mute: #a0a0aa;
+  --color-accent: #ab9ff2;
+  --color-accent-hover: #bdb3f5;
+  --color-accent-ink: #160f33;
+  --color-accent-deep: #7d6fd9;
+  --color-up: #30d158;
+  --color-down: #ff453a;
 
-  --animate-float: float 7s ease-in-out infinite;
-  --animate-float-slow: float 11s ease-in-out infinite;
-  --animate-twinkle: twinkle 4.5s ease-in-out infinite;
-  --animate-ripple: ripple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  --animate-orbit: orbit 20s linear infinite;
-  --animate-glow: glow 3.4s ease-in-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float-slow 9s ease-in-out infinite;
+  --animate-pulse-dot: pulse-dot 2.2s ease-out infinite;
+  --animate-rise: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
 
+  /* 2–6 px of drift: art that breathes rather than bounces. */
   @keyframes float {
     0%,
     100% {
       transform: translate3d(0, 0, 0);
     }
     50% {
-      transform: translate3d(0, -12px, 0);
+      transform: translate3d(0, -6px, 0);
     }
   }
-  @keyframes twinkle {
+  @keyframes float-slow {
     0%,
     100% {
-      opacity: 0.15;
+      transform: translate3d(0, 0, 0) rotate(0deg);
     }
     50% {
-      opacity: 0.9;
+      transform: translate3d(0, -4px, 0) rotate(-1deg);
     }
   }
-  @keyframes ripple {
+  @keyframes pulse-dot {
     0% {
-      transform: scale(0.7);
-      opacity: 0;
-    }
-    25% {
-      opacity: 0.55;
+      box-shadow: 0 0 0 0 rgb(171 159 242 / 0.55);
     }
     100% {
-      transform: scale(1.65);
-      opacity: 0;
+      box-shadow: 0 0 0 9px rgb(171 159 242 / 0);
     }
   }
-  @keyframes orbit {
+  @keyframes rise {
+    from {
+      transform: translate3d(0, 14px, 0);
+    }
     to {
-      transform: rotate(360deg);
+      transform: translate3d(0, 0, 0);
     }
   }
-  @keyframes glow {
-    0%,
-    100% {
-      opacity: 0.35;
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
     }
-    50% {
-      opacity: 1;
+    to {
+      background-position: -200% 0;
     }
   }
 }
 
 html {
-  background: var(--color-night);
+  background: var(--color-bg);
   color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--color-night);
+  background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  /* `clip`, not `hidden`: hidden would make the body a scroll container and break the sticky sheet. */
+  font-feature-settings: "cv11", "ss01";
+  /* `clip`, not `hidden`: hidden would make the body a scroll container and break sticky children. */
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--color-lime);
-  color: #07080a;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
-/* Film grain: an SVG turbulence tile, overlaid so it textures what is lit and leaves the black alone. */
+/* One focus ring everywhere: the accent, offset from the control, only for keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Film grain over the lit areas only. */
 .noise {
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
   mix-blend-mode: overlay;
-  opacity: 0.16;
+  opacity: 0.12;
 }
 
-/* A receipt's torn bottom edge. */
-.receipt {
-  --zig: 9px;
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--zig)) 100%;
+/* The loading bar a live number shows while it is being read. */
+.skeleton {
+  background: linear-gradient(90deg, rgb(247 247 248 / 0.05) 0%, rgb(247 247 248 / 0.12) 50%, rgb(247 247 248 / 0.05) 100%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* A faint dot grid behind the trading band, the exchange-floor texture. */
+.dot-grid {
+  background-image: radial-gradient(rgb(247 247 248 / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
 }

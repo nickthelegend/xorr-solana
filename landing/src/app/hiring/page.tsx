@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { Reveal } from "@/components/motion/Reveal";
 import { BlurWords } from "@/components/motion/BlurWords";
 import { Badge } from "@/components/ui/Badge";
@@ -53,33 +51,26 @@ function applyLink(role?: string) {
 export default function Hiring() {
   return (
     <main className="pb-3">
-      <div className="relative mx-2 mt-2 overflow-hidden rounded-[32px] border border-white/[0.06] bg-[#060608] sm:mx-3 sm:mt-3">
+      <div className="relative mx-auto mt-2 max-w-7xl overflow-hidden rounded-[40px] bg-panel sm:mt-4">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(85%_45%_at_50%_-8%,rgba(47,91,255,0.45)_0%,rgba(28,52,180,0.16)_45%,transparent_75%),radial-gradient(40%_30%_at_90%_8%,rgba(200,245,60,0.12),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(85%_45%_at_50%_-8%,rgba(171,159,242,0.32)_0%,rgba(125,111,217,0.12)_45%,transparent_75%)]"
         />
         <div aria-hidden className="noise pointer-events-none absolute inset-0" />
 
-        <header className="relative z-10 flex items-center justify-between px-6 pt-7 sm:px-10">
-          <Link href="/" aria-label="XORR home" className="-ml-2 inline-flex min-h-11 items-center px-2">
-            <Image src="/brand/xorr-wordmark.png" alt="XORR" width={841} height={182} className="h-[14px] w-auto" />
-          </Link>
-          <Link href="/" className="inline-flex min-h-11 items-center text-[13px] text-ink/55 transition-colors duration-200 hover:text-ink">
-            Back to XORR
-          </Link>
-        </header>
+
 
         <section className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pb-16 pt-20 text-center md:pt-28">
           <Reveal immediate>
             <Badge icon="users">We&apos;re hiring</Badge>
           </Reveal>
-          <h1 className="mt-6 max-w-4xl text-balance font-display text-[clamp(2.4rem,5.6vw,4.6rem)] font-medium leading-[1.03] tracking-[-0.045em]">
+          <h1 className="mt-6 max-w-4xl text-balance text-[clamp(2.4rem,5.6vw,4.6rem)] font-semibold leading-[1.0] tracking-[-0.05em]">
             <BlurWords immediate delay={0.2} text="Build one Solana app for every market" />
           </h1>
           <Reveal immediate delay={0.7}>
             <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-ink/60">
-              XORR puts tokenized stocks, perps, prediction markets and memecoins in one Solana app, with crews, an agent
-              and a hardware pad in development. We won the Stocklana hackathon, and we are a small team that wants a few more
+              XORR is an AI agent that trades for you on Solana inside limits you sign, with copy strategies, crews, and
+              tokenized stocks, perps, prediction markets and memecoins in one app. We won the Stocklana hackathon, and we are a small team that wants a few more
               people who ship.
             </p>
           </Reveal>
@@ -88,7 +79,7 @@ export default function Hiring() {
               href={applyLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-[#07080a] shadow-[0_20px_50px_-20px_rgba(200,245,60,0.6)] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97]"
+              className="group inline-flex h-[52px] items-center gap-2 rounded-full bg-accent px-6 text-[15px] font-semibold text-accent-ink transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover active:scale-[0.97]"
             >
               Send your resume on Telegram
               <Icon name="arrowUpRight" className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={2} />
@@ -112,21 +103,21 @@ export default function Hiring() {
                     href={applyLink(r.title)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex flex-col gap-4 rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-6 transition-[border-color,background-color] duration-200 hover:border-white/20 hover:bg-white/[0.06] md:flex-row md:items-center md:justify-between md:p-7"
+                    className="group flex flex-col gap-4 rounded-[24px] bg-black/50 p-6 transition-[background-color] duration-200 hover:bg-black/80 md:flex-row md:items-center md:justify-between md:p-7"
                   >
                     <div className="max-w-2xl">
-                      <h3 className="font-display text-[clamp(1.25rem,2vw,1.5rem)] font-medium tracking-[-0.02em] text-ink">{r.title}</h3>
+                      <h3 className="text-[clamp(1.25rem,2vw,1.5rem)] font-semibold tracking-[-0.02em] text-ink">{r.title}</h3>
                       <p className="mt-2 text-[14.5px] leading-relaxed text-ink/55">{r.body}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         {r.tags.map((t) => (
-                          <span key={t} className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-ink/65">
+                          <span key={t} className="rounded-full bg-raise px-3 py-1 text-[12px] text-ink/70">
                             {t}
                           </span>
                         ))}
-                        <span className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-ink/65">Remote</span>
+                        <span className="rounded-full bg-raise px-3 py-1 text-[12px] text-ink/70">Remote</span>
                       </div>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-[13px] text-ink/80 transition-colors duration-200 group-hover:bg-ink group-hover:text-[#07080a] md:self-center">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-raise px-4 py-2 text-[13px] font-semibold text-ink/80 transition-colors duration-200 group-hover:bg-accent group-hover:text-accent-ink md:self-center">
                       Apply
                       <Icon name="arrowUpRight" className="size-3.5" strokeWidth={2} />
                     </span>
@@ -137,16 +128,16 @@ export default function Hiring() {
           </ul>
 
           <Reveal y={18} className="mt-10">
-            <div className="rounded-[24px] border border-lime/20 bg-[linear-gradient(150deg,rgba(200,245,60,0.08),rgba(13,216,126,0.03))] p-6 text-center md:p-8">
-              <p className="font-display text-[clamp(1.2rem,2vw,1.45rem)] font-medium tracking-[-0.02em]">Not on the list?</p>
-              <p className="mx-auto mt-2 max-w-lg text-[14.5px] leading-relaxed text-ink/60">
+            <div className="rounded-[24px] bg-accent p-6 text-center text-accent-ink md:p-8">
+              <p className="text-[clamp(1.2rem,2vw,1.45rem)] font-medium tracking-[-0.02em]">Not on the list?</p>
+              <p className="mx-auto mt-2 max-w-lg text-[14.5px] leading-relaxed text-accent-ink/75">
                 If you can make XORR better, write anyway: send your resume and links on Telegram.
               </p>
               <a
                 href={applyLink()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-medium text-[#07080a] transition-colors duration-200 hover:bg-white"
+                className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full bg-accent-ink px-5 text-[14px] font-semibold text-ink transition-colors duration-200 hover:bg-black"
               >
                 Message us on Telegram
                 <Icon name="arrowUpRight" className="size-4" strokeWidth={2} />

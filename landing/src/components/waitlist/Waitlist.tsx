@@ -126,9 +126,9 @@ function JoinForm() {
   return (
     <form onSubmit={submit} className="flex w-full flex-col items-center" noValidate>
       {ref ? (
-        <p className="mb-3 text-[13px] text-lime/90">A friend sent you. Joining moves them up the line.</p>
+        <p className="mb-3 text-[13px] text-accent">A friend sent you. Joining moves them up the line.</p>
       ) : null}
-      <div className="group flex h-[52px] w-full items-center rounded-full border border-white/10 bg-white/[0.05] p-1 pl-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_50px_-20px_rgba(47,91,255,0.55)] backdrop-blur-md transition-colors duration-200 focus-within:border-white/25">
+      <div className="group flex h-[52px] w-full items-center rounded-full border border-white/10 bg-white/[0.05] p-1 pl-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_50px_-20px_rgba(171,159,242,0.35)] backdrop-blur-md transition-colors duration-200 focus-within:border-white/25">
         <label htmlFor="waitlist-email" className="sr-only">
           Email
         </label>
@@ -157,11 +157,11 @@ function JoinForm() {
         <button
           type="submit"
           disabled={busy}
-          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-ink px-5 text-[14px] font-medium text-[#07080a] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97] disabled:opacity-70"
+          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-ink transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover active:scale-[0.97] disabled:opacity-70"
         >
           {busy ? (
             <>
-              <span className="size-3.5 animate-spin rounded-full border-2 border-[#07080a]/30 border-t-[#07080a]" />
+              <span className="size-3.5 animate-spin rounded-full border-2 border-accent-ink/30 border-t-accent-ink" />
               Joining
             </>
           ) : (
@@ -179,7 +179,7 @@ function JoinForm() {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="mt-3 text-[13px] text-[#ff8a8a]"
+            className="mt-3 text-[13px] text-down"
           >
             {error}
           </motion.p>
@@ -200,8 +200,8 @@ function LiveCount({ total, down }: { total: number | null; down: boolean }) {
   return (
     <p className="mt-4 flex h-5 items-center gap-2 text-[13px] text-ink/55">
       <span className="relative flex size-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint/70 motion-reduce:animate-none" />
-        <span className="relative inline-flex size-2 rounded-full bg-mint" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/70 motion-reduce:animate-none" />
+        <span className="relative inline-flex size-2 rounded-full bg-accent" />
       </span>
       {total === null ? (
         "The line is open"
@@ -261,16 +261,16 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
   }
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(160deg,rgba(22,24,34,0.96),rgba(8,9,13,0.96))] p-5 text-left shadow-[0_30px_80px_-30px_rgba(47,91,255,0.7),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl sm:p-6">
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-[radial-gradient(circle,rgba(200,245,60,0.35),transparent_65%)] blur-2xl" />
+    <div className="relative w-full overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(160deg,rgba(22,24,34,0.96),rgba(8,9,13,0.96))] p-5 text-left shadow-[0_30px_80px_-30px_rgba(171,159,242,0.45),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl sm:p-6">
+      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-[radial-gradient(circle,rgba(171,159,242,0.35),transparent_65%)] blur-2xl" />
       {celebrate ? <Burst /> : null}
       <div className="relative flex items-start justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-lime">
+          <p className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.14em] text-accent">
             <Icon name="check" className="size-3.5" strokeWidth={2.4} />
             {place.already ? "You're already in" : "You're in"}
           </p>
-          <p className="mt-2 font-display text-[clamp(2.8rem,8vw,4.2rem)] font-medium leading-none tracking-[-0.05em] text-ink">
+          <p className="mt-2 text-[clamp(2.8rem,8vw,4.2rem)] font-medium leading-none tracking-[-0.05em] text-ink">
             #<Counter value={place.position} from={celebrate ? total : place.position} duration={celebrate ? 1.6 : 0.01} className="tabular-nums" />
           </p>
           <p className="mt-2 text-[14px] text-ink/55">
@@ -294,7 +294,7 @@ function PlaceCard({ place, total, celebrate }: { place: Place; total: number; c
         <button
           type="button"
           onClick={copy}
-          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-[#07080a] transition-[background-color,transform] duration-150 ease-out hover:bg-white active:scale-[0.97]"
+          className="flex h-full shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-[13px] font-semibold text-accent-ink transition-[background-color,transform] duration-150 ease-out hover:bg-accent-hover active:scale-[0.97]"
         >
           <Icon name={copied ? "check" : "copy"} className="size-3.5" strokeWidth={2.2} />
           {copied ? "Copied" : "Copy"}

@@ -18,11 +18,16 @@ function cleanUrl(raw: string | undefined): string | null {
   }
 }
 
+/** Where the web app runs on this machine (`web/`, `npm run dev -- -p 8736`), used only outside production builds. */
+const LOCAL_APP_URL = "http://localhost:8736";
+
 /**
- * The hosted XORR web app (`NEXT_PUBLIC_APP_URL`). Null when it is not set: every "Open web app" control then renders
- * a disabled "Setup required" state instead of a link (see `components/AppLink.tsx`).
+ * The hosted XORR web app (`NEXT_PUBLIC_APP_URL`). In development it falls back to the local web app on port 8736. A
+ * production build without the variable gets null, and every "Open XORR" control then renders a disabled "Setup
+ * required" state instead of a guessed link (see `components/AppLink.tsx`).
  */
-export const APP_URL: string | null = cleanUrl(process.env.NEXT_PUBLIC_APP_URL);
+export const APP_URL: string | null =
+  cleanUrl(process.env.NEXT_PUBLIC_APP_URL) ?? (process.env.NODE_ENV === "production" ? null : LOCAL_APP_URL);
 
 /** A path inside the web app (`/beta`, `/legal/terms`), or null when the app's address is not configured. */
 export function appUrl(path = ""): string | null {
