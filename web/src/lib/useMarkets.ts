@@ -6,14 +6,16 @@ import type { WatchItem } from "./types";
 import { prime, useApi } from "./useApi";
 import { xorr } from "./xorr";
 
+// Public listings are kept in this browser (useApi `persist`), so a reload draws the last ones at once and refreshes
+// behind them; each list still carries its own observed-at time.
 export function useMemeFeed(kind: "trending" | "new") {
-  return useApi(`memes:${kind}`, () => xorr.memeFeed(kind), { refreshMs: kind === "new" ? 20_000 : 45_000 });
+  return useApi(`memes:${kind}`, () => xorr.memeFeed(kind), { refreshMs: kind === "new" ? 20_000 : 45_000, persist: 10 * 60_000 });
 }
 export function useXStocks() {
-  return useApi("xstocks", xorr.xstocks, { refreshMs: 60_000 });
+  return useApi("xstocks", xorr.xstocks, { refreshMs: 60_000, persist: 30 * 60_000 });
 }
 export function usePerps() {
-  return useApi("perps:all", xorr.perps, { refreshMs: 30_000 });
+  return useApi("perps:all", xorr.perps, { refreshMs: 30_000, persist: 10 * 60_000 });
 }
 
 /** A live price for a (kind, market), from whichever list carries it; null when none does. */
