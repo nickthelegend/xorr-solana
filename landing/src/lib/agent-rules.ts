@@ -8,45 +8,45 @@ export type Rule = { title: string; body: string; tag: string };
 export const CAN: Rule[] = [
   {
     title: "Spend the USDC you approved",
-    body: "Up to the amount on the approval, and no more than today's cap allows.",
-    tag: "Ceiling: Solana's token program · daily cap: XORR's executor",
+    body: "Up to what you approved, and never past today's cap.",
+    tag: "Solana holds the ceiling · XORR holds the daily cap",
   },
   {
     title: "Trade the markets you picked",
-    body: "Through a live quote, and only for an asset the issuer's own rules let your wallet hold.",
-    tag: "Checked by XORR's executor",
+    body: "At a live price, and only in assets your wallet is allowed to hold.",
+    tag: "XORR checks it",
   },
   {
     title: "Close trades while you sleep",
-    body: "Stop-losses and take-profits sell on the approval you gave for that asset.",
-    tag: "Uses the sell approval you signed",
+    body: "Stop-losses and take-profits sell while you're away.",
+    tag: "Uses your sell approval",
   },
   {
     title: "Ask you before any perps trade",
-    body: "Perps orders and anything past its limits come to you as a proposal with its reason.",
-    tag: "Your wallet signs",
+    body: "Perps trades come to you to sign, with the reason.",
+    tag: "You sign",
   },
 ];
 
 export const CANNOT: Rule[] = [
   {
     title: "Move more than you approved",
-    body: "The SPL token program stops it at the approved amount, whatever XORR's server says.",
-    tag: "Enforced by Solana's token program",
+    body: "Solana itself blocks anything past what you approved.",
+    tag: "Solana enforces it",
   },
   {
     title: "Go past your cap or end date",
-    body: "XORR's executor checks both before every trade and refuses with the amount it would have passed.",
-    tag: "Enforced by XORR's executor",
+    body: "XORR checks both before every trade and says no.",
+    tag: "XORR enforces it",
   },
   {
     title: "Trade after you hit stop",
-    body: "Your Revoke is an SPL instruction your wallet signs. It needs no XORR server and stops stop-losses too.",
-    tag: "Enforced by Solana's token program",
+    body: "Stopping cancels the permission on Solana. Stop-losses stop too.",
+    tag: "Solana enforces it",
   },
   {
     title: "Touch your keys",
-    body: "Privy creates your wallet and its key never reaches XORR. A swap that does not fill refunds you.",
-    tag: "Your wallet, your key",
+    body: "Your wallet's key never reaches XORR. A failed swap refunds you.",
+    tag: "Your wallet",
   },
 ];
