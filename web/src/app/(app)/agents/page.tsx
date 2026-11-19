@@ -122,7 +122,7 @@ function Arena() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 min-[1700px]:grid-cols-4">
         {[
           { icon: "robot" as IconName, label: "Agents on the board", sub: "the four plus any you made that traded", value: board.data ? String(rows.length) : "—" },
           { icon: "candles" as IconName, label: "Trades", sub: "by every agent on this wallet", value: board.data ? String(totalTrades) : "—" },
@@ -142,7 +142,7 @@ function Arena() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-1 min-[1700px]:grid-cols-[minmax(0,1fr)_300px]">
         <section className="overflow-hidden rounded-panel bg-panel">
           <header className="flex h-10 items-center gap-2 border-b border-line px-3 text-[13px] font-semibold">
             <Icon name="trophy" size={14} className="text-mute" /> Leaderboard

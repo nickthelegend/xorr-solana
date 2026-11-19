@@ -273,7 +273,7 @@ function Detail() {
   const outcomes = useMemo(() => [...(d?.outcomes ?? [])].sort((a, b) => (b.yes ?? -1) - (a.yes ?? -1)), [d]);
 
   return (
-    <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-3 px-3 py-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-5">
+    <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 gap-3 px-3 py-4 pb-[80px] lg:grid-cols-[minmax(0,1fr)_360px] lg:px-5 lg:pb-4">
       <div className="min-w-0 space-y-3">
         <section className="rounded-[18px] bg-panel p-4 sm:p-5">
           <Link href="/predict" className="mb-3 inline-flex h-8 items-center gap-1 rounded-full pr-2 text-[12px] text-mute hover:text-ink">
@@ -439,7 +439,7 @@ function Detail() {
           </a>
         </aside>
       ) : (
-        <aside className="h-fit space-y-3 rounded-[18px] bg-panel p-4 lg:sticky lg:top-[68px]">
+        <aside id="ticket" className="h-fit scroll-mt-[64px] space-y-3 rounded-[18px] bg-panel p-4 lg:sticky lg:top-[68px]">
           <div className="flex items-center justify-between">
             <span className="text-[14px] font-semibold">Buy</span>
             {d && <span className="line-clamp-1 max-w-[220px] text-right text-[12px] text-mute">{d.name}</span>}
@@ -538,6 +538,21 @@ function Detail() {
             </div>
           )}
         </aside>
+      )}
+      {/* Polymarket's phone bar: both sides in reach while reading the chart and outcomes. */}
+      {d && venue !== "world" && (
+        <div className="fixed inset-x-0 bottom-[34px] z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2 backdrop-blur lg:hidden">
+          {(["yes", "no"] as const).map((s) => (
+            <a
+              key={s}
+              href="#ticket"
+              onClick={() => setSide(s)}
+              className={cx("flex h-11 items-center justify-center rounded-xl text-[14px] font-semibold", s === "yes" ? "bg-up text-black" : "bg-down text-white")}
+            >
+              Buy {s === "yes" ? yesName : noName} {cents(s === "yes" ? d.yes : d.no)}
+            </a>
+          ))}
+        </div>
       )}
     </div>
   );
