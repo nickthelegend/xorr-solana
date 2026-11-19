@@ -76,6 +76,12 @@ const FORK = await vi.hoisted(async () => {
   return { hasValidator, rpcUrl, ports, allocated: true };
 });
 const FORK_RPC = FORK.rpcUrl;
+/*
+ * The setup resolves today's Jupiter route for every xStock and pre-IPO token in both directions, paced for the public
+ * tier (routeAccounts.ts), then boots a validator that clones those accounts from mainnet: minutes, not seconds, on a
+ * loaded machine (2026-11-19: 60 s ran out before the validator was even spawned). CHAIN_SETUP_MS overrides it.
+ */
+const SETUP_MS = Number(process.env.CHAIN_SETUP_MS ?? 10 * 60_000);
 const USDC_MINT = new PublicKey(DEFAULT_MINTS.USDC);
 const NVDAX_MINT = new PublicKey(XSTOCKS.NVDAx!.address);
 
@@ -196,7 +202,7 @@ d('Solana Mainnet Fork On-Chain Proofs', () => {
       undefined,
       TOKEN_2022_PROGRAM_ID,
     );
-  }, 60_000);
+  }, SETUP_MS);
 
   // Runs whether the proofs passed, threw or timed out. Only ever stops the validator this run
   // spawned — one found already running at an explicit FORK_RPC is left alone.
