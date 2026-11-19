@@ -28,6 +28,8 @@ import {
   space,
   typeScale,
 } from '@/ui';
+import { PopIn } from '@/ui/PopIn';
+import { Rise } from '@/ui/Rise';
 
 const field = [
   typeScale.body,
@@ -70,67 +72,74 @@ function NewCrew() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s12, paddingVertical: space.s16 }}
       >
-        <View style={{ alignItems: 'center', gap: space.s8, paddingBottom: space.s8 }}>
-          <CrewAvatar name={name} size={84} />
+        <Rise index={0} style={{ alignItems: 'center', gap: space.s8, paddingBottom: space.s8 }}>
+          {/* The crest settles in once; it then follows the name as it is typed, without popping on every letter. */}
+          <PopIn>
+            <CrewAvatar name={name} size={84} />
+          </PopIn>
           <Text variant="meta">@{h || 'handle'}</Text>
-        </View>
-        <Panel>
-          <View style={{ gap: space.s14 }}>
-            <Field label="Name">
-              <TextInput
-                accessibilityLabel="Crew name"
-                placeholder="Solana Degens"
-                placeholderTextColor={colors.ink38}
-                value={name}
-                maxLength={32}
-                onChangeText={setName}
-                style={field}
-              />
-            </Field>
-            <Field label="Handle" hint="3–20 letters, numbers or underscores">
-              <TextInput
-                accessibilityLabel="Crew handle"
-                placeholder="solana_degens"
-                placeholderTextColor={colors.ink38}
-                autoCapitalize="none"
-                autoCorrect={false}
-                value={h}
-                maxLength={20}
-                onChangeText={(t) => {
-                  setEdited(true);
-                  setHandle(t.toLowerCase().replace(/[^a-z0-9_]/g, ''));
-                }}
-                style={field}
-              />
-            </Field>
-            <Field label="About">
-              <TextInput
-                accessibilityLabel="About this crew"
-                placeholder="Perps on SOL majors. Calls with a stop, always."
-                placeholderTextColor={colors.ink38}
-                value={about}
-                maxLength={140}
-                multiline
-                onChangeText={setAbout}
-                style={[field, { paddingTop: space.s12, minHeight: 84, textAlignVertical: 'top' }]}
-              />
-            </Field>
-          </View>
-        </Panel>
-        <Panel title="Who can join">
-          <Choice
-            title="Public"
-            detail="Anyone can find it, join and copy calls"
-            selected={privacy === 'public'}
-            onPress={() => setPrivacy('public')}
-          />
-          <Choice
-            title="Invite only"
-            detail="Members join with a code you share"
-            selected={privacy === 'invite'}
-            onPress={() => setPrivacy('invite')}
-          />
-        </Panel>
+        </Rise>
+        <Rise index={1}>
+          <Panel>
+            <View style={{ gap: space.s14 }}>
+              <Field label="Name">
+                <TextInput
+                  accessibilityLabel="Crew name"
+                  placeholder="Solana Degens"
+                  placeholderTextColor={colors.ink38}
+                  value={name}
+                  maxLength={32}
+                  onChangeText={setName}
+                  style={field}
+                />
+              </Field>
+              <Field label="Handle" hint="3–20 letters, numbers or underscores">
+                <TextInput
+                  accessibilityLabel="Crew handle"
+                  placeholder="solana_degens"
+                  placeholderTextColor={colors.ink38}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={h}
+                  maxLength={20}
+                  onChangeText={(t) => {
+                    setEdited(true);
+                    setHandle(t.toLowerCase().replace(/[^a-z0-9_]/g, ''));
+                  }}
+                  style={field}
+                />
+              </Field>
+              <Field label="About">
+                <TextInput
+                  accessibilityLabel="About this crew"
+                  placeholder="Perps on SOL majors. Calls with a stop, always."
+                  placeholderTextColor={colors.ink38}
+                  value={about}
+                  maxLength={140}
+                  multiline
+                  onChangeText={setAbout}
+                  style={[field, { paddingTop: space.s12, minHeight: 84, textAlignVertical: 'top' }]}
+                />
+              </Field>
+            </View>
+          </Panel>
+        </Rise>
+        <Rise index={2}>
+          <Panel title="Who can join">
+            <Choice
+              title="Public"
+              detail="Anyone can find it, join and copy calls"
+              selected={privacy === 'public'}
+              onPress={() => setPrivacy('public')}
+            />
+            <Choice
+              title="Invite only"
+              detail="Members join with a code you share"
+              selected={privacy === 'invite'}
+              onPress={() => setPrivacy('invite')}
+            />
+          </Panel>
+        </Rise>
         {problem ? (
           <Text variant="meta" color={colors.down}>
             {problem}

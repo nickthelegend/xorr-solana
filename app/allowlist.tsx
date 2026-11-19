@@ -42,6 +42,7 @@ import {
   usableIn,
   useAllowlist,
 } from '@/wallet/allowlist';
+import { ListRise } from '@/ui/ListRise';
 
 /*
  * The validator lives in the store, and there is exactly one of it.
@@ -148,35 +149,36 @@ export default function Allowlist() {
 
         {addresses.length ? (
           <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-            {addresses.map((a) => {
+            {addresses.map((a, i) => {
               const pending = pendingFor(a);
               const confirming = removing === a.address;
               return (
-                <Row
-                  key={a.address}
-                  title={a.label}
-                  secondary={
-                    pending
-                      ? `Usable from ${usableFromText(a)}${serverTime !== undefined ? `, ${usableIn(a, serverTime)}` : ''}`
-                      : a.address
-                  }
-                  value={
-                    <Price color={pending ? colors.warn : colors.accent}>{pending ? 'Pending' : 'Active'}</Price>
-                  }
-                  right={
-                    <Press
-                      onPress={() => void pressRemove(a.address)}
-                      accessibilityRole="button"
-                      accessibilityLabel={confirming ? `Confirm removing ${a.label}` : `Remove ${a.label}`}
-                      style={{ paddingVertical: space.s8, paddingLeft: space.s10 }}
-                    >
-                      <Text variant="secondarySm" color={confirming ? colors.down : colors.ink45}>
-                        {confirming ? 'Confirm' : 'Remove'}
-                      </Text>
-                    </Press>
-                  }
-                  height={68}
-                />
+                <ListRise key={a.address} index={i}>
+                  <Row
+                    title={a.label}
+                    secondary={
+                      pending
+                        ? `Usable from ${usableFromText(a)}${serverTime !== undefined ? `, ${usableIn(a, serverTime)}` : ''}`
+                        : a.address
+                    }
+                    value={
+                      <Price color={pending ? colors.warn : colors.accent}>{pending ? 'Pending' : 'Active'}</Price>
+                    }
+                    right={
+                      <Press
+                        onPress={() => void pressRemove(a.address)}
+                        accessibilityRole="button"
+                        accessibilityLabel={confirming ? `Confirm removing ${a.label}` : `Remove ${a.label}`}
+                        style={{ paddingVertical: space.s8, paddingLeft: space.s10 }}
+                      >
+                        <Text variant="secondarySm" color={confirming ? colors.down : colors.ink45}>
+                          {confirming ? 'Confirm' : 'Remove'}
+                        </Text>
+                      </Press>
+                    }
+                    height={68}
+                  />
+                </ListRise>
               );
             })}
           </Panel>

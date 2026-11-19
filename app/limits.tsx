@@ -37,6 +37,8 @@ import { money } from '@/format';
 import { useAsync } from '@/data/useAsync';
 import { limitsView, system } from '@/data/system';
 import { expiryState } from '@/state/derived';
+import { Rise } from '@/ui/Rise';
+import { RollingNumber } from '@/ui/RollingNumber';
 
 /** The spend bar. Tall enough to read as a quantity, short enough not to read as a control. */
 const BAR_H = 8;
@@ -73,54 +75,62 @@ function Limits() {
         ) : !data || !view ? null : (
           <>
             {/* Sanctum's detail card (2026-11-19): the remainder big, its bar, then what it is made of as rows. */}
-            <Panel title="Remaining today" sub="Resets at midnight UTC" mark={<PanelIcon name="target" />}>
-              {/*
-                A zero has to say which zero it is: a revoked grant, an EXPIRED one (read through `expiryState`, as the
-                safety screen's banner is), or none yet, never a flat $0 under a cap with nothing spent.
-              */}
-              <Text
-                variant="displayM"
-                color={data.revoked || expired ? colors.ink40 : colors.ink}
-                style={{ marginTop: space.s8 }}
-                figure="own"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {data.granted === false
-                  ? 'Nothing granted yet'
-                  : data.revoked
-                    ? 'Permission is off'
-                    : expired
-                      ? 'Permission has ended'
-                      : money(view.left)}
-              </Text>
-              {/* Drawn here, static: `Progress` is the onboarding step indicator, and a number does not pulse. */}
-              <View style={{ height: BAR_H, borderRadius: BAR_H / 2, backgroundColor: colors.control, marginTop: space.s14, marginBottom: space.s6, overflow: 'hidden' }}>
-                <View
-                  style={{
-                    width: `${view.fraction * 100}%`,
-                    height: '100%',
-                    borderRadius: BAR_H / 2,
-                    backgroundColor: view.fraction >= 1 ? colors.down : colors.ink,
-                  }}
-                />
-              </View>
-              {/* Where the two tallies differ there is no spend figure that adds up, so none is printed. */}
-              {view.agree ? <PanelRow label="Spent today" value={<Price variant="rowValue" figure="own">{money(view.spent)}</Price>} /> : null}
-              <PanelRow label="Daily cap" value={<Price variant="rowValue" figure="own">{money(data.dailyCapUsd)}</Price>} />
-              {view.agree ? null : (
-                <Text variant="meta" color={colors.warn} style={{ marginTop: space.s6 }}>
-                  Our count and the contract’s differ. The stricter one applies.
-                </Text>
-              )}
-            </Panel>
+            <Rise index={0}>
+              <Panel title="Remaining today" sub="Resets at midnight UTC" mark={<PanelIcon name="target" />}>
+                {/*
+                  A zero has to say which zero it is: a revoked grant, an EXPIRED one (read through `expiryState`, as the
+                  safety screen's banner is), or none yet, never a flat $0 under a cap with nothing spent.
+                */}
+                {data.granted === false || data.revoked || expired ? (
+                  <Text
+                    variant="displayM"
+                    color={colors.ink40}
+                    style={{ marginTop: space.s8 }}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {data.granted === false ? 'Nothing granted yet' : data.revoked ? 'Permission is off' : 'Permission has ended'}
+                  </Text>
+                ) : (
+                  // What is left today rolls in at its true value, and rolls changed digits over as the agent spends.
+                  <RollingNumber
+                    value={money(view.left)}
+                    variant="displayM"
+                    color={colors.ink}
+                    containerStyle={{ marginTop: space.s8 }}
+                    roll
+                  />
+                )}
+                {/* Drawn here, static: `Progress` is the onboarding step indicator, and a number does not pulse. */}
+                <View style={{ height: BAR_H, borderRadius: BAR_H / 2, backgroundColor: colors.control, marginTop: space.s14, marginBottom: space.s6, overflow: 'hidden' }}>
+                  <View
+                    style={{
+                      width: `${view.fraction * 100}%`,
+                      height: '100%',
+                      borderRadius: BAR_H / 2,
+                      backgroundColor: view.fraction >= 1 ? colors.down : colors.ink,
+                    }}
+                  />
+                </View>
+                {/* Where the two tallies differ there is no spend figure that adds up, so none is printed. */}
+                {view.agree ? <PanelRow label="Spent today" value={<Price variant="rowValue" figure="own">{money(view.spent)}</Price>} /> : null}
+                <PanelRow label="Daily cap" value={<Price variant="rowValue" figure="own">{money(data.dailyCapUsd)}</Price>} />
+                {view.agree ? null : (
+                  <Text variant="meta" color={colors.warn} style={{ marginTop: space.s6 }}>
+                    Our count and the contract’s differ. The stricter one applies.
+                  </Text>
+                )}
+              </Panel>
+            </Rise>
             {/*
               Which limit binds, said plainly: the cap is enforced by the contract and by the executor's own tally, and
               the stricter one wins.
             */}
-            <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
-              The contract and XORR both count against this cap; the stricter one applies.
-            </Text>
+            <Rise index={1}>
+              <Text variant="meta" style={{ paddingHorizontal: space.s4 }}>
+                The contract and XORR both count against this cap. The stricter one applies.
+              </Text>
+            </Rise>
           </>
         )}
       </Fill>

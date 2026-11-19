@@ -33,6 +33,7 @@ import { useKeyExport } from '@/wallet/useKeyExport';
 import { errorText } from '@/data/apiError';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebRecovery } from '@/web/money/WebRecovery';
+import { Rise } from '@/ui/Rise';
 
 const RECOVERY_ART = require('../assets/art/verified.png');
 
@@ -80,24 +81,28 @@ function Recovery() {
 
           {/* The address itself, so "your email" is a specific inbox the person can check they still open. */}
           {email ? (
-            <Panel>
-              <PanelRow icon="inbox" label="Email" value={<Text variant="rowValue" selectable numberOfLines={1} style={{ flexShrink: 1 }}>{email}</Text>} />
-              <PanelRow icon="check" label="Backed up" value={done ? 'Done' : 'Not yet'} tone={done ? 'ink' : 'muted'} />
-            </Panel>
+            <Rise index={1}>
+              <Panel>
+                <PanelRow icon="inbox" label="Email" value={<Text variant="rowValue" selectable numberOfLines={1} style={{ flexShrink: 1 }}>{email}</Text>} />
+                <PanelRow icon="check" label="Backed up" value={done ? 'Done' : 'Not yet'} tone={done ? 'ink' : 'muted'} />
+              </Panel>
+            </Rise>
           ) : null}
 
-          <Panel title="Private key" sub={keyExport.supported ? 'Shown in a secure window. XORR never sees it.' : undefined} mark={<PanelIcon name="key" />}>
-            {keyExport.supported ? (
-              <Button label="Export private key" variant="secondary" loading={exporting} onPress={exportKey} style={{ marginTop: space.s6 }} />
-            ) : (
-              <Text variant="meta">{keyExport.reason}</Text>
-            )}
-            {exportError ? (
-              <Text variant="meta" color={colors.down} style={{ marginTop: space.s8 }}>
-                {exportError}
-              </Text>
-            ) : null}
-          </Panel>
+          <Rise index={2}>
+            <Panel title="Private key" sub={keyExport.supported ? 'Shown in a secure window. XORR never sees it.' : undefined} mark={<PanelIcon name="key" />}>
+              {keyExport.supported ? (
+                <Button label="Export private key" variant="secondary" loading={exporting} onPress={exportKey} style={{ marginTop: space.s6 }} />
+              ) : (
+                <Text variant="meta">{keyExport.reason}</Text>
+              )}
+              {exportError ? (
+                <Text variant="meta" color={colors.down} style={{ marginTop: space.s8 }}>
+                  {exportError}
+                </Text>
+              ) : null}
+            </Panel>
+          </Rise>
         </ScrollView>
       </Fill>
 
