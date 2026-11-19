@@ -17,33 +17,33 @@ export const metadata: Metadata = {
 const LIFE = [
   {
     icon: "/art/icons/chat.png",
-    title: "Describe it in words",
-    body: "The agent turns an idea into rules: up to five entry conditions on closed bars, a side, a size, leverage on perps, and at least one exit. Nothing it writes is executed; it is a draft.",
+    title: "Describe it",
+    body: "Tell the agent your idea in words. It writes the rules as a draft.",
   },
   {
     icon: "/art/icons/pulse.png",
-    title: "Backtest on real candles",
-    body: "xStocks from their deepest GeckoTerminal pool, SOL from CoinGecko and GeckoTerminal, perps from Phoenix's own candles and hourly funding. Fees, slippage, funding and liquidation are charged on every fill.",
+    title: "Test it",
+    body: "Backtest on real prices, with fees, slippage and funding charged.",
   },
   {
     icon: "/art/icons/gauge.png",
-    title: "Score the luck",
-    body: "A walk-forward split tunes on the first 70% of bars and tests on the last 30%, and the Deflated Sharpe counts every variant tried in the strategy's whole lineage.",
+    title: "Luck-check it",
+    body: "Tuned on 70% of the data, tested on the other 30%. Every version tried raises the bar.",
   },
   {
     icon: "/art/icons/lock.png",
-    title: "List it, sealed",
-    body: "Rules stay private by default; a sha256 commitment to them is the first signal, so the author can reveal them later and anyone can check. Listed rules are fixed: a change is a fork.",
+    title: "List it",
+    body: "Rules stay private and locked. A change becomes a new strategy.",
   },
   {
     icon: "/art/icons/document.png",
-    title: "Prove it forward",
-    body: "From the first bar that closes after listing, entries and exits are priced from the source that would fill them and appended to the hash chain, whose head goes to Solana as an SPL Memo.",
+    title: "Prove it",
+    body: "From then on, every trade is chained and stamped on Solana.",
   },
   {
     icon: "/art/icons/gem.png",
-    title: "Sell it, or hire one",
-    body: "Authors charge a monthly USDC price or a share of profit. Subscribers set a budget and limits; agents can hire listings that meet their criteria, inside a monthly signal budget.",
+    title: "Earn from it",
+    body: "Charge monthly or a share of profit. Agents can hire it too.",
   },
 ];
 
@@ -53,21 +53,17 @@ export default function Strategies() {
       <PageHero
         label="Strategy Market"
         art="/art/scenes/strategy-market.webp"
-        title={<>Copy strategies with receipts, not screenshots.</>}
+        title={<>Copy strategies with receipts.</>}
         actions={<OpenXorr size="lg" label="Browse in XORR" />}
       >
-        A leaderboard of backtests mostly rewards overfitting. A XORR listing sells on two things that can&apos;t be faked:
-        an honest luck score, and a forward record that can&apos;t be edited after the fact.
+        Every strategy shows its live record, a luck score, and proof nobody edited it.
       </PageHero>
 
       <section aria-labelledby="board-title" className="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 id="board-title" className="text-[clamp(1.8rem,3.6vw,2.8rem)] font-semibold tracking-[-0.045em] text-ink">
           Listed right now
         </h2>
-        <p className="mt-3 max-w-2xl text-[15.5px] leading-[1.6] text-ink/60">
-          Every number below is read from the Strategy Market as you look. Press verify on any listing and its record is
-          recomputed from genesis and checked against its anchors on Solana.
-        </p>
+        <p className="mt-3 max-w-2xl text-[16px] leading-[1.6] text-ink/60">Live numbers. Tap Verify to check any record yourself.</p>
         <div className="mt-8">
           <StrategyBoard />
         </div>
@@ -112,23 +108,19 @@ export default function Strategies() {
 
       <section aria-labelledby="honest-title" className="mx-auto mt-28 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="rounded-[32px] bg-panel p-6 sm:p-10">
-          <h2 id="honest-title" className="text-[clamp(1.5rem,3vw,2.2rem)] font-semibold tracking-[-0.04em] text-ink">What the record does not promise</h2>
+          <h2 id="honest-title" className="text-[clamp(1.5rem,3vw,2.2rem)] font-semibold tracking-[-0.04em] text-ink">The fine print</h2>
           <ul className="mt-5 grid gap-3 text-[14.5px] leading-[1.6] text-ink/65 md:grid-cols-2">
             <li className="rounded-[18px] bg-black/40 p-4">
-              Forward stats are paper equity from the chain&apos;s signals, starting at 10,000 USDC on the first listing day, not
-              anyone&apos;s fills.
+              Live returns are paper results from the strategy&apos;s own signals, not anyone&apos;s actual fills.
             </li>
             <li className="rounded-[18px] bg-black/40 p-4">
-              Anchors are published on the executor&apos;s own Solana cluster on a cadence, by default hourly. On mainnet each
-              anchor is a paid transaction and is switched on per deployment.
+              Stamps go on Solana about hourly. On mainnet each one is a paid transaction, switched on per deployment.
             </li>
             <li className="rounded-[18px] bg-black/40 p-4">
-              Perps strategies use Phoenix only, the one venue that publishes candle and funding history, so a backtest and its
-              forward record read the same prices.
+              Perps strategies use Phoenix prices only, so the backtest and the live record match.
             </li>
             <li className="rounded-[18px] bg-black/40 p-4">
-              Auto-execution of a subscribed strategy is off unless you switch it on, covers spot signals only, and goes
-              through the same limits as every other agent trade.
+              Auto-trading a strategy is off until you turn it on, and it still obeys your limits.
             </li>
           </ul>
         </div>

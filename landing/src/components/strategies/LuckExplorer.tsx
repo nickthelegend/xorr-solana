@@ -35,12 +35,11 @@ export function LuckExplorer() {
         <h2 className="mt-3 text-balance text-[clamp(1.6rem,3.2vw,2.4rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-ink">
           The more you try, the higher the bar.
         </h2>
-        <p className="mt-4 text-[15px] leading-[1.65] text-ink/60">
-          Try enough variants of a worthless idea and the best one will look good by chance. The Deflated Sharpe Ratio asks a
-          strategy to beat that lucky best, so the bar rises with every variant its author ran.
+        <p className="mt-4 text-[16px] leading-[1.6] text-ink/60">
+          Try enough versions of a bad idea and one will look good by luck. So every version tried raises the bar.
         </p>
         <label htmlFor={id} className="mt-8 flex items-baseline justify-between text-[14px] font-semibold text-ink">
-          Variants tried
+          Versions tried
           <span className="text-[28px] tabular-nums tracking-[-0.03em]">{n}</span>
         </label>
         <input
@@ -54,15 +53,12 @@ export function LuckExplorer() {
           aria-valuetext={`${n} variants tried, luck benchmark ${sr0.toFixed(2)}`}
         />
         <div className="mt-6 rounded-[22px] bg-black/45 p-5">
-          <p className="text-[13px] text-ink/50">Sharpe the best worthless variant shows by luck</p>
+          <p className="text-[13px] text-ink/50">The bar a strategy must clear (Sharpe from luck alone)</p>
           <p className="mt-1 text-[44px] font-semibold leading-none tracking-[-0.05em] text-accent tabular-nums">{sr0.toFixed(2)}</p>
-          <p className="mt-2 text-[12.5px] leading-[1.5] text-ink/45">
-            In units of the spread of the variants&apos; Sharpe ratios. With one variant there is no selection, so the bar is
-            zero. The Strategy Market counts every compose, backtest and fork, across forks and fresh starts.
-          </p>
+          <p className="mt-2 text-[12.5px] leading-[1.5] text-ink/45">One version means no luck to discount, so the bar is zero.</p>
         </div>
       </div>
-      <figure>
+      <figure data-reveal>
         <svg viewBox={`-7 -4 110 ${H + 12}`} className="w-full" role="img" aria-label={`Luck benchmark rising with variants tried; at ${n} variants it is ${sr0.toFixed(2)}`}>
           {[0, 1, 2].map((v) => {
             const y = H - (v / Y_MAX) * H;
@@ -73,7 +69,12 @@ export function LuckExplorer() {
               </g>
             );
           })}
-          <polyline points={points} fill="none" stroke="#AB9FF2" strokeWidth={0.9} strokeLinejoin="round" strokeLinecap="round" />
+          <defs>
+            <clipPath id="luck-explorer-draw">
+              <rect className="draw-clip" x={0} y={-4} width={100} height={H + 8} />
+            </clipPath>
+          </defs>
+          <polyline points={points} clipPath="url(#luck-explorer-draw)" fill="none" stroke="#AB9FF2" strokeWidth={0.9} strokeLinejoin="round" strokeLinecap="round" />
           <line x1={cx} x2={cx} y1={cy} y2={H} stroke="rgba(171,159,242,0.45)" strokeWidth={0.35} strokeDasharray="1 1" />
           <circle cx={cx} cy={cy} r={1.6} fill="#AB9FF2" stroke="#0f0f12" strokeWidth={0.6} />
           <text x={0} y={H + 6} fill="rgba(247,247,248,0.4)" fontSize={2.6}>1 variant</text>

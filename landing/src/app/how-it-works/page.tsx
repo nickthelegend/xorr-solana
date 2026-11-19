@@ -17,35 +17,35 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Sign in. Get a wallet that is yours.",
-    body: "Email, Google, X, GitHub or a Solana wallet. Privy creates a Solana wallet for you, and XORR never sees its key.",
+    body: "Use email, Google, X, GitHub or a Solana wallet. XORR never sees your key.",
     screen: "/screens/46-sign-in.webp",
     alt: "The XORR sign-in screen with email, wallet, Google and other options.",
     art: "/art/scenes/onb-agent.webp",
   },
   {
     title: "Add USDC, and a little SOL for fees.",
-    body: "Send them to the address the app shows, or scan its Solana Pay code. Your balance is one number on Home.",
+    body: "Send them to your address in the app. Your balance is one number on Home.",
     screen: "/screens/01-home.webp",
     alt: "The XORR app's Home tab: the balance as one number, Add money and Trade, and popular stocks to start with.",
     art: "/art/scenes/deposit.webp",
   },
   {
     title: "Sign the agent's limits.",
-    body: "One transaction from your wallet: a daily cap, how many days it runs, and the USDC it may use. The app lists what the agent can and can't do before you sign.",
+    body: "A daily cap, an end date, and the USDC it may use. One signature.",
     screen: "/screens/30-delegate.webp",
     alt: "The Let the agent trade screen, listing what the agent can and can't do and a Sign this permission button.",
     art: "/art/scenes/onb-keys.webp",
   },
   {
     title: "Hire the agent, copy a strategy, or join a crew.",
-    body: "Tell the agent what to aim for and how much drawdown you can sit through, then chat with it. Or subscribe to a listing from the Strategy Market, or copy calls from your crew. You can still trade every market yourself.",
+    body: "Tell the agent your goal and how much risk you can take. Or copy a strategy or a friend's call.",
     screen: "/screens/28-goals.webp",
     alt: "The agent setup screen: what should your agent aim for, with goals to pick, and how much drawdown you can sit through: Steady, Balanced or Aggressive.",
     art: "/art/scenes/onb-copy.webp",
   },
   {
     title: "Read every reason. Stop in one tap.",
-    body: "Every trade and every refusal shows up with its reason and an explorer link. Safety holds the permission and the stop, which signs a Revoke and needs no XORR server.",
+    body: "Every trade comes with a reason. One tap stops everything, even if we're down.",
     screen: "/screens/31-safety.webp",
     alt: "The Safety screen in the XORR app showing that nothing can trade yet, the permission, the allowlist and recovery.",
     art: "/art/scenes/kill-switch.webp",
@@ -64,7 +64,7 @@ export default function HowItWorks() {
   return (
     <main>
       <PageHero label="How it works" art="/art/scenes/help.webp" title={<>From sign-in to your agent&apos;s first trade.</>} actions={<OpenXorr size="lg" />}>
-        Five steps, all in your own wallet. Nothing moves until you sign, and nothing keeps moving after you stop it.
+        Five steps. Nothing moves until you sign.
       </PageHero>
 
       <section aria-label="Steps" className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">

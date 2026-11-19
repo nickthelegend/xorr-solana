@@ -67,8 +67,7 @@ export default function Fees() {
   return (
     <main>
       <PageHero label="Fees" art="/art/scenes/deposit.webp" title={<>Every fee, before you confirm.</>} actions={<OpenXorr size="lg" />}>
-        Every order sheet and every receipt carries a fee line. XORR&apos;s own fee applies to Jupiter swaps only; everything
-        else is the venue&apos;s or the network&apos;s, shown as it is quoted.
+        XORR charges on swaps only. Everything else is the venue&apos;s or the network&apos;s, shown before you confirm.
       </PageHero>
 
       <section aria-label="Fee headlines" className="mx-auto mt-12 max-w-7xl px-4 sm:px-6 lg:px-8">

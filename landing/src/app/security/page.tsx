@@ -16,52 +16,52 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     icon: "/art/icons/wallet.png",
-    title: "Your wallet, from the first sign-in",
-    body: "Sign in with email, Google, X, GitHub or a Solana wallet. Privy creates a Solana wallet that is yours; XORR never sees its key and cannot recover it for you.",
+    title: "Your wallet from day one",
+    body: "Sign in with email, Google, X, GitHub or a Solana wallet. The wallet is yours. XORR never sees its key.",
   },
   {
     icon: "/art/icons/key.png",
     title: "One permission you sign",
-    body: "An SPL ApproveChecked on your USDC for your daily cap times the days the agent runs, plus a sell approval on each stock so a stop-loss can fire while you are away. The chain lets the delegate move that total and nothing more.",
+    body: "You approve a set amount of USDC (daily cap × days). Solana won't let the agent move a cent more.",
   },
   {
     icon: "/art/icons/gauge.png",
-    title: "A cap and an end date on every trade",
-    body: "SPL has no idea of a day or an expiry, so the daily cap and the end date live in the grant record, written only after the chain confirms the grant, and XORR's executor checks both before every spend.",
+    title: "A cap and an end date",
+    body: "XORR checks the daily cap and the end date before every single trade.",
   },
   {
     icon: "/art/icons/grid.png",
-    title: "A wallet per agent, if you want one",
-    body: "An agent's wallet is a USDC token account you own, at an address derived from your key and the agent's id. You fund it in one signature; the chain stops that agent at what it holds, and you can take the money back at any time.",
+    title: "A wallet per agent",
+    body: "Give an agent its own USDC account that you own. It can't spend past what's in it.",
   },
   {
     icon: "/art/icons/shield.png",
     title: "Stop, without asking us",
-    body: "Stop signs an SPL Revoke on every account that names the bot, agent wallets included. From that block on nothing can trade, stop-losses included. It is your wallet talking to the token program; no XORR server takes part.",
+    body: "One tap cancels the permission on Solana. Nothing trades after that, even if our servers are down.",
   },
   {
     icon: "/art/icons/lock.png",
     title: "Withdrawals to known addresses",
-    body: "You withdraw only to an address on your allowlist, and a new address is usable 24 hours after you add it, on the database's clock, not the phone's. Every change is written to the audit trail and pushed to your devices.",
+    body: "Withdraw only to saved addresses. A new one unlocks after 24 hours, and you get told.",
   },
 ];
 
 /** Checks on every spend, from README.md "Why it is built this way". */
 const CHECKS = [
-  "The live delegation on the chain, read before anything moves",
-  "The grant record: the daily cap left today and the end date",
-  "The agent's own rules: per-trade and per-day limits, which stocks, and whether it may enter while Nasdaq is shut",
-  "The issuer's transfer gates for your wallet",
-  "A live quote, and off hours the pool price against Pyth's Nasdaq feed (held past 1.2% in extended hours, 1.5% overnight)",
-  "A refund to you if a swap does not fill",
+  "Your permission is still live on Solana",
+  "There's cap left today, and it's before the end date",
+  "The trade fits the agent's own rules",
+  "The stock's issuer allows your wallet",
+  "The price is live and sane, even after hours",
+  "If a swap doesn't fill, you get refunded",
 ];
 
 /** What is not done yet, from docs/SECURITY.md. Said plainly. */
 const GAPS = [
-  "The delegate key lives on the executor's host. It must move to a KMS or an HSM before larger amounts ride on it.",
+  "The agent's signing key lives on XORR's server, not yet in a hardware key vault.",
   "XORR has not had a third-party security audit yet.",
   "Certificate pinning in the apps is not implemented.",
-  "The withdrawal allowlist is checked by the app and the executor, not by your wallet itself, so a tampered client holding your key could go around it.",
+  "The withdrawal allowlist is checked by XORR, not by your wallet itself.",
 ];
 
 function RuleList({ rules, ok }: { rules: Rule[]; ok: boolean }) {
@@ -93,11 +93,10 @@ export default function Security() {
       <PageHero
         label="Security"
         art="/art/scenes/onb-keys.webp"
-        title={<>The agent works for you. It never holds your keys.</>}
+        title={<>Your agent works for you. Your keys stay yours.</>}
         actions={<OpenXorr size="lg" />}
       >
-        XORR&apos;s safety is a permission you sign, with a ceiling the token program enforces, limits the executor checks on
-        every trade, and a stop that is yours alone. Here is exactly who enforces what, and what is not done yet.
+        Exactly what the agent can and can&apos;t do, who enforces each rule, and what isn&apos;t done yet.
       </PageHero>
 
       <section aria-labelledby="can-title" className="mx-auto mt-16 max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -138,12 +137,9 @@ export default function Security() {
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-[32px] bg-panel p-6 sm:p-10">
             <h2 id="checks-title" className="text-[clamp(1.5rem,3vw,2.2rem)] font-semibold tracking-[-0.04em] text-ink">
-              One spend path, six checks
+              Six checks before every trade
             </h2>
-            <p className="mt-3 text-[15px] leading-[1.6] text-ink/60">
-              Every agent trade goes through a single chokepoint on the executor. No limit is enforced in the app; a tampered
-              client can ask for anything and gets the same answer.
-            </p>
+            <p className="mt-3 text-[15px] leading-[1.6] text-ink/60">All checked on XORR&apos;s server, never in the app, so a hacked app can&apos;t skip them.</p>
             <ol className="mt-6 grid gap-2">
               {CHECKS.map((c, i) => (
                 <li key={c} className="flex gap-3 rounded-[18px] bg-black/40 p-4 text-[14.5px] leading-[1.55] text-ink/75">
@@ -155,11 +151,10 @@ export default function Security() {
           </div>
           <div className="flex flex-col gap-4">
             <div className="rounded-[32px] bg-panel p-6 sm:p-10">
-              <h2 className="text-[clamp(1.5rem,3vw,2.2rem)] font-semibold tracking-[-0.04em] text-ink">An audit trail you can check</h2>
+              <h2 className="text-[clamp(1.5rem,3vw,2.2rem)] font-semibold tracking-[-0.04em] text-ink">A history nobody can rewrite</h2>
               <p className="mt-3 text-[15px] leading-[1.6] text-ink/60">
-                Every action and every refusal is written to an append-only, hash-chained trail with explorer links, and an
-                export carries its own verification result, so whoever receives it does not have to trust the exporter.
-                Strategy records follow the same rule and publish their head on Solana.
+                Every action and every refusal is logged in a chained record with explorer links. Change one line and the chain
+                breaks.
               </p>
               <Link href="/strategies" className="mt-5 inline-flex min-h-11 items-center font-semibold text-accent hover:text-accent-hover">
                 Verify a strategy&apos;s record live →
