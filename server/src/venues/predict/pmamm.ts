@@ -14,6 +14,7 @@ import {
 import type { MarketAccount, SwapDirection } from '@pm-amm/sdk';
 import { mainnetConnection } from '../perps/shared.js';
 import { marketState, minOutput, quoteSwap } from './pmamm-math.js';
+import { keptRead } from './keptRead.js';
 import {
   PredictionError,
   USDC,
@@ -70,11 +71,20 @@ function describeMarket(publicKey: PublicKey, m: MarketAccount) {
     observedAt: new Date().toISOString(),
   };
 }
+/**
+ * Every pm-AMM market, from one program scan, answered from the last scan while the next one runs (2026-11-19), as
+ * Triad's list is (`keptRead`). Each list request ran its own `getProgramAccounts` on the mainnet RPC; under the
+ * 100-user load test the public endpoint refused a share of them and the list answered 502
+ * (docs/v2/LOAD-TEST-2026-11-19.md). A market's own page (`market`) still reads its account fresh.
+ */
+// No fixed dataSize: retain newer extended market accounts (legacy desk used 443).
+const marketScan = keptRead(async () => (await context()).client.fetchAllMarkets(), {
+  fresh: 60_000,
+  usable: 15 * 60_000,
+});
 export async function markets(input: { includeClosed?: boolean; creator?: string } = {}) {
-  const c = await context(),
-    creator = input.creator ? address(input.creator) : undefined;
-  // No fixed dataSize: retain newer extended market accounts (legacy desk used 443).
-  const rows = (await c.client.fetchAllMarkets()).filter(
+  const creator = input.creator ? address(input.creator) : undefined;
+  const rows = (await marketScan.get()).filter(
     ({ account: m }) =>
       m.collateralMint.equals(COLLATERAL) && (!creator || m.authority.equals(creator)),
   );

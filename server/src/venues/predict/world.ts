@@ -13,6 +13,7 @@ import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import bs58 from 'bs58';
 import { mainnetConnection, withScanConnection } from '../perps/shared.js';
 import { PredictionError, address, walletKey } from './shared.js';
+import { keptRead } from './keptRead.js';
 
 export const PROGRAM = new PublicKey('prediCtPZCttYMvm2W3PtxmMxLmT1dtN7riU6Cxh6tM');
 /** Phantom's CASH stablecoin, Token-2022, 6 decimals; World's only settlement asset. */
@@ -238,7 +239,6 @@ function describe(m: WorldMarket, yes: Metadata | null, no: Metadata | null, vau
 }
 
 type Ranked = { m: WorldMarket; vault: Vault }[];
-let ranking: { at: number; promise: Promise<{ rows: WorldMarket[]; ranked: Ranked }> } | undefined;
 /** Order by CASH locked in each market (open interest), the only size signal on chain. */
 export function rank(rows: WorldMarket[], balances: Vault[]): Ranked {
   return rows
@@ -249,20 +249,22 @@ export function rank(rows: WorldMarket[], balances: Vault[]): Ranked {
       return y > x ? 1 : y < x ? -1 : a.m.market.localeCompare(b.m.market);
     });
 }
-async function rankedMarkets(connection: Connection) {
-  if (ranking && Date.now() - ranking.at < 60_000) return ranking.promise;
-  const entry = {
-    at: Date.now(),
-    promise: index().then(async ({ rows }) => ({
-      rows,
-      ranked: rank(rows, await vaults(connection, rows)),
-    })),
-  };
-  ranking = entry;
-  entry.promise.catch(() => {
-    if (ranking === entry) ranking = undefined;
-  });
-  return entry.promise;
+/**
+ * The ranking (a program scan, then ~60 sequential 100-key vault reads with 429 backoff), served from its last result
+ * while the next one runs (2026-11-19), as Triad's list is (`keptRead`). It expired every 60 s and the next person
+ * waited the whole sweep: 17 s on an idle public RPC, and up to two minutes once it throttled under the 100-user load
+ * test (docs/v2/LOAD-TEST-2026-11-19.md). A market's own page still reads its accounts fresh.
+ */
+const ranking = keptRead(
+  async () => {
+    const connection = await mainnetConnection('WORLD_RPC');
+    const { rows } = await index();
+    return { rows, ranked: rank(rows, await vaults(connection, rows)) };
+  },
+  { fresh: 60_000, usable: 15 * 60_000 },
+);
+async function rankedMarkets(): Promise<{ rows: WorldMarket[]; ranked: Ranked }> {
+  return ranking.get();
 }
 
 export async function markets(input: { start?: number; end?: number } = {}) {
@@ -277,7 +279,7 @@ export async function markets(input: { start?: number; end?: number } = {}) {
   )
     throw new PredictionError('Page must contain 1–100 markets');
   const connection = await mainnetConnection('WORLD_RPC');
-  const { rows, ranked } = await rankedMarkets(connection);
+  const { rows, ranked } = await rankedMarkets();
   const page = ranked.slice(start, end);
   const meta = await metadata(
     connection,
@@ -312,7 +314,7 @@ export async function events(input: { start?: number; end?: number } = {}) {
 export async function event(id: string) {
   address(id);
   const connection = await mainnetConnection('WORLD_RPC');
-  const { ranked } = await rankedMarkets(connection);
+  const { ranked } = await rankedMarkets();
   const rows = ranked.filter(({ vault }) => vault?.owner === id).slice(0, 50);
   if (!rows.length) throw new PredictionError('World event not found');
   const meta = await metadata(
