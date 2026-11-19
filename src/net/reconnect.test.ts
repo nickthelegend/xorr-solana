@@ -113,16 +113,16 @@ describe('how long it has been down', () => {
 });
 
 describe('when it comes back', () => {
-  it('says so, and says why that matters', () => {
+  it('says so in one short line, and that it is refreshing by itself', () => {
     /*
-     * Every screen behind the banner was rendered against a failed read, so the app is connected
-     * and still showing the outage's emptiness. Leaving that silently is how someone walks away
-     * believing their positions are gone.
+     * Every screen behind the banner was rendered against a failed read. Those reads reload on
+     * their own (`reconnected.ts`), so the line only has to say it is happening, with no control.
      */
     const back = reconnectBanner(state({ recoveredAt: NOW - 1_000 }), NOW)!;
     expect(back.title).toBe('Back online');
-    expect(back.detail).toMatch(/out of date/i);
-    expect(back.detail).toMatch(/reload/i);
+    expect(back.detail).toMatch(/refreshing/i);
+    expect(back.detail.split(' ').length).toBeLessThanOrEqual(3);
+    expect(back.retryable).toBe(false);
     expect(back.tone).toBe('back');
   });
 
@@ -130,9 +130,10 @@ describe('when it comes back', () => {
     expect(reconnectBanner(state({ recoveredAt: NOW - RECOVERED_NOTICE_MS - 1 }), NOW)).toBeNull();
   });
 
-  it('stays up long enough to reach the control on it', () => {
-    // It carries an action; it must not vanish while a thumb is on the way.
-    expect(RECOVERED_NOTICE_MS).toBeGreaterThanOrEqual(5_000);
+  it('is gone after a few seconds, long enough to read', () => {
+    // It carries no action any more, so it has no reason to stay; a glance is enough.
+    expect(RECOVERED_NOTICE_MS).toBeGreaterThanOrEqual(2_000);
+    expect(RECOVERED_NOTICE_MS).toBeLessThanOrEqual(5_000);
   });
 
   it('gives way to a fresh outage', () => {

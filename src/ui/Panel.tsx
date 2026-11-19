@@ -11,8 +11,11 @@
  *   ArtHero     the reward and security sheets: art, a title and one line, for an empty or a finished state.
  *
  * Cards are one level deep (never a Panel in a Panel), there are no borders, and green and red stay for numbers.
+ *
+ * `plain` (2026-11-20, Home's look on every other phone screen): no grey card. The title becomes a section heading
+ * and the PanelRows inside become Home's roomy rows on black, 56 tall with a thin divider under each.
  */
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from '@/design/Icon';
 import { Float } from './Float';
@@ -20,7 +23,7 @@ import { GlassIcon, type GlassIconName } from './GlassIcon';
 import { Press } from './Press';
 import { RollingNumber } from './RollingNumber';
 import { SplitFigure, Text } from './Text';
-import { colors, radius, size, space } from './tokens';
+import { colors, divider, radius, size, space } from './tokens';
 
 export type PanelTone = 'ink' | 'up' | 'down' | 'muted' | 'accent';
 
@@ -48,6 +51,9 @@ const GLASS_TWIN: Partial<Record<IconName, GlassIconName>> = {
   sparkle: 'gem',
   eye: 'lifebuoy',
 };
+/** Whether the rows are inside a `plain` Panel: roomy, on black, with a divider under each. */
+const PlainContext = createContext(false);
+
 const toneColor = (tone: PanelTone = 'ink') =>
   tone === 'up' ? colors.up : tone === 'down' ? colors.down : tone === 'muted' ? colors.ink55 : tone === 'accent' ? colors.accent : colors.ink;
 
@@ -58,6 +64,7 @@ export function Panel({
   action,
   children,
   padding = space.s16,
+  plain = false,
   style,
   testID,
 }: {
@@ -68,10 +75,45 @@ export function Panel({
   action?: { label: string; onPress: () => void };
   children?: React.ReactNode;
   padding?: number;
+  /** Home's look: no card, a section heading, and roomy rows on black with thin dividers. */
+  plain?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
   const head = title || mark;
+  if (plain) {
+    return (
+      <PlainContext.Provider value>
+        <View testID={testID} style={[{ paddingTop: space.s8 }, style]}>
+          {head ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10, minHeight: size.headerButton }}>
+              {mark}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                {title ? (
+                  <Text variant="section" numberOfLines={1}>
+                    {title}
+                  </Text>
+                ) : null}
+                {sub ? (
+                  <Text variant="meta" numberOfLines={1}>
+                    {sub}
+                  </Text>
+                ) : null}
+              </View>
+              {action ? (
+                <Press accessibilityRole="button" accessibilityLabel={action.label} hitHeight={size.hit} onPress={action.onPress}>
+                  <Text variant="pill" color={colors.accent}>
+                    {action.label}
+                  </Text>
+                </Press>
+              ) : null}
+            </View>
+          ) : null}
+          {children}
+        </View>
+      </PlainContext.Provider>
+    );
+  }
   return (
     <View testID={testID} style={[{ backgroundColor: colors.surfaceAlt, borderRadius: radius.panelLg, padding }, style]}>
       {head ? (
@@ -134,10 +176,21 @@ export function PanelRow({
   onPress?: () => void;
   testID?: string;
 }) {
+  const plain = useContext(PlainContext);
   const body = (
-    <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-      {mark ?? (icon ? GLASS_TWIN[icon] ? <GlassIcon name={GLASS_TWIN[icon]!} size={26} /> : <Icon name={icon} size={18} color={colors.ink55} /> : null)}
-      <Text variant={icon || mark ? 'body' : 'meta'} color={icon || mark ? colors.ink : colors.ink55} numberOfLines={1} style={{ flexShrink: 1 }}>
+    <View
+      style={[
+        { minHeight: plain ? 56 : 40, flexDirection: 'row', alignItems: 'center', gap: plain ? space.s12 : space.s10 },
+        plain ? divider : null,
+      ]}
+    >
+      {mark ?? (icon ? GLASS_TWIN[icon] ? <GlassIcon name={GLASS_TWIN[icon]!} size={plain ? 30 : 26} /> : <Icon name={icon} size={18} color={colors.ink55} /> : null)}
+      <Text
+        variant={icon || mark || plain ? 'body' : 'meta'}
+        color={icon || mark ? colors.ink : colors.ink55}
+        numberOfLines={1}
+        style={{ flexShrink: 1 }}
+      >
         {label}
       </Text>
       <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.s6, minWidth: 0 }}>

@@ -25,6 +25,7 @@ import { CHAIN_KEY, chainMoney, chainSentenceName } from '@/chain';
 import { compareChains, type ChainMatch } from './chainMatch';
 import { openBreakers, throttleBanner, type ThrottleState } from './throttle';
 import { reconnectBanner, retryDelayMs, type ReconnectState } from './reconnect';
+import { announceReconnected } from './reconnected';
 import {
   SESSION_ENDED_DETAIL,
   SESSION_ENDED_TITLE,
@@ -69,6 +70,8 @@ export function ReachabilityProvider({ children }: { children: React.ReactNode }
    */
   const [chain, setChain] = useState<ChainMatch>({ state: 'unknown' });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** The last heartbeat's answer, so the turn from down to up is announced once (`reconnected.ts`). */
+  const lastUp = useRef<boolean | null>(null);
   /** Bumped by the mismatch screen's recheck, which restarts the heartbeat rather than waiting out its interval. */
   const [askedAgain, setAskedAgain] = useState(0);
 
@@ -89,6 +92,9 @@ export function ReachabilityProvider({ children }: { children: React.ReactNode }
       const beat = await executorHealth();
       if (!alive) return;
       setReachable(beat.reachable);
+      // Every read that failed while it was down loads again by itself, so nobody has to ask.
+      if (lastUp.current === false && beat.reachable) announceReconnected();
+      lastUp.current = beat.reachable;
 
       /*
        * The attempt count, the outage's start and the moment of recovery, all from the heartbeat
@@ -212,8 +218,9 @@ function BottomBanner({
 }
 
 /**
- * One line at the top of the screen: the state, the countdown and "Try now". The reassurance — funds and permission
- * are on chain, stopping agents still works — is one tap away rather than four lines over the tab bar.
+ * One short line at the top of the screen (2026-11-20). Down: "Can't reach XORR · Trying again in 3s" and "Try now"; a
+ * tap on the line shows what is still true (funds and permission are on chain, stopping agents still works). Back:
+ * "Back online · Refreshing", no control, gone in a few seconds while the failed reads reload by themselves.
  */
 function CompactBanner({
   banner,
@@ -227,59 +234,65 @@ function CompactBanner({
   const cut = banner.detail.indexOf('. ');
   const lead = cut > 0 ? banner.detail.slice(0, cut) : banner.detail;
   const rest = cut > 0 ? banner.detail.slice(cut + 2) : '';
+  const back = banner.tone === 'back';
+  const line = (
+    <Text variant="pill" color={colors.ink} numberOfLines={1} style={{ flexShrink: 1 }}>
+      {banner.title}
+      <Text variant="pill" color={colors.ink55}>{` · ${lead}`}</Text>
+    </Text>
+  );
   return (
     <View
       style={{
         position: 'absolute',
+        top: insets.top + space.s4,
         left: space.s16,
         right: space.s16,
-        top: insets.top + space.s4,
-        backgroundColor: colors.sheetBg,
-        borderRadius: radius.card,
-        paddingHorizontal: space.s14,
-        paddingVertical: space.s8,
-        gap: space.s6,
+        alignItems: 'center',
+        pointerEvents: 'box-none',
       }}
       accessibilityLiveRegion="polite"
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-        <View
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: banner.tone === 'down' ? colors.down : colors.accent,
-          }}
-        />
-        <Press
-          style={{ flex: 1, minHeight: size.hit, justifyContent: 'center' }}
-          onPress={() => setOpen(!open)}
-          accessibilityRole="button"
-          accessibilityLabel={`${banner.title}. ${lead}. ${open ? 'Hide details' : 'Show details'}`}
-        >
-          <Text variant="rowPrimary" numberOfLines={1}>
-            {banner.title}
+      <View
+        style={{
+          maxWidth: '100%',
+          backgroundColor: colors.control,
+          borderRadius: back ? radius.full : radius.card,
+          paddingHorizontal: space.s14,
+          paddingVertical: back ? space.s8 : space.s2,
+          gap: space.s4,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: back ? colors.up : colors.down }} />
+          {back ? (
+            <View accessible accessibilityLabel={`${banner.title}. ${lead}`} style={{ flexShrink: 1 }}>
+              {line}
+            </View>
+          ) : (
+            <Press
+              style={{ flexShrink: 1, minHeight: size.hit, justifyContent: 'center' }}
+              onPress={() => setOpen(!open)}
+              accessibilityRole="button"
+              accessibilityLabel={`${banner.title}. ${lead}. ${open ? 'Hide details' : 'Show details'}`}
+            >
+              {line}
+            </Press>
+          )}
+          {banner.retryable ? (
+            <Press onPress={onRetryNow} accessibilityRole="button" accessibilityLabel="Try to reach XORR now" hitHeight={size.hit}>
+              <Text variant="pill" color={colors.accent}>
+                Try now
+              </Text>
+            </Press>
+          ) : null}
+        </View>
+        {open && rest ? (
+          <Text variant="footnote" color={colors.ink55} style={{ paddingBottom: space.s8 }}>
+            {rest}
           </Text>
-          <Text variant="footnote" color={colors.ink55} numberOfLines={1}>
-            {lead}
-          </Text>
-        </Press>
-        {banner.retryable || banner.tone === 'back' ? (
-          <Press
-            onPress={onRetryNow}
-            accessibilityRole="button"
-            accessibilityLabel={banner.tone === 'back' ? 'Check the connection again' : 'Try to reach XORR now'}
-            hitHeight={size.hit}
-          >
-            <Text variant="control">{banner.tone === 'back' ? 'Check again' : 'Try now'}</Text>
-          </Press>
         ) : null}
       </View>
-      {open && rest ? (
-        <Text variant="footnote" color={colors.ink55} style={{ paddingBottom: space.s4 }}>
-          {rest}
-        </Text>
-      ) : null}
     </View>
   );
 }

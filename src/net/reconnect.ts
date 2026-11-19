@@ -37,12 +37,12 @@ export type Banner = {
 };
 
 /**
- * How long the "back online" notice stays up.
+ * How long the "back online" line stays up.
  *
- * Long enough to be read, short enough that it is gone before it becomes furniture. It carries an
- * action, so it must not disappear while a thumb is on the way to it.
+ * Long enough to be read, short enough that it is gone before it becomes furniture. It carries no
+ * action any more (2026-11-20): the reads that failed reload by themselves (`reconnected.ts`).
  */
-export const RECOVERED_NOTICE_MS = 8_000;
+export const RECOVERED_NOTICE_MS = 3_000;
 
 /** Seconds until `at`, never negative and never zero while something is still pending. */
 function secondsUntil(at: number, now: number): number {
@@ -89,11 +89,10 @@ export function reconnectBanner(state: ReconnectState, now: number): Banner | nu
     return {
       title: 'Back online',
       /*
-       * The reload is the point. Every screen behind this banner was rendered against a failed
-       * read, so the app is connected and still showing the outage's emptiness — and silently
-       * leaving it there is how someone walks away believing their positions are gone.
+       * Every screen behind this line was rendered against a failed read. Those reads reload on
+       * their own as it comes back (`reconnected.ts`), and the line says so in a word.
        */
-      detail: 'Screens behind this were out of date. Reload to see what is actually there.',
+      detail: 'Refreshing',
       tone: 'back',
       retryable: false,
     };

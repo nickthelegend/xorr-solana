@@ -10,6 +10,7 @@
  * gives the same answer for free.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onReconnected } from '@/net/reconnected';
 import { settleReread, shouldReread, type RereadResult, type Settled } from './reread';
 
 export type AsyncState<T> = {
@@ -94,6 +95,18 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []): AsyncSt
   }, [key]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  /*
+   * A read that failed while XORR was unreachable loads again the moment it answers (2026-11-20), so the "Back online"
+   * line never has to ask anyone to check again. A read that succeeded is left alone.
+   */
+  const failed = useRef(false);
+  useEffect(() => {
+    failed.current = settled.key === key && !!settled.error;
+  });
+  useEffect(() => onReconnected(() => {
+    if (failed.current) reload();
+  }), [reload]);
 
   const refreshIfStale = useCallback(() => {
     const { fn: read, key: question, loading: answering } = asked.current;
