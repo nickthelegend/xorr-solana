@@ -26,6 +26,8 @@ export type TokenPage = {
     marketCapUsd: number | null;
     fdvUsd: number | null;
     liquidityUsd: number | null;
+    /** The token's logo from GeckoTerminal, or null. */
+    imageUrl?: string | null;
     observedAt: string;
   } | null;
   safety: {

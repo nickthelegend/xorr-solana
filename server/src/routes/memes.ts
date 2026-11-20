@@ -90,9 +90,40 @@ memesRoutes.get('/memes/feed', async (c) => {
     .parse(c.req.query());
   return c.json(await memes.feed(q.kind, q.page));
 });
+/**
+ * A token's market from the feeds this process already holds (2026-11-20). GeckoTerminal's keyless API allows about ten
+ * calls a minute, so a token read is sometimes refused while the same token sits, priced a minute ago, in the trending
+ * or new feed. Said as the feed it came from; null when the token is in neither.
+ */
+async function fromFeeds(key: string) {
+  const feeds = await Promise.allSettled([memes.feed('trending'), memes.feed('new')]);
+  for (const f of feeds) {
+    if (f.status !== 'fulfilled') continue;
+    const row = f.value.pools.find((p) => p.mint === key);
+    if (row)
+      return {
+        mint: key,
+        pool: row.pool,
+        name: row.name,
+        symbol: row.symbol,
+        priceUsd: row.priceUsd,
+        marketCapUsd: row.marketCapUsd,
+        fdvUsd: row.fdvUsd ?? null,
+        liquidityUsd: row.liquidityUsd,
+        imageUrl: row.imageUrl ?? null,
+        observedAt: f.value.observedAt,
+        source: 'GeckoTerminal feed',
+      };
+  }
+  return null;
+}
+
 memesRoutes.get('/memes/tokens/:mint', async (c) => {
   const key = mint.parse(c.req.param('mint'));
-  const [market, safety] = await Promise.allSettled([memes.token(key), memes.safety(key)]);
+  const [read, safety] = await Promise.allSettled([memes.token(key), memes.safety(key)]);
+  const fallback = read.status === 'rejected' ? await fromFeeds(key).catch(() => null) : null;
+  const market: PromiseSettledResult<unknown> =
+    read.status === 'fulfilled' ? read : fallback ? { status: 'fulfilled', value: fallback } : read;
   if (market.status === 'rejected' && safety.status === 'rejected')
     throw new MemeError('Token market and safety evidence unavailable');
   return c.json({

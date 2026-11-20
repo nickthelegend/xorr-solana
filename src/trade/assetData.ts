@@ -61,6 +61,8 @@ export type Snapshot = {
     fdv: number | null;
     liquidity: number | null;
     safety: NonNullable<TokenPage['safety']> | null;
+    /** The token's logo, for a page opened without one from a list. */
+    image?: string | null;
   };
 };
 
@@ -127,6 +129,7 @@ export async function loadSnapshot(
         fdv: row?.fdvUsd ?? null,
         liquidity: row?.liquidityUsd ?? null,
         safety: token.safety ?? null,
+        image: row?.imageUrl ?? null,
       },
       rows: [
         ['Market cap', compactMoney(row?.marketCapUsd)],

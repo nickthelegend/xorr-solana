@@ -470,7 +470,7 @@ function AssetPage() {
               <>
                 {/* §5, pump.fun's token page: identity, market cap as the hero, holders, the chart, the audit. */}
                 <MemeIdentity
-                  image={params.seedImage ?? null}
+                  image={params.seedImage ?? data.meme?.image ?? null}
                   name={data.meme?.name ?? name}
                   symbol={data.meme?.symbol ?? name}
                   mint={market}

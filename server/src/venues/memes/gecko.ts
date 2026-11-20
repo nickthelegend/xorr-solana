@@ -174,6 +174,8 @@ export function token(mint: string) {
       marketCapUsd: numberOrNull(a.market_cap_usd),
       fdvUsd: numberOrNull(a.fdv_usd),
       liquidityUsd: numberOrNull(a.total_reserve_in_usd),
+      // The token's logo, so a meme page opened by link (not from a list row) still shows it (2026-11-20).
+      imageUrl: typeof a.image_url === 'string' && /^https:\/\//.test(a.image_url) ? a.image_url : null,
       observedAt: new Date().toISOString(),
       source: 'GeckoTerminal',
     };
