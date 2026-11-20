@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysLive, explorerTx, plainPct, priceLabel, ratio, returnPct, ruleChips, shortHash, signalLine, typedPositive } from './format';
+import { daysLive, endedReason, explorerTx, plainPct, priceLabel, priceSplit, ratio, returnPct, ruleChips, shortHash, signalLine, typedPositive, windowLabel } from './format';
 import type { Rules } from './api';
 
 const RULES: Rules = {
@@ -66,5 +66,43 @@ describe('strategy market words', () => {
     expect(typedPositive('$1,000')).toBe(1000);
     expect(typedPositive('')).toBeUndefined();
     expect(typedPositive('0')).toBeUndefined();
+  });
+});
+
+describe('the price split', () => {
+  it('takes the marketplace fee from a monthly price, never adds it', () => {
+    expect(priceSplit({ kind: 'monthly', usdc: 10 }, 10)).toEqual({ kind: 'monthly', pays: 10, marketFee: 1, creatorGets: 9, marketFeePct: 10 });
+    expect(priceSplit({ kind: 'monthly', usdc: 0 }, 10)).toMatchObject({ pays: 0, marketFee: 0, creatorGets: 0 });
+  });
+
+  it('splits a share of profit into shares of the profit', () => {
+    expect(priceSplit({ kind: 'performance', pctOfProfit: 20 }, 10)).toEqual({
+      kind: 'performance',
+      paysPct: 20,
+      marketFeePctOfProfit: 2,
+      creatorGetsPct: 18,
+      marketFeePct: 10,
+    });
+  });
+
+  it('guesses nothing when the share or the price is unknown', () => {
+    expect(priceSplit({ kind: 'monthly', usdc: 10 }, undefined)).toBeNull();
+    expect(priceSplit(null, 10)).toBeNull();
+  });
+});
+
+describe('words for a try and an ended copy', () => {
+  it('names the window', () => {
+    expect(windowLabel(30)).toBe('30 days');
+    expect(windowLabel(90)).toBe('3 months');
+    expect(windowLabel(180)).toBe('6 months');
+    expect(windowLabel(365)).toBe('1 year');
+    expect(windowLabel(730)).toBe('2 years');
+  });
+
+  it('says why a copy ended', () => {
+    expect(endedReason('stop_loss')).toBe('Hit your stop');
+    expect(endedReason('unsubscribed')).toBe('Stopped by you');
+    expect(endedReason(null)).toBe('Ended');
   });
 });

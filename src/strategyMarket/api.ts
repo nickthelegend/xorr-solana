@@ -102,6 +102,8 @@ export type StrategyView = {
   status: 'draft' | 'listed' | 'unlisted';
   sealed: boolean;
   price: StrategyPrice | null;
+  /** XORR's share of every fee the listing earns, in percent: taken from the price, never added to it. */
+  marketFeePct?: number;
   author: { wallet: string | null; isYou: boolean; agent: boolean };
   parentId: string | null;
   commitment: string | null;
@@ -130,8 +132,11 @@ export type AnchorCheck = {
   slot: number | null;
   blockTime: string | null;
   ok: boolean;
+  /** The server's judgement of this anchor: read back and matching, not findable here, or found and different. */
+  status?: 'match' | 'not_found' | 'mismatch';
   detail: string;
   recordedAt: string;
+  explorerUrl?: string;
 };
 
 export type Verification = {
@@ -144,6 +149,8 @@ export type Verification = {
   rulesCommitment: string | null;
   anchors: AnchorCheck[];
   method: { genesis: string; hash: string; anchor: string };
+  cluster?: { key: string; rpcHost: string };
+  signals?: { seq: number; kind: string; at: string; body: Record<string, unknown>; prevHash: string; hash: string }[];
 };
 
 export type Limits = {
@@ -151,6 +158,8 @@ export type Limits = {
   maxLeverage?: number;
   kinds?: InstrumentKind[];
   dailyLossStopUsdc?: number;
+  /** Stop copying once the copy's paper P&L is down this share of its budget. */
+  stopLossPct?: number;
 };
 
 export type Subscription = {
@@ -163,6 +172,7 @@ export type Subscription = {
   limits: Limits;
   autoExecute: boolean;
   price: StrategyPrice | null;
+  marketFeePct?: number;
   status: 'active' | 'cancelled';
   paperPnlUsdc: number;
   startedAt: string;
@@ -187,17 +197,75 @@ export type MySubscription = Subscription & {
   deliveries: Delivery[];
 };
 
+/** A fee as the subscriber pays it (`gross`), XORR's marketplace share of it, and what the creator nets. */
+export type FeeSplit = { gross: number; marketFee: number; net: number };
+
 export type Earnings = {
+  marketFeePct?: number;
+  /** Whether the server can settle the marketplace fee: false means `Setup required: XORR_TREASURY_ADDRESS`. */
+  treasuryConfigured?: boolean;
   asCreator: {
     accruedUsdc: number;
     settledUsdc: number;
-    byStrategy: { strategyId: string; title: string; kind: string; accruedUsdc: number; settledUsdc: number; subscribers: number }[];
-  };
+    byStrategy: ({ strategyId: string; title: string; kind: string; accruedUsdc: number; settledUsdc: number; subscribers: number } & Partial<FeeSplit>)[];
+  } & Partial<FeeSplit>;
   asSubscriber: {
     owedUsdc: number;
-    fees: { id: string; strategyId: string; title: string; kind: string; period: string; usdc: number; status: string; at: string }[];
+    fees: ({ id: string; strategyId: string; title: string; kind: string; period: string; usdc: number; status: string; at: string; marketFeePct?: number } & Partial<FeeSplit>)[];
   };
   settlement: string;
+};
+
+export type PreparedSettlement = FeeSplit & {
+  signing: 'wallet';
+  sent: false;
+  feeIds: string[];
+  usdc: number;
+  marketFeePct: number;
+  from: string;
+  to: string;
+  treasury: string | null;
+  transfers: { role: 'creator' | 'treasury'; to: string; usdc: number }[];
+  cluster: string;
+  prepared: { transaction: string; blockhash: string; lastValidBlockHeight: number };
+};
+
+/** A backtest trade: dates and prices are there only when the rules are open to the reader. */
+export type TryTrade = {
+  side: 'long' | 'short';
+  exit: string;
+  bars: number;
+  netPct: number;
+  entryT?: number;
+  exitT?: number;
+  entryPrice?: number;
+  exitPrice?: number;
+};
+
+export type TryReport = {
+  strategyId: string;
+  sealed: boolean;
+  instrument: string;
+  timeframe: Timeframe;
+  source: string;
+  closeOnly: boolean;
+  days: number;
+  startUsdc: number;
+  endUsdc: number;
+  range: { from: number; to: number; bars: number };
+  costs: { feePct: number; slippagePct: number; feeSource: string; fundingSource: string | null };
+  metrics: Metrics;
+  equity: [number, number][];
+  trades: TryTrade[];
+  openAtEnd: boolean;
+  executed: false;
+};
+
+export type Subscribers = {
+  strategyId: string;
+  total: number;
+  agents: number;
+  subscribers: { wallet: string | null; agent: string | null; since: string; isYou: boolean }[];
 };
 
 export type SignalCriteria = { minDeflatedSharpe: number; maxDrawdown: number; kinds: InstrumentKind[]; minDaysLive: number };
@@ -242,6 +310,9 @@ export const strategyMarket = {
   },
   get: (id: string) => api.get<StrategyDetail>(`/market/strategies/${enc(id)}`),
   verify: (id: string) => api.get<Verification>(`/market/strategies/${enc(id)}/verify`),
+  /** The listing's own rules on another period and starting amount. Stores nothing. */
+  tryIt: (id: string, body: { days: number; startUsdc: number }) => api.post<TryReport>(`/market/strategies/${enc(id)}/try`, body),
+  subscribers: (id: string) => api.get<Subscribers>(`/market/strategies/${enc(id)}/subscribers`),
   compose: (prompt: string) => api.post<ComposeResult>('/strategies/compose', { prompt }),
   backtest: (strategyId: string) => api.post<BacktestResult>('/strategies/backtest', { strategyId }),
   publish: (id: string, body: { price: StrategyPrice; sealed: boolean; title?: string; about?: string }) =>
@@ -254,6 +325,9 @@ export const strategyMarket = {
   subscriptions: (status: 'active' | 'cancelled' | 'all' = 'active') =>
     api.get<{ subscriptions: MySubscription[] }>(`/me/subscriptions?status=${status}`),
   earnings: () => api.get<Earnings>('/me/strategy-earnings'),
+  prepareSettlement: (feeIds: string[]) => api.post<PreparedSettlement>('/me/strategy-fees/prepare-settlement', { feeIds }),
+  confirmSettlement: (feeIds: string[], signature: string) =>
+    api.post<FeeSplit & { ok: true; settledUsdc: number; signature: string }>('/me/strategy-fees/confirm-settlement', { feeIds, signature }),
   signalBudget: (agentId: string) => api.get<SignalBudget>(`/agents/${enc(agentId)}/signal-budget`),
   setSignalBudget: (agentId: string, body: SignalBudgetInput) =>
     api.put<{ agentId: string; budget: SignalBudgetInput; swept: unknown }>(`/agents/${enc(agentId)}/signal-budget`, body),

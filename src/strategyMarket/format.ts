@@ -148,3 +148,44 @@ export function typedPositive(s: string): number | undefined {
   const n = Number(t);
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
+
+/**
+ * A listing's price split three ways (2026-11-20): what the subscriber pays (the creator's price, never more), XORR's
+ * marketplace share of it, and what the creator keeps. A share-of-profit price splits into shares of the profit. Null
+ * when the listing has no price, or the server did not say what the marketplace share is: then nothing is guessed.
+ */
+export type PriceSplit =
+  | { kind: 'monthly'; pays: number; marketFee: number; creatorGets: number; marketFeePct: number }
+  | { kind: 'performance'; paysPct: number; marketFeePctOfProfit: number; creatorGetsPct: number; marketFeePct: number };
+
+export function priceSplit(p: StrategyPrice | null | undefined, marketFeePct: number | null | undefined): PriceSplit | null {
+  if (!p || marketFeePct === null || marketFeePct === undefined || !Number.isFinite(marketFeePct)) return null;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  if (p.kind === 'monthly') {
+    const fee = r2((p.usdc * marketFeePct) / 100);
+    return { kind: 'monthly', pays: p.usdc, marketFee: fee, creatorGets: r2(p.usdc - fee), marketFeePct };
+  }
+  const fee = r2((p.pctOfProfit * marketFeePct) / 100);
+  return { kind: 'performance', paysPct: p.pctOfProfit, marketFeePctOfProfit: fee, creatorGetsPct: r2(p.pctOfProfit - fee), marketFeePct };
+}
+
+/** `30 days`, `6 months`, `2 years`: a try's window, said the way a person picks it. */
+export function windowLabel(days: number): string {
+  if (days % 365 === 0) return `${days / 365} year${days === 365 ? '' : 's'}`;
+  if (days % 30 === 0 && days >= 60) return `${days / 30} months`;
+  return `${days} days`;
+}
+
+/** Why a copy ended, in a few words. */
+export function endedReason(reason: string | null | undefined): string {
+  switch (reason) {
+    case 'unsubscribed':
+      return 'Stopped by you';
+    case 'stop_loss':
+      return 'Hit your stop';
+    case 'unlisted':
+      return 'Creator unlisted it';
+    default:
+      return reason ? reason.replace(/_/g, ' ') : 'Ended';
+  }
+}
