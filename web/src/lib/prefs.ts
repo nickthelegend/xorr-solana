@@ -54,3 +54,40 @@ export function useMedia(query: string): boolean {
     () => false,
   );
 }
+
+/**
+ * Reduce motion in this browser on top of the system setting: "reduced" sets `data-motion="reduced"` on <html>, which
+ * globals.css treats as prefers-reduced-motion. Applied at load by the shell (`applyMotionPref`).
+ */
+export type MotionPref = "system" | "reduced";
+const MOTION_KEY = "motion";
+
+export function applyMotionPref() {
+  if (typeof document === "undefined") return;
+  const v = read(MOTION_KEY);
+  if (v === "reduced") document.documentElement.dataset.motion = "reduced";
+  else delete document.documentElement.dataset.motion;
+}
+
+export function setMotionPref(v: MotionPref) {
+  memory.set(MOTION_KEY, v);
+  try {
+    window.localStorage.setItem(`xorr:web:${MOTION_KEY}`, v);
+  } catch {
+    // Kept for this session only.
+  }
+  applyMotionPref();
+  subs.forEach((f) => f());
+}
+
+export function useMotionPref(): MotionPref {
+  const raw = useSyncExternalStore(
+    (cb) => {
+      subs.add(cb);
+      return () => void subs.delete(cb);
+    },
+    () => read(MOTION_KEY),
+    () => null,
+  );
+  return raw === "reduced" ? "reduced" : "system";
+}

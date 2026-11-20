@@ -470,6 +470,26 @@ body {
 }
 }
 
+/* Settings > Reduce motion sets data-motion="reduced" on <html>: the same as the system preference below. */
+:root[data-motion="reduced"] .skeleton::after,
+:root[data-motion="reduced"] .shimmer::after,
+:root[data-motion="reduced"] .live-dot,
+:root[data-motion="reduced"] .float,
+:root[data-motion="reduced"] .dot-typing > span {
+  animation: none;
+}
+:root[data-motion="reduced"] .draw-in::after {
+  display: none;
+}
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] ::before,
+:root[data-motion="reduced"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after,
   .shimmer::after,

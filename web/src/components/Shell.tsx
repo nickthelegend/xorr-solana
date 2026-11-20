@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/auth";
 import { API_URL } from "@/lib/env";
 import { describe } from "@/lib/errors";
 import { age, price as fmtPrice, shortAddress, units } from "@/lib/format";
+import { applyMotionPref } from "@/lib/prefs";
 import { activeAmount, setQuickBuy, useQuickBuy } from "@/lib/quickBuy";
 import { load, useApi } from "@/lib/useApi";
 import { usePriceLookup } from "@/lib/useMarkets";
@@ -868,6 +869,8 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (auth.ready && !auth.authenticated) router.replace("/login");
   }, [auth.ready, auth.authenticated, router]);
+  // The browser's own Reduce motion choice from Settings, on top of the system's.
+  useEffect(applyMotionPref, []);
   useEffect(() => onBetaRequired(() => router.replace(`/invite?from=${encodeURIComponent(path)}`)), [router, path]);
   useEffect(
     () =>
