@@ -44,7 +44,7 @@ import { TabFade } from '@/ui/TabFade';
 import { strategyMarket, type StrategyDetail, type Verification } from '@/strategyMarket/api';
 import { VERDICT_LABEL, instrumentSymbol, plainPct, priceShort, ratio, returnPct } from '@/strategyMarket/format';
 import { InstrumentMark } from '@/strategyMarket/parts';
-import { Tile, Tiles } from '@/strategyMarket/flow';
+import { EvenTabs, Tile, Tiles } from '@/strategyMarket/flow';
 import { BacktestTab, CopiersTab, OverviewTab, RecordTab, VerifyTab, type DetailTab } from '@/strategyMarket/DetailTabs';
 
 type Curve = 'live' | 'backtest';
@@ -242,7 +242,7 @@ function Body({ s, initialTab }: { s: StrategyDetail; initialTab?: DetailTab }) 
         </Rise>
 
         <View style={{ gap: space.s8 }}>
-          <ChipTabs testID="strategy-tabs" options={TABS} value={tab} onChange={setTab} />
+          <EvenTabs testID="strategy-tabs" options={TABS} value={tab} onChange={setTab} />
           <TabFade tab={tab}>
             {tab === 'overview' ? (
               <OverviewTab s={s} leverage={leverage} />

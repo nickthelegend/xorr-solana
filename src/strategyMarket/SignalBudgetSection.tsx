@@ -65,7 +65,7 @@ export function SignalBudgetSection({ agentId, agentName, hired }: { agentId: st
         right={
           hired && b !== undefined ? (
             <Press accessibilityRole="button" accessibilityLabel="Set the signal budget" hitHeight={size.hit} onPress={() => setEditing(true)}>
-              <Text variant="control" color={colors.accent}>
+              <Text variant="control" color={colors.ink}>
                 {b ? 'Edit' : 'Set'}
               </Text>
             </Press>

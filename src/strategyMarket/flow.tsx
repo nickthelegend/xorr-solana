@@ -223,3 +223,40 @@ export function Heading({ title, right }: { title: string; right?: React.ReactNo
     </View>
   );
 }
+
+/** Tabs that share the row equally, so five fit a phone's width without scrolling: white on the chip grey when chosen. */
+export function EvenTabs<T extends string>({
+  options,
+  value,
+  onChange,
+  testID,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  testID?: string;
+}) {
+  return (
+    <View testID={testID} accessibilityRole="tablist" style={{ flexDirection: 'row', gap: space.s2 }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Press
+            key={o.value}
+            testID={testID ? `${testID}-${o.value}` : undefined}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.label}
+            onPress={() => onChange(o.value)}
+            hitHeight={44}
+            style={{ flex: 1, height: 36, borderRadius: radius.full, backgroundColor: on ? colors.chip : 'transparent', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text variant="pill" color={on ? colors.ink : colors.ink55} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+              {o.label}
+            </Text>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}

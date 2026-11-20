@@ -164,6 +164,8 @@ export function RecordTab({ s, proof }: { s: StrategyDetail; proof: Proof }) {
   const fwd = s.forward;
   const prevOf = new Map((proof.data?.signals ?? []).map((x) => [x.seq, x.prevHash]));
   const chosen = open === null ? undefined : s.signals.find((x) => x.seq === open);
+  // An anchor was written over this signal but this cluster cannot read it back (reset or pruned): said so, not hidden.
+  const written = chosen ? proof.data?.anchors.find((x) => x.seq >= chosen.seq) : undefined;
   return (
     <View>
       {fwd.open ? (
@@ -195,10 +197,20 @@ export function RecordTab({ s, proof }: { s: StrategyDetail; proof: Proof }) {
                   {signalLine(sig.kind, sig.body)}
                 </Text>
                 <Text variant="meta" numberOfLines={1}>
-                  {`${when(Date.parse(sig.at))} · ${shortHash(sig.hash)}`}
+                  {when(Date.parse(sig.at))}
                 </Text>
               </View>
-              <MiniBadge label={covered ? 'On Solana' : proof.data ? 'Not anchored yet' : 'Checking'} />
+              <MiniBadge
+                label={
+                  covered
+                    ? 'On Solana'
+                    : !proof.data
+                      ? 'Checking'
+                      : proof.data.anchors.some((x) => x.seq >= sig.seq)
+                        ? 'Unreadable here'
+                        : 'Not anchored yet'
+                }
+              />
             </Press>
           );
         })
@@ -214,7 +226,13 @@ export function RecordTab({ s, proof }: { s: StrategyDetail; proof: Proof }) {
             <KV label="Previous hash" value={prevOf.has(chosen.seq) ? shortHash(prevOf.get(chosen.seq), 10, 8) : '—'} />
             <KV
               label="Anchor"
-              value={anchor && chosen.seq <= anchor.seq ? `${shortHash(anchor.signature, 6, 6)} · signal ${anchor.seq}` : 'Not anchored yet'}
+              value={
+                anchor && chosen.seq <= anchor.seq
+                  ? `${shortHash(anchor.signature, 6, 6)} · signal ${anchor.seq}`
+                  : written
+                    ? `${shortHash(written.signature, 6, 6)} · unreadable here`
+                    : 'Not anchored yet'
+              }
               last
             />
           </View>
@@ -259,7 +277,7 @@ export function VerifyTab({ proof }: { proof: Proof }) {
           </View>
           <KV
             label="Chain from genesis"
-            value={v.chain.ok ? `${v.chain.length} hash${v.chain.length === 1 ? 'es' : ''} check` : `Broken at ${v.chain.brokenAt ?? '?'}`}
+            value={v.chain.ok ? `${v.chain.length} hash${v.chain.length === 1 ? ' checks' : 'es check'}` : `Broken at ${v.chain.brokenAt ?? '?'}`}
           />
           <KV label="Head" value={shortHash(v.chain.head, 8, 6)} />
           <KV label="Rules commitment" value={shortHash(v.rulesCommitment, 8, 6)} />
@@ -287,7 +305,8 @@ export function VerifyTab({ proof }: { proof: Proof }) {
                     </Text>
                     <Icon name="external" size={13} color={colors.ink55} />
                   </View>
-                  {status === 'match' ? null : (
+                  {/* The verdict above already says why an anchor cannot be read here; a mismatch is evidence, so it shows its own. */}
+                  {status !== 'mismatch' ? null : (
                     <Text variant="meta" numberOfLines={3}>
                       {a.detail}
                     </Text>
