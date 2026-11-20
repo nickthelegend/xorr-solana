@@ -3,10 +3,11 @@
  * agentic trading, so this tab is the agent and what it copies.
  *
  *   - one brand card for the XORR agent, the mascot spilling out of its corner like Sanctum's, with what the agent is
- *     doing right now and two pills: Chat and Limits;
- *   - the strategies it copies for you (your subscriptions), as roomy rows with their forward return;
- *   - Sanctum's Library cards: strategies to copy, each with its live record;
- *   - your crews, as roomy rows.
+ *     doing right now and two pills: Chat and Limits. It is the screen's one lavender block;
+ *   - your hired agents, each with its 30-day P&L (2026-11-20, Clashy's rows on black with thin dividers);
+ *   - what you and your agents copy, with the paper P&L of each copy and the listing's live return;
+ *   - strategies to copy, as the Strategy Market's own rows;
+ *   - your crews.
  *
  * Every line is read live: the agent's state from chain, its last runs, your subscriptions, the listings and your crews.
  */
@@ -27,10 +28,13 @@ import { Icon, type IconName } from '@/design/Icon';
 import { useAgentStatus } from '@/shell/AgentStatus';
 import { tradingLine, tradingNow } from '@/state/tradingNow';
 import { useNow } from '@/state/useNow';
+import { repos } from '@/data';
+import { useLogos } from '@/data/useLogos';
+import { agentGradient } from '@/design/gradients';
 import { strategyMarket } from '@/strategyMarket/api';
-import { KIND_LABEL, returnPct } from '@/strategyMarket/format';
-import { StrategyCard } from '@/home/SimpleHome';
-import { Placeholder, Press, Screen, Text, alpha, colors, radius, size, space, signIn } from '@/ui';
+import { instrumentSymbol, returnPct } from '@/strategyMarket/format';
+import { InstrumentMark, MarketRow } from '@/strategyMarket/parts';
+import { AgentOrb, Placeholder, Press, Screen, Text, alpha, colors, divider, money, radius, size, space, signIn } from '@/ui';
 import { ListRise } from '@/ui/ListRise';
 import { Rise } from '@/ui/Rise';
 import { RollingNumber } from '@/ui/RollingNumber';
@@ -46,8 +50,10 @@ export function AgentsHome() {
   const mine = useCachedAsync('crews:mine', () => crewApi.list('mine'), []);
   const subs = useCachedAsync('strategies:subscriptions', () => strategyMarket.subscriptions('active'), []);
   const listed = useCachedAsync('home:strategies', () => strategyMarket.list({ sort: 'forward_return' }), []);
+  const agents = useCachedAsync('agents:roster', () => repos.bot.listAgents(), []);
   useFreshOnReturn(mine);
   useFreshOnReturn(subs);
+  useFreshOnReturn(agents);
   const signedOut = mine.error instanceof NotSignedIn;
   const running = status.label === 'Running';
   const line = runs.error ? null : tradingLine(tradingNow(runs.data, { failed: false, now }), null);
@@ -55,6 +61,13 @@ export function AgentsHome() {
   const copying = subs.data?.subscriptions ?? [];
   const cards = (listed.data?.strategies ?? []).slice(0, 4);
   const crews = mine.data?.crews ?? [];
+  const roster = agents.data ?? [];
+  const hired = roster.filter((a) => a.hired || a.custom);
+  const names = new Map(roster.map((a) => [a.id, a.name]));
+  const logos = useLogos([
+    ...copying.flatMap((s) => (s.instrument ? [instrumentSymbol(s.instrument.label, s.instrument.kind)] : [])),
+    ...cards.map((s) => instrumentSymbol(s.instrument.label, s.instrument.kind)),
+  ]);
 
   return (
     <Screen tabBar testID="agent-screen">
@@ -119,64 +132,105 @@ export function AgentsHome() {
           />
         </Rise>
 
-        {/* What the agent copies for you. */}
+        {/* Your agents (2026-11-20, Clashy's rows): each hired agent with its 30-day P&L, its page one tap away. */}
         <Rise index={2}>
-          <Section title="Copying" action={copying.length ? undefined : { label: 'Find one', onPress: () => router.push('/market') }} />
+          <Section title="Your agents" action={{ label: 'All agents', onPress: () => router.push('/bot/roster') }} />
+        </Rise>
+        {agents.loading && !agents.data ? (
+          <Placeholder height={64} />
+        ) : agents.error instanceof NotSignedIn ? (
+          <Press accessibilityRole="button" accessibilityLabel="Sign in" onPress={signIn} style={{ paddingVertical: space.s8 }}>
+            <Text variant="meta">Sign in to hire an agent</Text>
+          </Press>
+        ) : agents.error ? (
+          <Text variant="meta" style={{ paddingVertical: space.s8 }}>
+            {'Your agents didn\u2019t load'}
+          </Text>
+        ) : hired.length ? (
+          hired.map((a, i) => (
+            <ListRise key={a.id} index={i} from={2}>
+              <Row
+                mark={<AgentOrb gradient={agentGradient(a.name)} identity={a.name} size={52} face />}
+                title={a.name}
+                sub={`${a.custom ? 'Made by you' : 'Hired by you'} \u00B7 ${a.trades} trade${a.trades === 1 ? '' : 's'}`}
+                value={money(a.pnl30d, { signed: true })}
+                valueColor={a.pnl30d > 0 ? colors.up : a.pnl30d < 0 ? colors.down : colors.ink}
+                note="30 days"
+                last={i === hired.length - 1}
+                onPress={() => router.push({ pathname: '/agent/[id]', params: { id: a.id } })}
+              />
+            </ListRise>
+          ))
+        ) : (
+          <Press accessibilityRole="button" accessibilityLabel="Hire an agent" onPress={() => router.push('/bot/roster')} style={{ paddingVertical: space.s8 }}>
+            <Text variant="meta">No agent hired yet</Text>
+          </Press>
+        )}
+
+        {/* What you and your agents copy. */}
+        <Rise index={3}>
+          <Section title="Copying" action={{ label: 'My copies', onPress: () => router.push('/market/copies' as never) }} />
         </Rise>
         {subs.loading && !subs.data ? (
           <Placeholder height={64} />
         ) : subs.error && !(subs.error instanceof NotSignedIn) ? (
-          <Text variant="meta">{'Your strategies didn’t load'}</Text>
+          <Text variant="meta" style={{ paddingVertical: space.s8 }}>
+            {'Your copies didn\u2019t load'}
+          </Text>
         ) : copying.length ? (
           copying.map((s, i) => {
-            const r = s.strategy?.forward.returnPct ?? null;
+            const pnl = s.paperPnlUsdc;
+            const fwd = s.strategy?.forward.returnPct ?? null;
+            const who = s.agentId ? (names.get(s.agentId) ?? 'An agent') : 'You';
             return (
-              <ListRise key={s.id} index={i} from={2}>
+              <ListRise key={s.id} index={i} from={3}>
                 <Row
-                  mark={<IconCircle icon="sparkle" />}
+                  mark={
+                    s.instrument ? (
+                      <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={44} />
+                    ) : (
+                      <IconCircle icon="sparkle" />
+                    )
+                  }
                   title={s.strategyTitle ?? s.strategy?.title ?? 'Strategy'}
-                  sub={`${s.instrument ? KIND_LABEL[s.instrument.kind] : 'Strategy'} · $${s.budgetUsdc.toLocaleString('en-US')} budget`}
-                  value={r == null ? '—' : returnPct(r)}
-                  valueColor={r == null ? colors.ink55 : r > 0 ? colors.up : r < 0 ? colors.down : colors.ink55}
-                  rolling={r != null}
+                  sub={`${who} \u00B7 ${money(s.budgetUsdc, { decimals: 0 })} in`}
+                  value={money(pnl, { signed: true })}
+                  valueColor={pnl > 0 ? colors.up : pnl < 0 ? colors.down : colors.ink}
+                  note={fwd == null ? undefined : `${returnPct(fwd)} live`}
+                  last={i === copying.length - 1}
                   onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.strategyId } })}
                 />
               </ListRise>
             );
           })
         ) : (
-          <Text variant="meta" style={{ paddingVertical: space.s8 }}>
-            Nothing copied yet
-          </Text>
+          <Press accessibilityRole="button" accessibilityLabel="Find a strategy to copy" onPress={() => router.push('/market')} style={{ paddingVertical: space.s8 }}>
+            <Text variant="meta">Nothing copied yet</Text>
+          </Press>
         )}
 
-        {/* Sanctum's Library cards; the guided walkthrough lights the section. */}
+        {/* Strategies to copy, as the market's own rows; the guided walkthrough lights the section. */}
         <TourTarget id="agent-strategies">
-          <Rise index={3}>
+          <Rise index={4}>
             <Section title="Copy a strategy" action={{ label: 'See all', onPress: () => router.push('/market') }} />
           </Rise>
           {listed.loading && !listed.data ? (
             <Placeholder height={200} />
           ) : cards.length ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: space.s12, paddingHorizontal: space.gutter }}
-              style={{ marginHorizontal: -space.gutter }}
-            >
-              {cards.map((s, i) => (
-                <ListRise key={s.id} index={i} from={3}>
-                  <StrategyCard s={s} index={i} rank={i + 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
-                </ListRise>
-              ))}
-            </ScrollView>
+            cards.map((s, i) => (
+              <ListRise key={s.id} index={i} from={4}>
+                <MarketRow s={s} logos={logos} last={i === cards.length - 1} onPress={() => router.push({ pathname: '/market/[id]', params: { id: s.id } })} />
+              </ListRise>
+            ))
           ) : (
-            <Text variant="meta">{listed.error ? 'Strategies didn’t load' : 'No strategies listed yet'}</Text>
+            <Text variant="meta" style={{ paddingVertical: space.s8 }}>
+              {listed.error ? 'Strategies didn\u2019t load' : 'No strategies listed yet'}
+            </Text>
           )}
         </TourTarget>
 
         {/* Your crews. */}
-        <Rise index={4}>
+        <Rise index={5}>
           <Section title="Crews" action={{ label: 'Find a crew', onPress: () => router.push('/crew') }} />
         </Rise>
         {signedOut ? (
@@ -189,13 +243,14 @@ export function AgentsHome() {
           <Text variant="meta">{'Your crews didn’t load'}</Text>
         ) : crews.length ? (
           crews.map((c, i) => (
-            <ListRise key={c.id} index={i} from={4}>
+            <ListRise key={c.id} index={i} from={5}>
               <Row
                 mark={<CrewAvatar name={c.name} size={40} />}
                 title={c.name}
                 sub={c.lastMessage?.text ? c.lastMessage.text : `${c.memberCount} ${c.memberCount === 1 ? 'member' : 'members'} · ${c.callCount} calls`}
                 value={c.lastMessage ? since(c.lastMessage.createdAt) : ''}
                 valueColor={colors.ink55}
+                last={i === crews.length - 1}
                 onPress={() => router.push(`/crew/${c.id}`)}
               />
             </ListRise>
@@ -250,14 +305,16 @@ function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; 
   );
 }
 
-/** Sanctum's roomy row: the mark, the title over its sub-line, the value on the right. No divider. */
+/** Clashy's row: the mark, the title over its sub-line, the figure on the right with a dim note under it; a thin divider. */
 function Row({
   mark,
   title,
   sub,
   value,
   valueColor,
+  note,
   rolling = false,
+  last = false,
   onPress,
 }: {
   mark: React.ReactNode;
@@ -265,8 +322,11 @@ function Row({
   sub: string;
   value: string;
   valueColor: string;
-  /** A figure (a forward return) whose digits roll in, rather than a line of text. */
+  /** One dim line under the figure: what it measures ("30 days") or a second figure. */
+  note?: string;
+  /** A figure whose digits roll in, rather than a line of text. */
   rolling?: boolean;
+  last?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -274,7 +334,7 @@ function Row({
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s12 }}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68, paddingVertical: space.s10 }, last ? null : divider]}
     >
       {mark}
       <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
@@ -285,12 +345,21 @@ function Row({
           {sub}
         </Text>
       </View>
-      {value && rolling ? (
-        <RollingNumber value={value} variant="rowValue" color={valueColor} figure="market" />
-      ) : value ? (
-        <Text variant="rowValue" color={valueColor} figure="market">
-          {value}
-        </Text>
+      {value ? (
+        <View style={{ alignItems: 'flex-end', gap: space.s2, maxWidth: '40%' }}>
+          {rolling ? (
+            <RollingNumber value={value} variant="rowValue" color={valueColor} figure="market" />
+          ) : (
+            <Text variant="rowValue" color={valueColor} figure="market" numberOfLines={1}>
+              {value}
+            </Text>
+          )}
+          {note ? (
+            <Text variant="meta" numberOfLines={1}>
+              {note}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </Press>
   );
