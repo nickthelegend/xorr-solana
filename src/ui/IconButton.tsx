@@ -10,7 +10,9 @@
  * rather than growing the circle, which is the §7 rule for every small control.
  */
 import React from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
 import { Press } from './Press';
 import { colors, radius, size, space } from './tokens';
 import { Icon, type IconName } from '@/design/Icon';
@@ -81,20 +83,82 @@ export function IconButton({
   );
 }
 
-/** Back's glyph: heavier than the set's 1.8, so a 20px chevron holds its own in a 44pt circle. */
-const BACK_GLYPH = 20;
-const BACK_STROKE = 2.4;
+/** The nav discs' drawn size: back, close and the round buttons beside them in a header. The press still reaches 44pt. */
+export const NAV_DISC = 40;
 
 /**
- * Back — one control, drawn the same on every screen (2026-09-13).
+ * The nav disc's material (2026-11-20). Nick called the flat grey back circle bad on every screen and asked for a premium
+ * one. It is now a small piece of dark glass: a lavender-grey fill that is lighter at the top, and a hairline rim that
+ * catches light along its upper edge, the way iOS draws its own glass controls. Everything else stays flat; only the
+ * controls that move you around the app get the glass.
+ */
+const GLASS_RIM = 'rgba(255, 255, 255, 0.06)';
+const GLASS_RIM_TOP = 'rgba(255, 255, 255, 0.24)';
+
+export function GlassDisc({
+  diameter = NAV_DISC,
+  children,
+  style,
+}: {
+  diameter?: number;
+  children?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View
+      style={[
+        {
+          width: diameter,
+          height: diameter,
+          borderRadius: diameter / 2,
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        style,
+      ]}
+    >
+      <LinearGradient colors={[colors.glassTop, colors.glassBottom]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            pointerEvents: 'none',
+            borderRadius: diameter / 2,
+            borderWidth: StyleSheet.hairlineWidth * 2,
+            borderColor: GLASS_RIM,
+            borderTopColor: GLASS_RIM_TOP,
+          },
+        ]}
+      />
+      <View style={{ pointerEvents: 'none' }}>{children}</View>
+    </View>
+  );
+}
+
+/** Back's chevron, drawn here rather than from the icon set: a little shorter and heavier, set a hair left of centre. */
+function BackChevron({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <Path d="M14.5 5.5 L8 12 L14.5 18.5" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/** Close's cross, on the same grid and stroke as back's chevron. */
+function CloseCross({ color }: { color: string }) {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+      <Path d="M7 7 L17 17 M17 7 L7 17" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/**
+ * Back — one control, drawn the same on every screen (2026-09-13, glass 2026-11-20).
  *
- * It used to be an `IconButton` drawn two ways: a bare grey chevron on most screens and every sheet,
- * and the same 15px, 1.8-stroke glyph in a 34pt circle through `HeaderBar`. Both read as faint and
- * small, and the product owner called every one of them bad. Now it is the whole 44pt target drawn as
- * a circle in the control fill, with a white chevron at a heavier stroke.
- *
- * It does not navigate by itself — `src/ui` stays free of the router. Screens pass `useGoBack()`,
- * which falls back to Home when there is no history to pop.
+ * A 40pt glass disc with a white chevron, its press reaching the full 44pt. It does not navigate by itself — `src/ui`
+ * stays free of the router. Screens pass `useGoBack()`, which falls back to Home when there is no history to pop.
  */
 export function BackButton({
   onPress,
@@ -108,29 +172,27 @@ export function BackButton({
   testID?: string;
 }) {
   return (
-    <IconButton
-      name="back"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      circle={size.hit}
-      glyph={BACK_GLYPH}
-      strokeWidth={BACK_STROKE}
-      color={colors.ink}
-      background={colors.control}
-      style={style}
+    <Press
       testID={testID}
-    />
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitHeight={NAV_DISC}
+      hitWidth={NAV_DISC}
+      style={style}
+    >
+      <GlassDisc>
+        <BackChevron color={colors.ink} />
+      </GlassDisc>
+    </Press>
   );
 }
 
-/** A cross reads larger than a chevron drawn at the same size, so close's glyph is a touch smaller. */
-const CLOSE_GLYPH = 18;
-
 /**
- * Close — `BackButton`'s twin, for sheets that dismiss rather than pop (2026-09-13).
+ * Close — `BackButton`'s twin, for sheets that dismiss rather than pop (2026-09-13, glass 2026-11-20).
  *
- * The same 44pt circle and heavier stroke. `light` is for the white sheets — the order ticket, Auto
- * Close, the strategy set-ups — where a dark circle would read as a hole in the page.
+ * The same glass disc. `light` is for the white sheets — the order ticket, Auto Close, the strategy set-ups — where a
+ * dark disc would read as a hole in the page, so there it stays a plain light circle.
  */
 export function CloseButton({
   onPress,
@@ -146,18 +208,36 @@ export function CloseButton({
   testID?: string;
 }) {
   return (
-    <IconButton
-      name="close"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      circle={size.hit}
-      glyph={CLOSE_GLYPH}
-      strokeWidth={BACK_STROKE}
-      color={light ? colors.sheet.ink : colors.ink}
-      background={light ? colors.sheet.fill : colors.control}
-      style={style}
+    <Press
       testID={testID}
-    />
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitHeight={NAV_DISC}
+      hitWidth={NAV_DISC}
+      style={style}
+    >
+      {light ? (
+        <View
+          style={{
+            width: NAV_DISC,
+            height: NAV_DISC,
+            borderRadius: radius.full,
+            backgroundColor: colors.sheet.fill,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <View style={{ pointerEvents: 'none' }}>
+            <CloseCross color={colors.sheet.ink} />
+          </View>
+        </View>
+      ) : (
+        <GlassDisc>
+          <CloseCross color={colors.ink} />
+        </GlassDisc>
+      )}
+    </Press>
   );
 }
 

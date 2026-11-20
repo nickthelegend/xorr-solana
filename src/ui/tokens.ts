@@ -59,6 +59,9 @@ const surfaces = {
   control: '#1E1C25',
   /** Press state on `control`. There is no hover on a touch device — see `Press.tsx`. */
   controlPress: '#121214',
+  /** The nav disc's glass (back, close, header buttons; `IconButton.tsx`): lighter at the top, darker at the foot. */
+  glassTop: '#33303C',
+  glassBottom: '#17161C',
   switchOff: '#2A2A30',
   inputBg: '#0F0F12',
   /** The bottom sheet and other overlays: the one raised plane the reference keeps. */
@@ -245,6 +248,8 @@ const light = {
   surfaceAlt: '#F5F5F7',
   control: '#F1F1F3',
   controlPress: '#E7E7EB',
+  glassTop: '#F7F7F9',
+  glassBottom: '#E9E9EE',
   switchOff: '#E3E3E8',
   inputBg: '#F3F3F5',
   sheetBg: '#FFFFFF',

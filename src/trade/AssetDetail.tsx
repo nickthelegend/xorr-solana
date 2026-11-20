@@ -24,7 +24,9 @@ import { shellApi } from '@/shell/api';
 import { useStore } from '@/state/store';
 import { useNow } from '@/state/useNow';
 import {
+  BackButton,
   ChangePill,
+  GlassDisc,
   PanelRow,
   PanelIcon,
   Panel,
@@ -43,7 +45,6 @@ import {
   pnlTone,
   price,
   quantity,
-  radius,
   size,
   space,
   toast,
@@ -52,7 +53,10 @@ import { MemeArt } from '@/home/HomeLists';
 import type { TimedFill } from '@/ui/charts/marks';
 import { venueName, type Kind } from './model';
 
-/** G2c: a round icon button in the asset header, 36 on `control`. */
+/**
+ * G2c: a round icon button in a header (2026-11-20: the glass nav disc, so back and the buttons beside it match). Back
+ * itself is the one `BackButton`, so every screen draws the same back.
+ */
 export function HeaderIcon({
   name,
   label,
@@ -68,6 +72,7 @@ export function HeaderIcon({
   disabled?: boolean;
   testID?: string;
 }) {
+  if (name === 'back') return <BackButton onPress={onPress} accessibilityLabel={label} testID={testID} />;
   return (
     <Press
       testID={testID}
@@ -78,16 +83,10 @@ export function HeaderIcon({
       onPress={onPress}
       hitHeight={size.hit}
       hitWidth={size.hit}
-      style={{
-        width: size.headerButton,
-        height: size.headerButton,
-        borderRadius: radius.full,
-        backgroundColor: colors.control,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
     >
-      <Icon name={name} size={17} color={active ? colors.rankFirst : colors.ink} />
+      <GlassDisc>
+        <Icon name={name} size={17} color={active ? colors.rankFirst : colors.ink} />
+      </GlassDisc>
     </Press>
   );
 }

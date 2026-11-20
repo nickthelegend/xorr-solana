@@ -97,7 +97,7 @@ export { HoldButton, type HoldButtonProps } from './HoldButton';
 export { SwipeDeck, type SwipeDeckProps, type SwipeDirection } from './SwipeDeck';
 export { StopCurtain, type StopCurtainProps, type StopState } from './StopCurtain';
 export { Eyebrow, type EyebrowProps } from './Eyebrow';
-export { BackButton, CloseButton, IconButton, HeaderBar, type IconButtonProps } from './IconButton';
+export { BackButton, CloseButton, GlassDisc, IconButton, HeaderBar, NAV_DISC, type IconButtonProps } from './IconButton';
 export { Progress, type ProgressProps } from './Progress';
 export { Placeholder, LoadingRows, ErrorState, InlineError, EmptyState, EmptyList, FailureNote } from './States';
 export { EMPTY_LISTS, emptyList, type EmptyListKey, type EmptyListCopy } from './emptyActions';
