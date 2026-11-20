@@ -612,10 +612,11 @@ function TopNav({ onSearch, onDeposit }: { onSearch: () => void; onDeposit: () =
           <button
             type="button"
             onClick={onSearch}
-            aria-label="Search markets"
-            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-line-strong text-mute hover:bg-white/5 hover:text-ink sm:h-8 sm:w-auto sm:rounded-md sm:px-2"
+            aria-label="Search markets, strategies and people"
+            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full border border-line-strong text-mute hover:bg-white/5 hover:text-ink sm:h-8 sm:w-auto sm:rounded-md sm:px-2 min-[1360px]:w-[240px] min-[1360px]:justify-start min-[1360px]:rounded-full min-[1360px]:border-0 min-[1360px]:bg-white/[0.06] min-[1360px]:px-3"
           >
             <Icon name="search" size={15} />
+            <span className="hidden flex-1 text-left text-[12px] text-faint min-[1360px]:inline">Search</span>
             <kbd className="hidden rounded bg-white/[0.06] px-1 text-[10px] font-medium xl:inline">⌘K</kbd>
           </button>
           <button
