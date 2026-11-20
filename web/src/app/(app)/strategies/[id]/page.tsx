@@ -515,7 +515,7 @@ function Curves({ s }: { s: StrategyDetail }) {
           "Backtest",
           bt ? returnPct(bt.metrics.totalReturnPct) : "—",
           bt ? toneCls(bt.metrics.totalReturnPct) : "text-mute",
-          bt ? `${bt.metrics.trades} trades · ${bt.range.bars} bars · ${day(bt.range.from)} to ${day(bt.range.to)}` : "Not backtested",
+          bt ? `${bt.metrics.trades} trade${bt.metrics.trades === 1 ? "" : "s"} · ${bt.range.bars} bars · ${day(bt.range.from)} to ${day(bt.range.to)}` : "Not backtested",
         )}
       </div>
       <div className="relative h-[280px] border-t border-line sm:h-[320px]">
