@@ -38,7 +38,8 @@ import { checkAnchor, rpcHost } from './anchor.js';
 import { activeClusterKey } from '../solana/clusters.js';
 import { closeForUnlist } from './forward.js';
 import { deliver } from './delivery.js';
-import { accrueMonthly, prepareSettlement, SettlementBlocked, verifySettlementTransfer, type SubscriptionRow } from './fees.js';
+import { accrueMonthly, prepareSettlement, settlementLegs, SettlementBlocked, verifySettlementTransfer, type SubscriptionRow } from './fees.js';
+import { marketFeePct, pctOf, SetupRequired, splitFee, treasuryAddress, type FeeSplit } from './market-fee.js';
 import { hireSweep, LimitsSchema, SignalBudgetInput } from './hire.js';
 import {
   authorWallets,
@@ -79,6 +80,7 @@ function failure(c: Context, e: unknown) {
   if (e instanceof SeriesUnavailable) return c.json({ error: 'series_unavailable', detail: e.message }, 422);
   if (e instanceof LeverageTooHigh) return c.json({ error: 'leverage_over_venue_max', detail: e.message }, 422);
   if (e instanceof SettlementBlocked) return c.json({ error: 'settlement_blocked', detail: e.message }, 409);
+  if (e instanceof SetupRequired) return c.json({ error: 'setup_required', detail: e.message }, 503);
   throw e;
 }
 
@@ -576,6 +578,7 @@ function subscriptionView(s: SubscriptionRow, row: StrategyRow | undefined) {
     limits: s.limits,
     autoExecute: s.auto_execute,
     price: s.price,
+    marketFeePct: marketFeePct(),
     status: s.status,
     paperPnlUsdc: Number(s.paper_pnl_usdc),
     startedAt: new Date(s.started_at).toISOString(),
@@ -612,44 +615,79 @@ strategyMarketRoutes.get('/me/subscriptions', async (c) => {
   return c.json({ subscriptions: out });
 });
 
+const r6 = (n: number) => Number(n.toFixed(6));
+
 strategyMarketRoutes.get('/me/strategy-earnings', async (c) => {
   const { userId } = requireUser(c);
-  const asCreator = await query<{ strategy_id: string; title: string; kind: string; accrued: string; settled: string; subscribers: number }>(
+  const pct = marketFeePct();
+  // Each fee row's marketplace share is the one recorded when it accrued; a row from before that was recorded uses today's.
+  const asCreator = await query<{ strategy_id: string; title: string; kind: string; accrued: string; settled: string; market_fee: string; subscribers: number }>(
     `SELECT m.id AS strategy_id, m.title, f.kind,
             COALESCE(sum(f.usdc) FILTER (WHERE f.status = 'accrued'), 0) AS accrued,
             COALESCE(sum(f.usdc) FILTER (WHERE f.status = 'settled'), 0) AS settled,
+            COALESCE(sum(f.usdc * COALESCE((f.basis->>'marketFeePct')::numeric, $2) / 100), 0) AS market_fee,
             (SELECT count(*)::int FROM strategy_subscriptions s WHERE s.strategy_id = m.id AND s.status = 'active') AS subscribers
        FROM market_strategies m JOIN strategy_fees f ON f.strategy_id = m.id
       WHERE m.author_user_id = $1 GROUP BY m.id, m.title, f.kind ORDER BY m.title`,
-    [userId],
+    [userId, pct],
   );
-  const owed = await query<{ id: string; strategy_id: string; title: string; kind: string; period: string; usdc: string; status: string; created_at: Date }>(
-    `SELECT f.id, f.strategy_id, m.title, f.kind, f.period, f.usdc, f.status, f.created_at
+  const owed = await query<{ id: string; strategy_id: string; title: string; kind: string; period: string; usdc: string; status: string; basis: unknown; created_at: Date }>(
+    `SELECT f.id, f.strategy_id, m.title, f.kind, f.period, f.usdc, f.status, f.basis, f.created_at
        FROM strategy_fees f JOIN market_strategies m ON m.id = f.strategy_id
        JOIN wallets w ON w.id = f.subscriber_wallet_id
       WHERE w.user_id = $1 ORDER BY f.created_at DESC LIMIT 200`,
     [userId],
   );
-  const total = (rows: { accrued: string; settled: string }[]) => ({
-    accruedUsdc: Number(rows.reduce((a, r) => a + Number(r.accrued), 0).toFixed(6)),
-    settledUsdc: Number(rows.reduce((a, r) => a + Number(r.settled), 0).toFixed(6)),
+  const creatorRows = asCreator.map((r) => {
+    const gross = r6(Number(r.accrued) + Number(r.settled));
+    const marketFee = r6(Math.min(gross, Number(r.market_fee)));
+    return {
+      strategyId: r.strategy_id,
+      title: r.title,
+      kind: r.kind,
+      accruedUsdc: Number(r.accrued),
+      settledUsdc: Number(r.settled),
+      gross,
+      marketFee,
+      net: r6(gross - marketFee),
+      subscribers: r.subscribers,
+    };
   });
+  const sum = (rows: { gross: number; marketFee: number; net: number }[]) => ({
+    gross: r6(rows.reduce((a, r) => a + r.gross, 0)),
+    marketFee: r6(rows.reduce((a, r) => a + r.marketFee, 0)),
+    net: r6(rows.reduce((a, r) => a + r.net, 0)),
+  });
+  const subscriberRows = owed.map((f) => {
+    const split = splitFee(Number(f.usdc), pctOf(f.basis, pct));
+    return { id: f.id, strategyId: f.strategy_id, title: f.title, kind: f.kind, period: f.period, usdc: Number(f.usdc), gross: split.gross, marketFee: split.marketFee, net: split.net, marketFeePct: split.marketFeePct, status: f.status, at: new Date(f.created_at).toISOString() };
+  });
+  let treasuryConfigured = true;
+  try {
+    treasuryAddress();
+  } catch {
+    treasuryConfigured = false;
+  }
   return c.json({
+    marketFeePct: pct,
+    treasuryConfigured,
     asCreator: {
-      ...total(asCreator),
-      byStrategy: asCreator.map((r) => ({ strategyId: r.strategy_id, title: r.title, kind: r.kind, accruedUsdc: Number(r.accrued), settledUsdc: Number(r.settled), subscribers: r.subscribers })),
+      accruedUsdc: r6(asCreator.reduce((a, r) => a + Number(r.accrued), 0)),
+      settledUsdc: r6(asCreator.reduce((a, r) => a + Number(r.settled), 0)),
+      ...sum(creatorRows),
+      byStrategy: creatorRows,
     },
     asSubscriber: {
-      owedUsdc: Number(owed.filter((f) => f.status === 'accrued').reduce((a, f) => a + Number(f.usdc), 0).toFixed(6)),
-      fees: owed.map((f) => ({ id: f.id, strategyId: f.strategy_id, title: f.title, kind: f.kind, period: f.period, usdc: Number(f.usdc), status: f.status, at: new Date(f.created_at).toISOString() })),
+      owedUsdc: r6(owed.filter((f) => f.status === 'accrued').reduce((a, f) => a + Number(f.usdc), 0)),
+      fees: subscriberRows,
     },
-    settlement: 'Fees accrue here. Paying them is a USDC transfer you sign: POST /me/strategy-fees/prepare-settlement builds it unsigned, and nothing is ever sent for you.',
+    settlement: `Fees accrue here. Paying them is a USDC transfer you sign: POST /me/strategy-fees/prepare-settlement builds it unsigned, the creator's share to the creator and XORR's ${pct}% marketplace fee to its treasury, and nothing is ever sent for you.`,
   });
 });
 
-async function feesToSettle(userId: string, walletId: string, ids: readonly string[]) {
-  const fees = await query<{ id: string; usdc: string; creator_user_id: string; status: string }>(
-    `SELECT f.id, f.usdc, f.creator_user_id, f.status FROM strategy_fees f WHERE f.id = ANY($1) AND f.subscriber_wallet_id = $2`,
+async function feesToSettle(walletId: string, ids: readonly string[]) {
+  const fees = await query<{ id: string; usdc: string; creator_user_id: string; status: string; basis: unknown }>(
+    `SELECT f.id, f.usdc, f.creator_user_id, f.status, f.basis FROM strategy_fees f WHERE f.id = ANY($1) AND f.subscriber_wallet_id = $2`,
     [ids, walletId],
   );
   if (fees.length !== ids.length) return { error: 'Some of those fees are not yours, or do not exist.' } as const;
@@ -659,35 +697,47 @@ async function feesToSettle(userId: string, walletId: string, ids: readonly stri
   const creator = [...creators][0]!;
   const to = (await authorWallets([creator])).get(creator);
   if (!to) return { error: 'The creator has no wallet on file to be paid into.' } as const;
-  void userId;
-  return { usdc: Number(fees.reduce((a, f) => a + Number(f.usdc), 0).toFixed(6)), to } as const;
+  const current = marketFeePct();
+  const parts = fees.map((f) => splitFee(Number(f.usdc), pctOf(f.basis, current)));
+  const gross = r6(parts.reduce((a, p) => a + p.gross, 0));
+  const marketFee = r6(parts.reduce((a, p) => a + p.marketFee, 0));
+  const split: FeeSplit = { gross, marketFee, net: r6(gross - marketFee), marketFeePct: gross > 0 ? r6((marketFee / gross) * 100) : current };
+  return { split, to } as const;
 }
 
 const SettleInput = z.object({ feeIds: z.array(z.string().max(60)).min(1).max(50) }).strict();
 
 strategyMarketRoutes.post('/me/strategy-fees/prepare-settlement', async (c) => {
-  const { userId } = requireUser(c);
+  requireUser(c);
   const w = await requireWallet(c);
   const body = SettleInput.parse(await c.req.json());
-  const plan = await feesToSettle(userId, w.id, body.feeIds);
+  const plan = await feesToSettle(w.id, body.feeIds);
   if ('error' in plan) return c.json({ error: 'not_settleable', detail: plan.error }, 409);
   try {
-    return c.json(await prepareSettlement({ fromAddress: w.address, toAddress: plan.to, usdc: plan.usdc, feeIds: body.feeIds }));
+    // The treasury is checked before anything is built: with it unset, settlement says so and prepares nothing.
+    const treasury = plan.split.marketFee > 0 ? treasuryAddress() : null;
+    return c.json(await prepareSettlement({ fromAddress: w.address, creatorAddress: plan.to, treasuryAddress: treasury, split: plan.split, feeIds: body.feeIds }));
   } catch (e) {
     return failure(c, e);
   }
 });
 
 strategyMarketRoutes.post('/me/strategy-fees/confirm-settlement', async (c) => {
-  const { userId } = requireUser(c);
+  requireUser(c);
   const w = await requireWallet(c);
   const body = SettleInput.extend({ signature: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/) }).parse(await c.req.json());
-  const plan = await feesToSettle(userId, w.id, body.feeIds);
+  const plan = await feesToSettle(w.id, body.feeIds);
   if ('error' in plan) return c.json({ error: 'not_settleable', detail: plan.error }, 409);
-  const check = await verifySettlementTransfer(body.signature, w.address, plan.to, plan.usdc);
+  let legs;
+  try {
+    legs = settlementLegs(plan.split, plan.to, plan.split.marketFee > 0 ? treasuryAddress() : null);
+  } catch (e) {
+    return failure(c, e);
+  }
+  const check = await verifySettlementTransfer(body.signature, w.address, legs);
   if (!check.ok) return c.json({ error: 'transfer_not_found', detail: check.detail }, 409);
   await query(`UPDATE strategy_fees SET status = 'settled', settled_signature = $2 WHERE id = ANY($1) AND status = 'accrued'`, [body.feeIds, body.signature]);
-  return c.json({ ok: true, settledUsdc: plan.usdc, signature: body.signature });
+  return c.json({ ok: true, settledUsdc: plan.split.gross, gross: plan.split.gross, marketFee: plan.split.marketFee, net: plan.split.net, signature: body.signature });
 });
 
 strategyMarketRoutes.put('/agents/:id/signal-budget', async (c) => {

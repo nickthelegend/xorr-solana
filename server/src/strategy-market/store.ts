@@ -12,6 +12,7 @@ import type { BacktestReport } from './backtest.js';
 import { forwardStats, type ForwardSignal, type ForwardStats } from './forward-stats.js';
 import { instrumentLabel, type Rules } from './rules.js';
 import type { Luck } from './luck.js';
+import { marketFeePct } from './market-fee.js';
 
 export type Price = { kind: 'monthly'; usdc: number } | { kind: 'performance'; pctOfProfit: number };
 
@@ -192,6 +193,8 @@ export function view(
     status: row.status,
     sealed: row.sealed,
     price: row.price,
+    /** XORR's share of every fee this listing earns, in percent: taken from the price, never added to it. */
+    marketFeePct: marketFeePct(),
     author: { wallet: walletShort(ctx.authorWallet), isYou: mine, agent: row.author_agent_id !== null },
     parentId: row.parent_id,
     commitment: row.commitment,

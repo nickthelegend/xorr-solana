@@ -29,6 +29,10 @@ import { evaluateStrategy } from './forward.js';
 import { hireSweep } from './hire.js';
 import { strategyById } from './store.js';
 import { extra } from '../routes/extra.js';
+import { marketFeePct } from './market-fee.js';
+
+// The fee rows record the marketplace share in force when they accrue; this run accrues them at 10%.
+process.env.XORR_MARKET_FEE_PCT = '10';
 
 const run = randomUUID().slice(0, 8);
 const users = {
@@ -323,6 +327,29 @@ describe('sell', () => {
     expect(creator.body.asCreator.byStrategy).toEqual(expect.arrayContaining([expect.objectContaining({ strategyId: solId, accruedUsdc: 5 })]));
   });
 
+  it("XORR's marketplace fee is taken from the price: the subscriber pays it, the creator nets the rest", async () => {
+    expect(marketFeePct()).toBe(10);
+    const d = await get('public', `/market/strategies/${solId}`);
+    expect(d.body.marketFeePct).toBe(10);
+    const e = await get('sub', '/me/strategy-earnings');
+    expect(e.body.marketFeePct).toBe(10);
+    const fee = e.body.asSubscriber.fees.find((f: { strategyId: string; period: string }) => f.strategyId === solId && f.period === 'month:1');
+    expect(fee).toMatchObject({ usdc: 5, gross: 5, marketFee: 0.5, net: 4.5, marketFeePct: 10 });
+    const creator = await get('author', '/me/strategy-earnings');
+    const row = creator.body.asCreator.byStrategy.find((r: { strategyId: string }) => r.strategyId === solId);
+    expect(row).toMatchObject({ gross: 5, marketFee: 0.5, net: 4.5 });
+    expect(creator.body.asCreator.net).toBeCloseTo(creator.body.asCreator.gross - creator.body.asCreator.marketFee, 6);
+    // A change of the setting does not rewrite what already accrued.
+    process.env.XORR_MARKET_FEE_PCT = '30';
+    try {
+      const later = await get('sub', '/me/strategy-earnings');
+      expect(later.body.marketFeePct).toBe(30);
+      expect(later.body.asSubscriber.fees.find((f: { id: string }) => f.id === fee.id)).toMatchObject({ marketFee: 0.5, net: 4.5 });
+    } finally {
+      process.env.XORR_MARKET_FEE_PCT = '10';
+    }
+  });
+
   it('a perp entry signal reaches the subscriber as a proposal with a wallet-signed ticket', async () => {
     const row = (await strategyById(perpId))!;
     const entry = await tx((client) =>
@@ -368,13 +395,29 @@ describe('sell', () => {
     expect(d[0]).toMatchObject({ outcome: 'proposed', detail: expect.stringContaining('Not placed automatically') });
   }, 60_000);
 
-  it('settlement is a wallet-signed transfer that is BLOCKED here, by name, when it cannot simulate', async () => {
+  it('settlement says Setup required while the treasury is unset, and is a wallet-signed transfer BLOCKED by name when it cannot simulate', async () => {
     const e = await get('sub', '/me/strategy-earnings');
     const ids = e.body.asSubscriber.fees.filter((f: { strategyId: string; status: string }) => f.strategyId === solId && f.status === 'accrued').map((f: { id: string }) => f.id);
-    const res = await post('sub', '/me/strategy-fees/prepare-settlement', { feeIds: ids });
-    expect(res.status, res.text).toBe(409);
-    expect(res.body).toMatchObject({ error: 'settlement_blocked', detail: expect.stringContaining('BLOCKED') });
-    expect((await post('other', '/me/strategy-fees/prepare-settlement', { feeIds: ids })).status).toBe(409);
+    const saved = process.env.XORR_TREASURY_ADDRESS;
+    delete process.env.XORR_TREASURY_ADDRESS;
+    try {
+      expect((await get('sub', '/me/strategy-earnings')).body.treasuryConfigured).toBe(false);
+      const none = await post('sub', '/me/strategy-fees/prepare-settlement', { feeIds: ids });
+      expect(none.status, none.text).toBe(503);
+      expect(none.body).toMatchObject({ error: 'setup_required', detail: expect.stringMatching(/^Setup required: XORR_TREASURY_ADDRESS/) });
+      const confirm = await post('sub', '/me/strategy-fees/confirm-settlement', { feeIds: ids, signature: bs58.encode(Keypair.generate().secretKey) });
+      expect(confirm.status).toBe(503);
+
+      process.env.XORR_TREASURY_ADDRESS = Keypair.generate().publicKey.toBase58();
+      expect((await get('sub', '/me/strategy-earnings')).body.treasuryConfigured).toBe(true);
+      const res = await post('sub', '/me/strategy-fees/prepare-settlement', { feeIds: ids });
+      expect(res.status, res.text).toBe(409);
+      expect(res.body).toMatchObject({ error: 'settlement_blocked', detail: expect.stringContaining('BLOCKED') });
+      expect((await post('other', '/me/strategy-fees/prepare-settlement', { feeIds: ids })).status).toBe(409);
+    } finally {
+      if (saved === undefined) delete process.env.XORR_TREASURY_ADDRESS;
+      else process.env.XORR_TREASURY_ADDRESS = saved;
+    }
   }, 60_000);
 });
 

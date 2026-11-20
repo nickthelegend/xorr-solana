@@ -5,10 +5,11 @@
  *  - monthly: the listing's price for each started 30-day period of an active subscription, the first on subscribing;
  *  - performance: the listing's share of the subscription's paper profit above its high-water mark, at each exit.
  *
- * SETTLEMENT is real USDC moving from the subscriber's wallet to the creator's, so it is never done here. `prepare`
- * builds the unsigned SPL transfer through the same `prepareTrade` path every wallet-signed order uses (fresh
+ * SETTLEMENT is real USDC moving from the subscriber's wallet, so it is never done here. Since 2026-11-20 it is two
+ * transfers in one transaction: the creator's net, and XORR's marketplace fee to the treasury (`market-fee.ts`). `prepare`
+ * builds the unsigned SPL transfers through the same `prepareTrade` path every wallet-signed order uses (fresh
  * blockhash, compute budget, simulation of the exact bytes) and hands it back to be signed; `confirmSettled` marks the
- * rows settled only after reading that transfer back from the chain.
+ * rows settled only after reading those transfers back from the chain.
  */
 import { randomUUID } from 'node:crypto';
 import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
@@ -24,6 +25,7 @@ import { connection } from '../solana/connection.js';
 import { activeClusterKey, getClusterConfig } from '../solana/clusters.js';
 import { prepareTrade, type PreparedTrade } from '../trade/pipeline.js';
 import type { Price } from './store.js';
+import { marketFeePct, type FeeSplit } from './market-fee.js';
 
 const MONTH_MS = 30 * 86_400_000;
 
@@ -50,6 +52,8 @@ export type SubscriptionLimits = {
   maxLeverage?: number;
   kinds?: ('xstock' | 'perp' | 'sol')[];
   dailyLossStopUsdc?: number;
+  /** Stop copying once the paper P&L is down this share of the budget, in percent. */
+  stopLossPct?: number;
 };
 
 type Exec = Pick<pg.PoolClient, 'query'> | Pick<pg.Pool, 'query'>;
@@ -72,7 +76,7 @@ export async function accrueMonthly(db: Exec, sub: SubscriptionRow, creatorUserI
         creatorUserId,
         `month:${k + 1}`,
         sub.price.usdc,
-        JSON.stringify({ periodStart: from.toISOString(), periodEnd: new Date(from.getTime() + MONTH_MS).toISOString(), usdcPerMonth: sub.price.usdc }),
+        JSON.stringify({ periodStart: from.toISOString(), periodEnd: new Date(from.getTime() + MONTH_MS).toISOString(), usdcPerMonth: sub.price.usdc, marketFeePct: marketFeePct() }),
       ],
     );
     added += res.rowCount ?? 0;
@@ -112,7 +116,7 @@ export async function accruePerformance(
       creatorUserId,
       `signal:${seq}`,
       fee,
-      JSON.stringify({ paperPnlBefore: before, paperPnlAfter: after, highWaterBefore: mark, pctOfProfit: sub.price.pctOfProfit }),
+      JSON.stringify({ paperPnlBefore: before, paperPnlAfter: after, highWaterBefore: mark, pctOfProfit: sub.price.pctOfProfit, marketFeePct: marketFeePct() }),
     ],
   );
   return fee;
@@ -133,53 +137,91 @@ export class SettlementBlocked extends Error {
   readonly status = 409;
 }
 
+export type SettlementLeg = { role: 'creator' | 'treasury'; to: string; usdc: number };
+
 export type PreparedSettlement = {
   signing: 'wallet';
   sent: false;
   feeIds: string[];
+  /** What the subscriber pays: the creator's price, in full. */
   usdc: number;
+  gross: number;
+  marketFee: number;
+  net: number;
+  marketFeePct: number;
   from: string;
+  /** The creator, paid the net. */
   to: string;
+  /** XORR's treasury, paid the marketplace fee; null when the fee is zero. */
+  treasury: string | null;
+  transfers: SettlementLeg[];
   mint: string;
   cluster: string;
   prepared: PreparedTrade;
   note: string;
 };
 
-/** The unsigned USDC transfer that settles these fees: subscriber to creator, through the shared prepare path. */
-export async function prepareSettlement(params: { fromAddress: string; toAddress: string; usdc: number; feeIds: string[] }): Promise<PreparedSettlement> {
+/** The two legs a settlement pays: the creator's net, and XORR's fee when there is one. */
+export function settlementLegs(split: FeeSplit, creator: string, treasury: string | null): SettlementLeg[] {
+  const legs: SettlementLeg[] = [{ role: 'creator', to: creator, usdc: split.net }];
+  if (split.marketFee > 0) {
+    if (!treasury) throw new SettlementBlocked('A marketplace fee is owed, and no treasury address was given to pay it to.');
+    legs.push({ role: 'treasury', to: treasury, usdc: split.marketFee });
+  }
+  return legs.filter((l) => l.usdc > 0);
+}
+
+/**
+ * The unsigned USDC transfers that settle these fees, in one transaction: the creator's net to the creator, XORR's
+ * marketplace fee to the treasury, both from the subscriber, through the shared prepare path.
+ */
+export async function prepareSettlement(params: {
+  fromAddress: string;
+  creatorAddress: string;
+  treasuryAddress: string | null;
+  split: FeeSplit;
+  feeIds: string[];
+}): Promise<PreparedSettlement> {
   const cluster = getClusterConfig();
   const mint = new PublicKey(cluster.usdcMint);
   const from = new PublicKey(params.fromAddress);
-  const to = new PublicKey(params.toAddress);
   const fromAta = getAssociatedTokenAddressSync(mint, from, true, TOKEN_PROGRAM_ID);
-  const toAta = getAssociatedTokenAddressSync(mint, to, true, TOKEN_PROGRAM_ID);
-  const amount = BigInt(Math.round(params.usdc * 10 ** cluster.decimals.usdc));
-  if (amount <= 0n) throw new SettlementBlocked('There is nothing to settle.');
-  const latest = await connection.getLatestBlockhash('confirmed');
-  const message = new TransactionMessage({
-    payerKey: from,
-    recentBlockhash: latest.blockhash,
-    instructions: [
+  if (!(params.split.gross > 0)) throw new SettlementBlocked('There is nothing to settle.');
+  const legs = settlementLegs(params.split, params.creatorAddress, params.treasuryAddress);
+  const instructions = [];
+  for (const leg of legs) {
+    const to = new PublicKey(leg.to);
+    const toAta = getAssociatedTokenAddressSync(mint, to, true, TOKEN_PROGRAM_ID);
+    const amount = BigInt(Math.round(leg.usdc * 10 ** cluster.decimals.usdc));
+    if (amount <= 0n) continue;
+    instructions.push(
       createAssociatedTokenAccountIdempotentInstruction(from, toAta, to, mint, TOKEN_PROGRAM_ID),
       createTransferCheckedInstruction(fromAta, mint, toAta, from, amount, cluster.decimals.usdc, [], TOKEN_PROGRAM_ID),
-    ],
-  }).compileToV0Message();
+    );
+  }
+  const latest = await connection.getLatestBlockhash('confirmed');
+  const message = new TransactionMessage({ payerKey: from, recentBlockhash: latest.blockhash, instructions }).compileToV0Message();
   let prepared: PreparedTrade;
   try {
     prepared = await prepareTrade({ transaction: new VersionedTransaction(message), conn: connection, mainnet: cluster.money === 'real' });
   } catch (e) {
     throw new SettlementBlocked(
-      `BLOCKED: the settlement transfer of ${params.usdc.toFixed(6)} USDC from ${params.fromAddress} does not simulate on ${activeClusterKey()} (${e instanceof Error ? e.message : String(e)}). The wallet needs that much USDC and some SOL for the fee.`,
+      `BLOCKED: the settlement of ${params.split.gross.toFixed(6)} USDC from ${params.fromAddress} does not simulate on ${activeClusterKey()} (${e instanceof Error ? e.message : String(e)}). The wallet needs that much USDC and some SOL for the fee.`,
     );
   }
   return {
     signing: 'wallet',
     sent: false,
     feeIds: params.feeIds,
-    usdc: params.usdc,
+    usdc: params.split.gross,
+    gross: params.split.gross,
+    marketFee: params.split.marketFee,
+    net: params.split.net,
+    marketFeePct: params.split.marketFeePct,
     from: params.fromAddress,
-    to: params.toAddress,
+    to: params.creatorAddress,
+    treasury: legs.find((l) => l.role === 'treasury')?.to ?? null,
+    transfers: legs,
     mint: mint.toBase58(),
     cluster: activeClusterKey(),
     prepared,
@@ -188,10 +230,10 @@ export async function prepareSettlement(params: { fromAddress: string; toAddress
 }
 
 /**
- * Mark fees settled from a transfer the chain confirms: it succeeded, and moved at least `usdc` of the cluster's USDC
- * out of `from`'s account into `to`'s.
+ * Mark fees settled from a transfer the chain confirms: it succeeded, moved at least each leg's USDC into that leg's
+ * account, and took at least their sum out of `from`'s.
  */
-export async function verifySettlementTransfer(signature: string, from: string, to: string, usdc: number): Promise<{ ok: true } | { ok: false; detail: string }> {
+export async function verifySettlementTransfer(signature: string, from: string, legs: readonly SettlementLeg[]): Promise<{ ok: true } | { ok: false; detail: string }> {
   const tx = await connection.getParsedTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
   if (!tx) return { ok: false, detail: 'The cluster has no transaction with that signature.' };
   if (tx.meta?.err) return { ok: false, detail: 'That transaction failed on chain.' };
@@ -201,10 +243,17 @@ export async function verifySettlementTransfer(signature: string, from: string, 
     const post = tx.meta?.postTokenBalances?.find((b) => b.owner === owner && b.mint === mint);
     return Number(post?.uiTokenAmount.uiAmount ?? 0) - Number(pre?.uiTokenAmount.uiAmount ?? 0);
   };
-  const received = delta(to);
-  const sent = -delta(from);
-  if (received + 1e-6 < usdc || sent + 1e-6 < usdc) {
-    return { ok: false, detail: `That transfer moved ${received.toFixed(6)} USDC to the creator, not the ${usdc.toFixed(6)} owed.` };
+  // Owed per address: the treasury and the creator could be one address.
+  const owed = new Map<string, number>();
+  for (const l of legs) owed.set(l.to, (owed.get(l.to) ?? 0) + l.usdc);
+  const total = legs.reduce((a, l) => a + l.usdc, 0);
+  for (const [to, usdc] of owed) {
+    const received = delta(to);
+    if (received + 1e-6 < usdc) {
+      const who = legs.find((l) => l.to === to)?.role === 'treasury' ? 'the XORR treasury' : 'the creator';
+      return { ok: false, detail: `That transfer moved ${received.toFixed(6)} USDC to ${who}, not the ${usdc.toFixed(6)} owed.` };
+    }
   }
+  if (-delta(from) + 1e-6 < total) return { ok: false, detail: `That transfer took ${(-delta(from)).toFixed(6)} USDC from your wallet, not the ${total.toFixed(6)} owed.` };
   return { ok: true };
 }
