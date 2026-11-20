@@ -8,26 +8,33 @@
 import React, { useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
 import { WebSettings, type SettingsSection } from '@/web/settings/WebSettings';
-import { ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useAuth } from '@/auth/useAuth';
+import * as Clipboard from 'expo-clipboard';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   CloseButton,
   Fill,
-  Panel,
-  PanelRow,
+  Placeholder,
   Press,
   Price,
   Screen,
   Segmented,
   Text,
+  alpha,
   colors,
+  radius,
   size,
   space,
   signIn,
   WalletMark,
 } from '@/ui';
+import { toast } from '@/ui/Toast';
+import { Icon } from '@/design/Icon';
+import { profileApi } from '@/profile/api';
+import { avatarFor } from '@/profile/avatars';
 import { chainLabel } from '@/chain';
 import { GlassIcon } from '@/ui/GlassIcon';
 import { capLabel, delegateUnusable, delegationExpired, permissionUnreadable } from '@/state/derived';
@@ -154,6 +161,18 @@ function PhoneSettings() {
     }
   }
 
+  const short = wallet ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}` : null;
+  async function copyAddress() {
+    if (!wallet) return;
+    await Clipboard.setStringAsync(wallet.address);
+    toast.success('Address copied', short ?? undefined);
+  }
+
+  /*
+   * Clashy's settings arrangement (2026-11-20, Nick: "the settings page is not good … use Clashy stuff"): who you are on
+   * one lavender card with Edit profile, then each group as one rounded card of rows under a small caps label, every row
+   * a glass icon, a name and its value. No explanations; Sign out in red at the foot, the version under it.
+   */
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -162,173 +181,286 @@ function PhoneSettings() {
       </View>
 
       <Fill style={{ marginTop: space.s12 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s20, paddingBottom: space.s30 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space.s22, paddingBottom: space.s30 }}>
+          <Rise index={0}>{signedOut ? <SignInCard /> : <ProfileCard wallet={wallet?.address ?? null} />}</Rise>
+
           {signedOut ? null : (
-            <Group title="Wallet" index={0}>
-              <PanelRow
-                icon={wallet ? undefined : 'assets'}
-                mark={wallet ? <WalletMark address={wallet.address} size={22} /> : undefined}
-                label="Address"
-                value={
-                  <Price variant="rowValue" color={colors.ink55}>
-                    {wallet
-                      ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`
-                      : unreachable
-                        ? 'Unavailable'
-                        : 'None'}
-                  </Price>
-                }
+            <Group title="Account" index={1}>
+              <SettingRow
+                first
+                mark={wallet ? <WalletMark address={wallet.address} size={26} /> : <GlassIcon name="wallet" />}
+                label="Wallet"
+                value={short ?? (unreachable ? 'Unavailable' : 'None')}
+                trailing={wallet ? <Icon name="copy" size={15} color={colors.ink45} /> : undefined}
+                onPress={wallet ? () => void copyAddress() : undefined}
               />
-              {/* The network this wallet is on, under Solana's own mark (the token logo every market row uses). */}
-              <PanelRow
-                mark={<VenueLogo venue="solana" size={24} round />}
-                label="Network"
-                value={chainLabel}
-                tone="muted"
-              />
-              <PanelRow
+              <SettingRow mark={<VenueLogo venue="solana" size={26} round />} label="Network" value={chainLabel} />
+              <SettingRow
                 mark={<GlassIcon name="lifebuoy" />}
                 label="Recovery"
-                value={
-                  <Text variant="rowValue" color={recoveryBackedUp ? colors.ink55 : colors.warn}>
-                    {recoveryBackedUp ? 'Done' : 'Review'}
-                  </Text>
-                }
+                value={recoveryBackedUp ? 'Done' : 'Review'}
+                valueColor={recoveryBackedUp ? undefined : colors.warn}
                 onPress={() => router.push('/recovery')}
               />
-              {/*
-                One door to everything the app can show about itself (the verification report, the approvals, the runs):
-                thirty-odd surfaces cannot each earn a row here, and a screen nobody can reach is worse than none.
-              */}
-              <PanelRow mark={<GlassIcon name="compass" />} label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
             </Group>
           )}
-          {signedOut ? (
-            <Group title="Explore" index={0}>
-              <PanelRow mark={<GlassIcon name="compass" />} label="Explore" value="Everything else" tone="muted" onPress={() => router.push('/explore')} />
-            </Group>
-          ) : null}
 
           {signedOut ? null : (
-            <>
-              {/*
-                The permission as the chain has it: "Not granted" before any grant, never the slider's unsigned cap, and
-                the cap that was signed (`dailyCapUsd` off the delegation itself).
-              */}
-              <Group title="Permission" index={1}>
-                <PanelRow
-                  mark={<GlassIcon name="shield" />}
-                  label="Status"
-                  value={
-                    <Text variant="rowValue" color={status.color}>
-                      {status.label}
-                    </Text>
-                  }
-                  onPress={() => router.push('/safety')}
-                />
-                <PanelRow
-                  mark={<GlassIcon name="gauge" />}
-                  label="Daily cap"
-                  value={
-                    delegation ? (
-                      <Price variant="rowValue" color={colors.ink55}>
-                        {capLabel(delegation.dailyCapUsd)}
-                      </Price>
-                    ) : (
-                      '—'
-                    )
-                  }
-                  tone="muted"
-                />
-                <PanelRow
-                  mark={<GlassIcon name="key" />}
-                  label="Allowlist"
-                  // The executor holds the list: a count it has not given is not zero addresses.
-                  value={
-                    allowlistError
-                      ? '—'
-                      : allowlistLoading
-                        ? '· · ·'
-                        : addresses.length === 1
-                          ? '1 address'
-                          : `${addresses.length} addresses`
-                  }
-                  tone="muted"
-                  onPress={() => router.push('/allowlist')}
-                />
-              </Group>
-
-              <Group title="Voice" index={2}>
-                <View style={{ paddingVertical: space.s8 }}>
-                  <Segmented options={TONE_OPTIONS} value={tone} onChange={setTone} height={size.segThumbSm} />
+            <Group title="Agent & safety" index={2}>
+              <SettingRow
+                first
+                mark={<GlassIcon name="shield" />}
+                label="Agent permission"
+                value={status.label}
+                valueColor={status.color}
+                onPress={() => router.push('/safety')}
+              />
+              <SettingRow
+                mark={<GlassIcon name="gauge" />}
+                label="Daily cap"
+                value={delegation ? capLabel(delegation.dailyCapUsd) : '—'}
+                figure
+              />
+              <SettingRow
+                mark={<GlassIcon name="key" />}
+                label="Allowlist"
+                // The executor holds the list: a count it has not given is not zero addresses.
+                value={
+                  allowlistError ? '—' : allowlistLoading ? '· · ·' : addresses.length === 1 ? '1 address' : `${addresses.length} addresses`
+                }
+                onPress={() => router.push('/allowlist')}
+              />
+              <SettingRow mark={<GlassIcon name="pulse" />} label="Agent activity" onPress={() => router.push('/activity')} />
+              {/* The agent's voice: picked in place. With no language model nothing speaks, and the row says so. */}
+              <View style={{ paddingHorizontal: space.s14, paddingTop: space.s12, paddingBottom: space.s14, gap: space.s10 }}>
+                <View style={{ position: 'absolute', top: 0, right: 0, left: DIVIDER_INSET, height: 1, backgroundColor: colors.hairline }} />
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text variant="rowTitle">Agent voice</Text>
+                  {voiceConfigured === false ? <Text variant="meta">Needs a language model</Text> : null}
                 </View>
-                {/* With no language model nothing speaks in any tone: the choice is kept for when one exists, and says so. */}
-                {voiceConfigured === false ? (
-                  <Text variant="meta" style={{ marginTop: space.s4 }}>
-                    Needs a language model
-                  </Text>
-                ) : null}
-              </Group>
-            </>
+                <Segmented options={TONE_OPTIONS} value={tone} onChange={setTone} height={size.segThumbSm} />
+              </View>
+            </Group>
           )}
 
           <Group title="Notifications" index={3}>
-            {/* Named for where it goes. It read "Notifications" and opened Alerts. */}
-            <PanelRow mark={<GlassIcon name="bell" />} label="Alerts" value="Manage" tone="muted" onPress={() => router.push('/alerts')} />
-            <PanelRow mark={<GlassIcon name="gem" />} label="XORR Pro" value="Coming soon" tone="muted" />
+            <SettingRow first mark={<GlassIcon name="bell" />} label="Push notifications" onPress={() => router.push('/notifications')} />
+            <SettingRow mark={<GlassIcon name="star" />} label="Price alerts" onPress={() => router.push('/alerts')} />
           </Group>
 
           <Group title="Help" index={4}>
-            <PanelRow mark={<GlassIcon name="book" />} label="How XORR works" onPress={() => router.push('/help' as never)} />
-            <PanelRow mark={<GlassIcon name="chat" />} label="Send feedback" onPress={() => router.push('/feedback?from=%2Fsettings' as never)} />
+            <SettingRow first mark={<GlassIcon name="compass" />} label="Take the tour" onPress={() => router.push('/tour')} />
+            <SettingRow mark={<GlassIcon name="book" />} label="How XORR works" onPress={() => router.push('/help' as never)} />
+            <SettingRow mark={<GlassIcon name="chat" />} label="Send feedback" onPress={() => router.push('/feedback?from=%2Fsettings' as never)} />
+            <SettingRow mark={<GlassIcon name="device" />} label="System status" onPress={() => router.push('/service-status')} />
+            {/*
+              One door to everything the app can show about itself (the verification report, the approvals, the runs):
+              thirty-odd surfaces cannot each earn a row here, and a screen nobody can reach is worse than none.
+            */}
+            <SettingRow mark={<GlassIcon name="grid" />} label="Explore" value="Everything else" onPress={() => router.push('/explore')} />
           </Group>
 
           <Group title="Legal" index={5}>
-            <PanelRow mark={<GlassIcon name="document" />} label="Terms" onPress={() => router.push('/legal/terms')} />
-            <PanelRow mark={<GlassIcon name="lock" />} label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
-            <PanelRow mark={<GlassIcon name="warning" />} label="Risk disclosure" onPress={() => router.push('/legal/risk')} />
+            <SettingRow first mark={<GlassIcon name="document" />} label="Terms" onPress={() => router.push('/legal/terms')} />
+            <SettingRow mark={<GlassIcon name="lock" />} label="Privacy policy" onPress={() => router.push('/legal/privacy')} />
+            <SettingRow mark={<GlassIcon name="warning" />} label="Risk disclosure" onPress={() => router.push('/legal/risk')} />
           </Group>
 
-          <Group title="Session" index={6}>
-            {signedOut ? (
-              <PanelRow mark={<GlassIcon name="key" />} label="Sign in" onPress={signIn} />
-            ) : (
-              <Press
-                accessibilityRole="button"
-                accessibilityLabel={confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
-                onPress={() => void signOut()}
-                style={{ minHeight: 56, justifyContent: 'center' }}
-              >
-                <Text variant="rowTitle" color={confirmingSignOut ? colors.down : colors.ink}>
-                  {confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
-                </Text>
-              </Press>
-            )}
+          <Rise index={6} style={{ gap: space.s8 }}>
+            <View style={{ borderRadius: radius.panelLg, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
+              {signedOut ? (
+                <SettingRow first mark={<GlassIcon name="key" />} label="Sign in" onPress={signIn} />
+              ) : (
+                <Press
+                  accessibilityRole="button"
+                  accessibilityLabel={confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
+                  onPress={() => void signOut()}
+                  style={{ minHeight: ROW_H, justifyContent: 'center', alignItems: 'center' }}
+                >
+                  <Text variant="rowTitle" color={colors.down}>
+                    {confirmingSignOut ? 'Tap again to sign out' : 'Sign out'}
+                  </Text>
+                </Press>
+              )}
+            </View>
             {signOutError ? (
-              <Text variant="meta" color={colors.down} style={{ marginTop: space.s8 }}>
+              <Text variant="meta" color={colors.down} align="center">
                 {signOutError}
               </Text>
             ) : null}
-          </Group>
-
-          {/* Which code this is, and whether the server runs the same (FEATURES.md #53, `src/about/VersionRow.tsx`). */}
-          <Group title="About" index={7}>
+            {/* Which code this is, and whether the server runs the same (FEATURES.md #53, `src/about/VersionRow.tsx`). */}
             <VersionRow height={SETTING_ROW} />
-          </Group>
+          </Rise>
         </ScrollView>
       </Fill>
     </Screen>
   );
 }
 
-/** A settings group (2026-11-20, Home's look): a section heading over roomy rows on black, rising in on its beat. */
+const ROW_H = 60;
+/** Where a row's divider starts: past the icon tile, as Clashy's rows have it. */
+const DIVIDER_INSET = space.s14 + 40 + space.s12;
+
+/** A settings group: a small caps label over one rounded card of rows (Clashy's settings). */
 function Group({ title, index = 0, children }: { title: string; index?: number; children: React.ReactNode }) {
   return (
-    <Rise index={index}>
-      <Panel plain title={title}>
-        {children}
-      </Panel>
+    <Rise index={index} style={{ gap: space.s8 }}>
+      <Text variant="label" style={{ marginLeft: space.s8, textTransform: 'uppercase', letterSpacing: 1.1 }}>
+        {title}
+      </Text>
+      <View style={{ borderRadius: radius.panelLg, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>{children}</View>
     </Rise>
+  );
+}
+
+/** One row: a glass icon in a soft lavender tile, the name, its value, and a chevron when it opens something. */
+function SettingRow({
+  mark,
+  label,
+  value,
+  valueColor,
+  figure,
+  trailing,
+  first,
+  onPress,
+}: {
+  mark: React.ReactNode;
+  label: string;
+  value?: string;
+  valueColor?: string;
+  /** The value is a figure (tabular digits). */
+  figure?: boolean;
+  trailing?: React.ReactNode;
+  first?: boolean;
+  onPress?: () => void;
+}) {
+  const body = (
+    <>
+      {first ? null : (
+        <View style={{ position: 'absolute', top: 0, right: 0, left: DIVIDER_INSET, height: 1, backgroundColor: colors.hairline }} />
+      )}
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 13,
+          backgroundColor: colors.accentBg,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {mark}
+      </View>
+      <Text variant="rowTitle" numberOfLines={1} style={{ flex: 1 }}>
+        {label}
+      </Text>
+      {value ? (
+        figure ? (
+          <Price variant="rowValue" color={valueColor ?? colors.ink55}>
+            {value}
+          </Price>
+        ) : (
+          <Text variant="rowValue" color={valueColor ?? colors.ink55} numberOfLines={1} style={{ maxWidth: 170 }}>
+            {value}
+          </Text>
+        )
+      ) : null}
+      {trailing ?? (onPress ? <Icon name="chevron" size={14} color={colors.ink38} /> : null)}
+    </>
+  );
+  const style = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: space.s12,
+    minHeight: ROW_H,
+    paddingHorizontal: space.s14,
+    paddingVertical: space.s10,
+  };
+  return onPress ? (
+    <Press accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} style={style}>
+      {body}
+    </Press>
+  ) : (
+    <View accessible accessibilityLabel={value ? `${label}, ${value}` : label} style={style}>
+      {body}
+    </View>
+  );
+}
+
+/** Who you are, on the one lavender card: your avatar, your name and wallet, and Edit profile (Clashy's header card). */
+function ProfileCard({ wallet }: { wallet: string | null }) {
+  const router = useRouter();
+  const me = useAsync(() => profileApi.me(), []);
+  const p = me.data ?? null;
+  const short = wallet ? `${wallet.slice(0, 4)}…${wallet.slice(-4)}` : null;
+  const name = p?.displayName ?? (p?.handle ? `@${p.handle}` : null) ?? short ?? 'Your account';
+  const avatar = avatarFor(p?.avatar);
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${name}. Open your profile`}
+      onPress={() => router.push('/profile')}
+      style={{ borderRadius: radius.panelLg, overflow: 'hidden' }}
+    >
+      <LinearGradient
+        colors={[alpha(colors.accent, 0.3), colors.surfaceAlt]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s14, padding: space.s16 }}
+      >
+        <View style={{ borderRadius: 34, borderWidth: 2, borderColor: colors.accent, padding: 2 }}>
+          {avatar ? (
+            <Image source={avatar} style={{ width: 56, height: 56, borderRadius: 28 }} accessibilityIgnoresInvertColors />
+          ) : wallet ? (
+            <WalletMark address={wallet} size={56} />
+          ) : (
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.control }} />
+          )}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+          {me.loading && !p ? (
+            <Placeholder width={140} height={20} />
+          ) : (
+            <Text variant="section" numberOfLines={1}>
+              {name}
+            </Text>
+          )}
+          <Text variant="meta" numberOfLines={1}>
+            {(p?.handle && name !== `@${p.handle}` ? `@${p.handle}` : short) ?? 'Signed in'}
+          </Text>
+        </View>
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel="Edit profile"
+          onPress={() => router.push('/edit-profile')}
+          hitHeight={size.hit}
+          style={{ height: 36, paddingHorizontal: space.s14, borderRadius: radius.full, backgroundColor: colors.accent, justifyContent: 'center' }}
+        >
+          <Text variant="pill" color={colors.accentInk}>
+            Edit profile
+          </Text>
+        </Press>
+      </LinearGradient>
+    </Press>
+  );
+}
+
+/** Signed out: one card that signs you in. */
+function SignInCard() {
+  return (
+    <View style={{ borderRadius: radius.panelLg, backgroundColor: colors.surfaceAlt, padding: space.s16, gap: space.s12 }}>
+      <Text variant="section">Sign in to XORR</Text>
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel="Sign in"
+        onPress={signIn}
+        style={{ height: 48, borderRadius: radius.full, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text variant="button" color={colors.accentInk}>
+          Sign in
+        </Text>
+      </Press>
+    </View>
   );
 }
 
