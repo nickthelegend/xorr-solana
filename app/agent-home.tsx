@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useDesktop } from '@/desktop/useDesktop';
+import { strategyMarket } from '@/strategyMarket/api';
 import { WebAgentHome } from '@/web/agent/WebAgentHome';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -19,25 +20,22 @@ import { useChatDrawer } from '@/chat/chatDrawer';
 import { DEFAULT_AGENT } from '@/chat/agents';
 import { PopIn } from '@/ui/PopIn';
 import { Rise } from '@/ui/Rise';
+import { RollingNumber } from '@/ui/RollingNumber';
 import {
   AgentMark,
   BackButton,
   Button,
-  IconButton,
   InfoButton,
   InfoSheet,
   InlineError,
-  NavRow,
   Panel,
   PanelRow,
   Press,
   Screen,
-  Sheet,
-  StatPair,
-  StatPanel,
   Text,
   colors,
   money,
+  radius,
   signIn,
   space,
 } from '@/ui';
@@ -46,24 +44,15 @@ const AGENT_ART = require('../assets/art/agent-avatar.png');
 /** The agent stopped (2026-11-19 ChatGPT scene), in the same circle while it is paused. */
 const PAUSED_ART = require('../assets/art/scenes/agent-paused.png');
 
-const ADVANCED = [
-  ['Messages', '/bot', 'chat'],
-  ['Agents & research', '/tools-home', 'sparkle'],
-  ['New agent', '/agent/new', 'plus'],
-  ['Strategies', '/strategies', 'strategies'],
-  ['Strategy Market', '/market', 'compass'],
-  ['Limits', '/limits', 'sort'],
-  ['Risk', '/agent/risk', 'activity'],
-  ['Permissions', '/delegation', 'shield'],
-  ['All tools', '/tools', 'grid'],
-] as const;
 
 /**
- * The agent's own page: what it is doing, its strategy and limits, pause and the kill switch. Opened from Chats.
+ * The XORR agent's own page and its settings: what it is doing, pause and the kill switch, the day's limit, and every
+ * setting as a grouped row. Opened from the Agents tab's Limits.
  *
- * Laid out as Sanctum's detail screens (2026-11-19, mono-proto): the mascot and the agent's state centred on top, the
- * day's limit and spend as two stat cards, then one grey panel for the strategy and one for safety, and the chat as the
- * one primary action.
+ * Laid out in Clashy's profile arrangement (2026-11-20, v10): the mascot on the left with the agent's name and what it is
+ * doing, the pause and kill-switch row, three tiles (the day's limit, spent, left), then rows on black under three
+ * headings (Limits, Strategies, Agents) — the "Advanced" sheet's links are folded into them — and the chat as the one
+ * primary action.
  */
 export default function AgentHomeRoute() {
   return useDesktop() ? <WebAgentHome /> : <AgentHome />;
@@ -74,10 +63,11 @@ function AgentHome() {
   const router = useRouter();
   const status = useAgentStatus();
   const now = useNow();
-  const [advanced, setAdvanced] = useState(false);
   const runs = usePoll(() => system.runs(20), 15_000);
   const look = usePoll(() => system.agentLastLook(), 15_000);
   const strategies = useAsync(() => repos.strategies.list(), []);
+  const agents = useAsync(() => repos.bot.listAgents(), []);
+  const subs = useAsync(() => strategyMarket.subscriptions('active'), []);
   const limits = usePoll(() => system.limits(), 15_000);
   useFreshOnReturn(strategies);
   const summary = strategySummary(strategies.data ?? []);
@@ -110,16 +100,19 @@ function AgentHome() {
       </Screen>
     );
   const spent = limits.data?.spentTodayUsd;
+  const roster = agents.data ?? [];
+  const hiredCount = roster.filter((a) => a.hired || a.custom).length;
+  const copying = subs.data?.subscriptions.length;
+  const value = (v: string | undefined, err: unknown) => (err ? 'Unavailable' : (v ?? '\u2026'));
   return (
     <Screen testID="agent-home-screen">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <BackButton onPress={back} />
-        <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        <View style={{ marginLeft: 'auto' }}>
           <InfoButton
             onPress={() => setInfo(true)}
             accessibilityLabel="What the agent is doing, and how pause and the kill switch work"
           />
-          <IconButton name="gear" accessibilityLabel="Advanced" onPress={() => setAdvanced(true)} />
         </View>
       </View>
       <ScrollView
@@ -127,14 +120,14 @@ function AgentHome() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s12, paddingTop: space.s8, paddingBottom: space.s26 }}
       >
-        {/* Sanctum's profile head: the mascot, the agent's name and what it is doing now; its state is the chip below. */}
-        <Rise index={0} style={{ alignItems: 'center', gap: space.s6, paddingBottom: space.s8 }}>
+        {/* Clashy's profile head (2026-11-20): the mascot on the left, the agent's name and what it is doing beside it. */}
+        <Rise index={0} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s14, paddingBottom: space.s4 }}>
           <View
             style={{
-              width: 88,
-              height: 88,
-              borderRadius: 44,
-              backgroundColor: colors.brandCard,
+              width: 84,
+              height: 84,
+              borderRadius: 42,
+              backgroundColor: colors.surfaceAlt,
               overflow: 'hidden',
               alignItems: 'center',
               justifyContent: 'center',
@@ -143,82 +136,67 @@ function AgentHome() {
             {/* Paused, the circle shows the agent stopped; the change of state settles in (PopIn keyed by it). */}
             <PopIn key={status.label === 'Paused' ? 'paused' : 'agent'}>
               {status.label === 'Paused' ? (
-                <Image source={PAUSED_ART} style={{ width: 88, height: 88 }} contentFit="contain" accessibilityIgnoresInvertColors />
+                <Image source={PAUSED_ART} style={{ width: 84, height: 84 }} contentFit="contain" accessibilityIgnoresInvertColors />
               ) : (
-                <Image source={AGENT_ART} style={{ width: 88, height: 88 }} contentFit="cover" accessibilityIgnoresInvertColors />
+                <Image source={AGENT_ART} style={{ width: 84, height: 84 }} contentFit="cover" accessibilityIgnoresInvertColors />
               )}
             </PopIn>
           </View>
-          <Text variant="title" style={{ marginTop: space.s6 }}>
-            XORR Agent
-          </Text>
-          <Text
-            variant="body"
-            color={colors.ink55}
-            align="center"
-            accessibilityLiveRegion="polite"
-            numberOfLines={2}
-            style={{ maxWidth: 320 }}
-          >
-            {line}
-          </Text>
+          <View style={{ flex: 1, minWidth: 0, gap: space.s4 }}>
+            <Text variant="title" numberOfLines={1}>
+              XORR Agent
+            </Text>
+            <Text variant="meta" accessibilityLiveRegion="polite" numberOfLines={2}>
+              {line}
+            </Text>
+          </View>
         </Rise>
         {runs.error ? <InlineError error={runs.error} onRetry={() => void runs.refresh()} /> : null}
         {look.error ? <InlineError error={look.error} onRetry={() => void look.refresh()} /> : null}
         <Rise index={1}>
           <AgentStatus controls state={status} />
         </Rise>
-        <Rise index={2}>
-          <StatPair>
-            <Press
-              style={{ flex: 1 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Daily limit. ${limits.data ? money(limits.data.dailyCapUsd) : 'loading'}`}
-              onPress={() => router.push('/limits')}
-            >
-              <StatPanel
-                label="Daily limit"
-                value={limits.error ? 'Unavailable' : limits.data ? money(limits.data.dailyCapUsd) : '…'}
-                caption={allowance ? `${money(allowance.left)} left today` : undefined}
-                rolling={!!limits.data && !limits.error}
-              />
-            </Press>
-            <Press
-              style={{ flex: 1 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Spent today. ${spent != null ? money(spent) : 'loading'}`}
-              onPress={() => router.push('/limits')}
-            >
-              <StatPanel
-                label="Spent today"
-                value={limits.error ? 'Unavailable' : spent != null ? money(spent) : '…'}
-                rolling={spent != null && !limits.error}
-              />
-            </Press>
-          </StatPair>
+        {/* Three tiles: the day's limit, what is spent, what is left. */}
+        <Rise index={2} style={{ flexDirection: 'row', gap: space.s8 }}>
+          <Tile label="Daily limit" value={value(limits.data ? money(limits.data.dailyCapUsd) : undefined, limits.error)} onPress={() => router.push('/limits')} />
+          <Tile label="Spent today" value={value(spent != null ? money(spent) : undefined, limits.error)} onPress={() => router.push('/limits')} />
+          <Tile label="Left today" value={value(allowance ? money(allowance.left) : undefined, limits.error)} onPress={() => router.push('/limits')} />
         </Rise>
         {limits.error ? <InlineError error={limits.error} onRetry={() => void limits.refresh()} /> : null}
+
+        {/* The settings, as grouped rows: limits, strategies, agents. */}
         <Rise index={3}>
-          <Panel plain title="Strategy" action={{ label: 'Manage', onPress: () => router.push('/strategies') }}>
-            <PanelRow
-              label="Running now"
-              value={strategies.error ? 'Unavailable' : strategies.loading ? '…' : (summary.label ?? 'None set')}
-            />
-            {summary.total ? <PanelRow label="Active" value={`${summary.active} of ${summary.total}`} /> : null}
-            <PanelRow label="Strategy Market" onPress={() => router.push('/market')} />
-          </Panel>
-        </Rise>
-        {strategies.error ? <InlineError error={strategies.error} onRetry={strategies.reload} /> : null}
-        <Rise index={4}>
-          <Panel plain title="Safety">
+          <Panel plain title="Limits">
+            <PanelRow label="Daily spend limit" value={value(limits.data ? money(limits.data.dailyCapUsd) : undefined, limits.error)} onPress={() => router.push('/limits')} />
+            <PanelRow label="Risk profile" onPress={() => router.push('/agent/risk')} />
             <PanelRow
               label="Trading permission"
-              value={limits.data ? (allowance?.permission ?? 'Granted') : '…'}
+              value={limits.data ? (allowance?.permission ?? 'Granted') : '\u2026'}
               status={limits.data ? (allowance?.permission ? 'bad' : 'ok') : undefined}
               onPress={() => router.push('/delegation')}
             />
-            <PanelRow label="Limits" onPress={() => router.push('/limits')} />
             <PanelRow label="Kill switch" onPress={() => router.push('/safety')} />
+          </Panel>
+        </Rise>
+        <Rise index={4}>
+          <Panel plain title="Strategies">
+            <PanelRow
+              label="Running now"
+              value={strategies.error ? 'Unavailable' : strategies.loading ? '\u2026' : (summary.label ?? 'None set')}
+              onPress={() => router.push('/strategies')}
+            />
+            <PanelRow label="Copying" value={subs.error ? '' : copying === undefined ? '\u2026' : String(copying)} onPress={() => router.push('/market/copies' as never)} />
+            <PanelRow label="Strategy Market" onPress={() => router.push('/market')} />
+            <PanelRow label="Basket" onPress={() => router.push('/agent/basket')} />
+          </Panel>
+        </Rise>
+        {strategies.error ? <InlineError error={strategies.error} onRetry={strategies.reload} /> : null}
+        <Rise index={5}>
+          <Panel plain title="Agents">
+            <PanelRow label="Your agents" value={agents.error ? '' : agents.data ? `${hiredCount} hired` : '\u2026'} onPress={() => router.push('/bot/roster')} />
+            <PanelRow label="New agent" onPress={() => router.push('/agent/new')} />
+            <PanelRow label="Messages" onPress={() => router.push('/bot')} />
+            <PanelRow label="All tools" onPress={() => router.push('/tools')} />
           </Panel>
         </Rise>
       </ScrollView>
@@ -234,24 +212,23 @@ function AgentHome() {
           onClose={() => setInfo(false)}
         />
       ) : null}
-      <Sheet
-        visible={advanced}
-        title="Advanced"
-        onClose={() => setAdvanced(false)}
-        contentStyle={{ gap: 0 }}
-      >
-        {ADVANCED.map(([label, href, icon]) => (
-          <NavRow
-            key={href}
-            icon={icon}
-            title={label}
-            onPress={() => {
-              setAdvanced(false);
-              router.push(href as never);
-            }}
-          />
-        ))}
-      </Sheet>
     </Screen>
+  );
+}
+
+/** One of the three tiles: the figure over its label, on the one card grey; each opens the limits. */
+function Tile({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. ${value}`}
+      onPress={onPress}
+      style={{ flex: 1, backgroundColor: colors.surfaceAlt, borderRadius: radius.tile, paddingVertical: space.s12, paddingHorizontal: space.s12, gap: space.s4 }}
+    >
+      <RollingNumber value={value} variant="rowValue" figure="own" />
+      <Text variant="label" color={colors.ink55} numberOfLines={1}>
+        {label}
+      </Text>
+    </Press>
   );
 }
