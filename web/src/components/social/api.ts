@@ -20,7 +20,7 @@ import type {
   Thread,
   TraderProfile,
 } from "@/lib/social";
-import type { Fill, StrategyRun } from "@/lib/types";
+import type { Agent, Fill, StrategyRun } from "@/lib/types";
 
 const enc = encodeURIComponent;
 
@@ -64,6 +64,8 @@ export const social = {
   person: (wallet: string) => orNull(api.get<Profile>(`/people/${enc(wallet)}`)),
   search: (q: string) => api.get<{ people: Profile[] }>(`/people?q=${enc(q.trim())}`),
   trader: (wallet: string) => orNull(api.get<TraderProfile>(`/traders/${enc(wallet)}`)),
+  /** The agents someone runs, with their record and never their limits (`server/src/agents/routes.ts`). */
+  agentsOf: (wallet: string) => api.get<{ agents: Agent[] }>(`/people/${enc(wallet)}/agents`),
 
   // Follows and messages
   relationship: (wallet: string) => orNull(api.get<Relationship>(`/social/relationship/${enc(wallet)}`)),
