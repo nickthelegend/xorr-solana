@@ -99,8 +99,8 @@ export default function PerpsSetup() {
                 </Text>
               </View>
               <Button
-                variant="long"
-                label={`${side === 'short' ? 'Short' : 'Long'} ${market} on ${venueName(now.venue)}`}
+                variant={side === 'short' ? 'sell' : 'buy'}
+                label={`${side === 'short' ? 'Sell' : 'Buy'} ${market} on ${venueName(now.venue)}`}
                 onPress={() =>
                   router.replace({
                     pathname: '/venue-market',

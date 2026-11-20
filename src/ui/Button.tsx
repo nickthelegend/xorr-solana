@@ -40,6 +40,10 @@ export type ButtonVariant =
   | 'long'
   /** The selling side of a trade: Sell, Short, No. */
   | 'short'
+  /** A trade's Buy button: green, dark words (2026-11-20). */
+  | 'buy'
+  /** A trade's Sell button: red, white words (2026-11-20). */
+  | 'sell'
   /** Any other primary action. */
   | 'accent';
 
@@ -72,6 +76,13 @@ const SKINS: Readonly<Record<ButtonVariant, Skin>> = Object.freeze({
    */
   short: { bg: colors.control, fg: colors.ink, bordered: false, height: size.dockButton },
   accent: { bg: colors.accent, fg: colors.accentInk, bordered: false, height: size.dockButton },
+  /**
+   * Buy and Sell, the trade buttons (2026-11-20, Nick: "change it to the Buy and Sell buttons, colours accordingly").
+   * Green to buy and red to sell, as every exchange draws them. This is the one place outside P&L where green and red
+   * appear, and only on the two sides of a trade.
+   */
+  buy: { bg: colors.up, fg: colors.upInk, bordered: false, height: size.dockButton },
+  sell: { bg: colors.down, fg: colors.ink, bordered: false, height: size.dockButton },
 });
 
 const DISABLED: Pick<Skin, 'bg' | 'fg'> = { bg: colors.control, fg: colors.ink35 };

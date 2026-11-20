@@ -785,7 +785,7 @@ function MobileAssetDetail() {
             left={
               <Button
                 label="Sell"
-                variant="secondary"
+                variant="sell"
                 disabled={checking}
                 onPress={() => router.push(ticket('sell'))}
               />
@@ -793,6 +793,7 @@ function MobileAssetDetail() {
             right={
               <Button
                 label="Buy"
+                variant="buy"
                 disabled={checking}
                 onPress={() => router.push(ticket('buy'))}
               />

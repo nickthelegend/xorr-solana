@@ -74,11 +74,10 @@ const FILTERS: { value: 'all' | DeckKind; label: string }[] = [
 ];
 const KIND_LABEL: Record<DeckKind, string> = { stocks: 'Stock', perps: 'Perp', memes: 'Meme' };
 const LABELS = {
-  right: { text: 'Buy', color: colors.accent },
+  right: { text: 'Buy', color: colors.up },
   left: { text: 'Skip', color: colors.ink70 },
   up: { text: 'Watch', color: colors.accent },
 } as const;
-const PERP_LABELS = { ...LABELS, right: { text: 'Long', color: colors.accent } } as const;
 /** Height of the button row under the deck. */
 const ACTIONS_H = 76;
 
@@ -210,7 +209,7 @@ export default function Deck() {
                 items={left}
                 keyOf={(c) => c.key}
                 height={deckH - space.s20}
-                labels={top?.kind === 'perps' ? PERP_LABELS : LABELS}
+                labels={LABELS}
                 command={command}
                 onSwipe={onSwipe}
                 renderCard={(card) => (
@@ -263,7 +262,7 @@ export default function Deck() {
         <RoundAction
           icon="plus"
           primary
-          label={top ? `${top.kind === 'perps' ? 'Long' : 'Buy'} ${top.symbol}` : 'Buy'}
+          label={top ? `Buy ${top.symbol}` : 'Buy'}
           disabled={!top}
           onPress={() => press('right')}
         />

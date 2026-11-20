@@ -146,7 +146,7 @@ export function CallComposer({
           ) : null}
           <Button
             label={pick ? `Post ${side} ${pick.label}` : 'Pick a market'}
-            variant={sides[0] === side ? 'long' : 'short'}
+            variant={sides[0] === side ? 'buy' : 'sell'}
             disabled={!pick || busy}
             loading={busy}
             onPress={async () => {

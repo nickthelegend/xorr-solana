@@ -405,7 +405,7 @@ function SignalCard({
             <Button
               style={{ flex: 1 }}
               label="Accept"
-              variant={buy ? 'long' : 'short'}
+              variant={buy ? 'buy' : 'sell'}
               disabled={!canAnswer(signal, now) || !online || busy}
               onPress={() => onAnswer('accept')}
             />

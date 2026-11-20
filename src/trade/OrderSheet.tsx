@@ -432,6 +432,7 @@ function SheetSession({
       setBusy(false);
     }
   }
+  // A perp's sides read Buy and Sell too (2026-11-20): Buy opens a long, Sell a short.
   const verb =
     action === 'tpsl'
       ? 'TP / SL'
@@ -439,12 +440,16 @@ function SheetSession({
         ? 'Close'
         : action === 'claim'
           ? 'Claim'
-          : action.charAt(0).toUpperCase() + action.slice(1);
+          : action === 'long'
+            ? 'Buy'
+            : action === 'short'
+              ? 'Sell'
+              : action.charAt(0).toUpperCase() + action.slice(1);
   const unit = amountUnit(asset, action);
-  const sideVariant: 'long' | 'short' | 'accent' = ['buy', 'long', 'yes'].includes(action)
-    ? 'long'
+  const sideVariant: 'buy' | 'sell' | 'accent' = ['buy', 'long', 'yes'].includes(action)
+    ? 'buy'
     : ['sell', 'short', 'no'].includes(action)
-      ? 'short'
+      ? 'sell'
       : 'accent';
   const shortUnit = asset.kind === 'perps' ? 'USD' : unit;
   const [picker, setPicker] = useState<'venue' | 'slippage' | 'info'>();
@@ -565,15 +570,15 @@ function SheetSession({
       <HoldButton
         key={key}
         label={`Hold to ${verb.toLowerCase()}`}
-        tone={sideVariant === 'short' ? 'stop' : 'accent'}
+        tone={sideVariant === 'sell' ? 'stop' : 'accent'}
         ramp
         accessibilityHint="Hold to review this transaction in your wallet and sign"
         loading={busy}
         disabled={disabled}
         onCommit={confirm}
         style={{
-          // Sell and Short hold on the dark fill, never white (LAYOUT-BLUEPRINT G6); Buy and Long on lavender.
-          backgroundColor: sideVariant === 'short' ? colors.control : colors.accent,
+          // Buy holds on green and Sell on red (2026-11-20); anything else on the accent.
+          backgroundColor: sideVariant === 'buy' ? colors.up : sideVariant === 'sell' ? colors.down : colors.accent,
         }}
       />
     ) : !signer.ready && devSigned ? (
@@ -1236,8 +1241,9 @@ function amountDecimalsFor(kind: Asset['kind'], action: Action): number {
 }
 
 /**
- * Hyperliquid's side segment (LAYOUT-BLUEPRINT §6 block 2): Long | Short, or Buy | Sell. The chosen half takes its
- * side's dock colour, lavender for Long and Buy, the dark fill for Short and Sell; the other half is a plain label.
+ * Hyperliquid's side segment (LAYOUT-BLUEPRINT §6 block 2): Buy | Sell (a perp's say "Buy · Long" and "Sell · Short",
+ * as Hyperliquid's do). The chosen half takes its side's colour, green to buy and red to sell (2026-11-20); the other
+ * half is a plain label.
  */
 function SideSegment({
   sides,
@@ -1259,7 +1265,7 @@ function SideSegment({
       {sides.map((side, i) => {
         const on = side === value;
         const first = i === 0;
-        const label = side.charAt(0).toUpperCase() + side.slice(1);
+        const label = side === 'long' ? 'Buy · Long' : side === 'short' ? 'Sell · Short' : side.charAt(0).toUpperCase() + side.slice(1);
         return (
           <Press
             key={side}
@@ -1274,10 +1280,10 @@ function SideSegment({
               borderRadius: radius.full,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: on ? (first ? colors.accent : colors.control) : 'transparent',
+              backgroundColor: on ? (first ? colors.up : colors.down) : 'transparent',
             }}
           >
-            <Text variant="pill" color={on ? (first ? colors.accentInk : colors.ink) : colors.ink55}>
+            <Text variant="pill" color={on ? (first ? colors.upInk : colors.ink) : colors.ink55}>
               {label}
             </Text>
           </Press>

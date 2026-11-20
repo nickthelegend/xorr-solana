@@ -588,25 +588,24 @@ function AssetPage() {
             </>
           ) : (
             <>
+              {/* Buy and Sell on every market (2026-11-20): green and red. On a perp, Buy opens a long and Sell a
+                  short; on a stock or a meme, Sell waits for something to sell. */}
               <Button
                 testID="asset-buy"
                 style={{ flex: 1 }}
-                variant="long"
-                label={kind === 'perps' ? 'Long' : 'Buy'}
+                variant="buy"
+                label="Buy"
                 disabled={!canOrder}
                 onPress={() => setOrder({ action: buy })}
               />
-              {/* §3 block 7: Sell only beside a holding; Short always beside Long. Never a white button. */}
-              {kind === 'perps' || held ? (
-                <Button
-                  testID="asset-sell"
-                  style={{ flex: 1 }}
-                  variant="short"
-                  label={kind === 'perps' ? 'Short' : 'Sell'}
-                  disabled={!canOrder}
-                  onPress={() => setOrder({ action: sell })}
-                />
-              ) : null}
+              <Button
+                testID="asset-sell"
+                style={{ flex: 1 }}
+                variant="sell"
+                label="Sell"
+                disabled={!canOrder || (kind !== 'perps' && !held)}
+                onPress={() => setOrder({ action: sell })}
+              />
             </>
           )}
         </Dock>

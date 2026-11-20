@@ -184,7 +184,7 @@ export default function ProChart() {
           left={
             <Button
               label="Sell"
-              variant="secondary"
+              variant="sell"
               disabled={settleable === 'checking'}
               onPress={() => router.push(`/order/${into}?side=sell`)}
             />
@@ -192,8 +192,7 @@ export default function ProChart() {
           right={
             <Button
               label="Buy"
-              backgroundColor={colors.accent}
-              color={colors.accentInk}
+              variant="buy"
               disabled={settleable === 'checking'}
               onPress={() => router.push(`/order/${into}?side=buy`)}
             />
