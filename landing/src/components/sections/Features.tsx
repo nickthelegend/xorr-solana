@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { Agent } from "@/components/Agent";
 import { Reveal } from "@/components/motion/Reveal";
 import { Icon, type IconName } from "@/components/ui/Icon";
 
@@ -209,6 +210,22 @@ function AutopilotArt() {
           transition={{ duration: 1, ease: EASE, delay: card.delay }}
         />
       ))}
+      {/* The agent leans on the front card's top edge, tucked behind it, minding the schedule. */}
+      <motion.div
+        className="absolute bottom-[80%] left-1/2 w-[23%] translate-y-[3%]"
+        style={{ x: "-50%" }}
+        initial={{ y: 40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 1, ease: EASE, delay: 0.35 }}
+      >
+        <Agent
+          pose="wave"
+          alt="The XORR agent leaning on the recurring-buy card"
+          sizes="(min-width: 768px) 150px, 24vw"
+          glow={{ inset: "-10% -24% 10%", background: "radial-gradient(closest-side, rgba(171,159,242,0.3), transparent)" }}
+          delay="-1.8s"
+        />
+      </motion.div>
       <motion.div
         className="absolute bottom-0 left-1/2 flex h-[80%] w-[58%] flex-col items-center rounded-t-[30px] border border-white/10 bg-[linear-gradient(180deg,#17171d_0%,#09090c_70%)] pt-[15%] shadow-[0_-30px_60px_-30px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.08)]"
         style={{ x: "-50%" }}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Agent } from "@/components/Agent";
 import { Reveal } from "@/components/motion/Reveal";
 import { BlurWords } from "@/components/motion/BlurWords";
 import { Badge } from "@/components/ui/Badge";
@@ -69,8 +70,17 @@ export default function Hiring() {
           </Link>
         </header>
 
-        <section className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pb-16 pt-20 text-center md:pt-28">
-          <Reveal immediate>
+        <section className="relative z-10 mx-auto flex max-w-4xl flex-col items-center px-6 pb-16 pt-8 text-center md:pt-12">
+          <Reveal immediate className="mb-5">
+            <Agent
+              pose="asleep"
+              alt="The XORR agent asleep on a cushion under a crescent moon"
+              sizes="(min-width: 768px) 168px, 136px"
+              className="w-[136px] md:w-[168px]"
+              preload
+            />
+          </Reveal>
+          <Reveal immediate delay={0.1}>
             <Badge icon="users">We&apos;re hiring</Badge>
           </Reveal>
           <h1 className="mt-6 max-w-4xl text-balance font-display text-[clamp(2.4rem,5.6vw,4.6rem)] font-medium leading-[1.03] tracking-[-0.045em]">

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
+import { Agent } from "@/components/Agent";
 import { BlurWords } from "@/components/motion/BlurWords";
 import { Reveal } from "@/components/motion/Reveal";
 import { Waitlist } from "@/components/waitlist/Waitlist";
@@ -72,8 +73,17 @@ export function Cta() {
       ))}
 
       <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
-        <Reveal>
-          <div className="grid size-[76px] place-items-center rounded-[22px] bg-[linear-gradient(150deg,#e6ff94_0%,#c8f53c_42%,#0dd87e_100%)] shadow-[0_24px_60px_-12px_rgba(13,216,126,0.5),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-4px_12px_rgba(0,60,30,0.25)]">
+        <Reveal className="relative">
+          {/* The agent stands behind the app tile and holds it up: its eyes over the top, a hand at each side. */}
+          <Agent
+            pose="wave"
+            alt="The XORR agent holding up the XORR app tile"
+            sizes="120px"
+            className="absolute bottom-[14px] left-1/2 w-[120px] -translate-x-1/2"
+            glow={{ inset: "-24% -40% -10%", background: "radial-gradient(closest-side, rgba(171,159,242,0.36), transparent)" }}
+            delay="-2.6s"
+          />
+          <div className="relative grid size-[76px] place-items-center rounded-[22px] bg-[linear-gradient(150deg,#e6ff94_0%,#c8f53c_42%,#0dd87e_100%)] shadow-[0_24px_60px_-12px_rgba(13,216,126,0.5),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-4px_12px_rgba(0,60,30,0.25)]">
             <XorrMark tone="ink" tight className="size-9 text-[#06110b]" title="XORR" />
           </div>
         </Reveal>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef, type ReactNode } from "react";
+import { Agent } from "@/components/Agent";
 import { BlurWords } from "@/components/motion/BlurWords";
 import { LoopVideo } from "@/components/motion/LoopVideo";
 import { Reveal } from "@/components/motion/Reveal";
@@ -12,6 +13,21 @@ import { Waitlist } from "@/components/waitlist/Waitlist";
 import { APP_URL } from "@/lib/links";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
+
+/**
+ * Behind the agent: a dark halo that lifts it off the coin film, a soft lavender light round the ghost, and a pool of
+ * it on the floor under the glass desk.
+ */
+const HERO_GLOW = {
+  inset: "-10% -12% -16%",
+  background:
+    "radial-gradient(60% 15% at 50% 84%, rgba(171,159,242,0.7), transparent), radial-gradient(44% 46% at 38% 40%, rgba(171,159,242,0.3), transparent), radial-gradient(closest-side, rgba(6,6,8,0.8), transparent)",
+};
+const HERO_GLOW_SMALL = {
+  inset: "-10% -16% -16%",
+  background:
+    "radial-gradient(58% 14% at 50% 82%, rgba(171,159,242,0.66), transparent), radial-gradient(42% 44% at 38% 42%, rgba(171,159,242,0.28), transparent), radial-gradient(closest-side, rgba(6,6,8,0.92), rgba(6,6,8,0.6) 60%, transparent)",
+};
 
 /** Specks of light over the art, as the reference scatters them around its coins. */
 const SPECKS = [
@@ -91,8 +107,41 @@ export function Hero() {
 
       <motion.div
         style={{ y: copyY, opacity: copyOpacity }}
+        className="absolute bottom-[6%] right-[3.5%] z-10 hidden w-[clamp(240px,21vw,360px)] xl:block"
+      >
+        <motion.div
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1.2, ease: EASE, delay: 1.25 }}
+        >
+          <Agent
+            pose="desk"
+            alt="The XORR agent, a lavender ghost, trading at its desk beside a rising candlestick chart"
+            sizes="(min-width: 1280px) 21vw, 1px"
+            glow={HERO_GLOW}
+          />
+        </motion.div>
+      </motion.div>
+
+      <motion.div
+        style={{ y: copyY, opacity: copyOpacity }}
         className="relative z-10 mt-auto flex w-full flex-col items-center px-6 pb-[max(56px,9vh)] pt-10 text-center"
       >
+        {/* Below xl there is no open ground beside the copy, so the agent stands over it, in front of the coins. */}
+        <motion.div
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1.1, ease: EASE, delay: 0.3 }}
+          className="mb-3 w-[min(232px,58vw)] xl:hidden"
+        >
+          <Agent
+            pose="desk"
+            alt="The XORR agent, a lavender ghost, trading at its desk beside a rising candlestick chart"
+            sizes="(max-width: 1279px) 232px, 1px"
+            glow={HERO_GLOW_SMALL}
+            preload
+          />
+        </motion.div>
         <Reveal immediate delay={0.35} className="mb-6 flex flex-wrap items-center justify-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full border border-lime/30 bg-black/55 py-1 pl-1 pr-3.5 text-[12.5px] text-ink/90 backdrop-blur-md">
             <span className="rounded-full bg-[linear-gradient(135deg,#e6ff94,#c8f53c)] px-2 py-0.5 text-[11px] font-semibold text-[#0c1003]">Winner</span>

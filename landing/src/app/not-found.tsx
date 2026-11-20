@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Agent } from "@/components/Agent";
 import { Icon } from "@/components/ui/Icon";
 import { XorrWordmark } from "@/components/XorrMark";
 
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   title: "Page not found — xorr",
 };
 
-/** The 404: the site's dark sheet and the wordmark home. */
+/** The 404: the site's dark sheet, the wordmark home, and the agent with its map. */
 export default function NotFound() {
   return (
     <main className="pb-3">
@@ -25,7 +26,14 @@ export default function NotFound() {
         </header>
 
         <section className="relative z-10 mx-auto flex max-w-2xl flex-1 flex-col items-center justify-center px-6 pb-20 pt-10 text-center">
-          <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-ink/45">404</p>
+          <Agent
+            pose="lost"
+            alt="The XORR agent studying a map, with a compass beside it and a question mark over its head"
+            sizes="(min-width: 768px) 260px, 200px"
+            className="w-[200px] md:w-[260px]"
+            preload
+          />
+          <p className="mt-8 text-[12px] font-medium uppercase tracking-[0.16em] text-ink/45">404</p>
           <h1 className="mt-3 text-balance font-display text-[clamp(2rem,4.4vw,3.25rem)] font-medium leading-[1.06] tracking-[-0.04em]">
             This page could not be found.
           </h1>

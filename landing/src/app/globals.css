@@ -20,6 +20,8 @@
   --animate-ripple: ripple 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
   --animate-orbit: orbit 20s linear infinite;
   --animate-glow: glow 3.4s ease-in-out infinite;
+  /* The agent's breath: a 5px rise and fall, gentle enough to sit beside copy. */
+  --animate-bob: bob 5.5s ease-in-out infinite;
 
   @keyframes float {
     0%,
@@ -28,6 +30,15 @@
     }
     50% {
       transform: translate3d(0, -12px, 0);
+    }
+  }
+  @keyframes bob {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -5px, 0);
     }
   }
   @keyframes twinkle {
