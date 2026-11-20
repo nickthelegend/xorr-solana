@@ -292,6 +292,7 @@ function Subscribers({ s, following }: { s: StrategyDetail; following: { budgetU
   const mine = (earnings.data?.asCreator.byStrategy ?? []).filter((r) => r.strategyId === s.id);
   const accrued = mine.reduce((a, r) => a + r.accruedUsdc, 0);
   const settled = mine.reduce((a, r) => a + r.settledUsdc, 0);
+  const net = mine.every((r) => r.net != null) && mine.length ? mine.reduce((a, r) => a + (r.net ?? 0), 0) : null;
   const pct = earnings.data?.marketFeePct ?? s.marketFeePct;
   return (
     <div className="space-y-8">
@@ -345,7 +346,7 @@ function Subscribers({ s, following }: { s: StrategyDetail; following: { budgetU
             <div className="mt-2">
               <Fact label="Accrued, not yet paid" value={usd(accrued)} />
               <Fact label="Settled to you" value={usd(settled)} />
-              {pct != null && <Fact label={`After the ${pct}% marketplace fee`} value={usd(creatorNet(accrued + settled, pct))} last />}
+              {pct != null && <Fact label={`Yours after the ${pct}% marketplace fee`} value={usd(net ?? creatorNet(accrued + settled, pct))} last />}
               {pct == null && <Fact label="Subscribers paying" value={mine.reduce((a, r) => Math.max(a, r.subscribers), 0)} last />}
             </div>
           )}

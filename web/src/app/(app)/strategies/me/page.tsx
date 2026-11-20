@@ -98,7 +98,7 @@ function Mine() {
               <p className="num mt-1 text-[34px] font-semibold leading-none tracking-tight">{e ? <Ticker value={e.asCreator.accruedUsdc + e.asCreator.settledUsdc} format={(n) => usd(n)} /> : <Skeleton className="h-8 w-32 bg-black/10" />}</p>
               <p className="num mt-2 text-[12px] font-medium opacity-70">
                 {e ? `${usd(e.asCreator.settledUsdc)} settled · ${usd(e.asCreator.accruedUsdc)} accrued` : " "}
-                {e && e.marketFeePct != null ? ` · ${usd(creatorNet(e.asCreator.accruedUsdc + e.asCreator.settledUsdc, e.marketFeePct))} after the ${e.marketFeePct}% marketplace fee` : ""}
+                {e && e.marketFeePct != null ? ` · ${usd(e.asCreator.net ?? creatorNet(e.asCreator.accruedUsdc + e.asCreator.settledUsdc, e.marketFeePct))} yours after the ${e.marketFeePct}% marketplace fee` : ""}
               </p>
             </>
           )}
@@ -383,10 +383,10 @@ function FollowRow({ s, logos, index }: { s: MySubscription; logos: Record<strin
 
 /** Who copies each listing and what it earned: subscribers, fees accrued and settled, and the creator's net after the marketplace fee. */
 function Earned({ rows, e, logos }: { rows: StrategyView[]; e: Earnings; logos: Record<string, string | null> }) {
-  const by = new Map<string, { accrued: number; settled: number }>();
+  const by = new Map<string, { accrued: number; settled: number; net: number | null }>();
   for (const r of e.asCreator.byStrategy) {
-    const x = by.get(r.strategyId) ?? { accrued: 0, settled: 0 };
-    by.set(r.strategyId, { accrued: x.accrued + r.accruedUsdc, settled: x.settled + r.settledUsdc });
+    const x = by.get(r.strategyId) ?? { accrued: 0, settled: 0, net: null };
+    by.set(r.strategyId, { accrued: x.accrued + r.accruedUsdc, settled: x.settled + r.settledUsdc, net: r.net == null ? x.net : (x.net ?? 0) + r.net });
   }
   const shown = rows.filter((r) => r.status !== "draft" || by.has(r.id));
   const pct = e.marketFeePct ?? rows.find((r) => r.marketFeePct != null)?.marketFeePct ?? null;
@@ -406,7 +406,7 @@ function Earned({ rows, e, logos }: { rows: StrategyView[]; e: Earnings; logos: 
         </thead>
         <tbody>
           {shown.map((s) => {
-            const x = by.get(s.id) ?? { accrued: 0, settled: 0 };
+            const x = by.get(s.id) ?? { accrued: 0, settled: 0, net: null };
             return (
               <tr key={s.id} className="h-[58px] border-b border-line last:border-b-0">
                 <td className="max-w-[340px] pl-4 pr-3">
@@ -419,7 +419,7 @@ function Earned({ rows, e, logos }: { rows: StrategyView[]; e: Earnings; logos: 
                 <td className="whitespace-nowrap px-3 text-right text-ink-2">{priceShort(s.price)}</td>
                 <td className="num px-3 text-right">{usd(x.accrued)}</td>
                 <td className="num px-3 text-right">{usd(x.settled)}</td>
-                <td className="num pl-3 pr-4 text-right font-semibold">{usd(creatorNet(x.accrued + x.settled, pct))}</td>
+                <td className="num pl-3 pr-4 text-right font-semibold">{usd(x.net ?? creatorNet(x.accrued + x.settled, pct))}</td>
               </tr>
             );
           })}
@@ -435,7 +435,7 @@ function Earned({ rows, e, logos }: { rows: StrategyView[]; e: Earnings; logos: 
  * cluster, and the server marks those fees settled only after reading the transfer back. A session that cannot sign
  * says why instead.
  */
-function SettleButton({ feeIds, usdc, onDone }: { feeIds: string[]; usdc: number; onDone: () => void }) {
+function SettleButton({ feeIds, usdc, onDone, blocked }: { feeIds: string[]; usdc: number; onDone: () => void; blocked?: string | null }) {
   const auth = useAuth();
   const [stage, setStage] = useState<"idle" | "preparing" | "signing" | "sending" | "confirming" | "done">("idle");
   const [error, setError] = useState<unknown>(null);
@@ -472,11 +472,15 @@ function SettleButton({ feeIds, usdc, onDone }: { feeIds: string[]; usdc: number
           <Icon name="check" size={13} /> Settled {sig ? `· ${sig.slice(0, 6)}…` : ""}
         </span>
       ) : (
-        <Button size="sm" className="h-8 px-3.5" disabled={busy || !!auth.cannotSign} onClick={() => void settle()} title={auth.cannotSign ?? undefined}>
+        <Button size="sm" className="h-8 px-3.5" disabled={busy || !!auth.cannotSign || !!blocked} onClick={() => void settle()} title={blocked ?? auth.cannotSign ?? undefined}>
           {stage === "preparing" ? "Building…" : stage === "signing" ? "Sign in your wallet…" : stage === "sending" ? "Sending…" : stage === "confirming" ? "Checking the chain…" : `Settle ${usd(usdc)}`}
         </Button>
       )}
-      {auth.cannotSign && stage === "idle" && <span className="max-w-[260px] text-right text-[11px] leading-snug text-faint">{auth.cannotSign}</span>}
+      {blocked && stage === "idle" ? (
+        <span className="max-w-[260px] text-right text-[11px] leading-snug text-warn">{blocked}</span>
+      ) : auth.cannotSign && stage === "idle" ? (
+        <span className="max-w-[260px] text-right text-[11px] leading-snug text-faint">{auth.cannotSign}</span>
+      ) : null}
       {error ? <span className="max-w-[320px] text-right text-[11px] leading-snug text-down">{describe(error).detail}</span> : null}
     </div>
   );
@@ -484,14 +488,17 @@ function SettleButton({ feeIds, usdc, onDone }: { feeIds: string[]; usdc: number
 
 function Fees({ e }: { e: Earnings }) {
   const mine = e.asSubscriber.fees;
-  const owed = new Map<string, { title: string; ids: string[]; usdc: number }>();
+  const owed = new Map<string, { title: string; ids: string[]; usdc: number; marketFee: number | null }>();
   for (const f of mine) {
     if (f.status !== "accrued") continue;
-    const g = owed.get(f.strategyId) ?? { title: f.title, ids: [], usdc: 0 };
+    const g = owed.get(f.strategyId) ?? { title: f.title, ids: [], usdc: 0, marketFee: null };
     g.ids.push(f.id);
     g.usdc = Math.round((g.usdc + f.usdc) * 1e6) / 1e6;
+    if (f.marketFee != null) g.marketFee = Math.round(((g.marketFee ?? 0) + f.marketFee) * 1e6) / 1e6;
     owed.set(f.strategyId, g);
   }
+  // A settlement that owes the marketplace a share needs the server's treasury address.
+  const treasuryMissing = e.treasuryConfigured === false ? "Setup required: XORR_TREASURY_ADDRESS" : null;
   if (mine.length === 0)
     return (
       <Empty
@@ -518,9 +525,10 @@ function Fees({ e }: { e: Earnings }) {
                   </Link>
                   <p className="num mt-0.5 text-[12px] text-mute">
                     {g.ids.length} fee{g.ids.length === 1 ? "" : "s"} accrued · {usd(g.usdc)}
+                    {g.marketFee != null && g.marketFee > 0 ? ` · ${usd(g.usdc - g.marketFee)} to the creator, ${usd(g.marketFee)} marketplace fee` : ""}
                   </p>
                 </div>
-                <SettleButton feeIds={g.ids} usdc={g.usdc} onDone={() => void load(KEYS.earnings, market.earnings)} />
+                <SettleButton feeIds={g.ids} usdc={g.usdc} blocked={g.marketFee != null && g.marketFee > 0 ? treasuryMissing : null} onDone={() => void load(KEYS.earnings, market.earnings)} />
               </li>
             ))}
           </ul>

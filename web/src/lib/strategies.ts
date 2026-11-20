@@ -200,17 +200,22 @@ export type MySubscription = Subscription & {
   deliveries: Delivery[];
 };
 
+/** A fee's split, where the server sends it: what the subscriber pays, XORR's marketplace share, and the creator's net. */
+export type FeeParts = { gross?: number; marketFee?: number; net?: number };
+
 export type Earnings = {
   /** The marketplace's share of creator fees, when the server sends it. */
   marketFeePct?: number | null;
+  /** False while the server has no treasury address, so a settlement that owes the marketplace cannot be built. */
+  treasuryConfigured?: boolean;
   asCreator: {
     accruedUsdc: number;
     settledUsdc: number;
-    byStrategy: { strategyId: string; title: string; kind: string; accruedUsdc: number; settledUsdc: number; subscribers: number }[];
-  };
+    byStrategy: ({ strategyId: string; title: string; kind: string; accruedUsdc: number; settledUsdc: number; subscribers: number } & FeeParts)[];
+  } & FeeParts;
   asSubscriber: {
     owedUsdc: number;
-    fees: { id: string; strategyId: string; title: string; kind: string; period: string; usdc: number; status: string; at: string }[];
+    fees: ({ id: string; strategyId: string; title: string; kind: string; period: string; usdc: number; status: string; at: string; marketFeePct?: number } & FeeParts)[];
   };
   settlement: string;
 };
