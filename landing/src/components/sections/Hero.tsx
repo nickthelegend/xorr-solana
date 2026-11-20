@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useRef, type ReactNode } from "react";
@@ -8,7 +7,7 @@ import { BlurWords } from "@/components/motion/BlurWords";
 import { LoopVideo } from "@/components/motion/LoopVideo";
 import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
-import { XorrMark } from "@/components/XorrMark";
+import { XorrMark, XorrWordmark } from "@/components/XorrMark";
 import { Waitlist } from "@/components/waitlist/Waitlist";
 import { APP_URL } from "@/lib/links";
 
@@ -80,14 +79,14 @@ export function Hero() {
         transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
         className="relative z-10 pt-7"
       >
-        <Image src="/brand/xorr-wordmark.png" alt="xorr" width={841} height={182} loading="eager" className="h-[14px] w-auto" />
+        <XorrWordmark height={18} />
       </motion.header>
 
       <Chip className="left-[7%] top-[60%]" delay={1.5}>
         <Icon name="wave" className="size-4" />
       </Chip>
       <Chip className="right-[8%] top-[46%]" delay={1.7}>
-        <XorrMark dot={false} className="w-4" />
+        <XorrMark tight className="size-[18px]" />
       </Chip>
 
       <motion.div

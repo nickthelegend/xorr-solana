@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/motion/Reveal";
 import { BlurWords } from "@/components/motion/BlurWords";
 import { Badge } from "@/components/ui/Badge";
+import { XorrWordmark } from "@/components/XorrMark";
 import { Icon } from "@/components/ui/Icon";
 import { HIRING_TELEGRAM } from "@/lib/links";
 
@@ -62,7 +62,7 @@ export default function Hiring() {
 
         <header className="relative z-10 flex items-center justify-between px-6 pt-7 sm:px-10">
           <Link href="/" aria-label="xorr home">
-            <Image src="/brand/xorr-wordmark.png" alt="xorr" width={841} height={182} className="h-[14px] w-auto" />
+            <XorrWordmark height={18} />
           </Link>
           <Link href="/" className="text-[13px] text-ink/55 transition-colors duration-200 hover:text-ink">
             Back to xorr

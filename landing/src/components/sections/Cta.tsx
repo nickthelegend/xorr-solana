@@ -8,7 +8,7 @@ import { BlurWords } from "@/components/motion/BlurWords";
 import { Reveal } from "@/components/motion/Reveal";
 import { Waitlist } from "@/components/waitlist/Waitlist";
 import { Icon } from "@/components/ui/Icon";
-import { XorrMark } from "@/components/XorrMark";
+import { XorrMark, XorrWordmark } from "@/components/XorrMark";
 import { APP_URL, GITHUB_URL } from "@/lib/links";
 
 const SPHERES = [
@@ -74,7 +74,7 @@ export function Cta() {
       <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
         <Reveal>
           <div className="grid size-[76px] place-items-center rounded-[22px] bg-[linear-gradient(150deg,#e6ff94_0%,#c8f53c_42%,#0dd87e_100%)] shadow-[0_24px_60px_-12px_rgba(13,216,126,0.5),inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-4px_12px_rgba(0,60,30,0.25)]">
-            <XorrMark dot={false} className="w-10 text-[#06110b]" title="xorr" />
+            <XorrMark tone="ink" tight className="size-9 text-[#06110b]" title="XORR" />
           </div>
         </Reveal>
         <h2 className="mt-8 text-balance font-display text-[clamp(2.25rem,4.8vw,4rem)] font-medium leading-[1.04] tracking-[-0.04em]">
@@ -89,7 +89,10 @@ export function Cta() {
       </div>
 
       <footer className="relative z-10 mx-auto mt-36 flex max-w-6xl flex-col items-center gap-5 border-t border-white/[0.08] pt-7 text-[13px] text-ink/45 md:flex-row md:justify-between">
-        <span>© 2026 xorr. All rights reserved.</span>
+        <span className="flex items-center gap-3">
+          <XorrWordmark height={13} />
+          <span>© 2026 xorr. All rights reserved.</span>
+        </span>
         <a
           href={GITHUB_URL}
           aria-label="xorr on GitHub"

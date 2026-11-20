@@ -53,7 +53,7 @@ export function KeysStack() {
       </AnimatePresence>
       <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2">
         <div className="grid size-[92px] animate-float place-items-center rounded-full bg-[radial-gradient(circle_at_35%_28%,#3b3b44_0%,#16161b_48%,#050506_100%)] shadow-[0_28px_50px_-14px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.28),0_0_0_1px_rgba(255,255,255,0.08)] motion-reduce:animate-none">
-          <XorrMark className="w-10 text-ink" />
+          <XorrMark tight className="size-9" />
         </div>
       </div>
     </div>
