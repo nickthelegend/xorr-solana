@@ -22,6 +22,7 @@ import {
   asReturnSeries,
   composeCheck,
   day,
+  feeSplit,
   listPrice,
   plainPct,
   priceLabel,
@@ -62,7 +63,7 @@ function NewStrategy() {
   const [listState, setListState] = useState<StepState>("waiting");
   const [listed, setListed] = useState<StrategyView | null>(null);
   const [listError, setListError] = useState<unknown>(null);
-  const [sealed, setSealed] = useState<"sealed" | "open">("sealed");
+  const [sealed, setSealed] = useState<"sealed" | "open" | null>(null);
   const [priceKind, setPriceKind] = useState<StrategyPrice["kind"]>("monthly");
   const [priceText, setPriceText] = useState("");
   const [about, setAbout] = useState("");
@@ -159,6 +160,7 @@ function NewStrategy() {
     setListState("working");
     setListError(null);
     try {
+      if (!sealed) return;
       const res = await market.publish(composed.strategy.id, { price: price.price, sealed: sealed === "sealed", ...(about.trim() ? { about: about.trim() } : {}) });
       setListed(res.strategy);
       setListState("done");
@@ -170,27 +172,30 @@ function NewStrategy() {
   }
 
   const steps: { label: string; state: StepState }[] = [
-    { label: "Describe", state: composeState },
+    { label: "Compose", state: composeState },
     { label: "Backtest", state: testState },
+    { label: "Seal", state: listed ? "done" : tested ? (sealed ? "done" : "working") : "waiting" },
+    { label: "Price", state: listed ? "done" : tested && sealed ? (price.ok ? "done" : "working") : "waiting" },
     { label: "List", state: listState },
   ];
+  const feeSplitNow = price.ok ? feeSplit(price.price, tested?.strategy.marketFeePct ?? composed?.strategy.marketFeePct) : null;
   const luck = tested?.luck;
   const composeFailure = composeError ? describe(composeError) : null;
 
   return (
     <Page>
-      <Crumbs items={[{ label: "Strategy market", href: "/strategies" }, { label: "List a strategy" }]} />
+      <Crumbs items={[{ label: "Strategy market", href: "/strategies" }, { label: "Sell a strategy" }]} />
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
         {/* Left: describe it. */}
         <section aria-labelledby="new-title" className="rounded-panel bg-panel p-5 sm:p-6 lg:sticky lg:top-[64px] lg:self-start">
           <h1 id="new-title" className="flex items-center gap-1 text-[22px] font-semibold leading-tight tracking-tight">
-            List a strategy
+            Sell a strategy
             <InfoTip label="What to write" align="left">
               Say what it trades, when it buys, how much, and when it sells. We turn that into rules and test them on real prices. Nothing is traded.
             </InfoTip>
           </h1>
 
-          <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Steps">
+          <ol className="mt-5 grid grid-cols-5 gap-1.5" aria-label="Steps">
             {steps.map((s, i) => (
               <li key={s.label} className="min-w-0">
                 <span
@@ -199,9 +204,9 @@ function NewStrategy() {
                     s.state === "done" ? "bg-ink" : s.state === "working" ? "bg-white/50 live-dot" : s.state === "failed" ? "bg-warn" : "bg-raise",
                   )}
                 />
-                <span className={cx("mt-1.5 block truncate text-[12px]", s.state === "waiting" ? "text-faint" : "text-ink")}>
-                  {i + 1}. {s.label} <span className="hidden text-mute sm:inline">· {STATE_WORD[s.state]}</span>
-                  <span className="sr-only sm:hidden">, {STATE_WORD[s.state]}</span>
+                <span className={cx("mt-1.5 block truncate text-[12px]", s.state === "waiting" ? "text-faint" : "text-ink")} title={STATE_WORD[s.state]}>
+                  {i + 1}. {s.label}
+                  <span className="sr-only">, {STATE_WORD[s.state]}</span>
                 </span>
               </li>
             ))}
@@ -426,8 +431,8 @@ function NewStrategy() {
 
           {tested && luck && !listed && (
             <Panel>
-              <p className="text-[12px] font-medium text-ink">List it</p>
-              <h2 className="mt-0.5 text-[18px] font-semibold">Sealed or open, and a price</h2>
+              <p className="text-[12px] font-medium text-ink">Step 3 · Seal</p>
+              <h2 className="mt-0.5 text-[18px] font-semibold">Sealed or open rules</h2>
               {luck.verdict === "likely luck" && (
                 <div className="mt-4 flex items-start gap-3 rounded-xl bg-warn/[0.08] p-3.5">
                   <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-warn" />
@@ -436,38 +441,53 @@ function NewStrategy() {
                   </p>
                 </div>
               )}
-              <div className="mt-5 grid gap-5 md:grid-cols-2">
-                <div className="space-y-2">
-                  <p className="flex items-center gap-1 text-[13px] text-ink-2">
-                    Rules
-                    <InfoTip label="Sealed or open" align="left">
-                      Sealed: buyers see every trade, not the rules, and a hash proves they never change. Open: anyone can read the rules and copy them.
-                    </InfoTip>
-                  </p>
-                  <Chips
-                    label="Rules"
-                    value={sealed}
-                    onChange={setSealed}
-                    items={[
-                      { value: "sealed", label: "Sealed rules" },
-                      { value: "open", label: "Open rules" },
-                    ]}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <p className="text-[13px] text-ink-2">Price</p>
-                  <Chips
-                    label="Price"
-                    value={priceKind}
-                    onChange={(k) => {
-                      setPriceKind(k);
-                      setPriceText("");
-                    }}
-                    items={[
-                      { value: "monthly", label: "Monthly" },
-                      { value: "performance", label: "Share of profit" },
-                    ]}
-                  />
+              <div role="radiogroup" aria-label="Rules" className="mt-4 grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    { value: "sealed", icon: "lock", title: "Sealed", line: "Buyers see every trade, never the rules; a hash proves they never change." },
+                    { value: "open", icon: "globe", title: "Open", line: "Anyone can read the rules, re-run them and fork them." },
+                  ] as const
+                ).map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={sealed === o.value}
+                    onClick={() => setSealed(o.value)}
+                    className={cx(
+                      "press flex items-start gap-3 rounded-xl p-4 text-left transition-colors",
+                      sealed === o.value ? "bg-select ring-1 ring-white/25" : "bg-raise hover:bg-[#232327]",
+                    )}
+                  >
+                    <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", sealed === o.value ? "bg-ink text-black" : "bg-white/[0.06] text-ink")}>
+                      <Icon name={o.icon} size={16} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-semibold">{o.title}</span>
+                      <span className="mt-0.5 block text-[12px] leading-snug text-mute">{o.line}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className={cx("mt-6 border-t border-line pt-5 transition-opacity", !sealed && "pointer-events-none opacity-40")} aria-disabled={!sealed}>
+                <p className="text-[12px] font-medium text-ink">Step 4 · Price</p>
+                <div className="mt-2 grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <p className="text-[13px] text-ink-2">Charge</p>
+                    <Chips
+                      label="Price"
+                      value={priceKind}
+                      onChange={(k) => {
+                        setPriceKind(k);
+                        setPriceText("");
+                      }}
+                      items={[
+                        { value: "monthly", label: "Monthly" },
+                        { value: "performance", label: "Share of profit" },
+                      ]}
+                    />
+                  </div>
                   <AmountField
                     label={priceKind === "monthly" ? "Price a month" : "Share of profit"}
                     unit={priceKind === "monthly" ? "USDC" : "% (up to 50)"}
@@ -475,7 +495,13 @@ function NewStrategy() {
                     onChange={setPriceText}
                     placeholder={priceKind === "monthly" ? "10" : "20"}
                     error={priceText.trim() && !price.ok ? price.reason : null}
-                    caption={priceKind === "monthly" ? "Type 0 to list it free." : "Charged only on new profit."}
+                    caption={
+                      feeSplitNow
+                        ? `You keep ${feeSplitNow.creator}; the marketplace keeps ${feeSplitNow.pct}%.`
+                        : priceKind === "monthly"
+                          ? "Type 0 to list it free."
+                          : "Charged only on new profit."
+                    }
                   />
                 </div>
               </div>
@@ -494,8 +520,8 @@ function NewStrategy() {
                 <p className="num text-right text-[11px] text-faint">{about.length}/280</p>
               </div>
               {listError ? <Failure error={listError} compact className="mt-3" /> : null}
-              <Button size="lg" className="mt-4 w-full sm:w-auto sm:px-6" disabled={!price.ok || listState === "working"} onClick={() => void list()}>
-                {listState === "working" ? "Listing…" : price.ok ? `List it · ${priceLabel(price.price)}` : price.reason}
+              <Button size="lg" className="mt-4 w-full sm:w-auto sm:px-6" disabled={!sealed || !price.ok || listState === "working"} onClick={() => void list()}>
+                {listState === "working" ? "Listing…" : !sealed ? "Choose sealed or open" : price.ok ? `List it · ${priceLabel(price.price)}` : price.reason}
               </Button>
             </Panel>
           )}
@@ -542,9 +568,11 @@ function Panel({ children, ...rest }: { children: ReactNode } & React.HTMLAttrib
 /** Before anything is described: the three steps. */
 function Intro() {
   const steps = [
-    { icon: "sparkle" as const, title: "Describe" },
-    { icon: "candles" as const, title: "Test" },
-    { icon: "lock" as const, title: "List" },
+    { icon: "sparkle" as const, title: "Compose", line: "Say it in a sentence" },
+    { icon: "candles" as const, title: "Backtest", line: "Real candles, fees and a luck score" },
+    { icon: "lock" as const, title: "Seal", line: "Sealed or open rules" },
+    { icon: "coins" as const, title: "Price", line: "Monthly or a share of profit" },
+    { icon: "check" as const, title: "List", line: "Its live record starts, stamped on Solana" },
   ];
   return (
     <section className="xs-rise relative isolate overflow-hidden rounded-panel bg-panel p-6 sm:p-8">
@@ -559,7 +587,7 @@ function Intro() {
                   <Icon name={s.icon} size={16} />
                 </span>
                 <p className="text-[14px] font-semibold">
-                  {i + 1}. {s.title}
+                  {i + 1}. {s.title} <span className="font-normal text-mute">· {s.line}</span>
                 </p>
               </li>
             ))}
