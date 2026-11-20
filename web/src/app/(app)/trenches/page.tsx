@@ -100,7 +100,7 @@ const PoolCard = memo(
               <span className="text-down">{compactNumber(w?.sells ?? null)}</span>
             </span>
           </div>
-          <div className="mt-1.5 hidden h-[22px] sm:block">
+          <div className="mt-1.5 hidden h-[22px] overflow-hidden xl:block">
             <MemeSpark closes={spark} pending={sparkPending} window={sparkWindow} width={180} height={22} fallback={spark ? null : closesFromWindows(p.priceUsd, p.windows, sparkWindow)} />
           </div>
         </div>
