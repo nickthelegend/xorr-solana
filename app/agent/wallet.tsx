@@ -161,11 +161,10 @@ export default function AgentWalletScreen() {
               </Text>
             ) : null}
 
-            <NoteStrip kind="risk">
-              {mode === 'fund'
-                ? `${name} trades from this wallet alone: its buys spend what is here, its sales pay back into it, and the chain stops it at what it holds. Stop all trading in Safety revokes it with everything else.`
-                : `Only you can move money out of ${name}'s wallet. What you take back is yours to spend or send at once.`}
-            </NoteStrip>
+            {/* One dim line of fine print (2026-11-20, v10), where a three-line note sat. */}
+            <Text variant="meta" align="center">
+              {mode === 'fund' ? 'It trades from this alone, and no further' : 'Only you can move money out'}
+            </Text>
           </ScrollView>
 
           <View style={{ paddingHorizontal: space.gutter, gap: space.s10 }}>

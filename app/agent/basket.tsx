@@ -74,7 +74,7 @@ export default function AgentBasket() {
           <ArtHero
             art={EMPTY_BASKET}
             title="No basket yet"
-            line="A basket is a list of target weights, like 40% NVDAx, 30% TSLAx and 30% AAPLx, that the agent buys and sells to hold once a sleeve drifts past the band you choose."
+            line="Target weights the agent rebalances to"
           />
         ) : (
           <ScrollView
