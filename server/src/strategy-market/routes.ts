@@ -11,6 +11,8 @@
  * AUTHENTICATED — everything that writes, and everything about the caller:
  *   POST /strategies/compose, /strategies/backtest, /strategies/:id/list, /strategies/:id/unlist, /strategies/:id/fork
  *   POST /market/strategies/:id/subscribe, DELETE /market/strategies/:id/subscribe
+ *   POST /market/strategies/:id/try         the listing's rules on another period and amount ("play with it"); stores nothing
+ *   GET  /market/strategies/:id/subscribers who copies it: short wallets and agent names, never budgets
  *   GET  /me/subscriptions, /me/strategy-earnings, /me/market-strategies
  *   POST /me/strategy-fees/prepare-settlement, /me/strategy-fees/confirm-settlement
  *   PUT  /agents/:id/signal-budget, GET /agents/:id/signal-budget
@@ -30,7 +32,7 @@ import { verifyToken } from '../auth/privy.js';
 import { currentWallet, requireWallet } from '../routes/wallet-context.js';
 import { RulesSchema, INSTRUMENT_KINDS, rulesCommitment, rulesHash, summarize, instrumentLabel, type Rules } from './rules.js';
 import { compose, ComposeUnavailable } from './compose.js';
-import { backtest, LeverageTooHigh, phoenixFacts, type BacktestReport } from './backtest.js';
+import { backtest, LeverageTooHigh, phoenixFacts, tryRun, type BacktestReport } from './backtest.js';
 import { SeriesUnavailable } from './candles.js';
 import { luckScore } from './luck.js';
 import { appendSignal, verifyChain } from './chain.js';
@@ -43,6 +45,7 @@ import { marketFeePct, pctOf, SetupRequired, splitFee, treasuryAddress, type Fee
 import { hireSweep, LimitsSchema, SignalBudgetInput } from './hire.js';
 import {
   authorWallets,
+  canSeeRules,
   insertStrategy,
   newStrategyId,
   recordVariant,
@@ -52,6 +55,7 @@ import {
   subscriberCounts,
   variantsFor,
   view,
+  walletShort,
   type Price,
   type StrategyRow,
 } from './store.js';
@@ -480,6 +484,66 @@ strategyMarketRoutes.get('/market/strategies/:id/verify', async (c) => {
       anchor: 'an SPL Memo "xorr-strategy-market:v1:<strategyId>:<seq>:<hash>" signed by the executor delegate key',
     },
     signals: signals.map(({ seq, kind, at, body, prev_hash, hash }) => ({ seq, kind, at, body, prevHash: prev_hash, hash })),
+  });
+});
+
+const TryInput = z
+  .object({
+    days: z.number().int().min(7).max(730),
+    startUsdc: z.number().min(10).max(1_000_000),
+  })
+  .strict();
+
+/**
+ * Play with a listing: its own rules replayed on the period and starting amount you pick, on real bars. Nothing is
+ * stored, and it is not a variant: the rules are the author's, unchanged. A sealed listing keeps its rules sealed here
+ * too: the trades come back as side, result and length only, without the dates and prices that would trace the rules.
+ */
+strategyMarketRoutes.post('/market/strategies/:id/try', async (c) => {
+  const { userId } = requireUser(c);
+  const body = TryInput.parse(await c.req.json());
+  const row = await strategyById(c.req.param('id'));
+  if (!row || (!row.first_listed_at && row.author_user_id !== userId)) return notFound(c);
+  let report;
+  try {
+    report = await tryRun(row.rules, { days: body.days, startUsdc: body.startUsdc });
+  } catch (e) {
+    return failure(c, e);
+  }
+  const open = canSeeRules(row, userId);
+  return c.json({
+    strategyId: row.id,
+    sealed: !open,
+    ...report,
+    trades: open
+      ? report.trades
+      : report.trades.map((t) => ({ side: t.side, exit: t.exit, bars: t.bars, netPct: t.netPct })),
+    executed: false,
+  });
+});
+
+strategyMarketRoutes.get('/market/strategies/:id/subscribers', async (c) => {
+  const { userId } = requireUser(c);
+  const row = await strategyById(c.req.param('id'));
+  if (!row || (!row.first_listed_at && row.author_user_id !== userId)) return notFound(c);
+  const subs = await query<{ subscriber_user_id: string; agent_name: string | null; address: string | null; started_at: Date }>(
+    `SELECT s.subscriber_user_id, a.name AS agent_name, w.address, s.started_at
+       FROM strategy_subscriptions s
+       LEFT JOIN agents a ON a.id = s.agent_id
+       LEFT JOIN wallets w ON w.id = s.subscriber_wallet_id
+      WHERE s.strategy_id = $1 AND s.status = 'active' ORDER BY s.started_at ASC LIMIT 200`,
+    [row.id],
+  );
+  return c.json({
+    strategyId: row.id,
+    total: subs.length,
+    agents: subs.filter((s) => s.agent_name !== null).length,
+    subscribers: subs.map((s) => ({
+      wallet: walletShort(s.address),
+      agent: s.agent_name,
+      since: new Date(s.started_at).toISOString(),
+      isYou: s.subscriber_user_id === userId,
+    })),
   });
 });
 

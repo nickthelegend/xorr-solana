@@ -32,6 +32,8 @@ export const LimitsSchema = z
     maxLeverage: z.number().min(1).max(100).optional(),
     kinds: z.array(z.enum(INSTRUMENT_KINDS)).min(1).max(3).optional(),
     dailyLossStopUsdc: z.number().positive().max(1_000_000).optional(),
+    /** Stop copying once the subscription's paper P&L is down this share of its budget. */
+    stopLossPct: z.number().positive().max(100).optional(),
   })
   .strict();
 

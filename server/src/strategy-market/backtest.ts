@@ -291,27 +291,98 @@ export class LeverageTooHigh extends Error {
   readonly status = 422;
 }
 
+/** The costs a fill pays on this instrument: spot's fixed fee, or Phoenix's live taker fee for a perp. */
+async function costsFor(rules: Rules): Promise<Costs> {
+  if (rules.instrument.kind !== 'perp') return SPOT_COSTS;
+  const facts = await phoenixFacts(rules.instrument.market);
+  if (rules.leverage > facts.maxLeverage) {
+    throw new LeverageTooHigh(`Phoenix allows at most ${facts.maxLeverage}x on ${rules.instrument.market}; these rules ask for ${rules.leverage}x.`);
+  }
+  return {
+    feePct: Number(facts.takerFeePct.toFixed(4)),
+    slippagePct: PERP_SLIPPAGE_PCT,
+    maintenanceShare: 0.1,
+    feeSource: `${facts.takerFeePct.toFixed(3)}% a fill, Phoenix's taker fee for ${rules.instrument.market}`,
+    fundingSource: 'phoenix',
+  };
+}
+
+async function fundingFor(rules: Rules, bars: readonly Bar[]): Promise<ReplayInputs['funding']> {
+  if (rules.instrument.kind !== 'perp' || bars.length === 0) return undefined;
+  const f = await phoenixFunding(rules.instrument.market, bars[0]!.t, bars[bars.length - 1]!.t + TIMEFRAME_MS[rules.timeframe]);
+  return { lookup: fundingLookup(f.points), source: f.source };
+}
+
 /** Fetch the real series and the venue facts, then replay. */
 export async function backtest(rules: Rules, ctx: { variantsTried: number; trialSharpes: readonly number[]; now?: number }): Promise<BacktestReport> {
-  let costs = SPOT_COSTS;
-  if (rules.instrument.kind === 'perp') {
-    const facts = await phoenixFacts(rules.instrument.market);
-    if (rules.leverage > facts.maxLeverage) {
-      throw new LeverageTooHigh(`Phoenix allows at most ${facts.maxLeverage}x on ${rules.instrument.market}; these rules ask for ${rules.leverage}x.`);
-    }
-    costs = {
-      feePct: Number(facts.takerFeePct.toFixed(4)),
-      slippagePct: PERP_SLIPPAGE_PCT,
-      maintenanceShare: 0.1,
-      feeSource: `${facts.takerFeePct.toFixed(3)}% a fill, Phoenix's taker fee for ${rules.instrument.market}`,
-      fundingSource: 'phoenix',
-    };
-  }
+  const costs = await costsFor(rules);
   const series = await candles(rules.instrument, rules.timeframe, ctx.now);
-  let funding: ReplayInputs['funding'];
-  if (rules.instrument.kind === 'perp' && series.bars.length > 0) {
-    const f = await phoenixFunding(rules.instrument.market, series.bars[0]!.t, series.bars[series.bars.length - 1]!.t + TIMEFRAME_MS[rules.timeframe]);
-    funding = { lookup: fundingLookup(f.points), source: f.source };
-  }
+  const funding = await fundingFor(rules, series.bars);
   return replay(rules, { series, costs, funding, variantsTried: ctx.variantsTried, trialSharpes: ctx.trialSharpes });
+}
+
+/** The shortest window a try may ask for, in bars evaluated: fewer and the numbers would be noise. */
+export const MIN_TRY_BARS = 20;
+
+export type TryReport = {
+  instrument: string;
+  timeframe: Rules['timeframe'];
+  source: string;
+  closeOnly: boolean;
+  days: number;
+  startUsdc: number;
+  endUsdc: number;
+  range: { from: number; to: number; bars: number };
+  costs: { feePct: number; slippagePct: number; feeSource: string; fundingSource: string | null };
+  metrics: Metrics;
+  equity: [number, number][];
+  trades: TradeRow[];
+  openAtEnd: boolean;
+};
+
+/**
+ * "Play with it": the listing's own rules on the last `days` of real bars, from `startUsdc`. The indicators warm up on
+ * the bars before the window, so the first trade is one the rules could really have taken. Pure once the bars are in.
+ */
+export function tryReplay(rules: Rules, inputs: Omit<ReplayInputs, 'variantsTried' | 'trialSharpes'>, opts: { days: number; startUsdc: number }): TryReport {
+  const bars: readonly Bar[] = inputs.series.bars;
+  const span = TIMEFRAME_MS[rules.timeframe];
+  const warm = warmupBars(rules);
+  const n = bars.length;
+  const last = bars[n - 1];
+  if (!last) throw new SeriesUnavailable('No real bars came back for this instrument.');
+  const cutoff = last.t + span - opts.days * 86_400_000;
+  let start = bars.findIndex((b) => b.t >= cutoff);
+  if (start < 0) start = n;
+  start = Math.max(start, warm);
+  if (n - start < MIN_TRY_BARS) {
+    throw new SeriesUnavailable(
+      `Only ${Math.max(0, n - start)} real ${rules.timeframe} bars fall in that window after ${warm} bars of indicator warm-up, and a try needs ${MIN_TRY_BARS}. Pick a longer period.`,
+    );
+  }
+  const sim = simulate(rules, bars, { start, end: n, costs: inputs.costs, funding: inputs.funding?.lookup, startEquity: opts.startUsdc, timeframeMs: span });
+  const metrics = metricsOf(sim, rules);
+  return {
+    instrument: rules.instrument.kind === 'xstock' ? rules.instrument.symbol : rules.instrument.kind === 'perp' ? `${rules.instrument.market}-PERP` : 'SOL',
+    timeframe: rules.timeframe,
+    source: inputs.series.source,
+    closeOnly: inputs.series.closeOnly,
+    days: opts.days,
+    startUsdc: opts.startUsdc,
+    endUsdc: r2(sim.equity[sim.equity.length - 1] ?? opts.startUsdc),
+    range: { from: bars[start]!.t, to: last.t + span, bars: n - start },
+    costs: { feePct: inputs.costs.feePct, slippagePct: inputs.costs.slippagePct, feeSource: inputs.costs.feeSource, fundingSource: inputs.funding?.source ?? null },
+    metrics,
+    equity: downsample(sim.times, sim.equity),
+    trades: sim.trades.slice(-100),
+    openAtEnd: sim.openAtEnd,
+  };
+}
+
+/** Fetch the real series and venue facts, then `tryReplay`. */
+export async function tryRun(rules: Rules, opts: { days: number; startUsdc: number; now?: number }): Promise<TryReport> {
+  const costs = await costsFor(rules);
+  const series = await candles(rules.instrument, rules.timeframe, opts.now);
+  const funding = await fundingFor(rules, series.bars);
+  return tryReplay(rules, { series, costs, funding }, opts);
 }

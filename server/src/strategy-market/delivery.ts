@@ -4,7 +4,8 @@
  * For each active subscription a signal becomes exactly one delivery row (idempotent on subscription and signal):
  *
  *  - **refused**, when the subscriber's limits say no: a kind they did not allow, more leverage than their maximum, a
- *    size under a dollar, or today's paper losses past their daily loss stop.
+ *    size under a dollar, today's paper losses past their daily loss stop, or the copy down past its stop (`stopLossPct`
+ *    of the budget, 2026-11-20). An exit that takes a copy past that stop also ends the copy.
  *  - **executed**, only for a spot entry or exit on a subscription set to auto-execute, and only when the existing
  *    gates allow it: an agent's subscription runs the autonomous agent's own cycle (`runAutonomousCycle` with this
  *    setup — kill switch, hired, on-chain permission, daily cap, the agent's policy, its own funded wallet, then
@@ -52,12 +53,29 @@ export function sizeFor(sub: Pick<SubscriptionRow, 'budget_usdc' | 'limits'>, si
   return Math.floor(capped * 100) / 100;
 }
 
+/**
+ * Whether a subscription's paper P&L has fallen past its stop: down `stopLossPct` percent of its budget or more.
+ * Null when it has no stop or has not reached it; otherwise the sentence that says so.
+ */
+export function stopLossHit(sub: Pick<SubscriptionRow, 'limits' | 'budget_usdc' | 'paper_pnl_usdc'>): string | null {
+  const pct = sub.limits.stopLossPct;
+  if (pct === undefined) return null;
+  const budget = Number(sub.budget_usdc);
+  const pnl = Number(sub.paper_pnl_usdc);
+  if (!(budget > 0) || pnl > -(budget * pct) / 100) return null;
+  return `This copy is down ${money(-pnl)}, ${((-pnl / budget) * 100).toFixed(1)}% of its ${money(budget)} budget, past your ${pct}% stop.`;
+}
+
 /** Why the subscriber's limits refuse this entry, or null. */
 export function limitRefusal(
-  sub: Pick<SubscriptionRow, 'limits'>,
+  sub: Pick<SubscriptionRow, 'limits'> & Partial<Pick<SubscriptionRow, 'budget_usdc' | 'paper_pnl_usdc'>>,
   s: { kind: string; leverage: number; size: number; lossToday: number },
 ): string | null {
   const l = sub.limits;
+  if (sub.budget_usdc !== undefined && sub.paper_pnl_usdc !== undefined) {
+    const stopped = stopLossHit({ limits: l, budget_usdc: sub.budget_usdc, paper_pnl_usdc: sub.paper_pnl_usdc });
+    if (stopped) return stopped;
+  }
   if (l.kinds && l.kinds.length > 0 && !l.kinds.includes(s.kind as 'xstock')) return `Your limits allow ${l.kinds.join(', ')} only, and this is a ${s.kind} signal.`;
   if (l.maxLeverage !== undefined && s.leverage > l.maxLeverage) return `It is ${s.leverage}x, over your ${l.maxLeverage}x maximum.`;
   if (l.dailyLossStopUsdc !== undefined && -s.lossToday >= l.dailyLossStopUsdc) {
@@ -324,6 +342,25 @@ async function deliverExit(sub: SubWithWallet, strategy: StrategyRow, signal: Si
   return 'proposed';
 }
 
+/** End a copy whose paper P&L is past the subscriber's stop, and say so on their activity. */
+async function endIfStopped(sub: SubWithWallet, strategy: StrategyRow): Promise<void> {
+  const why = stopLossHit(sub);
+  if (!why) return;
+  const ended = await query<{ id: string }>(
+    `UPDATE strategy_subscriptions SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'stop_loss' WHERE id = $1 AND status = 'active' RETURNING id`,
+    [sub.id],
+  );
+  if (ended.length === 0) return;
+  await append({
+    walletId: sub.subscriber_wallet_id,
+    agent: sub.agent_name ?? 'Strategy Market',
+    action: `Stopped copying ${strategy.title}`,
+    detail: `${why} No more signals will come from it.`,
+    kind: 'risk',
+    payload: { source: 'strategy-market', strategyId: strategy.id, subscriptionId: sub.id, reason: 'stop_loss' },
+  }).catch((e: unknown) => log.error('[strategy-market] activity line failed:', e instanceof Error ? e.message : e));
+}
+
 /** Fan one signal out to every active subscription of its strategy. */
 export async function deliver(strategy: StrategyRow, signal: SignalRow): Promise<Record<DeliveryOutcome, number>> {
   const counts: Record<DeliveryOutcome, number> = { proposed: 0, executed: 0, ticket: 0, noted: 0, refused: 0 };
@@ -341,6 +378,8 @@ export async function deliver(strategy: StrategyRow, signal: SignalRow): Promise
     try {
       const out = signal.kind === 'entry' ? await deliverEntry(sub, strategy, signal) : await deliverExit(sub, strategy, signal);
       counts[out] += 1;
+      // The subscriber's stop: an exit that leaves the copy down past it ends the copy, after the exit was delivered.
+      if (signal.kind === 'exit') await endIfStopped(sub, strategy);
     } catch (e) {
       log.error(`[strategy-market] delivery ${sub.id}/${signal.seq} failed:`, e instanceof Error ? e.message : e);
       await record(sub, strategy, signal, { outcome: 'refused', detail: `This signal could not be delivered: ${e instanceof Error ? e.message : String(e)}` }).catch(() => undefined);

@@ -146,6 +146,8 @@ describe('who may call what', () => {
       ['GET', '/me/market-strategies'],
       ['POST', '/me/strategy-fees/prepare-settlement'],
       ['PUT', '/agents/x/signal-budget'],
+      ['POST', '/market/strategies/ms_x/try'],
+      ['GET', '/market/strategies/ms_x/subscribers'],
     ] as const) {
       const res = await guarded.request(path, { method });
       expect(res.status, `${method} ${path}`).toBe(401);
@@ -394,6 +396,61 @@ describe('sell', () => {
     );
     expect(d[0]).toMatchObject({ outcome: 'proposed', detail: expect.stringContaining('Not placed automatically') });
   }, 60_000);
+
+  it("a copy down past its stop is refused new entries, and ends at the exit that took it there", async () => {
+    const res = await post('other', `/market/strategies/${solId}/subscribe`, { budgetUsdc: 100, limits: { stopLossPct: 5 } });
+    expect(res.status, res.text).toBe(201);
+    expect(res.body.subscription.limits).toEqual({ stopLossPct: 5 });
+    const row = (await strategyById(solId))!;
+    const entry = await tx((client) => appendSignal(client, solId, 'entry', { instrument: 'SOL', side: 'long', price: 140, priceSource: 'test-signal', sizePct: 50, leverage: 1 }));
+    await deliver(row, entry);
+    // 50% of 100 is 50 of margin; -12% on it is -6, which is 6% of the budget, past the 5% stop.
+    const exit = await tx((client) => appendSignal(client, solId, 'exit', { instrument: 'SOL', side: 'long', price: 123.2, priceSource: 'test-signal', exit: 'stop', entrySeq: entry.seq, netPct: -12 }));
+    await deliver(row, exit);
+    const ended = await query<{ status: string; cancel_reason: string; paper_pnl_usdc: string }>(
+      `SELECT status, cancel_reason, paper_pnl_usdc FROM strategy_subscriptions WHERE strategy_id = $1 AND subscriber_user_id = $2`,
+      [solId, users.other],
+    );
+    expect(ended[0]).toMatchObject({ status: 'cancelled', cancel_reason: 'stop_loss' });
+    expect(Number(ended[0]!.paper_pnl_usdc)).toBeCloseTo(-6, 6);
+    const log = await query<{ detail: string }>(`SELECT detail FROM audit_log WHERE wallet_id = $1 AND action LIKE 'Stopped copying%'`, [wallets.other.id]);
+    expect(log[0]!.detail).toMatch(/past your 5% stop/);
+    // The subscriber without a stop is still copying.
+    const still = await query(`SELECT 1 FROM strategy_subscriptions WHERE strategy_id = $1 AND subscriber_user_id = $2 AND status = 'active'`, [solId, users.sub]);
+    expect(still).toHaveLength(1);
+  }, 60_000);
+
+  it('play with it: the listing replays on your period and amount, and a sealed one keeps its trades untraceable', async () => {
+    const author = await post('author', `/market/strategies/${perpId}/try`, { days: 120, startUsdc: 500 });
+    expect(author.status, author.text).toBe(200);
+    expect(author.body).toMatchObject({ sealed: false, startUsdc: 500, days: 120, executed: false, source: expect.stringMatching(/Phoenix/) });
+    expect(author.body.equity[0][1]).toBe(500);
+    const other = await post('other', `/market/strategies/${perpId}/try`, { days: 120, startUsdc: 500 });
+    expect(other.status, other.text).toBe(200);
+    expect(other.body.sealed).toBe(true);
+    expect(other.body.metrics.totalReturnPct).toBe(author.body.metrics.totalReturnPct);
+    expect(other.body.trades.length).toBe(author.body.trades.length);
+    for (const t of other.body.trades) expect(Object.keys(t).sort()).toEqual(['bars', 'exit', 'netPct', 'side']);
+    expect(other.text).not.toContain('ma_cross');
+    const open = await post('other', `/market/strategies/${solId}/try`, { days: 365, startUsdc: 1000 });
+    expect(open.status, open.text).toBe(200);
+    expect(open.body.sealed).toBe(false);
+    if (open.body.trades.length) expect(open.body.trades[0]).toHaveProperty('entryPrice');
+    expect((await post('other', `/market/strategies/${perpId}/try`, { days: 3, startUsdc: 500 })).status).toBe(400);
+    // Trying is not a variant: the author's luck count does not move.
+    const variants = await query(`SELECT 1 FROM strategy_variants WHERE strategy_id = $1`, [perpId]);
+    await post('other', `/market/strategies/${perpId}/try`, { days: 200, startUsdc: 50 });
+    expect(await query(`SELECT 1 FROM strategy_variants WHERE strategy_id = $1`, [perpId])).toHaveLength(variants.length);
+  }, 120_000);
+
+  it('lists who copies a listing, by short wallet and agent, never by budget', async () => {
+    const res = await get('sub', `/market/strategies/${solId}/subscribers`);
+    expect(res.status, res.text).toBe(200);
+    expect(res.body.total).toBe(1);
+    expect(res.body.subscribers[0]).toMatchObject({ wallet: `${wallets.sub.address.slice(0, 4)}…${wallets.sub.address.slice(-4)}`, agent: null, isYou: true });
+    expect(res.text).not.toMatch(/budget/i);
+    expect((await get('other', `/market/strategies/${solId}/subscribers`)).body.subscribers[0].isYou).toBe(false);
+  });
 
   it('settlement says Setup required while the treasury is unset, and is a wallet-signed transfer BLOCKED by name when it cannot simulate', async () => {
     const e = await get('sub', '/me/strategy-earnings');
