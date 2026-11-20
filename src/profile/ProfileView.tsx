@@ -7,8 +7,10 @@
  *   value       yours only: your recorded value and its chart over a range (`/portfolio/history`). Nobody else's
  *               money is recorded by the server, so another person's page has no net worth rather than a guess;
  *   stats       trades (yours), calls, copies, how many calls are up now at today's price, and the day streak;
- *   tabs        Positions (open perps read by wallet from each venue, plus your xStock holdings), Calls (their crew
- *               calls you can see), Strategies (Strategy Market listings by that wallet), Crews.
+ *   tabs        Agents (the agents they run, with each one's record: `/agents` for you, `/people/:wallet/agents` for
+ *               anyone else; 2026-11-20, Nick: "our profile page should show which agents are there"), Positions (open
+ *               perps read by wallet from each venue, plus your xStock holdings), Calls (their crew calls you can see),
+ *               Strategies (Strategy Market listings by that wallet), Crews.
  *
  * Every figure is read, not made: a source that does not answer says so in its place.
  */
@@ -64,6 +66,7 @@ import {
 import { toast } from '@/ui/Toast';
 import { avatarFor } from './avatars';
 import { profileApi, type Profile } from './api';
+import type { Agent } from '@/data/types';
 import { dayStreak } from './streak';
 import { ListRise } from '@/ui/ListRise';
 import { PopIn } from '@/ui/PopIn';
@@ -74,9 +77,10 @@ import { FollowButtons } from '@/social/FollowButtons';
 const BANNER_ART = require('../../assets/art/scenes/profile-banner.png');
 const EMPTY_TAB_ART = require('../../assets/art/scenes/empty-positions.png');
 const STREAK_ART = require('../../assets/art/scenes/streak.png');
+const AGENT_ART = require('../../assets/art/agent-avatar.png');
 
 type Range = '1D' | '1W' | '1M' | 'ALL';
-type Tab = 'positions' | 'calls' | 'strategies' | 'crews';
+type Tab = 'agents' | 'positions' | 'calls' | 'strategies' | 'crews';
 const BUYS = ['long', 'buy', 'yes'];
 const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
 const notFound = (e: unknown) => e instanceof ApiError && e.status === 404;
@@ -110,7 +114,9 @@ export function ProfileView({
   const fills = useAsync(() => (isMe ? meApi.fills() : Promise.resolve(null)), [wallet, isMe]);
   useFreshOnReturn(profile, trader, fills);
   const nowOf = useCallPrices();
-  const [tab, setTab] = useState<Tab>('positions');
+  const [tab, setTab] = useState<Tab>('agents');
+  const agents = useCachedAsync(`profile:agents:${isMe ? 'me' : wallet}`, () => agentsOf(wallet, isMe), [wallet, isMe]);
+  useFreshOnReturn(agents);
 
   const p: Profile | null = profile.data ?? null;
   const t = trader.data ?? null;
@@ -213,7 +219,7 @@ export function ProfileView({
             </Text>
           ) : null}
         </View>
-        {streak > 0 || caller || (!isMe && t?.isMe) ? (
+        {streak > 0 || caller || (!isMe && t?.isMe) || (agents.data?.length ?? 0) > 0 ? (
           // Badges are earned: each settles in once.
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s6 }}>
             {streak > 0 ? (
@@ -227,6 +233,11 @@ export function ProfileView({
               </PopIn>
             ) : null}
             {!isMe && t?.isMe ? <MiniBadge label="You" /> : null}
+            {agents.data?.length ? (
+              <PopIn index={4}>
+                <MiniBadge label={`Runs ${agents.data.length} agent${agents.data.length === 1 ? '' : 's'}`} />
+              </PopIn>
+            ) : null}
           </View>
         ) : null}
       </Rise>
@@ -261,6 +272,7 @@ export function ProfileView({
         <Rise index={3}>
           <TextTabs
             options={[
+              { value: 'agents', label: agents.data ? `Agents ${agents.data.length}` : 'Agents' },
               { value: 'positions', label: 'Positions' },
               { value: 'calls', label: t ? `Calls ${t.stats.calls}` : 'Calls' },
               { value: 'strategies', label: 'Strategies' },
@@ -271,7 +283,9 @@ export function ProfileView({
           />
         </Rise>
         <TabFade tab={tab} style={{ marginTop: space.s8 }}>
-          {tab === 'positions' ? (
+          {tab === 'agents' ? (
+            <AgentList read={agents} isMe={isMe} />
+          ) : tab === 'positions' ? (
             <Positions wallet={wallet} isMe={isMe} />
           ) : tab === 'calls' ? (
             !t ? (
@@ -544,6 +558,97 @@ function RoundIcon({ icon, label, onPress }: { icon: 'send' | 'copy'; label: str
     >
       <Icon name={icon} size={17} color={colors.ink} />
     </Press>
+  );
+}
+
+/** The agents a wallet runs: yours from the roster (hired ones), anyone else's from their public list. */
+async function agentsOf(wallet: string, isMe: boolean): Promise<Agent[]> {
+  if (isMe) return (await repos.bot.listAgents()).filter((a) => a.hired);
+  return (await api.get<{ agents: Agent[] }>(`/people/${encodeURIComponent(wallet)}/agents`)).agents;
+}
+
+/**
+ * The Agents tab: each agent as the XORR mascot on a lavender tile, its name and what it does, and its 30-day P&L over
+ * its trade count. Yours open the agent; another person's are their record, read-only.
+ */
+function AgentList({
+  read,
+  isMe,
+}: {
+  read: { data?: Agent[]; loading: boolean; error?: Error; reload: () => void };
+  isMe: boolean;
+}) {
+  const router = useRouter();
+  if (read.error) return <NoticeRow text="Agents didn’t load" onAction={read.reload} />;
+  if (!read.data) return <LoadingRows count={2} />;
+  if (!read.data.length)
+    return (
+      <View style={{ gap: space.s10, alignItems: 'center' }}>
+        <Empty text="No agents yet" />
+        {isMe ? (
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel="Hire an agent"
+            onPress={() => router.push('/agent')}
+            style={{ height: 40, paddingHorizontal: space.s18, borderRadius: radius.full, backgroundColor: colors.accent, justifyContent: 'center' }}
+          >
+            <Text variant="pill" color={colors.accentInk}>
+              Hire an agent
+            </Text>
+          </Press>
+        ) : null}
+      </View>
+    );
+  return (
+    <View>
+      {read.data.map((a, i) => {
+        const row = (
+          <>
+            <View
+              style={{
+                width: 46,
+                height: 46,
+                borderRadius: 15,
+                backgroundColor: colors.accentBg,
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+              }}
+            >
+              <Image source={AGENT_ART} style={{ width: 40, height: 40 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="rowTitle" numberOfLines={1}>
+                {a.name}
+              </Text>
+              <Text variant="meta" numberOfLines={1}>
+                {[a.custom ? 'Made by them' : a.role, a.metric].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Price variant="rowValue" tone={a.trades ? pnlTone(a.pnl30d) : undefined} figure="own">
+                {a.trades ? signed(a.pnl30d) : '—'}
+              </Price>
+              <Text variant="meta">{`${a.trades} trade${a.trades === 1 ? '' : 's'} · 30d`}</Text>
+            </View>
+          </>
+        );
+        const style = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.s12, minHeight: 66 };
+        return (
+          <ListRise key={a.id} index={i} from={3}>
+            {isMe ? (
+              <Press accessibilityRole="button" accessibilityLabel={`Open ${a.name}`} onPress={() => router.push(`/agent/${a.id}`)} style={style}>
+                {row}
+              </Press>
+            ) : (
+              <View accessible accessibilityLabel={`${a.name}, ${a.metric}`} style={style}>
+                {row}
+              </View>
+            )}
+          </ListRise>
+        );
+      })}
+    </View>
   );
 }
 

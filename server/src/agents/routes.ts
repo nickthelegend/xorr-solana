@@ -21,6 +21,7 @@ import { AgentPolicySchema } from './policy.js';
 import { one, query } from '../db/index.js';
 import { append } from '../audit/log.js';
 import { currentWallet } from '../routes/wallet-context.js';
+import { requireUser } from '../auth/middleware.js';
 import { PERSONAS, type PersonaId } from '../bot/personas.js';
 import { NO_TRADES, agentRecords, type AgentRecord } from './leaderboard.js';
 import { notifyKill } from '../notifications/alerts.js';
@@ -152,6 +153,31 @@ agents.get('/agents', async (c) => {
   });
   const made = rows.filter((r) => isCustom(r.persona_id)).map((r) => toApi(r, records.get(r.persona_id) ?? NO_TRADES));
   return c.json([...personas, ...made]);
+});
+
+/**
+ * GET /people/:wallet/agents — the agents someone runs, for their profile (2026-11-20, Nick: "our profile page should
+ * show which agents are there"). Each persona they hired and each agent they made, with its record. Never its limits,
+ * tone or policy: what an agent may spend is its owner's business. A wallet nobody uses here has none.
+ */
+agents.get('/people/:wallet/agents', async (c) => {
+  requireUser(c);
+  const address = z
+    .string()
+    .regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/)
+    .parse(c.req.param('wallet'));
+  const owner = await one<{ id: string }>(`SELECT id FROM wallets WHERE address = $1 ORDER BY id LIMIT 1`, [address]);
+  if (!owner) return c.json({ agents: [] });
+  const [rows, records] = await Promise.all([
+    query<AgentRow>(`SELECT * FROM agents WHERE wallet_id = $1 AND hired ORDER BY created_at, id`, [owner.id]),
+    agentRecords(owner.id),
+  ]);
+  return c.json({
+    agents: rows.map((r) => {
+      const { riskLimits: _limits, tone: _tone, ...shown } = toApi(r, records.get(r.persona_id) ?? NO_TRADES);
+      return shown;
+    }),
+  });
 });
 
 const HireInput = z.object({

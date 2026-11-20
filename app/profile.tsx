@@ -32,8 +32,9 @@ import {
   colors,
   space,
 } from '@/ui';
-import { Icon, type IconName } from '@/design/Icon';
+import { Icon } from '@/design/Icon';
 import { ProfileView } from '@/profile/ProfileView';
+import { GlassIcon, type GlassIconName } from '@/ui/GlassIcon';
 import { usePrivyIdentity } from '@/auth/usePrivyIdentity';
 import { useAsync } from '@/data/useAsync';
 import { repos } from '@/data';
@@ -51,13 +52,14 @@ import {
 import type { AccountWallet } from '@/data/repositories';
 
 /** Where the detail went. Each row is a screen that already exists. */
-const ALL_LINKS: readonly { label: string; icon: IconName; href: string; solanaOnly?: boolean }[] = [
-  { label: 'Activity', icon: 'activity', href: '/activity' },
-  { label: 'Permissions', icon: 'shield', href: '/delegation' },
-  { label: 'Approvals', icon: 'check', href: '/approvals' },
-  { label: 'Settings', icon: 'gear', href: '/settings' },
+/** Each row's glass icon (2026-11-20): one icon family on the sheet, as Settings has it. */
+const ALL_LINKS: readonly { label: string; glass: GlassIconName; href: string; solanaOnly?: boolean }[] = [
+  { label: 'Activity', glass: 'pulse', href: '/activity' },
+  { label: 'Permissions', glass: 'shield', href: '/delegation' },
+  { label: 'Approvals', glass: 'document', href: '/approvals' },
+  { label: 'Settings', glass: 'gear', href: '/settings' },
   // Everything back to the wallet that funded this one (2026-09-26). Solana only: it reads Solana history.
-  { label: 'Return funds', icon: 'send', href: '/return-funds', solanaOnly: true },
+  { label: 'Return funds', glass: 'wallet', href: '/return-funds', solanaOnly: true },
 ];
 /** Approvals are ERC-20 allowances on Base; the Solana build does not list them. */
 const LINKS = ALL_LINKS.filter((l) => shownHere(l.href) && (!l.solanaOnly || isSolana));
@@ -98,7 +100,7 @@ function Profile() {
 
   return (
     <Screen gutter="none" sheet>
-      <View style={{ flexDirection: 'row', paddingHorizontal: space.gutter }}>
+      <View style={{ flexDirection: 'row', paddingHorizontal: space.gutter, paddingBottom: space.s8 }}>
         <BackButton onPress={goBack} />
       </View>
 
@@ -146,11 +148,11 @@ function Profile() {
                   */}
                   <Panel plain>
                     {LINKS.map((link) => (
-                      <PanelRow key={link.href} icon={link.icon} label={link.label} onPress={() => router.push(link.href as never)} />
+                      <PanelRow key={link.href} mark={<GlassIcon name={link.glass} />} label={link.label} onPress={() => router.push(link.href as never)} />
                     ))}
                     {wallet.data ? (
                       <PanelRow
-                        icon="key"
+                        mark={<GlassIcon name="key" />}
                         label="Wallet"
                         value={kindLabel(wallet.data.kind === 'connected' ? 'connected' : 'embedded')}
                         tone="muted"
