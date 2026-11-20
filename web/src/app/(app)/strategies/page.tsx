@@ -311,7 +311,7 @@ function Hero({ all, failed, verified }: { all?: ListedStrategy[]; failed: boole
   const r = all ? receipts(all) : null;
   const stat = (label: string, value: number | string | undefined) => (
     <div className="min-w-0">
-      <dt className="text-[12px] text-mute">{label}</dt>
+      <dt className="whitespace-nowrap text-[12px] text-mute">{label}</dt>
       <dd className="num mt-0.5 text-[20px] font-semibold leading-tight">
         {r && value !== undefined ? (
           typeof value === "number" ? <Ticker value={value} format={(n) => String(Math.round(n))} /> : value
@@ -412,7 +412,7 @@ function Table({
               <th className={cx(th, "text-right", active("deflated_sharpe"))} title={PLAIN.deflatedSharpe}>
                 Skill score
               </th>
-              <th className={cx(th, "text-right", active("drawdown"))} title={PLAIN.drawdown}>
+              <th className={cx(th, "hidden text-right xl:table-cell", active("drawdown"))} title={PLAIN.drawdown}>
                 Max drawdown
               </th>
               <th className={cx(th, "text-right", active("subscribers"))}>Copying</th>
@@ -433,7 +433,7 @@ function Table({
                 <td className="pl-4">
                   <RankMark place={i + 1} size={26} />
                 </td>
-                <td className="max-w-[380px] px-2.5">
+                <td className="max-w-[340px] px-2.5">
                   <div className="flex items-center gap-3">
                     <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={34} />
                     <div className="min-w-0">
@@ -475,7 +475,7 @@ function Table({
                   <div className="text-[11px] text-mute">since {day(s.firstListedAt)}</div>
                 </td>
                 <td className="num px-2.5 text-right">{s.luck ? ratio(s.luck.deflatedSharpe) : "—"}</td>
-                <td className="num px-2.5 text-right">{plainPct(worstDrawdown(s))}</td>
+                <td className="num hidden px-2.5 text-right xl:table-cell">{plainPct(worstDrawdown(s))}</td>
                 <td className="num px-2.5 text-right">{s.subscribers}</td>
                 <td className="whitespace-nowrap px-2.5 text-right text-ink-2">{priceShort(s.price)}</td>
                 <td className="pr-4 text-right">
