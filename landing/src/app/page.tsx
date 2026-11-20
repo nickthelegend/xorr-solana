@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Cta } from "@/components/sections/Cta";
 import { Features } from "@/components/sections/Features";
@@ -6,6 +7,10 @@ import { Hero } from "@/components/sections/Hero";
 import { Overview } from "@/components/sections/Overview";
 import { Solution } from "@/components/sections/Solution";
 import { StackedSheets } from "@/components/sections/StackedSheets";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
   return (
