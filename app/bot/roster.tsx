@@ -1,9 +1,9 @@
 /**
  * Screen 11 — Agent roster / hire. screens.md Group C.
  *
- * "Agents" + "{n} of {m} hired". Cards (surface, radius 24, padding 16): 52pt orb, name,
- * role, `up` metric, Hire/Hired pill.
- * Footnote "Past performance of a strategy says nothing about tomorrow."
+ * "Agents" + "{n} of {m} hired". Since 2026-11-20 (v10) Clashy's rows on black with thin dividers, not a card per
+ * agent: 52pt orb, name, role, the record, and a grey Hire/Hired pill on the right; the row opens the agent's profile
+ * (`/agent/[id]`). The lavender Hire pill on every card was the accent three times on one screen.
  *
  * Hire and fire go to the SERVER. This used to flip a boolean in zustand, so the roster
  * survived a refresh and nothing else — reinstall the app and the agents trading your money
@@ -17,7 +17,6 @@ import { useGoBack } from '@/nav/useGoBack';
 import { Icon } from '@/design/Icon';
 import { agentGradient } from '@/design/gradients';
 import {
-  Panel,
   AgentOrb,
   BackButton,
   ErrorState,
@@ -28,6 +27,7 @@ import {
   SignInPrompt,
   Text,
   colors,
+  divider,
   radius,
   size,
   space,
@@ -121,7 +121,7 @@ function MobileRoster() {
         </Text>
       ) : null}
 
-      <Fill style={{ marginTop: space.s20 }}>
+      <Fill style={{ marginTop: space.s12 }}>
         {signedOut ? (
           <SignInPrompt />
         ) : loading && !data ? (
@@ -131,31 +131,39 @@ function MobileRoster() {
         ) : (
           <ScrollView refreshControl={refresh.control}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ gap: space.s12 }}
           >
             {/* A pull that failed says so, over the rows it could not replace. A success says nothing. */}
             {refresh.notice}
-            {agents.map((a) => {
+            {agents.map((a, i) => {
               const isHired = !!a.hired;
               const inFlight = busy === a.id;
               return (
-                <Panel key={a.id} padding={space.s16}>
+                // Clashy's rows (2026-11-20, v10): the face, the name over what it does and its record, the hire pill on
+                // the right; the row opens the agent's profile. No grey card per agent, no lavender pill per row.
+                <View
+                  key={a.id}
+                  style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s12 }, i === agents.length - 1 ? null : divider]}
+                >
                   <Press
-                    onPress={() => router.push(`/bot/${a.id}/intro`)}
+                    onPress={() => router.push({ pathname: '/agent/[id]', params: { id: a.id } })}
                     accessibilityRole="button"
                     accessibilityLabel={`${a.name}, ${a.role}`}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: space.s14 }}
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s12, minWidth: 0 }}
                   >
                     <AgentOrb gradient={agentGradient(a.name)} identity={a.name} size={size.orb52} face specular />
-                    <View style={{ flex: 1, gap: space.s4 }}>
-                      <Text variant="cardTitle">{a.name}</Text>
-                      <Text variant="secondarySm">{a.role}</Text>
+                    <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                      <Text variant="rowTitle" numberOfLines={1}>
+                        {a.name}
+                      </Text>
+                      <Text variant="meta" numberOfLines={1}>
+                        {a.role}
+                      </Text>
                       {/*
                         Neutral. `orbStatus` is green by default, and green is profit — so "No trades yet" and
                         "0% win rate" were drawn in the colour of a gain. The P&L itself is coloured by its sign
                         on the leaderboard.
                       */}
-                      <Text variant="orbStatus" color={colors.ink55}>
+                      <Text variant="label" color={colors.ink55} numberOfLines={1}>
                         {a.metric}
                       </Text>
                     </View>
@@ -166,34 +174,30 @@ function MobileRoster() {
                     accessibilityRole="switch"
                     accessibilityState={{ checked: isHired, disabled: inFlight }}
                     accessibilityLabel={isHired ? `Fire ${a.name}` : `Hire ${a.name}`}
+                    hitHeight={size.hit}
                     style={{
-                      marginTop: space.s14,
                       height: HIRE_H,
+                      minWidth: 76,
+                      paddingHorizontal: space.s16,
                       borderRadius: radius.full,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      // The one primary on the card is the lavender Hire; a hired agent's pill is the quiet grey.
-                      backgroundColor: isHired ? colors.control : colors.accent,
+                      backgroundColor: colors.control,
                     }}
                   >
-                    <Text variant="control" color={isHired ? colors.ink : colors.accentInk}>
-                      {inFlight ? '…' : isHired ? 'Hired' : 'Hire'}
+                    <Text variant="control" color={isHired ? colors.ink55 : colors.ink}>
+                      {inFlight ? '\u2026' : isHired ? 'Hired' : 'Hire'}
                     </Text>
                   </Press>
-                </Panel>
+                </View>
               );
             })}
           </ScrollView>
         )}
       </Fill>
 
-      <Text
-        variant="footnote"
-        color={colors.ink55}
-        align="center"
-        style={{ marginTop: space.s14 }}
-      >
-        Past performance of a strategy says nothing about tomorrow.
+      <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s14 }}>
+        Past performance says nothing about tomorrow
       </Text>
     </Screen>
   );
