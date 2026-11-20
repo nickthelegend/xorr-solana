@@ -7,7 +7,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/nav/useGoBack';
 import { useCachedAsync } from '@/data/cache';
 import { useDebounced } from '@/data/useDebounced';
@@ -77,9 +77,23 @@ const PAGES: { title: string; sub: string; href: string; icon: IconName }[] = [
 
 const base = (m: string) => m.replace(/[-/].*$/, '').toUpperCase();
 
+/** Where Find was opened from: pulling a Trade list opens it on that market (2026-11-20). */
+type FromKind = 'stocks' | 'perps' | 'memes' | 'predict';
+const PLACEHOLDER: Record<FromKind | 'all', string> = {
+  all: 'Markets, people, crews, calls',
+  stocks: 'Search stocks',
+  perps: 'Search perps',
+  memes: 'Search tokens or paste a mint',
+  predict: 'Search markets',
+};
+
 export default function Find() {
   const router = useRouter();
   const goBack = useGoBack();
+  const params = useLocalSearchParams<{ kind?: string }>();
+  const from: FromKind | 'all' = (['stocks', 'perps', 'memes', 'predict'] as const).includes(params.kind as FromKind)
+    ? (params.kind as FromKind)
+    : 'all';
   const [q, setQ] = useState('');
   // Clashy v2's search (2026-11-19): markets, the people and crews you can find, and the calls people posted.
   const [tab, setTab] = useState<'markets' | 'people' | 'trades'>('markets');
@@ -102,7 +116,7 @@ export default function Find() {
     const pages = PAGES.map((p) => ({ p, s: findScore(`${p.title} ${p.sub}`, query) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s)
-      .slice(0, query ? 4 : 6)
+      .slice(0, query ? 4 : from === 'all' ? 6 : 0)
       .map((x) => x.p);
     const stockRows = (stocks.data?.rows ?? [])
       .map((r) => ({ r, s: Math.max(findScore(r.symbol, query) + 1, findScore(r.name, query)) }))
@@ -117,13 +131,29 @@ export default function Find() {
       .filter((p) => findScore(`${p.symbol} ${p.name} ${p.mint}`, query) > 0)
       .slice(0, query ? 6 : 3);
     return { pages, stockRows, perpRows, memeRows };
-  }, [query, stocks.data, perps.data, feed.data]);
+  }, [query, stocks.data, perps.data, feed.data, from]);
 
   const logos = useLogos([
     ...results.stockRows.map((r) => r.symbol),
     ...results.perpRows.map(({ row }) => base(row.market)),
   ]);
   const crewRows = (crews.data?.crews ?? []).slice(0, query ? 6 : 3);
+  const leaders = useCachedAsync('crews:leaderboard', () => crewApi.leaderboard(), []);
+  // Clashy's hot cards (2026-11-20): the biggest 24h movers from the lists Trade already reads, the market Find was
+  // opened from first. Live figures only; a list that hasn't answered adds nothing.
+  const movers = useMemo(() => {
+    const stockCards: Mover[] = (stocks.data?.rows ?? [])
+      .filter((r) => r.price != null && r.change24hPct != null)
+      .map((r) => ({ key: `stocks:${r.symbol}`, kind: 'stocks', market: r.symbol, venue: 'jupiter', title: r.symbol, price: r.price!, change: r.change24hPct! }));
+    const memeCards: Mover[] = (feed.data?.pools ?? [])
+      .filter((p) => p.priceUsd != null && p.change24hPct != null)
+      .map((p) => ({ key: `memes:${p.mint}`, kind: 'memes', market: p.mint, venue: 'jupiter', title: p.symbol, price: p.priceUsd!, change: p.change24hPct!, image: p.imageUrl ?? null }));
+    const byMove = (a: Mover, b: Mover) => Math.abs(b.change) - Math.abs(a.change);
+    if (from === 'memes') return memeCards.sort(byMove).slice(0, 8);
+    if (from === 'stocks') return stockCards.sort(byMove).slice(0, 8);
+    return [...stockCards.sort(byMove).slice(0, 4), ...memeCards.sort(byMove).slice(0, 4)].sort(byMove);
+  }, [stocks.data, feed.data, from]);
+  const moverLogos = useLogos(movers.filter((m) => m.kind === 'stocks').map((m) => m.title));
   const nothing =
     query &&
     !results.pages.length &&
@@ -153,7 +183,7 @@ export default function Find() {
   };
 
   return (
-    <Screen>
+    <Screen sheet>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
         <View
           style={{
@@ -172,7 +202,7 @@ export default function Find() {
             autoFocus
             value={q}
             onChangeText={setQ}
-            placeholder="Markets, people, crews, calls"
+            placeholder={PLACEHOLDER[from]}
             placeholderTextColor={colors.ink38}
             autoCapitalize="none"
             autoCorrect={false}
@@ -208,8 +238,46 @@ export default function Find() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s20, paddingTop: space.s18, paddingBottom: space.s30 }}
       >
-        {!query && !recent.searched.length && !recent.viewed.length ? (
-          // Nothing typed and nothing recent (2026-11-19): the agent with its magnifier, saying what can be found.
+        {!query && tab === 'markets' && movers.length ? (
+          <View style={{ gap: space.s10 }}>
+            <Text variant="section">Top movers</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: space.s10, paddingRight: space.s20 }}
+              style={{ marginHorizontal: -space.gutter }}
+              contentInset={{ left: space.gutter }}
+              contentOffset={{ x: -space.gutter, y: 0 }}
+            >
+              {movers.map((m) => (
+                <MoverCard
+                  key={m.key}
+                  m={m}
+                  logo={m.kind === 'stocks' ? logoProps(moverLogos, m.title) : { uri: m.image ?? null }}
+                  onPress={() => market(m.kind, m.market, m.venue, m.title)}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+        {!query && tab === 'people' && (leaders.data?.leaders.length ?? 0) > 0 ? (
+          <Group title="Top traders" show error={leaders.error} retry={leaders.reload}>
+            {(leaders.data?.leaders ?? []).slice(0, 8).map((l) => (
+              <Line
+                key={l.wallet}
+                left={<WalletMark address={l.wallet} size={36} />}
+                title={l.walletShort}
+                sub={`#${l.rank} · ${l.calls} call${l.calls === 1 ? '' : 's'} · ${l.copies} cop${l.copies === 1 ? 'y' : 'ies'}`}
+                onPress={() =>
+                  open({ key: `person:${l.wallet}`, title: l.walletShort, sub: `#${l.rank} trader`, href: '/u/[wallet]', params: { wallet: l.wallet } })
+                }
+              />
+            ))}
+          </Group>
+        ) : null}
+        {!query && !recent.searched.length && !recent.viewed.length && !movers.length && tab === 'markets' ? (
+          // Nothing typed, nothing recent and no movers yet (2026-11-19): the agent with its magnifier.
           <ArtHero art={SEARCH_ART} title="Find anything" line="Markets, people and crews" />
         ) : null}
         {!query && (recent.searched.length || recent.viewed.length) ? (
@@ -246,6 +314,15 @@ export default function Find() {
         ) : null}
         {tab === 'markets' ? (
           <>
+            {/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q.trim()) ? (
+              // A pasted mint opens that token's page, whether or not it is in a feed (2026-11-20).
+              <Line
+                left={<Glyph icon="search" />}
+                title="Open this token"
+                sub={`${q.trim().slice(0, 6)}…${q.trim().slice(-6)}`}
+                onPress={() => market('memes', q.trim(), 'jupiter', `${q.trim().slice(0, 4)}…`)}
+              />
+            ) : null}
             {nothing ? (
               <Text variant="meta" align="center" style={{ paddingHorizontal: space.s8 }}>
                 {`Nothing matches “${q.trim()}”`}
@@ -379,6 +456,48 @@ export default function Find() {
         )}
       </ScrollView>
     </Screen>
+  );
+}
+
+type Mover = {
+  key: string;
+  kind: 'stocks' | 'memes';
+  market: string;
+  venue: string;
+  title: string;
+  price: number;
+  change: number;
+  image?: string | null;
+};
+
+/** One hot market (Clashy's search cards): the logo, the symbol, the price and its 24h move. */
+function MoverCard({ m, logo, onPress }: { m: Mover; logo: { uri?: string | null }; onPress: () => void }) {
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={`${m.title}, ${price(m.price)}, ${percent(m.change)} today`}
+      onPress={onPress}
+      style={{
+        width: 132,
+        padding: space.s12,
+        gap: space.s10,
+        borderRadius: radius.card,
+        backgroundColor: colors.surfaceAlt,
+      }}
+    >
+      <AssetMark gradient={assetGradient(m.title)} {...logo} size={34} />
+      <View style={{ gap: space.s2 }}>
+        <Text variant="rowTitle" numberOfLines={1}>
+          {m.title}
+        </Text>
+        <Text variant="meta" figure="market" numberOfLines={1}>
+          {price(m.price)}
+        </Text>
+      </View>
+      <Price variant="delta" tone={pnlTone(m.change, 1)}>
+        {percent(m.change)}
+      </Price>
+    </Press>
   );
 }
 

@@ -1,7 +1,8 @@
 /** Four discovery segments, one shared asset page and order sheet. All rows come from live adapters. */
 import React, { useCallback, useMemo, useState } from 'react';
 import { TourTarget } from '@/tour/TourTarget';
-import { Linking, ScrollView, TextInput, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
+import { PullToFind } from '@/ui/PullToFind';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { prefetch, useCachedAsync } from '@/data/cache';
 import { loadSnapshot, snapshotKey } from '@/trade/assetData';
@@ -57,7 +58,6 @@ import {
   setupRequired,
   size,
   space,
-  typeScale,
   SectionHeader,
 } from '@/ui';
 import { MemeArt } from '@/home/HomeLists';
@@ -91,8 +91,10 @@ function Trade() {
   const params = useLocalSearchParams<{ kind?: string }>();
   const router = useRouter();
   const kind: Kind = KINDS.some((k) => k.value === params.kind) ? (params.kind as Kind) : 'stocks';
-  const [query, setQuery] = useState({ kind, text: '' });
-  const search = query.kind === kind ? query.text : '';
+  // No search box over the list (2026-11-20, Nick: "scroll up to get the search bar", Clashy's search): pull a list
+  // down and hold, and Find rises on this market. The header keeps one button, the deck, so the four names fit.
+  const search = '';
+  const find = useCallback(() => router.push({ pathname: '/find', params: { kind } }), [router, kind]);
   return (
     <Screen tabBar>
       {/* G3 level 1 in the header position (OKX's market tabs), the Discover deck's compass at the right end. */}
@@ -103,7 +105,6 @@ function Trade() {
           value={kind}
           onChange={(k) => {
             router.setParams({ kind: k });
-            setQuery({ kind: k, text: '' });
           }}
           style={{ height: 52 }}
           right={
@@ -130,73 +131,19 @@ function Trade() {
           }
         />
       </TourTarget>
-      <SearchField
-        value={search}
-        onChange={(text) => setQuery({ kind, text })}
-        placeholder={
-          kind === 'memes'
-            ? 'Search or paste a mint'
-            : kind === 'predict'
-              ? 'Search markets'
-              : kind === 'perps'
-                ? 'Search perps'
-                : 'Search stocks'
-        }
-      />
       {/* A new market fades in under the tabs; the rows then arrive one after another. */}
       <TabFade tab={kind} style={{ flex: 1 }}>
         {kind === 'stocks' ? (
-          <Stocks search={search} />
+          <Stocks search={search} onFind={find} />
         ) : kind === 'memes' ? (
-          <MemeList search={search} />
+          <MemeList search={search} onFind={find} />
         ) : kind === 'perps' ? (
-          <Perps search={search} />
+          <Perps search={search} onFind={find} />
         ) : (
-          <Predict search={search} />
+          <Predict search={search} onFind={find} />
         )}
       </TabFade>
     </Screen>
-  );
-}
-
-/** The list's search: 40 tall, radius 20, `inputBg` (LAYOUT-BLUEPRINT §2 block 2). It filters as you type. */
-function SearchField({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.s8,
-        marginTop: space.s4,
-        marginBottom: space.s12,
-        paddingHorizontal: space.s14,
-        height: size.search,
-        borderRadius: radius.card,
-        backgroundColor: colors.inputBg,
-      }}
-    >
-      <Icon name="search" size={16} color={colors.ink55} />
-      <TextInput
-        accessibilityLabel="Search trade markets"
-        placeholder={placeholder}
-        placeholderTextColor={colors.ink55}
-        value={value}
-        onChangeText={onChange}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        clearButtonMode="while-editing"
-        style={[typeScale.body, { flex: 1, color: colors.ink, height: size.search }]}
-      />
-    </View>
   );
 }
 
@@ -259,7 +206,7 @@ const STOCK_SORTS = [
  * the real logo, the xStock ticker over the company, and the price over a filled 24h pill. The sort is the 24h move or
  * A–Z: the list has no volume or market cap per xStock, so it does not offer those sorts.
  */
-function Stocks({ search }: { search: string }) {
+function Stocks({ search, onFind }: { search: string; onFind: () => void }) {
   useRenderCount('Trade.Stocks');
   const open = useOpenAsset(),
     state = useCachedAsync('xstocks', () => system.xstocks(), []);
@@ -308,7 +255,7 @@ function Stocks({ search }: { search: string }) {
         }
       />
       <ColumnHeader left="Name" right={'Price \u00B7 24h'} style={{ marginTop: space.s8 }} />
-      <ScrollView
+      <PullToFind onOpen={onFind}
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: TAB_ROOM }}
         {...scrollProbe('trade-stocks')}
@@ -322,7 +269,7 @@ function Stocks({ search }: { search: string }) {
         ) : (
           <EmptyLine title={search ? 'No stocks match' : 'Nothing listed here'} line={search ? `Nothing for \u201C${search}\u201D` : undefined} />
         )}
-      </ScrollView>
+      </PullToFind>
       {picking ? (
         <PickerSheet
           title="Sort stocks"
@@ -374,7 +321,7 @@ const StockRow = React.memo(function StockRow({
 /** The floating tab bar plus 12 (G1), so a list's last row clears it. */
 const TAB_ROOM = 60 + space.s12 + space.s26;
 
-function MemeList({ search }: { search: string }) {
+function MemeList({ search, onFind }: { search: string; onFind: () => void }) {
   useRenderCount('Trade.Memes');
   const router = useRouter(),
     open = useOpenAsset(),
@@ -451,7 +398,7 @@ function MemeList({ search }: { search: string }) {
       {state.loading || (feed === 'watchlist' && !prefs.ready && !prefs.error) ? (
         <LoadingRows count={7} />
       ) : (
-        <ScrollView
+        <PullToFind onOpen={onFind}
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: TAB_ROOM }}
           {...scrollProbe('trade-memes')}
@@ -511,7 +458,7 @@ function MemeList({ search }: { search: string }) {
               Advanced token search
             </Text>
           </Press>
-        </ScrollView>
+        </PullToFind>
       )}
       {picking ? (
         <PickerSheet
@@ -625,7 +572,7 @@ const perpBase = (market: string) => market.replace(/[-/].*$/, '').toUpperCase()
  * with its leverage badge over how many venues list it, and the mark price over the underlying's 24h move (the server
  * adds it, since no venue reports one); venues that did not answer merge into one notice.
  */
-function Perps({ search }: { search: string }) {
+function Perps({ search, onFind }: { search: string; onFind: () => void }) {
   useRenderCount('Trade.Perps');
   const state = useCachedAsync(
     'perps:all',
@@ -689,7 +636,7 @@ function Perps({ search }: { search: string }) {
         />
       ) : null}
       <ColumnHeader left="Market" right={'Price \u00B7 24h'} style={{ marginTop: space.s8 }} />
-      <ScrollView
+      <PullToFind onOpen={onFind}
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: TAB_ROOM }}
         {...scrollProbe('trade-perps')}
@@ -727,7 +674,7 @@ function Perps({ search }: { search: string }) {
             </Text>
           </Press>
         ) : null}
-      </ScrollView>
+      </PullToFind>
       {picking ? (
         <PickerSheet
           title="Sort perps"
@@ -815,7 +762,7 @@ const PREDICT_RAIL: readonly RailItem[] = [
 ];
 const RAIL_CATEGORIES = new Set(['politics', 'sports', 'crypto', 'culture']);
 
-function Predict({ search }: { search: string }) {
+function Predict({ search, onFind }: { search: string; onFind: () => void }) {
   const router = useRouter(),
     open = useOpenAsset();
   // Every venue at once by default: a server without the XORR keeper or Jupiter's region check still lists Triad and World.
@@ -866,7 +813,7 @@ function Predict({ search }: { search: string }) {
         onChange={setRail}
         trailing={<InfoButton onPress={() => setInfo(true)} accessibilityLabel="About these markets" />}
       />
-      <ScrollView
+      <PullToFind onOpen={onFind}
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: TAB_ROOM }}
       >
@@ -968,7 +915,7 @@ function Predict({ search }: { search: string }) {
             onPress={() => router.push({ pathname: '/stats', params: { cluster } })}
           />
         ) : null}
-      </ScrollView>
+      </PullToFind>
       {info ? (
         <InfoSheet
           title={

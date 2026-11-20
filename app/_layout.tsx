@@ -306,6 +306,8 @@ function AppRoutes() {
           <Stack.Screen name="agent/strategies" options={{ presentation: 'modal' }} />
           {/* Swap rises from the bottom, from the tab bar's centre: a sheet over the screen it was asked from. */}
           <Stack.Screen name="swap" options={{ presentation: 'modal' }} />
+          {/* Find rises as a sheet over the screen you pulled down on (Clashy's search drawer, 2026-11-20). */}
+          <Stack.Screen name="find" options={{ presentation: 'modal' }} />
           {DIALOG_ROUTES.map((name) => (
             <Stack.Screen
               key={name}
