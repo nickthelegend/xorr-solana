@@ -14,6 +14,7 @@ import type {
   Limits,
   MarketList,
   MySubscription,
+  Rules,
   ServerSort,
   StrategyDetail,
   StrategyPrice,
@@ -24,6 +25,20 @@ import type {
 } from "@/lib/strategies";
 
 const enc = encodeURIComponent;
+
+/** The unsigned USDC transfer that pays accrued fees to one creator (`fees.ts` prepareSettlement): nothing was sent. */
+export type PreparedSettlement = {
+  signing: "wallet";
+  sent: false;
+  feeIds: string[];
+  usdc: number;
+  from: string;
+  to: string;
+  mint: string;
+  cluster: string;
+  prepared: { transaction: string; blockhash: string; lastValidBlockHeight: number };
+  note: string;
+};
 
 export const market = {
   list: (q: { sort: ServerSort; kind?: InstrumentKind; verdict?: Verdict }) => {
@@ -36,6 +51,13 @@ export const market = {
   verify: (id: string) => api.get<Verification>(`/market/strategies/${enc(id)}/verify`),
   compose: (prompt: string) => api.post<ComposeResult>("/strategies/compose", { prompt }),
   backtest: (strategyId: string) => api.post<BacktestResult>("/strategies/backtest", { strategyId }),
+  /** A real re-run on real candles of changed rules; the server saves it as the caller's own draft. */
+  rerun: (rules: Rules, title?: string) => api.post<BacktestResult>("/strategies/backtest", { rules, ...(title ? { title } : {}) }),
+  fork: (id: string) => api.post<{ strategy: StrategyView }>(`/strategies/${enc(id)}/fork`, {}),
+  unlist: (id: string) => api.post<{ strategy: StrategyView; subscriptionsEnded: number }>(`/strategies/${enc(id)}/unlist`, {}),
+  prepareSettlement: (feeIds: string[]) => api.post<PreparedSettlement>("/me/strategy-fees/prepare-settlement", { feeIds }),
+  confirmSettlement: (feeIds: string[], signature: string) =>
+    api.post<{ ok: true; settledUsdc: number; signature: string }>("/me/strategy-fees/confirm-settlement", { feeIds, signature }),
   publish: (id: string, body: { price: StrategyPrice; sealed: boolean; title?: string; about?: string }) =>
     api.post<{ strategy: StrategyView }>(`/strategies/${enc(id)}/list`, body),
   subscribe: (id: string, body: { budgetUsdc: number; limits: Limits; autoExecute: boolean; agentId?: string }) =>

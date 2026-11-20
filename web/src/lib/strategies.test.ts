@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  creatorNet,
+  feeSplit,
+  marketFee,
+  periodOf,
+  variantRules,
   amountInput,
   anchorStatus,
   asReturnSeries,
@@ -294,5 +299,75 @@ describe("compare", () => {
     expect(bestOf([0, 0, 0], "high")).toEqual([]);
     expect(bestOf([5, null], "high")).toEqual([]);
     expect(bestOf([2, 2, 1], "high")).toEqual([0, 1]);
+  });
+});
+
+
+describe("marketplace fee", () => {
+  it("is absent when the server sent none", () => {
+    expect(marketFee(undefined)).toBeNull();
+    expect(feeSplit({ kind: "monthly", usdc: 5 }, undefined)).toBeNull();
+    expect(creatorNet(10, null)).toBe(10);
+  });
+  it("splits a monthly price", () => {
+    expect(feeSplit({ kind: "monthly", usdc: 5 }, 10)).toEqual({ pct: 10, marketplace: "$0.50 a month", creator: "$4.50 a month" });
+  });
+  it("splits a share of profit", () => {
+    expect(feeSplit({ kind: "performance", pctOfProfit: 20 }, 10)).toEqual({ pct: 10, marketplace: "2% of new profit", creator: "18% of new profit" });
+  });
+  it("leaves a free listing alone", () => {
+    expect(feeSplit({ kind: "monthly", usdc: 0 }, 10)).toBeNull();
+  });
+  it("nets a creator's earnings", () => {
+    expect(creatorNet(10, 15)).toBe(8.5);
+  });
+});
+
+describe("periodOf", () => {
+  const day = 86_400_000;
+  const eq: [number, number][] = [
+    [0, 100],
+    [10 * day, 120],
+    [20 * day, 90],
+    [40 * day, 110],
+  ];
+  it("reads the whole curve", () => {
+    const p = periodOf(eq, null, 500)!;
+    expect(p.returnPct).toBeCloseTo(10);
+    expect(p.maxDrawdownPct).toBeCloseTo(25);
+    expect(p.endValue).toBeCloseTo(550);
+    expect(p.series[0]).toEqual({ at: 0, value: 0 });
+  });
+  it("reads only the last days", () => {
+    const p = periodOf(eq, 30, 100)!;
+    expect(p.from).toBe(10 * day);
+    expect(p.returnPct).toBeCloseTo(-8.333, 2);
+  });
+  it("says nothing for too few points", () => {
+    expect(periodOf(eq, 1, 100)).toBeNull();
+    expect(periodOf([], null, 100)).toBeNull();
+  });
+});
+
+describe("variantRules", () => {
+  const r: Rules = {
+    version: 1,
+    instrument: { kind: "perp", market: "SOL", venue: "phoenix" },
+    timeframe: "1d",
+    entry: { all: [{ type: "rsi", period: 14, op: "below", value: 30 }] },
+    side: "long",
+    sizePct: 20,
+    leverage: 2,
+    exits: { stopPct: 6, takeProfitPct: 15 },
+  };
+  it("changes size, leverage and exits within bounds", () => {
+    const v = variantRules(r, { sizePct: 150, leverage: 3, stopPct: null, takeProfitPct: 30 });
+    expect(v.sizePct).toBe(100);
+    expect(v.leverage).toBe(3);
+    expect(v.exits).toEqual({ takeProfitPct: 30 });
+    expect(r.exits.stopPct).toBe(6);
+  });
+  it("keeps spot at its own leverage", () => {
+    expect(variantRules({ ...r, instrument: { kind: "sol" } }, { leverage: 5 }).leverage).toBe(2);
   });
 });

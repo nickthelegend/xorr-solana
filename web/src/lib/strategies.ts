@@ -124,6 +124,11 @@ export type StrategyView = {
   rules?: Rules;
   summary?: string;
   prompt?: string | null;
+  /**
+   * The marketplace's share of each creator fee, in percent, when the server sends it (being added beside the earnings
+   * routes). Absent on an older server: the fee line is then left out rather than guessed.
+   */
+  marketFeePct?: number | null;
 };
 
 /** The list route carries the backtest's figures only; the detail route has the whole report. */
@@ -196,6 +201,8 @@ export type MySubscription = Subscription & {
 };
 
 export type Earnings = {
+  /** The marketplace's share of creator fees, when the server sends it. */
+  marketFeePct?: number | null;
   asCreator: {
     accruedUsdc: number;
     settledUsdc: number;
@@ -664,4 +671,99 @@ export function bestOf(values: readonly (number | null | undefined)[], better: "
   const target = better === "high" ? Math.max(...known.map(([v]) => v)) : Math.min(...known.map(([v]) => v));
   const best = known.filter(([v]) => v === target).map(([, i]) => i);
   return best.length === known.length ? [] : best;
+}
+
+// ── Marketplace fee ──────────────────────────────────────────────────────────
+
+/** The fee percent a view or earnings answer carries, or null when the server sent none (or nonsense). */
+export function marketFee(pct: number | null | undefined): number | null {
+  return typeof pct === "number" && Number.isFinite(pct) && pct >= 0 && pct <= 100 ? pct : null;
+}
+
+/**
+ * How one creator fee splits between the creator and the marketplace: the subscriber pays the creator's price, and the
+ * marketplace keeps `pct` percent of it. Null for a free listing or when the server sent no fee.
+ */
+export function feeSplit(price: StrategyPrice | null | undefined, pct: number | null | undefined): { pct: number; marketplace: string; creator: string } | null {
+  const fee = marketFee(pct);
+  if (fee === null || !price) return null;
+  if (price.kind === "monthly") {
+    if (price.usdc <= 0) return null;
+    const cut = Math.round(price.usdc * fee) / 100;
+    return { pct: fee, marketplace: `${dollars(cut)} a month`, creator: `${dollars(Math.round((price.usdc - cut) * 100) / 100)} a month` };
+  }
+  if (price.pctOfProfit <= 0) return null;
+  const cut = Number(((price.pctOfProfit * fee) / 100).toFixed(2));
+  return { pct: fee, marketplace: `${cut}% of new profit`, creator: `${Number((price.pctOfProfit - cut).toFixed(2))}% of new profit` };
+}
+
+/** What a creator keeps of an amount after the marketplace fee, or the amount itself when no fee was sent. */
+export function creatorNet(usdc: number, pct: number | null | undefined): number {
+  const fee = marketFee(pct);
+  return fee === null ? usdc : Math.round(usdc * (100 - fee) * 100) / 10_000;
+}
+
+// ── Play with it ─────────────────────────────────────────────────────────────
+
+export type Period = "1M" | "3M" | "6M" | "All";
+export const PERIODS: readonly { value: Period; label: string; days: number | null }[] = [
+  { value: "1M", label: "1M", days: 30 },
+  { value: "3M", label: "3M", days: 91 },
+  { value: "6M", label: "6M", days: 182 },
+  { value: "All", label: "All", days: null },
+];
+
+/**
+ * The published equity curve over the last `days` of its range (all of it for null): its return, its worst fall from a
+ * high and what an amount put in at the start would be worth at the end. Read from the backtest's own curve, nothing
+ * re-simulated, so a sealed strategy can be played with too.
+ */
+export function periodOf(equity: readonly [number, number][], days: number | null, amount: number) {
+  const clean = equity.filter(([at, v]) => Number.isFinite(at) && Number.isFinite(v) && v > 0);
+  if (clean.length < 2) return null;
+  const end = clean.at(-1)![0];
+  const from = days === null ? clean[0]![0] : end - days * 86_400_000;
+  const pts = clean.filter(([at]) => at >= from);
+  if (pts.length < 2) return null;
+  const first = pts[0]![1];
+  const last = pts.at(-1)![1];
+  let peak = first;
+  let worst = 0;
+  for (const [, v] of pts) {
+    peak = Math.max(peak, v);
+    worst = Math.max(worst, ((peak - v) / peak) * 100);
+  }
+  const returnPct = ((last - first) / first) * 100;
+  return {
+    from: pts[0]![0],
+    to: pts.at(-1)![0],
+    points: pts.length,
+    returnPct,
+    maxDrawdownPct: worst,
+    endValue: Number.isFinite(amount) && amount > 0 ? amount * (last / first) : null,
+    series: pts.map(([at, v]) => ({ at, value: ((v - first) / first) * 100 })),
+  };
+}
+
+/** The rules a "Re-run" sends: the author's rules with the size, leverage and exits the person changed, within the server's bounds. */
+export function variantRules(
+  r: Rules,
+  edit: { sizePct?: number; leverage?: number; stopPct?: number | null; takeProfitPct?: number | null },
+): Rules {
+  const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+  const exits = { ...r.exits };
+  if (edit.stopPct !== undefined) {
+    if (edit.stopPct === null) delete exits.stopPct;
+    else exits.stopPct = clamp(edit.stopPct, 0.1, 95);
+  }
+  if (edit.takeProfitPct !== undefined) {
+    if (edit.takeProfitPct === null) delete exits.takeProfitPct;
+    else exits.takeProfitPct = clamp(edit.takeProfitPct, 0.1, 1000);
+  }
+  return {
+    ...r,
+    sizePct: edit.sizePct === undefined ? r.sizePct : clamp(Math.round(edit.sizePct), 1, 100),
+    leverage: edit.leverage === undefined || r.instrument.kind !== "perp" ? r.leverage : clamp(Math.round(edit.leverage), 1, 100),
+    exits,
+  };
 }
