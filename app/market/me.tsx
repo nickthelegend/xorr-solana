@@ -1,7 +1,9 @@
 /**
- * My strategies and earnings (2026-11-18): what you made and how it is doing live, what you earn from it, and what you
- * follow with a way to stop. Earnings are fees accrued and settled as the executor counts them (`/me/strategy-earnings`);
- * settling is a USDC transfer you sign, which this screen does not pretend to do for you.
+ * My strategies (2026-11-20, v10): what you keep from selling strategies after XORR's marketplace fee, and three tabs —
+ * Made (your listings and drafts; a draft opens the sell flow), Earned (each listing's gross, fee and net, settled or
+ * accrued) and You owe (fees you owe creators, paid by a transfer you sign). What you copy is on My copies.
+ *
+ * Every figure is the executor's (`/me/market-strategies`, `/me/strategy-earnings`).
  */
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -11,47 +13,36 @@ import { useAsync } from '@/data/useAsync';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { useLogos } from '@/data/useLogos';
 import { useSignedOut } from '@/auth/useSignedOut';
-import { apiReason } from '@/data/apiError';
 import { day } from '@/format';
 import {
-  radius,
-  alpha,
-  Panel,
   Button,
-  EmptyState,
+  ChipTabs,
+  EmptyLine,
   ErrorState,
   HeaderBar,
-  IconButton,
   LoadingRows,
+  NavRow,
+  NoticeCard,
   Press,
-  Price,
   Screen,
-  Segmented,
+  Sheet,
   SignInPrompt,
-  Tag,
   Text,
   colors,
   divider,
   money,
   pnlTone,
-  size,
   space,
 } from '@/ui';
-import { strategyMarket, type MySubscription, type StrategyView } from '@/strategyMarket/api';
-import { daysLive, instrumentSymbol, priceShort, returnPct } from '@/strategyMarket/format';
-import { InstrumentMark, VerdictBadge } from '@/strategyMarket/parts';
-import { ListRise } from '@/ui/ListRise';
-import { Rise } from '@/ui/Rise';
+import { HeaderIcon } from '@/trade/AssetDetail';
 import { RollingNumber } from '@/ui/RollingNumber';
-import { TabFade } from '@/ui/TabFade';
+import { strategyMarket, type Earnings, type StrategyView } from '@/strategyMarket/api';
+import { VERDICT_LABEL, daysLive, instrumentSymbol, priceShort, returnPct, shortHash } from '@/strategyMarket/format';
+import { InstrumentMark } from '@/strategyMarket/parts';
+import { KV, Tile, Tiles } from '@/strategyMarket/flow';
+import { useSettle } from '@/strategyMarket/useSettle';
 
-type Tab = 'made' | 'following';
-
-const STATUS: Record<StrategyView['status'], { label: string; bg: string; fg: string }> = {
-  draft: { label: 'Draft', bg: colors.neutralBg, fg: colors.ink55 },
-  listed: { label: 'Listed', bg: colors.accentBg, fg: colors.accent },
-  unlisted: { label: 'Unlisted', bg: colors.neutralBg, fg: colors.ink55 },
-};
+type Tab = 'made' | 'earned' | 'owe';
 
 export default function MyStrategies() {
   const goBack = useGoBack();
@@ -60,27 +51,18 @@ export default function MyStrategies() {
   const [tab, setTab] = useState<Tab>('made');
   const mine = useAsync(() => strategyMarket.mine(), []);
   const earnings = useAsync(() => strategyMarket.earnings(), []);
-  const subs = useAsync(() => strategyMarket.subscriptions('active'), []);
-  useFreshOnReturn(mine, earnings, subs);
+  useFreshOnReturn(mine, earnings);
   const made = mine.data?.strategies ?? [];
-  const following = subs.data?.subscriptions ?? [];
-  const logos = useLogos([
-    ...made.map((s) => instrumentSymbol(s.instrument.label, s.instrument.kind)),
-    ...following.flatMap((s) => (s.instrument ? [instrumentSymbol(s.instrument.label, s.instrument.kind)] : [])),
-  ]);
-  const earnedBy = new Map<string, number>();
-  for (const e of earnings.data?.asCreator.byStrategy ?? []) {
-    earnedBy.set(e.strategyId, (earnedBy.get(e.strategyId) ?? 0) + e.accruedUsdc + e.settledUsdc);
-  }
+  const logos = useLogos(made.map((s) => instrumentSymbol(s.instrument.label, s.instrument.kind)));
+  const e = earnings.data;
 
   const header = (
     <HeaderBar
       onBack={goBack}
-      title={<Text variant="screenTitle">My strategies</Text>}
-      right={<IconButton name="plus" accessibilityLabel="Make a strategy" onPress={() => router.push('/market/new')} />}
+      title={<Text variant="title">My strategies</Text>}
+      right={<HeaderIcon name="plus" label="Sell a strategy" onPress={() => router.push('/market/new')} />}
     />
   );
-
   if (signedOut) {
     return (
       <Screen>
@@ -90,253 +72,223 @@ export default function MyStrategies() {
     );
   }
 
-  const e = earnings.data;
+  const owed = (e?.asSubscriber.fees ?? []).filter((f) => f.status === 'accrued');
   return (
     <Screen gutter="none">
       <View style={{ paddingHorizontal: space.gutter }}>{header}</View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.s18, paddingBottom: space.s30, gap: space.s18 }}
+        contentContainerStyle={{ paddingHorizontal: space.gutter, paddingTop: space.s14, paddingBottom: space.s30, gap: space.s14 }}
       >
-        {/* Sanctum's balance card (2026-11-19): what this person has earned as a creator, on the one lavender card. */}
-        <Rise index={0} style={{ backgroundColor: colors.brandCard, borderRadius: radius.sheet, padding: space.s20, gap: space.s4 }}>
-          <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)}>
-            Earned as a creator
-          </Text>
+        {/* What you keep, after XORR's fee: the one big figure. */}
+        <View style={{ gap: space.s2 }}>
+          <Text variant="meta">You keep</Text>
           {earnings.error && !e ? (
             <ErrorState error={earnings.error} onRetry={earnings.reload} />
           ) : (
-            <>
-              {/* What you earned rolls in at its true value, and rolls changed digits over as fees accrue. */}
-              <RollingNumber
-                value={e ? money(e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : '—'}
-                variant="displayL"
-                color={colors.brandCardInk}
-                split
-                roll
-              />
-              <Text variant="meta" color={alpha(colors.brandCardInk, 0.7)} figure="own">
-                {e
-                  ? `${money(e.asCreator.settledUsdc)} settled · ${money(e.asCreator.accruedUsdc)} accrued · you owe ${money(e.asSubscriber.owedUsdc)}`
-                  : ' '}
-              </Text>
-            </>
+            <RollingNumber value={e ? money(e.asCreator.net ?? e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : '—'} variant="displayL" figure="own" split roll />
           )}
-        </Rise>
-        <Rise index={1}>
-          <Text variant="meta" color={colors.ink40} style={{ marginTop: -space.s8, paddingHorizontal: space.s4 }}>
-            Fees build up as people follow. Each subscriber signs their own USDC payment.
-          </Text>
-        </Rise>
+          <Text variant="meta">{e?.marketFeePct !== undefined ? `after XORR’s ${e.marketFeePct}% marketplace fee` : ' '}</Text>
+        </View>
+        <Tiles>
+          <Tile label="Earned" value={e ? money(e.asCreator.gross ?? e.asCreator.accruedUsdc + e.asCreator.settledUsdc) : '—'} />
+          <Tile label="XORR fee" value={e && e.asCreator.marketFee !== undefined ? money(e.asCreator.marketFee) : '—'} />
+          <Tile label="Settled" value={e ? money(e.asCreator.settledUsdc) : '—'} />
+          <Tile label="You owe" value={e ? money(e.asSubscriber.owedUsdc) : '—'} />
+        </Tiles>
+        <NavRow icon="copy" title="My copies" onPress={() => router.push('/market/copies')} />
 
-        <Rise index={2}>
-          <Segmented<Tab>
-            options={[
-              { value: 'made', label: `Made${mine.data ? ` · ${made.length}` : ''}` },
-              { value: 'following', label: `Following${subs.data ? ` · ${following.length}` : ''}` },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-        </Rise>
+        <ChipTabs
+          options={[
+            { value: 'made', label: 'Made', badge: mine.data ? String(made.length) : undefined },
+            { value: 'earned', label: 'Earned' },
+            { value: 'owe', label: 'You owe', badge: e ? String(owed.length) : undefined },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
 
-        <TabFade tab={tab}>
-          {tab === 'made' ? (
-            mine.error && !mine.data ? (
-              <ErrorState error={mine.error} onRetry={mine.reload} />
-            ) : !mine.data ? (
-              <LoadingRows count={3} height={size.rowLg + space.s10} />
-            ) : made.length === 0 ? (
-              <EmptyState
-                icon="strategies"
-                title="Nothing made yet"
-                text="Describe a strategy in a sentence, backtest it and list it. Its live record starts the moment it is listed."
-                actionLabel="Make a strategy"
-                onAction={() => router.push('/market/new')}
-              />
-            ) : (
-              <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-                {made.map((s, i) => (
-                  <ListRise key={s.id} index={i} from={3}>
-                    <MadeRow
-                      s={s}
-                      logos={logos}
-                      earned={earnedBy.get(s.id) ?? 0}
-                      last={i === made.length - 1}
-                      onPress={() => router.push(`/market/${s.id}`)}
-                    />
-                  </ListRise>
-                ))}
-              </Panel>
-            )
-          ) : subs.error && !subs.data ? (
-            <ErrorState error={subs.error} onRetry={subs.reload} />
-          ) : !subs.data ? (
-            <LoadingRows count={3} height={size.rowLg + space.s22} />
-          ) : following.length === 0 ? (
-            <EmptyState
-              icon="compass"
-              title="Not following anything"
-              text="Subscribe to a listing and its signals come to you as proposals, inside the budget and limits you set."
-              actionLabel="Browse the market"
-              onAction={() => router.push('/market')}
-            />
+        {tab === 'made' ? (
+          mine.error && !mine.data ? (
+            <ErrorState error={mine.error} onRetry={mine.reload} />
+          ) : !mine.data ? (
+            <LoadingRows count={3} height={68} />
+          ) : made.length === 0 ? (
+            <EmptyLine title="Nothing made yet" action="Sell a strategy" onAction={() => router.push('/market/new')} />
           ) : (
-            <Panel padding={space.s4} style={{ paddingHorizontal: space.s16 }}>
-              {following.map((s, i) => (
-                <ListRise key={s.id} index={i} from={3}>
-                  <FollowRow s={s} logos={logos} last={i === following.length - 1} onChanged={subs.reload} />
-                </ListRise>
+            <View>
+              {made.map((s, i) => (
+                <MadeRow
+                  key={s.id}
+                  s={s}
+                  logos={logos}
+                  last={i === made.length - 1}
+                  onPress={() =>
+                    s.status === 'draft'
+                      ? router.push({ pathname: '/market/new', params: { id: s.id } })
+                      : router.push({ pathname: '/market/[id]', params: { id: s.id } })
+                  }
+                />
               ))}
-            </Panel>
-          )}
-        </TabFade>
+            </View>
+          )
+        ) : tab === 'earned' ? (
+          <Earned e={e} loading={earnings.loading} />
+        ) : (
+          <Owe e={e} loading={earnings.loading} onSettled={earnings.reload} />
+        )}
       </ScrollView>
     </Screen>
   );
 }
 
-function MadeRow({
-  s,
-  logos,
-  earned,
-  last,
-  onPress,
-}: {
-  s: StrategyView;
-  logos: Record<string, string | null>;
-  earned: number;
-  last: boolean;
-  onPress: () => void;
-}) {
-  const st = STATUS[s.status];
+function MadeRow({ s, logos, last, onPress }: { s: StrategyView; logos: Record<string, string | null>; last: boolean; onPress: () => void }) {
   const live = s.forward.daysLive > 0;
+  const tone = live ? pnlTone(s.forward.returnPct, 1) : 'neutral';
+  const state = s.status === 'draft' ? (s.backtestCurrent ? 'Draft · backtested' : 'Draft') : s.status === 'unlisted' ? 'Unlisted' : daysLive(s.forward.daysLive);
   return (
     <Press
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${s.title}, ${st.label}`}
-      style={[{ flexDirection: 'row', gap: space.s12, paddingVertical: space.s14 }, last ? null : divider]}
+      accessibilityLabel={`${s.title}, ${state}`}
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68, paddingVertical: space.s10 }, last ? null : divider]}
     >
-      <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} />
-      <View style={{ flex: 1, minWidth: 0, gap: space.s4 }}>
-        <View style={{ flexDirection: 'row', gap: space.s10 }}>
-          <Text variant="rowPrimary" numberOfLines={1} style={{ flex: 1 }}>
-            {s.title}
-          </Text>
-          <Price variant="rowPrimary" figure="market" tone={live ? pnlTone(s.forward.returnPct, 1) : 'neutral'}>
-            {s.status === 'draft' || !live ? '—' : returnPct(s.forward.returnPct)}
-          </Price>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-          <Tag label={st.label} small colors={{ bg: st.bg, fg: st.fg }} />
-          <VerdictBadge verdict={s.luck?.verdict} />
-          <Text variant="secondarySm" color={colors.ink55} numberOfLines={1} style={{ flex: 1 }} align="right">
-            {s.status === 'draft' ? (s.backtestCurrent ? 'Backtested' : 'Not backtested') : daysLive(s.forward.daysLive)}
-          </Text>
-        </View>
-        <Text variant="secondarySm" color={colors.ink55} numberOfLines={1} figure="own">
-          {s.subscribers} subscriber{s.subscribers === 1 ? '' : 's'} · {priceShort(s.price)} · earned {money(earned)}
+      <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={44} />
+      <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+        <Text variant="rowTitle" numberOfLines={1}>
+          {s.title}
+        </Text>
+        <Text variant="meta" numberOfLines={1}>
+          {`${state}${s.status !== 'draft' ? ` · ${s.subscribers} copying · ${priceShort(s.price)}` : s.luck ? ` · ${VERDICT_LABEL[s.luck.verdict]}` : ''}`}
         </Text>
       </View>
+      {s.status === 'draft' ? (
+        <Text variant="pill" color={colors.ink}>
+          List
+        </Text>
+      ) : (
+        <Text variant="rowValue" color={tone === 'up' ? colors.up : tone === 'down' ? colors.down : colors.ink} style={{ fontVariant: ['tabular-nums'] }}>
+          {live ? returnPct(s.forward.returnPct) : '—'}
+        </Text>
+      )}
     </Press>
   );
 }
 
-function FollowRow({
-  s,
-  logos,
-  last,
-  onChanged,
-}: {
-  s: MySubscription;
-  logos: Record<string, string | null>;
-  last: boolean;
-  onChanged: () => void;
-}) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const [error, setError] = useState<string>();
-  const latest = s.deliveries[0];
+/** Each listing's fees: what subscribers paid, XORR's share, and what you keep. */
+function Earned({ e, loading }: { e?: Earnings; loading: boolean }) {
+  if (!e) return loading ? <LoadingRows count={2} height={68} /> : null;
+  const rows = e.asCreator.byStrategy;
+  if (rows.length === 0) return <EmptyLine title="No fees yet" line="They start when someone copies a listing" />;
+  return (
+    <View>
+      {rows.map((r, i) => (
+        <View
+          key={`${r.strategyId}-${r.kind}`}
+          style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 68, paddingVertical: space.s10 }, i === rows.length - 1 ? null : divider]}
+        >
+          <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+            <Text variant="rowTitle" numberOfLines={1}>
+              {r.title}
+            </Text>
+            <Text variant="meta" numberOfLines={1}>
+              {`${r.subscribers} copying · ${r.kind === 'monthly' ? 'monthly' : 'profit share'} · ${money(r.settledUsdc)} settled`}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end', gap: space.s2 }}>
+            <Text variant="rowValue" style={{ fontVariant: ['tabular-nums'] }}>
+              {money(r.net ?? r.accruedUsdc + r.settledUsdc)}
+            </Text>
+            <Text variant="meta">{r.gross !== undefined && r.marketFee !== undefined ? `${money(r.gross)} − ${money(r.marketFee)}` : ' '}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
 
-  async function stop() {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await strategyMarket.unsubscribe(s.strategyId, s.agentId);
-      onChanged();
-    } catch (e) {
-      setError(apiReason(e) ?? 'The executor did not end this subscription.');
-    } finally {
-      setBusy(false);
-      setConfirm(false);
-    }
-  }
+/** Fees you owe creators, by listing, and the payment you sign for each. */
+function Owe({ e, loading, onSettled }: { e?: Earnings; loading: boolean; onSettled: () => void }) {
+  const { state, settle, reset } = useSettle(onSettled);
+  const [open, setOpen] = useState<string | null>(null);
+  if (!e) return loading ? <LoadingRows count={2} height={68} /> : null;
+  const accrued = e.asSubscriber.fees.filter((f) => f.status === 'accrued');
+  const groups = new Map<string, typeof accrued>();
+  for (const f of accrued) groups.set(f.strategyId, [...(groups.get(f.strategyId) ?? []), f]);
+  const list = [...groups.entries()];
+  const chosen = open ? groups.get(open) : undefined;
+  const sum = (k: 'gross' | 'marketFee' | 'net', fs: typeof accrued) => fs.reduce((a, f) => a + (f[k] ?? (k === 'gross' ? f.usdc : 0)), 0);
 
   return (
-    <View style={[{ paddingVertical: space.s14, gap: space.s10 }, last ? null : divider]}>
-      <Press
-        onPress={() => router.push(`/market/${s.strategyId}`)}
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${s.strategyTitle ?? 'this strategy'}`}
-        style={{ flexDirection: 'row', gap: space.s12 }}
-      >
-        {s.instrument ? <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} /> : null}
-        <View style={{ flex: 1, minWidth: 0, gap: space.s4 }}>
-          <View style={{ flexDirection: 'row', gap: space.s10 }}>
-            <Text variant="rowPrimary" numberOfLines={1} style={{ flex: 1 }}>
-              {s.strategyTitle ?? 'A strategy'}
-            </Text>
-            <Price variant="rowPrimary" figure="own" tone={pnlTone(s.paperPnlUsdc)}>
-              {money(s.paperPnlUsdc, { signed: true })}
-            </Price>
-          </View>
-          <Text variant="secondarySm" color={colors.ink55} numberOfLines={1} figure="own">
-            {money(s.budgetUsdc)} budget · {s.autoExecute ? 'runs in your limits' : 'asks first'}
-            {s.agentId ? ' · by your agent' : ''} · since {day(Date.parse(s.startedAt))}
-          </Text>
-          <Text variant="secondarySm" color={colors.ink55} numberOfLines={1} figure="own">
-            {priceShort(s.price)} · {money(s.fees.owedUsdc)} owed · {money(s.fees.settledUsdc)} paid
-          </Text>
-          {latest ? (
-            <Text variant="footnote" color={colors.ink45} numberOfLines={2}>
-              Last signal: {latest.detail}
-            </Text>
-          ) : (
-            <Text variant="footnote" color={colors.ink45}>
-              No signal since you subscribed.
-            </Text>
-          )}
-        </View>
-      </Press>
-      {error ? (
-        <Text variant="secondarySm" color={colors.warn}>
-          {error}
-        </Text>
+    <View style={{ gap: space.s10 }}>
+      {e.treasuryConfigured === false ? (
+        <NoticeCard tone="setup" title="Paying fees is not set up" body="XORR's treasury has no address on this server." detail="Setup required: XORR_TREASURY_ADDRESS" />
       ) : null}
-      {confirm ? (
-        <View style={{ flexDirection: 'row', gap: space.s10 }}>
-          <View style={{ flex: 1 }}>
-            <Button label="Keep it" variant="secondary" height={size.ghost} onPress={() => setConfirm(false)} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="Stop following" variant="short" height={size.ghost} loading={busy} onPress={stop} />
-          </View>
-        </View>
+      {list.length === 0 ? (
+        <EmptyLine title="You owe nothing" />
       ) : (
-        <Press
-          onPress={() => setConfirm(true)}
-          accessibilityRole="button"
-          accessibilityLabel={`Unsubscribe from ${s.strategyTitle ?? 'this strategy'}`}
-          hitHeight={size.hit}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <Text variant="control" color={colors.accent}>
-            Unsubscribe
-          </Text>
-        </Press>
+        <View>
+          {list.map(([sid, fs], i) => (
+            <Press
+              key={sid}
+              accessibilityRole="button"
+              accessibilityLabel={`${fs[0]!.title}: ${money(sum('gross', fs))} owed. Pay it.`}
+              onPress={() => {
+                reset();
+                setOpen(sid);
+              }}
+              style={[{ flexDirection: 'row', alignItems: 'center', gap: space.s12, minHeight: 64, paddingVertical: space.s10 }, i === list.length - 1 ? null : divider]}
+            >
+              <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
+                <Text variant="rowTitle" numberOfLines={1}>
+                  {fs[0]!.title}
+                </Text>
+                <Text variant="meta" numberOfLines={1}>
+                  {`${fs.length} fee${fs.length === 1 ? '' : 's'} · since ${day(Date.parse(fs[fs.length - 1]!.at))}`}
+                </Text>
+              </View>
+              <Text variant="rowValue" style={{ fontVariant: ['tabular-nums'] }}>
+                {money(sum('gross', fs))}
+              </Text>
+            </Press>
+          ))}
+        </View>
       )}
+      {chosen ? (
+        <Sheet
+          title={chosen[0]!.title}
+          subtitle="Pay what you owe"
+          onClose={() => setOpen(null)}
+          footer={
+            state.phase === 'settled' ? (
+              <Button label="Done" onPress={() => setOpen(null)} />
+            ) : (
+              <Button
+                label={state.phase === 'preparing' ? 'Preparing' : state.phase === 'signing' ? 'Sign in your wallet' : state.phase === 'failed' ? 'Try again' : `Pay ${money(sum('gross', chosen))}`}
+                loading={state.phase === 'preparing' || state.phase === 'signing'}
+                onPress={() => settle(chosen.map((f) => f.id))}
+                testID="settle-pay"
+              />
+            )
+          }
+        >
+          <View>
+            <KV label="You pay" value={money(sum('gross', chosen))} strong />
+            <KV label="To the creator" value={money(sum('net', chosen))} />
+            <KV label={`To XORR · ${chosen[0]!.marketFeePct ?? e.marketFeePct ?? '?'}%`} value={money(sum('marketFee', chosen))} last={state.phase !== 'settled'} />
+            {state.phase === 'settled' ? <KV label="Signature" value={shortHash(state.signature, 8, 6)} last /> : null}
+          </View>
+          {state.phase === 'failed' ? (
+            <Text variant="meta" color={colors.warn} style={{ paddingTop: space.s10 }} numberOfLines={5}>
+              {state.message}
+            </Text>
+          ) : state.phase === 'settled' ? (
+            <Text variant="meta" style={{ paddingTop: space.s10 }}>
+              Settled, read back from the chain
+            </Text>
+          ) : null}
+        </Sheet>
+      ) : null}
     </View>
   );
 }
