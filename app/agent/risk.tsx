@@ -18,8 +18,8 @@ import {
   MiniBadge,
   Press,
   Panel,
-  BackButton,
   Button,
+  HeaderBar,
   ErrorState,
   Fill,
   LoadingRows,
@@ -82,17 +82,11 @@ export default function AgentRisk() {
 
   return (
     <Screen gutter="none" sheet>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.s8,
-          paddingHorizontal: space.gutter,
-        }}
-      >
-        <BackButton onPress={() => goBack()} />
-        <Text variant="screenTitle">Agent risk</Text>
-      </View>
+      <HeaderBar
+        onBack={() => goBack()}
+        title={<Text variant="screenTitle">Agent risk</Text>}
+        style={{ paddingHorizontal: space.gutter }}
+      />
 
       <Fill style={{ marginTop: space.s16, paddingHorizontal: space.gutter }}>
         {read.error ? (
@@ -104,13 +98,12 @@ export default function AgentRisk() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space.s30 }}
           >
-            <Text variant="meta" style={{ marginBottom: space.s12 }}>
-              This changes what the agent will actually take, not how it describes itself.
-            </Text>
-
-            {/* The three profiles as one card of radio rows (2026-11-19), the one in force tagged. */}
-            <Panel padding={space.s14}>
-              {state.options.map((o) => {
+            {/*
+              The three profiles as radio rows on black under one heading (2026-11-20, v10: rows, not a grey card), the
+              one in force tagged; the dim line under the heading is the one sentence of fine print.
+            */}
+            <Panel plain title="Profile" sub="Changes what the agent takes, not how it talks">
+              {state.options.map((o, i) => {
                 const on = (picked ?? active) === o.profile;
                 return (
                   <Press
@@ -119,14 +112,17 @@ export default function AgentRisk() {
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={`${PROFILE_TITLE[o.profile]}. ${o.blurb}`}
                     onPress={() => setPicked(o.profile)}
-                    style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s6 }}
+                    style={[
+                      { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.s12, paddingVertical: space.s10 },
+                      i === state.options.length - 1 ? null : divider,
+                    ]}
                   >
                     <View style={{ flex: 1, minWidth: 0, gap: space.s2 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
                         <Text variant="rowTitle">{PROFILE_TITLE[o.profile]}</Text>
                         {o.profile === active ? <MiniBadge label="In force" /> : null}
                       </View>
-                      <Text variant="meta" numberOfLines={2}>
+                      <Text variant="meta" numberOfLines={1}>
                         {o.blurb}
                       </Text>
                     </View>
@@ -154,14 +150,14 @@ export default function AgentRisk() {
               exists to do for them, and buries the two that matter.
             */}
             {choice && changes.length > 0 ? (
-              <Panel title="What changes" style={{ marginTop: space.s14 }}>
+              <Panel plain title="What changes" style={{ marginTop: space.s14 }}>
                 {changes.map((d, i) => (
                   <ChangeLine key={d.label} {...d} divider={i < changes.length - 1} />
                 ))}
               </Panel>
             ) : activeOption ? (
               /* Otherwise the full set for what is in force, so the current behaviour is readable. */
-              <Panel title="In force now" style={{ marginTop: space.s14 }}>
+              <Panel plain title="In force now" style={{ marginTop: space.s14 }}>
                 {settingLines(activeOption.settings).map((line, i, all) => (
                   <SettingLine key={line.label} {...line} divider={i < all.length - 1} />
                 ))}
@@ -180,13 +176,8 @@ export default function AgentRisk() {
             */}
             {choice ? (
               <>
-                <Text
-                  variant="footnote"
-                  color={colors.ink55}
-                  style={{ marginTop: space.s14 }}
-                >
-                  This applies to what the agent opens next. Positions you already hold keep the
-                  exits they were given.
+                <Text variant="footnote" color={colors.ink55} style={{ marginTop: space.s14 }}>
+                  Applies to what it opens next; held positions keep their exits.
                 </Text>
                 <Button
                   label={`Switch to ${PROFILE_TITLE[choice]}`}

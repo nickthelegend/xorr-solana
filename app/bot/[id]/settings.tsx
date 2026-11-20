@@ -1,5 +1,6 @@
 /**
- * Screen 4 — Trade settings. screens.md Group C.
+ * Screen 4 — Trade settings. screens.md Group C. Since 2026-11-20 (v10): a back disc and the title "Limits", the two
+ * controls as rows on black under it rather than a grey card, and the cap rail a plain track (it ran lavender to red).
  *
  * Card: 34pt violet orb, "Limits". Two 56pt rows —
  *   Run For (pill, cycles 1/3/7/30 Days)
@@ -26,13 +27,11 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useGoBack } from '@/nav/useGoBack';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
-import { agentGradients } from '@/design/gradients';
 import {
   Panel,
-  AssetMark,
   Button,
   Fill,
+  HeaderBar,
   Pill,
   Row,
   Screen,
@@ -96,41 +95,34 @@ export default function TradeSettings() {
 
   return (
     <Screen>
-      <Text variant="screenTitle">Trade Settings</Text>
-      <Text variant="secondary" style={{ marginTop: space.s10 }}>
-        {/*
-          "The agent" read as the one you just tapped Get Started on, because this screen is
-          reached at /bot/:id/settings. It is not. `commit()` calls `signGrant(cap, runFor)` with
-          no agent in it, and `repos.wallet.delegation()` reads one policy back — there is a single
-          on-chain permission per wallet, and every agent runs inside it. Someone who set a $200
-          cap here believing it applied to Earnings Desk alone would have set it for all four.
-        */}
-        One permission for the whole wallet, not just this agent.
+      {/* The back disc and the title (2026-11-20, v10): this screen is pushed, and it had no way back but a swipe. */}
+      <HeaderBar onBack={goBack} title={<Text variant="title">Limits</Text>} />
+      {/*
+        "The agent" read as the one you just tapped Get Started on, because this screen is reached at /bot/:id/settings.
+        It is not. `commit()` calls `signGrant(cap, runFor)` with no agent in it, and `repos.wallet.delegation()` reads
+        one policy back — there is a single on-chain permission per wallet, and every agent runs inside it. One dim line
+        says so, where a paragraph used to.
+      */}
+      <Text variant="meta" style={{ marginTop: space.s8 }}>
+        One permission for the whole wallet
       </Text>
 
       {/*
         Scrolls. A limits screen is exactly the surface that grows — another control, another
         explanation — and the failure mode is a user unable to reach the cap they came to change.
       */}
-      <Fill style={{ marginTop: space.s20 }}>
+      <Fill style={{ marginTop: space.s12 }}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
-        <Panel padding={space.s16}>
-          {/* No chevron. This header is not pressable, and a chevron promises somewhere to go. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-            <AssetMark gradient={agentGradients.Strategist} size={size.mark} />
-            <Text variant="cardTitle" style={{ flex: 1 }}>
-              Limits
-            </Text>
-          </View>
-
+        {/* Rows on black under one heading (Clashy's settings), not a grey card. */}
+        <Panel plain>
           <Row
-            title="Run For"
+            title="Run for"
             right={<Pill label={RUN_FOR[runFor]!} selected onPress={cycleRunFor} />}
             height={size.row}
           />
 
           <Row
-            title="Daily Spend Cap"
+            title="Daily spend cap"
             divider={false}
             height={size.row}
             right={
@@ -145,14 +137,12 @@ export default function TradeSettings() {
             }
           />
 
-          <View style={{ marginTop: space.s14 }}>
-            <View style={{ height: RAIL_H, borderRadius: radius.full, overflow: 'hidden' }}>
-              <LinearGradient
-                colors={[colors.accent, colors.warn, colors.down]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={{ height: RAIL_H }}
-              />
+          {/*
+            Where the cap sits between the least and the most. A plain track with the marker: the rail was lavender to
+            amber to red, and red is a loss in this app, not a large number (2026-11-20).
+          */}
+          <View style={{ marginTop: space.s6 }}>
+            <View style={{ height: RAIL_H, borderRadius: radius.full, backgroundColor: colors.control }}>
               <Animated.View
                 style={[
                   {
@@ -175,10 +165,10 @@ export default function TradeSettings() {
               }}
             >
               <Text variant="footnoteSm" color={colors.ink55}>
-                {money(CAP_MIN, { decimals: 0 })} · conservative
+                {money(CAP_MIN, { decimals: 0 })}
               </Text>
               <Text variant="footnoteSm" color={colors.ink55}>
-                {money(CAP_MAX, { decimals: 0 })} · max
+                {money(CAP_MAX, { decimals: 0 })}
               </Text>
             </View>
           </View>
