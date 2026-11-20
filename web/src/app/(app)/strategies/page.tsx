@@ -1,9 +1,10 @@
 "use client";
 /**
- * The Strategy Market on the web (2026-11-19): strategies people and their agents made, each with a sealed forward record
+ * The Strategy Market on the web (2026-11-20, v10): strategies people and their agents sell, each with a forward record
  * anchored on Solana and an honest luck score. Laid out as the copy-trading leaders lay out their lead-trader lists
- * (Binance, Bitget): what a receipt is, the top three on a podium, then every listing in one dense table that becomes
- * cards on a phone. Every row is a listing as `GET /market/strategies` returned it; the counts are sums over those rows.
+ * (Binance, Bitget): a compact header with the market's counts and Sell, a filter bar (market, verdict, sealed or open,
+ * verified on Solana), then every listing in one dense table with its live return beside its backtest, that becomes
+ * cards on a phone. Rows are `GET /market/strategies`; each row's Verified badge is its own `/verify` answer.
  *
  * Sort, filters and search live in the URL, so a view can be shared.
  */
@@ -14,14 +15,13 @@ import { Icon } from "@/components/Icon";
 import { VenueLogo } from "@/components/VenueLogo";
 import { Button, Empty, Failure, Skeleton, cx } from "@/components/ui";
 import { shortAddress } from "@/lib/format";
-import { useApi } from "@/lib/useApi";
+import { useApi, useApiKeys } from "@/lib/useApi";
 import {
   KINDS,
   PLAIN,
   SORTS,
   VERDICTS,
   day,
-  daysLive,
   daysShort,
   instrumentSymbol,
   isKind,
@@ -36,12 +36,12 @@ import {
   searchRows,
   serverSort,
   sideText,
-  sortFigure,
   worstDrawdown,
   type InstrumentKind,
   type ListedStrategy,
   type MarketSort,
   type Verdict,
+  type Verification,
 } from "@/lib/strategies";
 import { KEYS, market, useLogos } from "@/components/strategy/api";
 import { Chips, InstrumentMark, Page, RankMark, VerdictBadge, VerdictMedal } from "@/components/strategy/parts";
@@ -60,6 +60,8 @@ function Market() {
   const sort: MarketSort = isSort(params.get("sort")) ? (params.get("sort") as MarketSort) : DEFAULT_SORT;
   const kind = isKind(params.get("kind")) ? (params.get("kind") as InstrumentKind) : undefined;
   const verdict = isVerdict(params.get("verdict")) ? (params.get("verdict") as Verdict) : undefined;
+  const rulesView = params.get("rules") === "sealed" || params.get("rules") === "open" ? (params.get("rules") as "sealed" | "open") : "any";
+  const verifiedOnly = params.get("verified") === "1";
   const [q, setQ] = useState(params.get("q") ?? "");
   const [subscribing, setSubscribing] = useState<ListedStrategy | null>(null);
 
@@ -77,18 +79,33 @@ function Market() {
   const list = useApi(KEYS.list(ss, kind, verdict), () => market.list({ sort: ss, kind, verdict }), { refreshMs: 60_000 });
   // The whole market, unfiltered, for the receipts strip: it counts every listing, not just this view's.
   const all = useApi(KEYS.list("deflated_sharpe"), () => market.list({ sort: "deflated_sharpe" }), { refreshMs: 60_000 });
-  const rows = useMemo(() => searchRows(orderRows(list.data?.strategies ?? [], sort), q), [list.data, sort, q]);
+  const listed = useMemo(() => searchRows(orderRows(list.data?.strategies ?? [], sort), q).filter((r) => rulesView === "any" || (rulesView === "sealed") === r.sealed), [list.data, sort, q, rulesView]);
+  // Each listing's proof, recomputed by the server (`/verify`): the chain from genesis and its Solana anchors read back.
+  const proofs = useApiKeys(
+    useMemo(() => (all.data?.strategies ?? []).map((r) => KEYS.verify(r.id)), [all.data]),
+    (k) => market.verify(k.slice(KEYS.verify("").length)),
+    { staleMs: 300_000 },
+  );
+  const proofOf = useMemo(() => {
+    const m = new Map<string, Verification | "failed">();
+    (all.data?.strategies ?? []).forEach((r, i) => {
+      const x = proofs.snaps[i];
+      if (x?.data) m.set(r.id, x.data as Verification);
+      else if (x?.error) m.set(r.id, "failed");
+    });
+    return m;
+  }, [all.data, proofs.snaps]);
+  const rows = useMemo(() => (verifiedOnly ? listed.filter((r) => isVerified(proofOf.get(r.id))) : listed), [listed, verifiedOnly, proofOf]);
+  const verifiedCount = (all.data?.strategies ?? []).filter((r) => isVerified(proofOf.get(r.id))).length;
   const logos = useLogos(useMemo(() => [...(all.data?.strategies ?? []), ...rows].map((s) => instrumentSymbol(s.instrument.label, s.instrument.kind)), [all.data, rows]));
-  const narrowed = !!(kind || verdict || q.trim());
-  const podium = !narrowed && rows.length >= 3 ? rows.slice(0, 3) : [];
+  const narrowed = !!(kind || verdict || q.trim() || rulesView !== "any" || verifiedOnly);
   const sortMeta = SORTS.find((s) => s.value === sort)!;
 
   return (
     <Page>
-      <Hero all={all.data?.strategies} failed={!!all.error && !all.data} />
-      <Receipts all={all.data?.strategies} failed={!!all.error && !all.data} />
+      <Hero all={all.data?.strategies} failed={!!all.error && !all.data} verified={all.data ? verifiedCount : undefined} />
 
-      <section aria-labelledby="market-title" className="mt-6">
+      <section aria-labelledby="market-title" className="mt-5">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 id="market-title" className="text-[17px] font-semibold">
@@ -143,6 +160,7 @@ function Market() {
             <Chips
               label="What it trades"
               nowrap
+              className="shrink-0"
               value={kind ?? "all"}
               onChange={(v) => setParam({ kind: v === "all" ? undefined : v })}
               items={[
@@ -166,10 +184,35 @@ function Market() {
             <Chips
               label="Luck verdict"
               nowrap
+              className="shrink-0"
               value={verdict ?? "any"}
               onChange={(v) => setParam({ verdict: v === "any" ? undefined : v })}
               items={[{ value: "any", label: "Any verdict" }, ...VERDICTS]}
             />
+            <span aria-hidden className="h-5 w-px shrink-0 bg-line-strong" />
+            <Chips
+              label="Rules"
+              nowrap
+              className="shrink-0"
+              value={rulesView}
+              onChange={(v) => setParam({ rules: v === "any" ? undefined : v })}
+              items={[
+                { value: "any", label: "Sealed or open" },
+                { value: "sealed", label: (<span className="inline-flex items-center gap-1"><Icon name="lock" size={12} /> Sealed</span>) },
+                { value: "open", label: "Open rules" },
+              ]}
+            />
+            <button
+              type="button"
+              aria-pressed={verifiedOnly}
+              onClick={() => setParam({ verified: verifiedOnly ? undefined : "1" })}
+              className={cx(
+                "xs-press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors",
+                verifiedOnly ? "bg-select text-ink" : "bg-chip text-ink-2 hover:bg-[#28282d] hover:text-ink",
+              )}
+            >
+              <Icon name="check" size={12} strokeWidth={2.4} /> Verified on Solana
+            </button>
           </div>
         </div>
 
@@ -204,8 +247,7 @@ function Market() {
           </div>
         ) : (
           <>
-            {podium.length === 3 && <Podium rows={podium} sort={sort} logos={logos} onSubscribe={setSubscribing} />}
-            <Table rows={rows} sort={sort} logos={logos} onSubscribe={setSubscribing} podium={podium.length} />
+            <Table rows={rows} sort={sort} logos={logos} onSubscribe={setSubscribing} proofOf={proofOf} />
             <p className="mt-3 text-[12px] leading-relaxed text-faint">
               {`${rows.length} of ${list.data.total} listed · Past results are no promise`}
             </p>
@@ -227,7 +269,45 @@ function Market() {
   );
 }
 
-function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
+/** A verification that the server recomputed and whose newest anchor matched on Solana. */
+function isVerified(v: Verification | "failed" | undefined): boolean {
+  return !!v && v !== "failed" && v.ok && v.anchorState === "verified";
+}
+
+/** The listing's proof as one small badge: verified on Solana, chained but not anchored yet, or a mismatch. */
+function ProofBadge({ v }: { v: Verification | "failed" | undefined }) {
+  if (!v) return <span className="skeleton inline-block h-[18px] w-16 rounded" />;
+  if (v === "failed") return null;
+  if (isVerified(v))
+    return (
+      <span className="inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded bg-select px-1.5 text-[11px] font-medium text-ink" title={v.verdict}>
+        <Icon name="check" size={10} strokeWidth={2.6} /> Verified
+      </span>
+    );
+  if (!v.chain.ok || v.anchorState === "mismatch")
+    return (
+      <span className="inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded bg-down/10 px-1.5 text-[11px] font-medium text-down" title={v.verdict}>
+        <Icon name="alert" size={10} /> Mismatch
+      </span>
+    );
+  return (
+    <span className="inline-flex h-[18px] shrink-0 items-center whitespace-nowrap rounded bg-white/[0.06] px-1.5 text-[11px] font-medium text-mute" title={v.verdict}>
+      {v.anchorState === "none" ? "Not anchored yet" : "Anchor unreadable"}
+    </span>
+  );
+}
+
+function RulesBadge({ sealed }: { sealed: boolean }) {
+  return (
+    <span className="inline-flex h-[18px] shrink-0 items-center gap-1 whitespace-nowrap rounded bg-white/[0.06] px-1.5 text-[11px] font-medium text-ink-2" title={sealed ? PLAIN.sealed : "Anyone can read these rules"}>
+      {sealed && <Icon name="lock" size={10} />}
+      {sealed ? "Sealed" : "Open"}
+    </span>
+  );
+}
+
+/** The market's header: its name, its counts in one row, and the way to sell or see your own. */
+function Hero({ all, failed, verified }: { all?: ListedStrategy[]; failed: boolean; verified?: number }) {
   const r = all ? receipts(all) : null;
   const stat = (label: string, value: number | string | undefined) => (
     <div className="min-w-0">
@@ -244,101 +324,30 @@ function Hero({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
     </div>
   );
   return (
-    <section className="relative overflow-hidden rounded-panel bg-panel">
-      <div aria-hidden className="pointer-events-none absolute -right-20 -top-32 h-80 w-[520px] rounded-full bg-white/[0.04] blur-3xl" />
-      <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-center">
+    <section className="flex flex-col gap-5 border-b border-line pb-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex min-w-0 items-center gap-4">
+        <img src="/art/scenes/strategy-market.png" alt="" width={72} height={72} className="pop-in hidden h-[72px] w-[72px] shrink-0 object-contain sm:block" />
         <div className="min-w-0">
-          <h1 className="max-w-[620px] text-[26px] font-semibold leading-[1.15] tracking-tight sm:text-[32px]">Strategy market</h1>
-          <p className="mt-1.5 text-[15px] text-ink-2">Follow strategies with receipts</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link href="/strategies/new" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-btn px-5 text-[14px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60 focus-visible:ring-offset-2 focus-visible:ring-offset-panel">
-              <Icon name="plus" size={16} /> List a strategy
-            </Link>
-            <Link href="/strategies/me" className="xs-press inline-flex h-11 items-center gap-1.5 rounded-full bg-chip px-5 text-[14px] font-semibold text-ink transition-colors hover:bg-[#28282d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender/60">
-              My strategies and earnings
-            </Link>
-          </div>
-          <dl className="mt-6 grid max-w-[620px] grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-4">
-            {stat("Listed", r?.listed)}
-            {stat("Subscribers", r?.subscribers)}
-            {stat("Closed trades, live", r?.closedTrades)}
-            {stat("Longest live record", r ? (r.longestLiveDays > 0 ? daysShort(r.longestLiveDays) : "—") : undefined)}
-          </dl>
-        </div>
-        <div className="xs-pop mx-auto hidden lg:block">
-          <img src="/art/scenes/strategy-market.png" alt="" width={240} height={240} className="xs-float h-[240px] w-[240px] object-contain" />
+          <h1 className="text-[26px] font-semibold leading-tight tracking-tight">Strategy market</h1>
+          <p className="mt-0.5 text-[13px] text-mute">Copy strategies with real backtests and a live record on Solana</p>
         </div>
       </div>
-    </section>
-  );
-}
-
-/** What a receipt is, in three parts: a title each, then the counts over the whole market. */
-function Receipts({ all, failed }: { all?: ListedStrategy[]; failed: boolean }) {
-  const r = all ? receipts(all) : null;
-  const n = (v: number | undefined, word: string, plural = `${word}s`) =>
-    r && v !== undefined ? (
-      <span className="whitespace-nowrap">
-        <b className="num font-semibold text-ink">{v}</b> {v === 1 ? word : plural}
-      </span>
-    ) : failed ? (
-      <span className="whitespace-nowrap">— {plural}</span>
-    ) : (
-      <Skeleton className="inline-block h-4 w-16 align-middle" />
-    );
-  const tiles = [
-    {
-      key: "live",
-      mark: (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-select text-ink">
-          <Icon name="pulse" size={18} />
-        </span>
-      ),
-      title: "Live record",
-      counts: (
-        <>
-          {n(r?.live, "strategy live", "strategies live")} · {n(r?.signals, "trade signal")} · {n(r?.closedTrades, "closed trade")}
-        </>
-      ),
-    },
-    {
-      key: "luck",
-      mark: (
-        <span className="flex shrink-0 -space-x-3">
-          {(["robust", "fragile", "likely luck"] as const).map((v) => (
-            <VerdictMedal key={v} verdict={v} size={32} />
-          ))}
-        </span>
-      ),
-      title: "Luck score",
-      counts: (
-        <>
-          {n(r?.verdicts.robust, "robust", "robust")} · {n(r?.verdicts.fragile, "fragile", "fragile")} · {n(r?.verdicts["likely luck"], "likely luck", "likely luck")}
-        </>
-      ),
-    },
-    {
-      key: "proof",
-      mark: <img src="/art/scenes/l-receipts.png" alt="" width={44} height={44} className="xs-pop -my-1 h-11 w-11 shrink-0 object-contain" />,
-      title: "Proof",
-      counts: (
-        <>
-          {n(r?.committed, "sealed rule set")}
-        </>
-      ),
-    },
-  ];
-  return (
-    <section aria-label="What a receipt is" className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-3">
-      {tiles.map((t, i) => (
-        <div key={t.key} className={cx("flex gap-3.5 rounded-panel bg-panel p-4", rise(i).className)} style={rise(i).style}>
-          {t.mark}
-          <div className="min-w-0">
-            <p className="text-[14px] font-semibold">{t.title}</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-mute">{t.counts}</p>
-          </div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-8">
+        <dl className="grid grid-cols-4 gap-x-6">
+          {stat("Listed", r?.listed)}
+          {stat("Copying", r?.subscribers)}
+          {stat("Live trades", r?.closedTrades)}
+          {stat("Verified", r && verified !== undefined ? `${verified}/${r.listed}` : undefined)}
+        </dl>
+        <div className="flex shrink-0 gap-2">
+          <Link href="/strategies/new" className="xs-press inline-flex h-10 items-center gap-1.5 rounded-full bg-btn px-4 text-[13px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover">
+            <Icon name="plus" size={15} /> Sell a strategy
+          </Link>
+          <Link href="/strategies/me" className="xs-press inline-flex h-10 items-center gap-1.5 rounded-full bg-chip px-4 text-[13px] font-semibold text-ink transition-colors hover:bg-[#28282d]">
+            My strategies
+          </Link>
         </div>
-      ))}
+      </div>
     </section>
   );
 }
@@ -358,100 +367,10 @@ function SubscribeButton({ s, onSubscribe, className }: { s: ListedStrategy; onS
         e.stopPropagation();
         onSubscribe(s);
       }}
-      aria-label={`Subscribe to ${s.title}`}
+      aria-label={`Copy ${s.title}`}
     >
-      Subscribe
+      Copy
     </Button>
-  );
-}
-
-const PLACE_ORDER = [1, 0, 2];
-
-function Podium({
-  rows,
-  sort,
-  logos,
-  onSubscribe,
-}: {
-  rows: ListedStrategy[];
-  sort: MarketSort;
-  logos: Record<string, string | null>;
-  onSubscribe: (s: ListedStrategy) => void;
-}) {
-  const by = SORTS.find((s) => s.value === sort)!.label.toLowerCase();
-  return (
-    <section aria-label={`Top three by ${by}`} className="mt-4">
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:items-end">
-        {PLACE_ORDER.map((i) => {
-          const s = rows[i]!;
-          const place = i + 1;
-          const fig = sortFigure(s, sort);
-          const first = place === 1;
-          return (
-            <article
-              key={s.id}
-              className={cx(
-                "xs-lift xs-rise group relative isolate flex flex-col overflow-hidden rounded-panel bg-panel p-4 hover:bg-[#141417]",
-                first ? "md:order-2 md:pb-6 md:pt-6" : place === 2 ? "md:order-1" : "md:order-3",
-                place === 1 ? "order-1" : place === 2 ? "order-2" : "order-3",
-              )}
-              style={{ ["--xs-i" as string]: place - 1 }}
-            >
-              {first && <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-48 w-72 -translate-x-1/2 rounded-full bg-white/[0.04] blur-3xl" />}
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={44} />
-                  <div className="min-w-0">
-                    <Link href={`/strategies/${encodeURIComponent(s.id)}`} className="line-clamp-2 text-[14px] font-semibold leading-snug after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-within:underline">
-                      {s.title}
-                    </Link>
-                    <p className="mt-0.5 truncate text-[12px] text-mute">{`${s.instrument.label} · ${s.timeframe} · ${s.side} · ${s.author.isYou ? "by you" : `by ${s.author.wallet ?? "unknown"}`}`}</p>
-                  </div>
-                </div>
-                <RankMark place={place} size={first ? 48 : 40} />
-              </div>
-              <div className="mt-5 flex items-end justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[12px] text-mute">{fig.label}</p>
-                  <p className={cx("num mt-0.5 text-[30px] font-semibold leading-none tracking-tight", fig.tone === "up" ? "text-up" : fig.tone === "down" ? "text-down" : "text-ink")}>{fig.n !== undefined && fig.fmt ? <Ticker value={fig.n} format={fig.fmt} /> : fig.value}</p>
-                </div>
-                {s.luck && (
-                  <span className="flex items-center gap-2">
-                    <VerdictBadge verdict={s.luck.verdict} />
-                    <VerdictMedal verdict={s.luck.verdict} size={34} />
-                  </span>
-                )}
-              </div>
-              <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-[12px]">
-                {sort !== "forward_return" ? (
-                  <div>
-                    <dt className="text-mute">Live</dt>
-                    <dd className={cx("num mt-0.5 font-medium", tone(s.forward.returnPct))}>{returnPct(s.forward.returnPct)}</dd>
-                  </div>
-                ) : (
-                  <div>
-                    <dt className="text-mute">Skill score</dt>
-                    <dd className="num mt-0.5 font-medium">{s.luck ? ratio(s.luck.deflatedSharpe) : "—"}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="text-mute">Closed trades</dt>
-                  <dd className="num mt-0.5 font-medium">{s.forward.closedTrades}</dd>
-                </div>
-                <div>
-                  <dt className="text-mute">Live</dt>
-                  <dd className="num mt-0.5 font-medium">{daysShort(s.forward.daysLive)}</dd>
-                </div>
-              </dl>
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-[13px] font-medium text-ink-2">{priceShort(s.price)}</span>
-                <SubscribeButton s={s} onSubscribe={onSubscribe} className="relative z-10 h-9 px-4 text-[13px]" />
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
   );
 }
 
@@ -460,45 +379,46 @@ function Table({
   sort,
   logos,
   onSubscribe,
-  podium,
+  proofOf,
 }: {
   rows: ListedStrategy[];
   sort: MarketSort;
   logos: Record<string, string | null>;
   onSubscribe: (s: ListedStrategy) => void;
-  /** How many rows the podium above already shows; the phone's cards start after them, the table ranks them all. */
-  podium: number;
+  proofOf: Map<string, Verification | "failed">;
 }) {
   const router = useRouter();
   const open = (s: ListedStrategy) => router.push(`/strategies/${encodeURIComponent(s.id)}`);
-  const rest = rows.slice(podium);
+  const rest = rows;
   const th = "px-2.5 font-normal whitespace-nowrap";
   const active = (k: MarketSort | MarketSort[]) => ((Array.isArray(k) ? k : [k]).includes(sort) ? "text-ink" : "");
   return (
-    <section aria-label="Every listing" className={cx("mt-2 overflow-hidden rounded-panel bg-panel", rest.length === 0 && "hidden md:block")}>
+    <section aria-label="Every listing" className="mt-3 overflow-hidden rounded-panel bg-panel">
       {/* A table at desktop, Hyperliquid-dense. */}
-      <div className="scroll hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[1040px] text-[12px]">
+      <div className="scroll relative hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[860px] text-[12px]">
           <thead className="text-left text-mute">
             <tr className="h-10 border-b border-line">
               <th className={cx(th, "w-12 pl-4")}>#</th>
               <th className={th}>Strategy</th>
-              <th className={th}>Author</th>
-              <th className={cx(th, active(["newest", "days_live"]))}>Live since</th>
+              <th className={cx(th, "hidden xl:table-cell")}>Author</th>
               <th className={cx(th, "text-right", active("forward_return"))} title={PLAIN.forward}>
                 Live return
               </th>
-              <th className={cx(th, "text-right")}>Closed trades</th>
+              <th className={cx(th, "text-right")} title={PLAIN.backtest}>
+                Backtest
+              </th>
+              <th className={cx(th, "hidden text-right xl:table-cell", active(["newest", "days_live"]))}>Live for</th>
               <th className={cx(th, "text-right", active("deflated_sharpe"))} title={PLAIN.deflatedSharpe}>
                 Skill score
               </th>
               <th className={cx(th, "text-right", active("drawdown"))} title={PLAIN.drawdown}>
                 Max drawdown
               </th>
-              <th className={cx(th, "text-right", active("subscribers"))}>Subscribers</th>
+              <th className={cx(th, "text-right", active("subscribers"))}>Copying</th>
               <th className={cx(th, "text-right")}>Price</th>
               <th className={cx(th, "pr-4")}>
-                <span className="sr-only">Subscribe</span>
+                <span className="sr-only">Copy</span>
               </th>
             </tr>
           </thead>
@@ -527,28 +447,32 @@ function Table({
                         </Link>
                         {s.luck && <VerdictMedal verdict={s.luck.verdict} size={20} />}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-mute">
+                      <div className="mt-1 flex items-center gap-1.5 text-[11px] text-mute">
+                        <ProofBadge v={proofOf.get(s.id)} />
+                        <RulesBadge sealed={s.sealed} />
                         <VerdictBadge verdict={s.luck?.verdict} />
-                        <span className="truncate">{`${s.instrument.label} · ${s.timeframe} · ${sideText(s.side)} · ${s.sealed ? "sealed" : "open"} rules`}</span>
+                        <span className="truncate">{`${s.instrument.label} · ${s.timeframe} · ${sideText(s.side)}`}</span>
                       </div>
                     </div>
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-2.5">
+                <td className="hidden whitespace-nowrap px-2.5 xl:table-cell">
                   <span className="num text-ink-2">{s.author.isYou ? "You" : s.author.wallet ? shortAddress(s.author.wallet) : "—"}</span>
                   {s.author.agent && <span className="ml-1.5 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] text-mute">agent</span>}
                 </td>
-                <td className="whitespace-nowrap px-2.5">
-                  <div className="num text-ink-2">{day(s.firstListedAt)}</div>
-                  <div className="text-[11px] text-mute">{daysLive(s.forward.daysLive)}</div>
-                </td>
                 <td className="whitespace-nowrap px-2.5 text-right">
                   <div className={cx("num text-[13px] font-semibold", tone(s.forward.returnPct))}>{returnPct(s.forward.returnPct)}</div>
-                  {s.forward.open && <div className="text-[11px] text-mute">open {s.forward.open.side}</div>}
+                  <div className="num text-[11px] text-mute">
+                    {s.forward.closedTrades} closed{s.forward.open ? ` · open ${s.forward.open.side}` : ""}
+                  </div>
                 </td>
-                <td className="num whitespace-nowrap px-2.5 text-right">
-                  <div>{s.forward.closedTrades}</div>
-                  {s.forward.hitRatePct !== null && <div className="text-[11px] text-mute">{`${plainPct(s.forward.hitRatePct, 0)} hit`}</div>}
+                <td className="whitespace-nowrap px-2.5 text-right">
+                  <div className={cx("num text-[13px]", s.backtest ? tone(s.backtest.metrics.totalReturnPct) : "text-mute")}>{s.backtest ? returnPct(s.backtest.metrics.totalReturnPct) : "—"}</div>
+                  <div className="num text-[11px] text-mute">{s.backtest ? `${s.backtest.metrics.trades} trades · ${s.backtest.range.bars} bars` : "Not run"}</div>
+                </td>
+                <td className="hidden whitespace-nowrap px-2.5 text-right xl:table-cell">
+                  <div className="num text-ink-2">{daysShort(s.forward.daysLive)}</div>
+                  <div className="text-[11px] text-mute">since {day(s.firstListedAt)}</div>
                 </td>
                 <td className="num px-2.5 text-right">{s.luck ? ratio(s.luck.deflatedSharpe) : "—"}</td>
                 <td className="num px-2.5 text-right">{plainPct(worstDrawdown(s))}</td>
@@ -566,7 +490,6 @@ function Table({
       {/* Cards on a phone, after the podium's three. */}
       {rest.length > 0 && (
         <>
-          {podium > 0 && <h3 className="border-b border-line px-4 py-3 text-[13px] font-semibold md:hidden">More strategies</h3>}
           <ul className="md:hidden">
             {rest.map((s, i) => (
               <li key={s.id} className={cx("relative border-b border-line px-4 py-4 last:border-b-0", rise(i + 3).className)} style={rise(i + 3).style}>
@@ -574,12 +497,14 @@ function Table({
                   <InstrumentMark label={s.instrument.label} kind={s.instrument.kind} logos={logos} size={42} />
                   <div className="min-w-0 flex-1">
                     <Link href={`/strategies/${encodeURIComponent(s.id)}`} className="line-clamp-2 text-[14px] font-semibold leading-snug after:absolute after:inset-0 after:content-['']">
-                      <span className="sr-only">{`Rank ${i + 1 + podium}: `}</span>
+                      <span className="sr-only">{`Rank ${i + 1}: `}</span>
                       {s.title}
                     </Link>
-                    <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-mute">
+                    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-mute">
+                      <ProofBadge v={proofOf.get(s.id)} />
+                      <RulesBadge sealed={s.sealed} />
                       <VerdictBadge verdict={s.luck?.verdict} />
-                      <span className="truncate">{`${s.instrument.label} · ${s.timeframe} · ${daysShort(s.forward.daysLive)} live`}</span>
+                      <span className="truncate">{`${s.instrument.label} · ${daysShort(s.forward.daysLive)} live`}</span>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
@@ -593,8 +518,8 @@ function Table({
                     <dd className="num mt-0.5 text-[13px] font-medium">{s.luck ? ratio(s.luck.deflatedSharpe) : "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-mute">Closed trades</dt>
-                    <dd className="num mt-0.5 text-[13px] font-medium">{s.forward.closedTrades}</dd>
+                    <dt className="text-mute">Backtest</dt>
+                    <dd className={cx("num mt-0.5 text-[13px] font-medium", s.backtest ? tone(s.backtest.metrics.totalReturnPct) : "")}>{s.backtest ? returnPct(s.backtest.metrics.totalReturnPct) : "—"}</dd>
                   </div>
                   <div>
                     <dt className="text-mute">Max drawdown</dt>
@@ -614,25 +539,10 @@ function Table({
   );
 }
 
-/** Skeletons in the final layout: the podium's three cards, then table rows. */
+/** Skeletons in the final layout: table rows. */
 function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading strategies">
-      <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-3 md:items-end">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className={cx("rounded-panel bg-panel p-4", i === 1 && "md:pb-6 md:pt-6")}>
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-11 w-11 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-3.5 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-              </div>
-            </div>
-            <Skeleton className="mt-6 h-7 w-24" />
-            <Skeleton className="mt-5 h-9 w-full" />
-          </div>
-        ))}
-      </div>
       <div className="mt-2 rounded-panel bg-panel p-4">
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
