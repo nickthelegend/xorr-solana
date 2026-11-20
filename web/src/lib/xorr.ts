@@ -7,7 +7,8 @@ const enc = encodeURIComponent;
 
 export const xorr = {
   // Markets
-  memeFeed: (kind: "trending" | "new") => api.get<T.MemeFeed>(`/memes/feed?kind=${kind}`),
+  memeFeed: (kind: "trending" | "new", page = 1) =>
+    api.get<T.MemeFeed>(`/memes/feed?kind=${kind}${page > 1 ? `&page=${page}` : ""}`),
   memeToken: (mint: string) => api.get<T.TokenPage>(`/memes/tokens/${enc(mint)}`),
   memeChart: (pool: string) => api.get<{ candles: number[][] }>(`/memes/pools/${enc(pool)}/chart`),
   memePresets: () => api.get<T.MemePresets>("/memes/presets"),

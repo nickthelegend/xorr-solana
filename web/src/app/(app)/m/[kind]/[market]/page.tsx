@@ -64,11 +64,14 @@ type Meta = {
   poolAddress?: string | null;
   info?: { data?: TokenInfo; error?: unknown; reload: () => void };
   safety?: TokenPage["safety"];
+  /** Ask the market's source again; `retrying` when the page already does so on its own. */
+  reload?: () => void;
+  retrying?: boolean;
 };
 
 function useMeme(mint: string): Meta {
-  const token = useApi(mint ? `meme:${mint}` : null, () => xorr.memeToken(mint), { refreshMs: 30_000 });
-  const info = useApi(mint ? `meme:info:${mint}` : null, () => xorr.memeInfo(mint), { staleMs: 600_000 });
+  const token = useApi(mint ? `meme:${mint}` : null, () => xorr.memeToken(mint), { refreshMs: 30_000, retryMs: 8_000 });
+  const info = useApi(mint ? `meme:info:${mint}` : null, () => xorr.memeInfo(mint), { staleMs: 600_000, retryMs: 10_000 });
   const trending = useMemeFeed("trending");
   const fresh = useMemeFeed("new");
   const pool = [...(trending.data?.pools ?? []), ...(fresh.data?.pools ?? [])].find((p) => p.mint === mint);
@@ -82,7 +85,17 @@ function useMeme(mint: string): Meta {
   return {
     ok: !!m || !!pool,
     loading: token.loading && !token.data && !pool,
-    error: token.error ?? (token.data && !m && !pool ? new Error(token.data.unavailable?.join(", ") || "GeckoTerminal has no market for this token") : undefined),
+    error:
+      token.error ??
+      (token.data && !m && !pool
+        ? new Error(
+            token.data.unavailable?.length
+              ? `${token.data.unavailable.join(", ")} unavailable right now (GeckoTerminal shares a small request budget). Asking again every 30s.`
+              : "GeckoTerminal has no market for this token",
+          )
+        : undefined),
+    reload: token.reload,
+    retrying: token.retryAt != null || (!!token.data && !m && !!token.data.unavailable?.length),
     name: m?.name ?? pool?.name ?? info.data?.mint ?? shortAddress(mint),
     symbol: m?.symbol ?? pool?.symbol ?? "",
     image: pool?.imageUrl ?? info.data?.image ?? null,
@@ -188,7 +201,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
       }
       return (await xorr.ohlc(chartKey!, DAYS[range])).rows;
     },
-    { refreshMs: 60_000, staleMs: 30_000 },
+    { refreshMs: 60_000, staleMs: 30_000, retryMs: kind === "memes" ? 10_000 : undefined },
   );
   const now = useNow();
   const rows = useMemo(() => {
@@ -230,7 +243,7 @@ function Chart({ kind, chartKey, label }: { kind: Kind; chartKey: string | null;
       </div>
       <div className="relative min-h-0 flex-1">
         {data.error && !data.data ? (
-          <Failure error={data.error} onRetry={data.reload} className="h-full" />
+          <Failure error={data.error} onRetry={data.reload} retrying={data.retryAt != null} className="h-full" />
         ) : data.loading && !data.data ? (
           <div className="flex h-full items-center justify-center">
             <Skeleton className="h-[70%] w-[92%]" />
@@ -457,7 +470,7 @@ function Terminal() {
         </div>
         {meta.error && !meta.ok ? (
           <div className="flex-1 overflow-hidden rounded-panel bg-panel">
-            <Failure error={meta.error} />
+            <Failure error={meta.error} onRetry={meta.reload} retrying={meta.retrying} />
             <div className="flex justify-center pb-6">
               <Link href="/" className="text-[12px] text-ink hover:underline">
                 Back to Discover

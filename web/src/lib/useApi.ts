@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
-type Snap<T> = { data?: T; error?: unknown; loading: boolean; at: number };
+type Snap<T> = { data?: T; error?: unknown; loading: boolean; at: number; fails?: number };
 type Entry = { snap: Snap<unknown>; promise?: Promise<void>; subs: Set<() => void> };
 
 const EMPTY: Snap<never> = { loading: false, at: 0 };
@@ -78,10 +78,10 @@ export function load<T>(key: string, fn: () => Promise<T>): Promise<void> {
     .then(
       (data) => {
         const at = Date.now();
-        set(key, { data, error: undefined, at, loading: false });
+        set(key, { data, error: undefined, at, loading: false, fails: 0 });
         keep(key, data, at);
       },
-      (error) => set(key, { error, at: Date.now(), loading: false }),
+      (error) => set(key, { error, at: Date.now(), loading: false, fails: (e.snap.fails ?? 0) + 1 }),
     )
     .finally(() => {
       e.promise = undefined;
@@ -113,12 +113,27 @@ export function clearApiCache() {
   }
 }
 
+/**
+ * How long to wait before asking again after `fails` failures in a row: `base`, doubling, at most a minute. A source
+ * that rate-limits (GeckoTerminal's shared budget answers 429 for a while) is asked again on its own, and less often the
+ * longer it keeps refusing.
+ */
+export function retryDelay(base: number, fails: number) {
+  return Math.min(60_000, base * 2 ** Math.max(0, fails - 1));
+}
+
 export function useApi<T>(
   key: string | null,
   fn: () => Promise<T>,
-  opts: { refreshMs?: number; staleMs?: number; persist?: number } = {},
-): { data?: T; error?: unknown; loading: boolean; reload: () => void; updatedAt: number } {
-  const { refreshMs, staleMs = 20_000, persist } = opts;
+  opts: {
+    refreshMs?: number;
+    staleMs?: number;
+    persist?: number;
+    /** After a failure, ask again on its own after this long (doubling per failure in a row, at most a minute). */
+    retryMs?: number;
+  } = {},
+): { data?: T; error?: unknown; loading: boolean; reload: () => void; updatedAt: number; retryAt: number | null } {
+  const { refreshMs, staleMs = 20_000, persist, retryMs } = opts;
   if (key && persist && typeof window !== "undefined") hydrate(key, persist);
   const fnRef = useRef(fn);
   useEffect(() => {
@@ -149,6 +164,12 @@ export function useApi<T>(
     }, refreshMs);
     return () => clearInterval(t);
   }, [key, refreshMs, staleMs]);
+  const retryAt = key && retryMs && snap.error && !snap.loading ? snap.at + retryDelay(retryMs, snap.fails ?? 1) : null;
+  useEffect(() => {
+    if (!key || retryAt == null) return;
+    const t = setTimeout(() => void load(key, () => fnRef.current()), Math.max(0, retryAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [key, retryAt]);
   const reload = useCallback(() => {
     if (key) void load(key, () => fnRef.current());
   }, [key]);
@@ -158,5 +179,69 @@ export function useApi<T>(
     loading: snap.loading || (!!key && snap.at === 0),
     reload,
     updatedAt: snap.at,
+    retryAt,
   };
+}
+
+const NO_SNAPS: Snap<never>[] = [];
+const listCache = new Map<string, { snaps: Snap<unknown>[] }>();
+
+/**
+ * Several keys of the same read at once (the pages of a feed), each cached, kept and refreshed like `useApi`. The list
+ * of answers keeps its identity until one of them changes, so a screen re-renders only then.
+ */
+export function useApiKeys<T>(
+  keys: readonly string[],
+  fn: (key: string) => Promise<T>,
+  opts: { staleMs?: number; persist?: number; retryMs?: number } = {},
+): { snaps: Snap<T>[]; reload: (key: string) => void } {
+  const { staleMs = 20_000, persist, retryMs } = opts;
+  const joined = keys.join("\n");
+  if (persist && typeof window !== "undefined") for (const k of keys) hydrate(k, persist);
+  const fnRef = useRef(fn);
+  useEffect(() => {
+    fnRef.current = fn;
+  });
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      const list = joined ? joined.split("\n") : [];
+      for (const k of list) entry(k).subs.add(cb);
+      return () => {
+        for (const k of list) entry(k).subs.delete(cb);
+      };
+    },
+    [joined],
+  );
+  const snaps = useSyncExternalStore(
+    subscribe,
+    () => {
+      if (!joined) return NO_SNAPS;
+      const now = joined.split("\n").map((k) => entry(k).snap);
+      const last = listCache.get(joined);
+      if (last && last.snaps.length === now.length && last.snaps.every((x, i) => x === now[i])) return last.snaps as Snap<T>[];
+      listCache.set(joined, { snaps: now });
+      return now as Snap<T>[];
+    },
+    () => NO_SNAPS,
+  );
+  useEffect(() => {
+    for (const k of joined ? joined.split("\n") : []) {
+      const e = entry(k);
+      if (!e.promise && (!e.snap.at || Date.now() - e.snap.at > staleMs)) void load(k, () => fnRef.current(k));
+    }
+  }, [joined, staleMs]);
+  // A page that failed is asked again on its own, backing off while the source keeps refusing.
+  const failed = snaps.map((x, i) => (x.error && !x.loading ? `${i}:${x.at}:${x.fails ?? 1}` : "")).join(",");
+  useEffect(() => {
+    if (!retryMs || !failed.replace(/,/g, "")) return;
+    const list = joined.split("\n");
+    const timers = list.flatMap((k) => {
+      const x = entry(k).snap;
+      if (!x.error || x.loading) return [];
+      return [setTimeout(() => void load(k, () => fnRef.current(k)), Math.max(0, x.at + retryDelay(retryMs, x.fails ?? 1) - Date.now()))];
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [failed, joined, retryMs]);
+  const reload = useCallback((k: string) => void load(k, () => fnRef.current(k)), []);
+  return { snaps, reload };
 }

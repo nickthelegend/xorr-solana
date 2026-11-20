@@ -78,6 +78,12 @@ body {
   letter-spacing: -0.01em;
 }
 
+/* A long list's row that the browser lays out and paints only near the viewport; the intrinsic size keeps the scrollbar honest. */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 116px;
+}
+
 /* Thin, dark scrollbars inside panels. */
 .scroll {
   scrollbar-width: thin;

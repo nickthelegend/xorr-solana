@@ -511,7 +511,20 @@ export function Empty({
 }
 
 /** A failure in the server's own words, with a retry; a Setup required read says exactly what is missing. */
-export function Failure({ error, onRetry, compact, className }: { error: unknown; onRetry?: () => void; compact?: boolean; className?: string }) {
+export function Failure({
+  error,
+  onRetry,
+  compact,
+  className,
+  retrying,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  compact?: boolean;
+  className?: string;
+  /** The read asks again on its own (useApi `retryAt`): say so, beside the manual retry. */
+  retrying?: boolean;
+}) {
   const f = describe(error);
   const setup = f.kind === "setup";
   if (compact)
@@ -521,8 +534,9 @@ export function Failure({ error, onRetry, compact, className }: { error: unknown
         <span className="min-w-0 break-words">
           <b className="font-semibold">{f.title}.</b> <span className="text-ink-2">{f.detail}</span>
         </span>
+        {retrying && !setup && <span className="live-dot ml-auto shrink-0 text-[11px] text-mute">Retrying</span>}
         {onRetry && !setup && (
-          <button type="button" onClick={onRetry} className="ml-auto shrink-0 text-ink-2 underline-offset-2 hover:underline">
+          <button type="button" onClick={onRetry} className={cx("shrink-0 text-ink-2 underline-offset-2 hover:underline", !retrying && "ml-auto")}>
             Retry
           </button>
         )}
@@ -541,6 +555,11 @@ export function Failure({ error, onRetry, compact, className }: { error: unknown
       )}
       <p className="text-[13px] font-semibold text-ink">{f.title}</p>
       <p className="max-w-md break-words text-[12px] leading-relaxed text-mute">{f.detail}</p>
+      {retrying && !setup && (
+        <p className="flex items-center gap-1.5 text-[11px] text-faint">
+          <span className="live-dot h-1.5 w-1.5 rounded-full bg-mute" /> Retrying on its own
+        </p>
+      )}
       {onRetry && !setup && (
         <Button className="mt-1" onClick={onRetry} icon="refresh">
           Try again

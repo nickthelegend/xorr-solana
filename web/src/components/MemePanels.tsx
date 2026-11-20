@@ -67,9 +67,9 @@ function Loading() {
 }
 
 export function PoolTape({ pool, symbol }: { pool: string | null; symbol: string }) {
-  const t = useApi(pool ? `trades:${pool}` : null, () => xorr.memeTrades(pool!), { refreshMs: 30_000, staleMs: 25_000 });
+  const t = useApi(pool ? `trades:${pool}` : null, () => xorr.memeTrades(pool!), { refreshMs: 30_000, staleMs: 25_000, retryMs: 10_000 });
   if (!pool) return <Empty icon="history" title="No pool for this token" />;
-  if (t.error && !t.data) return <Failure error={t.error} onRetry={t.reload} />;
+  if (t.error && !t.data) return <Failure error={t.error} onRetry={t.reload} retrying={t.retryAt != null} />;
   if (!t.data) return <Loading />;
   if (t.data.trades.length === 0) return <Empty icon="history" title="No trades in 24h" />;
   return (
@@ -100,9 +100,9 @@ export function PoolTape({ pool, symbol }: { pool: string | null; symbol: string
 }
 
 export function TopTraders({ pool }: { pool: string | null }) {
-  const t = useApi(pool ? `trades:${pool}` : null, () => xorr.memeTrades(pool!), { refreshMs: 30_000, staleMs: 25_000 });
+  const t = useApi(pool ? `trades:${pool}` : null, () => xorr.memeTrades(pool!), { refreshMs: 30_000, staleMs: 25_000, retryMs: 10_000 });
   if (!pool) return <Empty icon="users" title="No pool for this token" />;
-  if (t.error && !t.data) return <Failure error={t.error} onRetry={t.reload} />;
+  if (t.error && !t.data) return <Failure error={t.error} onRetry={t.reload} retrying={t.retryAt != null} />;
   if (!t.data) return <Loading />;
   if (t.data.topTraders.length === 0) return <Empty icon="users" title="No traders in 24h" />;
   return (
@@ -144,7 +144,7 @@ export function TopTraders({ pool }: { pool: string | null }) {
 }
 
 export function Holders({ mint, info }: { mint: string; info: TokenInfo | undefined }) {
-  const h = useApi(`holders:${mint}`, () => xorr.memeHolders(mint), { staleMs: 120_000 });
+  const h = useApi(`holders:${mint}`, () => xorr.memeHolders(mint), { staleMs: 120_000, retryMs: 10_000 });
   return (
     <div>
       {info?.holders && <Distribution h={info.holders} className="border-b border-line p-3" />}

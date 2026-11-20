@@ -2,14 +2,65 @@
 /** The live market lists, shared across pages through the read cache so each source is asked once per interval. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { majors, memeRow, stockRow, type MarketRow, type Timeframe } from "./markets";
-import type { WatchItem } from "./types";
-import { prime, useApi } from "./useApi";
+import type { MemePool, WatchItem } from "./types";
+import { prime, useApi, useApiKeys } from "./useApi";
 import { xorr } from "./xorr";
 
 // Public listings are kept in this browser (useApi `persist`), so a reload draws the last ones at once and refreshes
 // behind them; each list still carries its own observed-at time.
 export function useMemeFeed(kind: "trending" | "new") {
-  return useApi(`memes:${kind}`, () => xorr.memeFeed(kind), { refreshMs: kind === "new" ? 20_000 : 45_000, persist: 10 * 60_000 });
+  return useApi(`memes:${kind}`, () => xorr.memeFeed(kind), {
+    refreshMs: kind === "new" ? 20_000 : 45_000,
+    persist: 10 * 60_000,
+    retryMs: 8_000,
+  });
+}
+
+/** The server serves pages 1-10 of each GeckoTerminal feed (`GET /memes/feed?page=`). */
+export const MEME_FEED_PAGES = 10;
+/** How many pages each feed has asked for in this tab, so going back to Trenches keeps the longer list. */
+const wantedPages = new Map<string, number>();
+
+/**
+ * A meme feed with more pages on demand: page 1 polls as `useMemeFeed` does; `loadMore()` asks for the next page (a
+ * column calls it as its end scrolls into view). Pages are cached and kept like page 1, one token per row across them,
+ * and a page GeckoTerminal refuses (its shared budget answers 429 for a while) is asked again on its own.
+ */
+export function useMemeFeedPaged(kind: "trending" | "new") {
+  const first = useMemeFeed(kind);
+  const [want, setWant] = useState(() => wantedPages.get(kind) ?? 1);
+  const keys = useMemo(() => Array.from({ length: want - 1 }, (_, i) => `memes:${kind}:p${i + 2}`), [kind, want]);
+  const more = useApiKeys(keys, (k) => xorr.memeFeed(kind, Number(k.slice(k.lastIndexOf("p") + 1))), {
+    staleMs: 5 * 60_000,
+    persist: 10 * 60_000,
+    retryMs: 12_000,
+  });
+  const pools = useMemo(() => {
+    const seen = new Set<string>();
+    const out: MemePool[] = [];
+    for (const page of [first.data?.pools, ...more.snaps.map((x) => x.data?.pools)])
+      for (const p of page ?? [])
+        if (!seen.has(p.mint)) {
+          seen.add(p.mint);
+          out.push(p);
+        }
+    return out;
+  }, [first.data, more.snaps]);
+  const last = more.snaps.at(-1);
+  const lastKey = keys.at(-1);
+  const loadingMore = !!last && !last.data && !last.error;
+  const moreError = last && !last.data && last.error ? last.error : null;
+  const done = want >= MEME_FEED_PAGES || (!!last?.data && last.data.pools.length === 0);
+  const ready = !!first.data && !loadingMore && !moreError && !done;
+  const loadMore = useCallback(() => {
+    if (!ready) return;
+    wantedPages.set(kind, want + 1);
+    setWant(want + 1);
+  }, [ready, kind, want]);
+  const reloadMore = useCallback(() => {
+    if (lastKey) more.reload(lastKey);
+  }, [lastKey, more]);
+  return { ...first, pools, pages: want, loadMore, loadingMore, moreError, reloadMore, done };
 }
 export function useXStocks() {
   return useApi("xstocks", xorr.xstocks, { refreshMs: 60_000, persist: 30 * 60_000 });

@@ -7,7 +7,7 @@
  * 5-minute closes from `/memes/sparklines`.
  */
 import Link from "next/link";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { MemeSpark, QuickBuyBox, TimeframeChips, tfLabel } from "@/components/MarketBits";
 import { SolGlyph } from "@/components/Shell";
@@ -19,9 +19,10 @@ import { activeAmount, useQuickBuy } from "@/lib/quickBuy";
 import type { MemePool } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { useNow } from "@/lib/useNow";
-import { useFavourites, useMemeFeed, useMemeSparks } from "@/lib/useMarkets";
+import { useFavourites, useMemeFeedPaged, useMemeSparks } from "@/lib/useMarkets";
 import { xorr } from "@/lib/xorr";
 import { THEME } from "@/lib/theme";
+import { describe } from "@/lib/errors";
 
 function safetyTone(p: MemePool) {
   if (p.safety.score == null) return "mute" as const;
@@ -51,7 +52,8 @@ const PoolCard = memo(
     return (
       <div
         className={cx(
-          "relative flex gap-3 border-b border-line px-3 py-2.5 transition-colors hover:bg-hover",
+          // Off-screen cards skip layout and paint (content-visibility), so a column of a few hundred pools scrolls as one of twenty.
+          "cv-card relative flex gap-3 border-b border-line px-3 py-2.5 transition-colors hover:bg-hover",
           isNew ? "flash-new" : flash === "up" ? "flash-up" : flash === "down" ? "flash-down" : null,
         )}
       >
@@ -146,6 +148,55 @@ const PoolCard = memo(
     (a.spark ?? []).join() === (b.spark ?? []).join(),
 );
 
+type More = {
+  onEnd: () => void;
+  loadingMore: boolean;
+  error: unknown;
+  reload: () => void;
+  done: boolean;
+};
+
+/**
+ * The column's end: asks for the next page as it scrolls into view (an IntersectionObserver on the column's own
+ * scroller), and says honestly what is happening there: loading, refused (in the source's words, retried on its own),
+ * or the end of the feed.
+ */
+function FeedEnd({ more, count }: { more: More; count: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { onEnd } = more;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && onEnd(), { root: el.closest(".scroll"), rootMargin: "600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onEnd]);
+  return (
+    <div ref={ref} className="px-3 py-3">
+      {more.loadingMore ? (
+        <div className="flex gap-3" aria-label="Loading more pools">
+          <Skeleton className="h-[60px] w-[60px]" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3.5 w-32" />
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-40" />
+          </div>
+        </div>
+      ) : more.error ? (
+        <p className="flex items-center justify-center gap-2 text-center text-[11px] text-mute">
+          <span className="live-dot h-1.5 w-1.5 shrink-0 rounded-full bg-warn" />
+          <span className="min-w-0">{describe(more.error).detail} · retrying</span>
+          <button type="button" onClick={more.reload} className="shrink-0 text-ink hover:underline">
+            Retry
+          </button>
+        </p>
+      ) : (
+        <p className="num text-center text-[11px] text-faint">{more.done ? `End of the feed · ${count} pools` : `${count} pools`}</p>
+      )}
+    </div>
+  );
+}
+
 function Column({
   title,
   icon,
@@ -154,8 +205,10 @@ function Column({
   loading,
   error,
   reload,
+  stale,
   empty,
   card,
+  more,
 }: {
   title: string;
   icon: IconName;
@@ -164,8 +217,10 @@ function Column({
   loading: boolean;
   error: unknown;
   reload: () => void;
+  stale?: boolean;
   empty: string;
   card: (p: MemePool) => React.ReactNode;
+  more: More;
 }) {
   return (
     <section aria-label={title} className="flex min-h-[420px] w-full min-w-0 flex-col rounded-panel bg-panel lg:min-h-0">
@@ -179,13 +234,17 @@ function Column({
           <button type="button" onClick={reload} className="ml-auto text-[11px] text-warn hover:underline" title="The last refresh failed; showing the previous list">
             Stale · retry
           </button>
+        ) : stale ? (
+          <span className="ml-auto text-[11px] text-warn" title="GeckoTerminal refused the last read; this is the last list it returned">
+            Stale
+          </span>
         ) : null}
       </header>
       <div className="scroll min-h-0 flex-1 overflow-y-auto">
         {error && pools.length === 0 ? (
           <Failure error={error} onRetry={reload} />
         ) : loading && pools.length === 0 ? (
-          Array.from({ length: 5 }).map((_, i) => (
+          Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex gap-3 border-b border-line p-3">
               <Skeleton className="h-[60px] w-[60px]" />
               <div className="flex-1 space-y-2">
@@ -195,10 +254,13 @@ function Column({
               </div>
             </div>
           ))
-        ) : pools.length === 0 ? (
+        ) : pools.length === 0 && !more.loadingMore ? (
           <Empty icon={icon} art="cat-memes" title={empty} />
         ) : (
-          pools.map(card)
+          <>
+            {pools.map(card)}
+            <FeedEnd more={more} count={pools.length} />
+          </>
         )}
       </div>
     </section>
@@ -206,8 +268,8 @@ function Column({
 }
 
 export default function TrenchesPage() {
-  const fresh = useMemeFeed("new");
-  const trending = useMemeFeed("trending");
+  const fresh = useMemeFeedPaged("new");
+  const trending = useMemeFeedPaged("trending");
   const presets = useApi("memes:presets", xorr.memePresets, { staleMs: 600_000 });
   const q = useQuickBuy();
   const amount = activeAmount(q, presets.data?.buySol);
@@ -218,15 +280,12 @@ export default function TrenchesPage() {
 
   const curve = useMemo(() => {
     const seen = new Set<string>();
-    return [...(fresh.data?.pools ?? []), ...(trending.data?.pools ?? [])]
+    return [...fresh.pools, ...trending.pools]
       .filter((p) => p.dex === "pump-fun" && (seen.has(p.pool) ? false : (seen.add(p.pool), true)))
       .sort((a, b) => (b.marketCapUsd ?? b.fdvUsd ?? 0) - (a.marketCapUsd ?? a.fdvUsd ?? 0));
-  }, [fresh.data, trending.data]);
+  }, [fresh.pools, trending.pools]);
 
-  const allPools = useMemo(
-    () => [...(fresh.data?.pools ?? []), ...(trending.data?.pools ?? [])].map((p) => p.pool),
-    [fresh.data, trending.data],
-  );
+  const allPools = useMemo(() => [...fresh.pools, ...trending.pools].map((p) => p.pool), [fresh.pools, trending.pools]);
   const sparks = useMemeSparks(allPools, tf);
   // Pools seen since the page first drew; one that appears after that is new and washes in. Derived from the previous
   // render's lists (React's pattern for it), so nothing waits for an effect.
@@ -255,8 +314,35 @@ export default function TrenchesPage() {
     />
   );
 
+  const freshMore = useMemo<More>(
+    () => ({ onEnd: fresh.loadMore, loadingMore: fresh.loadingMore, error: fresh.moreError, reload: fresh.reloadMore, done: fresh.done }),
+    [fresh.loadMore, fresh.loadingMore, fresh.moreError, fresh.reloadMore, fresh.done],
+  );
+  const trendingMore = useMemo<More>(
+    () => ({ onEnd: trending.loadMore, loadingMore: trending.loadingMore, error: trending.moreError, reload: trending.reloadMore, done: trending.done }),
+    [trending.loadMore, trending.loadingMore, trending.moreError, trending.reloadMore, trending.done],
+  );
+  // The curve column is drawn from both feeds, so its end asks both for their next page.
+  const curveMore = useMemo<More>(
+    () => ({
+      onEnd: () => {
+        fresh.loadMore();
+        trending.loadMore();
+      },
+      loadingMore: fresh.loadingMore || trending.loadingMore,
+      error: fresh.moreError ?? trending.moreError,
+      reload: () => {
+        fresh.reloadMore();
+        trending.reloadMore();
+      },
+      done: fresh.done && trending.done,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fresh.loadMore, trending.loadMore, fresh.loadingMore, trending.loadingMore, fresh.moreError, trending.moreError, fresh.reloadMore, trending.reloadMore, fresh.done, trending.done],
+  );
+
   const cols = [
-    { title: "New pairs", icon: "sparkle" as const, hint: "GeckoTerminal's newest Solana pools", pools: fresh.data?.pools ?? [], s: fresh, empty: "No new pools right now" },
+    { title: "New pairs", icon: "sparkle" as const, hint: "GeckoTerminal's newest Solana pools", pools: fresh.pools, s: fresh, stale: fresh.data?.stale, more: freshMore, empty: "No new pools right now" },
     {
       title: "On the pump curve",
       icon: "flame" as const,
@@ -270,9 +356,11 @@ export default function TrenchesPage() {
           trending.reload();
         },
       },
+      stale: fresh.data?.stale || trending.data?.stale,
+      more: curveMore,
       empty: "No pump-curve pools right now",
     },
-    { title: "Trending", icon: "pulse" as const, hint: "GeckoTerminal's trending Solana pools, in its order", pools: trending.data?.pools ?? [], s: trending, empty: "Nothing trending in the feed" },
+    { title: "Trending", icon: "pulse" as const, hint: "GeckoTerminal's trending Solana pools, in its order", pools: trending.pools, s: trending, stale: trending.data?.stale, more: trendingMore, empty: "Nothing trending in the feed" },
   ];
 
   return (
@@ -305,7 +393,7 @@ export default function TrenchesPage() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-3">
         {cols.map((c, i) => (
           <div key={c.title} className={cx("min-h-0 lg:flex", mobile === i ? "flex" : "hidden")}>
-            <Column title={c.title} icon={c.icon} hint={c.hint} pools={c.pools} loading={c.s.loading} error={c.s.error} reload={c.s.reload} empty={c.empty} card={card} />
+            <Column title={c.title} icon={c.icon} hint={c.hint} pools={c.pools} loading={c.s.loading} error={c.s.error} reload={c.s.reload} stale={c.stale} empty={c.empty} card={card} more={c.more} />
           </div>
         ))}
       </div>
