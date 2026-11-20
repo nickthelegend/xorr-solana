@@ -159,15 +159,16 @@ function BuyButton({ r, amount }: { r: MarketRow; amount: string | null }) {
   return (
     <Link
       href={href}
-      title={r.kind === "memes" ? `Open the ticket with ${amount ?? "no"} SOL filled in` : "Open the market ticket"}
-      className="relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-btn px-2.5 text-[12px] font-semibold text-btn-ink transition-colors hover:bg-btn-hover max-sm:h-11 max-sm:px-4 max-sm:text-[13px]"
+      title={r.kind === "memes" ? `Open the Buy ticket with ${amount ?? "no"} SOL filled in` : "Open the Buy ticket"}
+      aria-label={r.kind === "memes" ? `Buy ${r.symbol} with ${amount ?? "no"} SOL` : `Buy ${r.symbol}`}
+      className="press relative z-10 inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full bg-up px-2.5 text-[12px] font-semibold text-black transition-[filter] hover:brightness-110 max-sm:h-11 max-sm:px-4 max-sm:text-[13px]"
     >
       {r.kind === "memes" ? (
         <>
-          <Icon name="bolt" size={11} /> {amount ?? "0"} <SolGlyph size={9} />
+          <Icon name="bolt" size={11} /> Buy {amount ?? "0"} <SolGlyph size={9} />
         </>
       ) : (
-        "Trade"
+        "Buy"
       )}
     </Link>
   );

@@ -15,7 +15,7 @@ import type { Prepared, Receipt } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
-import { Button, InfoTip, Tabs, cx } from "./ui";
+import { Button, InfoTip, SideSwitch, Tabs, cx } from "./ui";
 import { VenueLogo, VenueName } from "./VenueLogo";
 
 const SLIPPAGE: Record<TicketKind, number> = { memes: 300, stocks: 50, perps: 50 };
@@ -27,6 +27,7 @@ export function OrderTicket({
   venues,
   maxLeverage,
   initialAmount,
+  initialSide = "buy",
 }: {
   kind: TicketKind;
   market: string;
@@ -34,9 +35,10 @@ export function OrderTicket({
   venues?: string[];
   maxLeverage?: number;
   initialAmount?: string | null;
+  initialSide?: Side;
 }) {
   const auth = useAuth();
-  const [side, setSide] = useState<Side>("buy");
+  const [side, setSide] = useState<Side>(initialSide);
   const [type, setType] = useState<"market" | "limit">("market");
   const [amount, setAmount] = useState(initialAmount ?? "");
   const [percent, setPercent] = useState<25 | 50 | 100>(100);
@@ -71,7 +73,7 @@ export function OrderTicket({
   const reviewed = prepared && preparedKey === orderKey ? prepared : null;
   const busy = stage === "preparing" || stage === "signing" || stage === "sending";
   const blocked = auth.cannotSign;
-  const buyWord = kind === "perps" ? (side === "buy" ? "Long" : "Short") : side === "buy" ? "Buy" : "Sell";
+  const buyWord = side === "buy" ? "Buy" : "Sell";
 
   async function review() {
     if (!built.ok || busy || blocked) return;
@@ -110,28 +112,7 @@ export function OrderTicket({
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setSide("buy")}
-          className={cx(
-            "h-9 rounded-md text-[13px] font-semibold transition-colors max-sm:h-11",
-            side === "buy" ? "bg-btn text-btn-ink" : "border border-line-strong text-ink-2 hover:text-ink",
-          )}
-        >
-          {kind === "perps" ? "Long" : "Buy"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setSide("sell")}
-          className={cx(
-            "h-9 rounded-md text-[13px] font-semibold transition-colors max-sm:h-11",
-            side === "sell" ? "bg-down text-white" : "border border-line-strong text-ink-2 hover:text-ink",
-          )}
-        >
-          {kind === "perps" ? "Short" : "Sell"}
-        </button>
-      </div>
+      <SideSwitch value={side} onChange={setSide} hint={kind === "perps" ? { buy: "Long", sell: "Short" } : undefined} />
 
       <div className="flex items-center justify-between border-b border-line">
         <Tabs kind="underline" value={type} onChange={setType} items={[{ value: "market", label: "Market" }, { value: "limit", label: "Limit" }]} />
@@ -285,8 +266,8 @@ export function OrderTicket({
                   <dd className="num">{(reviewed.priorityFeeLamports / 1e9).toFixed(6)} SOL</dd>
                 </div>
               </dl>
-              <Button kind="buy" size="lg" className="w-full" onClick={() => void confirm()} disabled={busy}>
-                Confirm and sign
+              <Button kind={side === "buy" ? "buy" : "sell"} size="lg" className="w-full" onClick={() => void confirm()} disabled={busy}>
+                Confirm {side === "buy" ? "Buy" : "Sell"} and sign
               </Button>
               <button type="button" onClick={() => { setPrepared(null); setStage("idle"); }} className="w-full text-center text-[12px] text-mute hover:text-ink">
                 Cancel
@@ -294,9 +275,9 @@ export function OrderTicket({
             </div>
           ) : (
             <Button
-              kind={side === "buy" ? "buy" : "danger"}
+              kind={side === "buy" ? "buy" : "sell"}
               size="lg"
-              className={cx("w-full", side === "sell" && "border-0 bg-down font-semibold text-white hover:brightness-110")}
+              className="w-full"
               disabled={!built.ok || busy || !!blocked}
               onClick={() => void review()}
             >

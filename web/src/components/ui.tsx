@@ -44,13 +44,15 @@ export function Wordmark({ height = 18, ground = THEME.bg, className }: { height
   );
 }
 
-type BtnKind = "primary" | "grey" | "ghost" | "outline" | "buy" | "danger";
+type BtnKind = "primary" | "grey" | "ghost" | "outline" | "buy" | "sell" | "danger";
 const BTN: Record<BtnKind, string> = {
   primary: "bg-btn text-btn-ink font-semibold hover:bg-btn-hover",
   grey: "bg-chip text-ink font-semibold hover:bg-[#28282d]",
   ghost: "text-ink-2 hover:text-ink hover:bg-white/5",
   outline: "border border-line-strong text-ink-2 hover:text-ink hover:bg-white/5",
-  buy: "bg-btn text-btn-ink font-semibold hover:bg-btn-hover",
+  /** The trade sides: Buy is green with black ink, Sell is red with white ink, on every ticket and quick-trade control. */
+  buy: "bg-up text-black font-semibold hover:brightness-110",
+  sell: "bg-down text-white font-semibold hover:brightness-110",
   danger: "border border-down/40 text-down hover:bg-down/10",
 };
 
@@ -82,6 +84,47 @@ export function Button({
       {icon && <Icon name={icon} size={size === "lg" ? 16 : 14} />}
       {children}
     </button>
+  );
+}
+
+/**
+ * The two trade sides as one segmented switch, as Binance and Hyperliquid draw it: the chosen side fills green (Buy, black
+ * ink) or red (Sell, white ink), the other stays a quiet grey. `hint` adds a small venue word after each side ("Long",
+ * "Short") where a perp venue needs it.
+ */
+export function SideSwitch({
+  value,
+  onChange,
+  hint,
+  className,
+}: {
+  value: "buy" | "sell";
+  onChange: (v: "buy" | "sell") => void;
+  hint?: { buy: string; sell: string };
+  className?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label="Side" className={cx("grid grid-cols-2 gap-1 rounded-full bg-white/[0.05] p-1", className)}>
+      {(["buy", "sell"] as const).map((s) => {
+        const on = value === s;
+        return (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(s)}
+            className={cx(
+              "press inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors max-sm:h-11",
+              on ? (s === "buy" ? "bg-up text-black" : "bg-down text-white") : "text-mute hover:text-ink",
+            )}
+          >
+            {s === "buy" ? "Buy" : "Sell"}
+            {hint && <span className={cx("text-[11px] font-medium", on ? "opacity-70" : "text-faint")}>{hint[s]}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

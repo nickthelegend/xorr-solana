@@ -119,10 +119,11 @@ const PoolCard = memo(
           </div>
           <Link
             href={`${marketHref("memes", p.mint)}${amount ? `?buy=${encodeURIComponent(amount)}` : ""}`}
-            title={`Open the ticket with ${amount ?? "no"} SOL filled in`}
-            className="relative z-10 mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-btn px-2 text-[11px] font-semibold text-btn-ink hover:bg-btn-hover max-sm:h-11 max-sm:px-3.5 max-sm:text-[13px]"
+            title={`Open the Buy ticket with ${amount ?? "no"} SOL filled in`}
+            aria-label={`Buy ${p.symbol} with ${amount ?? "no"} SOL`}
+            className="press relative z-10 mt-1 inline-flex h-6 items-center gap-1 rounded-full bg-up px-2 text-[11px] font-semibold text-black transition-[filter] hover:brightness-110 max-sm:h-11 max-sm:px-3.5 max-sm:text-[13px]"
           >
-            <Icon name="bolt" size={10} /> {amount ?? "0"} <SolGlyph size={8} />
+            <Icon name="bolt" size={10} /> Buy {amount ?? "0"} <SolGlyph size={8} />
           </Link>
         </div>
       </div>

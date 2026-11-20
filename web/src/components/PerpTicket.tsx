@@ -15,7 +15,7 @@ import { onboardingFrom, rankVenues, type Onboarding, type OnboardingStep } from
 import { useApi } from "@/lib/useApi";
 import { xorr } from "@/lib/xorr";
 import { Icon } from "./Icon";
-import { Button, InfoTip, Skeleton, cx } from "./ui";
+import { Button, InfoTip, SideSwitch, Skeleton, cx } from "./ui";
 import { VenueName } from "./VenueLogo";
 
 function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
@@ -75,9 +75,9 @@ function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
   );
 }
 
-export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverage?: number }) {
+export function PerpTicket({ market, maxLeverage, initialSide = "buy" }: { market: string; maxLeverage?: number; initialSide?: "buy" | "sell" }) {
   const auth = useAuth();
-  const [side, setSide] = useState<"long" | "short">("long");
+  const [side, setSide] = useState<"long" | "short">(initialSide === "sell" ? "short" : "long");
   const [usd, setUsd] = useState("10");
   const [leverage, setLeverage] = useState(2);
   const [slippage, setSlippage] = useState(50);
@@ -122,21 +122,7 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <div className="grid grid-cols-2 gap-1.5">
-        {(["long", "short"] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => setSide(s)}
-            className={cx(
-              "h-9 rounded-md text-[13px] font-semibold capitalize max-sm:h-11",
-              side === s ? (s === "long" ? "bg-btn text-btn-ink" : "bg-down text-white") : "border border-line-strong text-ink-2 hover:text-ink",
-            )}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <SideSwitch value={side === "long" ? "buy" : "sell"} onChange={(v) => setSide(v === "buy" ? "long" : "short")} hint={{ buy: "Long", sell: "Short" }} />
 
       <div className="overflow-hidden rounded-md border border-line-strong">
         <label className="flex h-10 items-center gap-2 bg-white/[0.03] px-3 max-sm:h-12">
@@ -242,8 +228,8 @@ export function PerpTicket({ market, maxLeverage }: { market: string; maxLeverag
       {onboarding ? (
         <Steps o={onboarding} onDone={() => quote.reload()} />
       ) : (
-        <Button size="lg" kind={side === "long" ? "buy" : "danger"} className={cx("w-full", side === "short" && "border-0 bg-down text-white hover:brightness-110")} disabled={!built.ok || !!busy || !!auth.cannotSign || !chosen} onClick={() => void place()}>
-          {busy === "prepare" ? "Preparing…" : busy === "sign" ? "Waiting for your signature…" : `${side === "long" ? "Long" : "Short"} ${market} ${leverage}×${chosen ? ` on ${label(chosen.venue)}` : ""}`}
+        <Button size="lg" kind={side === "long" ? "buy" : "sell"} className="w-full" disabled={!built.ok || !!busy || !!auth.cannotSign || !chosen} onClick={() => void place()}>
+          {busy === "prepare" ? "Preparing…" : busy === "sign" ? "Waiting for your signature…" : `${side === "long" ? "Buy" : "Sell"} ${market} ${leverage}× ${side}${chosen ? ` on ${label(chosen.venue)}` : ""}`}
         </Button>
       )}
       <p className="flex justify-center text-center text-[11px] text-faint">

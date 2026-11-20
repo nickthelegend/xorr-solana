@@ -386,6 +386,8 @@ function Terminal() {
   const stock = useStock(kind === "stocks" ? market : "");
   const perp = usePerp(kind === "perps" ? market : "");
   const meta = kind === "memes" ? meme : kind === "stocks" ? stock : perp;
+  // `?side=sell` (the bottom bar's Sell, or a link) opens the ticket on that side.
+  const side = search.get("side") === "sell" ? "sell" : "buy";
   const fav = useFavourites();
   const balance = useApi(kind === "memes" ? `meme:balance:${market}` : null, () => xorr.memeBalance(market), { refreshMs: 30_000 });
   const held = balance.data ? Number(balance.data.balanceRaw) / 10 ** balance.data.decimals : null;
@@ -484,16 +486,17 @@ function Terminal() {
       <aside id="ticket" className="scroll scroll-mt-[60px] overflow-hidden rounded-panel bg-panel lg:overflow-y-auto">
         {kind === "memes" && <WindowBar pool={meme.pool} />}
         {meta.ok && kind === "perps" ? (
-          <PerpTicket key={market} market={market} maxLeverage={meta.maxLeverage} />
+          <PerpTicket key={`${market}:${side}`} market={market} maxLeverage={meta.maxLeverage} initialSide={side} />
         ) : meta.ok ? (
           <OrderTicket
-            key={`${kind}:${market}`}
+            key={`${kind}:${market}:${side}`}
             kind={kind}
             market={market}
             symbol={meta.symbol.replace(/-PERP$/, "")}
             venues={meta.venues}
             maxLeverage={meta.maxLeverage}
             initialAmount={kind === "memes" ? search.get("buy") : null}
+            initialSide={side}
           />
         ) : meta.loading ? (
           <div className="space-y-2 p-3">
@@ -518,9 +521,12 @@ function Terminal() {
             {meta.headlineFormat ? <Ticker value={meta.headlineValue} format={meta.headlineFormat} /> : meta.headline}
           </div>
         </div>
-        <a href="#ticket" className="inline-flex h-11 items-center rounded-full bg-btn px-6 text-[14px] font-semibold text-btn-ink hover:bg-btn-hover">
-          {kind === "perps" ? "Trade" : kind === "memes" ? "Buy / Sell" : "Trade"}
-        </a>
+        <Link href="?side=buy#ticket" className="press inline-flex h-11 items-center rounded-full bg-up px-6 text-[14px] font-semibold text-black hover:brightness-110">
+          Buy
+        </Link>
+        <Link href="?side=sell#ticket" className="press inline-flex h-11 items-center rounded-full bg-down px-6 text-[14px] font-semibold text-white hover:brightness-110">
+          Sell
+        </Link>
       </div>
     )}
     </>
