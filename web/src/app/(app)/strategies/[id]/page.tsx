@@ -1,15 +1,17 @@
 "use client";
 /**
- * One Strategy Market listing on the web (2026-11-19), laid out as a lead-trader page (Binance, eToro) crossed with a
- * Composer strategy page: who made it and what it trades, the forward return as the one big figure, the forward record
- * beside the backtest, four stat tiles, then Trades / Luck / Costs / Proof. The right rail holds the subscribe action,
- * the luck verdict with its medallion, and the proof, which `GET /market/strategies/:id/verify` recomputes on demand.
+ * One Strategy Market listing (2026-11-20, v10), laid out as a lead-trader page (Binance, Bitget copy trading): who made
+ * it and what it trades, the live return as the one big figure, then four tabs. Overview: the live record beside the
+ * backtest, four stat tiles, the rules (or their sealed hash), the luck score and the costs. Backtest: pick a period
+ * and an amount on real candles, and re-run open rules your way. Live record: every signal and the proof, which
+ * `GET /market/strategies/:id/verify` recomputes on Verify. Subscribers: how many copy it, what it costs and the
+ * marketplace's share. The right rail holds Copy, the luck verdict and the proof.
  *
  * Every figure is the executor's (`GET /market/strategies/:id` and `/verify`); a part it did not send is said missing.
  */
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Button, CopyButton, Empty, Failure, InfoTip, Skeleton, cx } from "@/components/ui";
 import { ApiError } from "@/lib/errors";
@@ -19,13 +21,12 @@ import {
   PLAIN,
   PROOF_LABEL,
   VERDICT_LABEL,
-  VERDICT_MEANING,
-  anchorStatus,
   asReturnSeries,
+  creatorNet,
   day,
   dayTime,
   daysLive,
-  explorerTx,
+  feeSplit,
   instrumentSymbol,
   leverageOf,
   plainPct,
@@ -35,30 +36,32 @@ import {
   returnPct,
   shortHash,
   sideText,
-  signalLine,
   type BacktestReport,
-  type Metrics,
   type StrategyDetail,
   type Verification,
 } from "@/lib/strategies";
 import { KEYS, market, useLogos } from "@/components/strategy/api";
 import { EquityChart } from "@/components/strategy/EquityChart";
-import { Crumbs, Fact, InstrumentMark, Page, RuleChips, StatTile, VerdictBadge, VerdictMedal } from "@/components/strategy/parts";
+import { Crumbs, Fact, InstrumentMark, Page, RuleChips, VerdictBadge, VerdictMedal } from "@/components/strategy/parts";
+import { Playground } from "@/components/strategy/Playground";
+import { Costs, LuckTab, Proof, Trades } from "@/components/strategy/Record";
 import { SubscribeDialog } from "@/components/strategy/SubscribeDialog";
 import { SlidingTabs, Ticker } from "@/components/strategy/motion";
 
-type Tab = "trades" | "luck" | "costs" | "proof";
-const TABS: { value: Tab; label: string }[] = [
-  { value: "trades", label: "Trades" },
-  { value: "luck", label: "Luck" },
-  { value: "costs", label: "Costs" },
-  { value: "proof", label: "Proof" },
-];
+type Tab = "overview" | "backtest" | "live" | "subscribers";
+const TAB_VALUES: readonly Tab[] = ["overview", "backtest", "live", "subscribers"];
 
 const toneCls = (n: number | null | undefined) => (n == null || n === 0 ? "text-ink" : n > 0 ? "text-up" : "text-down");
-const toneOf = (n: number): "up" | "down" | "flat" => (n > 0 ? "up" : n < 0 ? "down" : "flat");
 
 export default function StrategyPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Strategy />
+    </Suspense>
+  );
+}
+
+function Strategy() {
   const { id: raw } = useParams<{ id: string }>();
   const id = decodeURIComponent(raw);
   const detail = useApi(KEYS.detail(id), () => market.get(id), { refreshMs: 60_000 });
@@ -84,22 +87,53 @@ export default function StrategyPage() {
 }
 
 function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const param = search.get("tab");
+  const tab: Tab = (TAB_VALUES as readonly string[]).includes(param ?? "") ? (param as Tab) : "overview";
   const logos = useLogos(useMemo(() => [instrumentSymbol(s.instrument.label, s.instrument.kind)], [s.instrument.label, s.instrument.kind]));
-  // Stamped with when it answered, so the Proof tab can say when the record was last checked.
+  // Stamped with when it answered, so the record can say when it was last checked.
   const verify = useApi(KEYS.verify(s.id), async () => ({ ...(await market.verify(s.id)), checkedAt: Date.now() }), { staleMs: 60_000 });
   const subs = useApi(KEYS.subscriptions, () => market.subscriptions("active"));
   const following = subs.data?.subscriptions.find((x) => x.strategyId === s.id && x.status === "active");
-  const [tab, setTab] = useState<Tab>("trades");
   const [subscribing, setSubscribing] = useState(false);
   const leverage = leverageOf(s);
   const fwd = s.forward;
   const traded = fwd.closedTrades > 0 || !!fwd.open;
   const bt = s.backtest;
 
+  function setTab(t: Tab) {
+    const q = new URLSearchParams(search.toString());
+    if (t === "overview") q.delete("tab");
+    else q.set("tab", t);
+    router.replace(`${pathname}${q.size ? `?${q.toString()}` : ""}`, { scroll: false });
+  }
   function openTab(t: Tab) {
     setTab(t);
     requestAnimationFrame(() => document.getElementById("strategy-tabs")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
   }
+
+  const tabs = [
+    { value: "overview" as const, label: "Overview" },
+    { value: "backtest" as const, label: "Backtest" },
+    {
+      value: "live" as const,
+      label: (
+        <>
+          Live record <span className="num text-[11px] text-faint">{s.signals.length}</span>
+        </>
+      ),
+    },
+    {
+      value: "subscribers" as const,
+      label: (
+        <>
+          Subscribers <span className="num text-[11px] text-faint">{s.subscribers}</span>
+        </>
+      ),
+    },
+  ];
 
   return (
     <Page>
@@ -119,68 +153,64 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
 
       <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-2">
-          <Curves s={s} />
-          <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-            <StatTile
-              label="Skill score"
-              tag="luck"
-              className="xs-rise"
-              value={s.luck ? <Ticker value={s.luck.deflatedSharpe} format={(n) => ratio(n)} /> : "—"}
-              sub={
-                s.luck ? (
-                  <span className="flex flex-wrap items-center gap-1.5">
-                    <VerdictBadge verdict={s.luck.verdict} />
-                    {`${s.luck.variantsTried} version${s.luck.variantsTried === 1 ? "" : "s"} tried`}
-                  </span>
-                ) : (
-                  "Not scored yet"
-                )
-              }
-            />
-            <StatTile
-              label="Closed trades"
-              tag="live"
-              className="xs-rise [--xs-i:1]"
-              value={String(fwd.closedTrades)}
-              sub={fwd.hitRatePct !== null ? `${plainPct(fwd.hitRatePct, 0)} hit · backtest ${bt?.metrics.trades ?? "—"}` : `None since listing · backtest ${bt?.metrics.trades ?? "—"}`}
-            />
-            <StatTile
-              label="Max drawdown"
-              className="xs-rise [--xs-i:2]"
-              tag={traded ? "live" : "backtest"}
-              value={traded ? plainPct(fwd.maxDrawdownPct) : bt ? plainPct(bt.metrics.maxDrawdownPct) : "—"}
-              sub={traded ? `Backtest ${bt ? plainPct(bt.metrics.maxDrawdownPct) : "—"}` : "Worst fall from a high"}
-            />
-            <StatTile
-              label="Win rate"
-              className="xs-rise [--xs-i:3]"
-              tag={fwd.hitRatePct !== null ? "live" : "backtest"}
-              value={fwd.hitRatePct !== null ? plainPct(fwd.hitRatePct, 0) : bt ? plainPct(bt.metrics.winRatePct, 0) : "—"}
-              sub={fwd.hitRatePct !== null ? `${fwd.wins} of ${fwd.closedTrades} won · backtest ${bt ? plainPct(bt.metrics.winRatePct, 0) : "—"}` : bt ? `Of ${bt.metrics.trades} backtest trades` : "No backtest"}
-            />
-          </div>
-
-          <section id="strategy-tabs" className="scroll-mt-20 overflow-hidden rounded-panel bg-panel">
-            <SlidingTabs label="Strategy details" idPrefix="strategy" items={TABS} value={tab} onChange={setTab} panelClassName="p-4 sm:p-5">
-              {tab === "trades" && <Trades s={s} />}
-              {tab === "luck" && <LuckTab s={s} />}
-              {tab === "costs" && <Costs bt={bt} />}
-              {tab === "proof" && <Proof v={verify.data} error={verify.error} loading={verify.loading} recheck={verify.reload} />}
+          <section id="strategy-tabs" className="scroll-mt-16 overflow-hidden rounded-panel bg-panel">
+            <SlidingTabs label="Strategy" idPrefix="strategy" items={tabs} value={tab} onChange={setTab} panelClassName="p-4 sm:p-5">
+              {tab === "overview" && (
+                <div className="space-y-6">
+                  <Curves s={s} />
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-4">
+                    <Figure
+                      label="Skill score"
+                      tag="luck"
+                      value={s.luck ? ratio(s.luck.deflatedSharpe) : "—"}
+                      sub={s.luck ? `${VERDICT_LABEL[s.luck.verdict]} · ${s.luck.variantsTried} tried` : "Not scored yet"}
+                    />
+                    <Figure label="Closed trades" tag="live" value={String(fwd.closedTrades)} sub={`Backtest ${bt?.metrics.trades ?? "—"}`} />
+                    <Figure
+                      label="Max drawdown"
+                      tag={traded ? "live" : "backtest"}
+                      value={traded ? plainPct(fwd.maxDrawdownPct) : bt ? plainPct(bt.metrics.maxDrawdownPct) : "—"}
+                      sub={traded ? `Backtest ${bt ? plainPct(bt.metrics.maxDrawdownPct) : "—"}` : "Worst fall from a high"}
+                    />
+                    <Figure
+                      label="Win rate"
+                      tag={fwd.hitRatePct !== null ? "live" : "backtest"}
+                      value={fwd.hitRatePct !== null ? plainPct(fwd.hitRatePct, 0) : bt ? plainPct(bt.metrics.winRatePct, 0) : "—"}
+                      sub={fwd.hitRatePct !== null ? `${fwd.wins} of ${fwd.closedTrades} won` : bt ? `Of ${bt.metrics.trades} backtest trades` : "No backtest"}
+                    />
+                  </div>
+                  <RulesBlock s={s} />
+                  <Divider title="Is it luck?" />
+                  <LuckTab s={s} />
+                  <Divider title="Costs and assumptions" />
+                  <Costs bt={bt} />
+                </div>
+              )}
+              {tab === "backtest" && <Playground s={s} />}
+              {tab === "live" && (
+                <div className="space-y-8">
+                  <Proof v={verify.data} error={verify.error} loading={verify.loading} recheck={verify.reload} />
+                  <div className="border-t border-line pt-6">
+                    <Trades s={s} />
+                  </div>
+                </div>
+              )}
+              {tab === "subscribers" && <Subscribers s={s} following={following ?? null} />}
             </SlidingTabs>
           </section>
-          {bt && <BacktestCard bt={bt} />}
+          {bt && tab === "overview" && <BacktestCard bt={bt} />}
           <MoreCard s={s} />
         </div>
 
         <aside className="min-w-0 space-y-2 lg:sticky lg:top-[64px] lg:self-start">
-          <div className="xs-rise">
+          <div className="rise-in">
             <SubscribeCard s={s} leverage={leverage} following={following ? { budget: following.budgetUsdc, auto: following.autoExecute, since: following.startedAt } : null} onSubscribe={() => setSubscribing(true)} />
           </div>
-          <div className="xs-rise [--xs-i:1]">
-            <LuckCard s={s} onOpen={() => openTab("luck")} />
+          <div className="rise-in [--i:1]">
+            <LuckCard s={s} onOpen={() => openTab("overview")} />
           </div>
-          <div className="xs-rise [--xs-i:2]">
-            <ProofCard v={verify.data} failed={!!verify.error && !verify.data} loading={verify.loading} onOpen={() => openTab("proof")} />
+          <div className="rise-in [--i:2]">
+            <ProofCard v={verify.data} failed={!!verify.error && !verify.data} loading={verify.loading} onOpen={() => openTab("live")} />
           </div>
         </aside>
       </div>
@@ -197,6 +227,133 @@ function Body({ s, reload }: { s: StrategyDetail; reload: () => void }) {
         />
       )}
     </Page>
+  );
+}
+
+/** One figure in the overview: a label with where it comes from, the number, one line under it. */
+function Figure({ label, tag, value, sub }: { label: string; tag: string; value: string; sub: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="flex items-center gap-1.5 text-[12px] text-mute">
+        {label}
+        <span className="rounded bg-white/[0.06] px-1 py-px text-[9px] font-medium uppercase tracking-[0.05em]">{tag}</span>
+      </p>
+      <p className="num mt-1 truncate text-[22px] font-semibold leading-tight">{value}</p>
+      <p className="mt-0.5 truncate text-[12px] text-mute">{sub}</p>
+    </div>
+  );
+}
+
+function Divider({ title }: { title: string }) {
+  return <h3 className="border-t border-line pt-6 text-[14px] font-semibold">{title}</h3>;
+}
+
+/** The rules where they can be read; for a sealed listing, the hash that proves they never change. */
+function RulesBlock({ s }: { s: StrategyDetail }) {
+  if (s.rules)
+    return (
+      <div className="space-y-3 border-t border-line pt-6">
+        <h3 className="flex items-center gap-2 text-[14px] font-semibold">
+          {s.author.isYou && s.sealed ? "Rules (only you see these)" : "Rules"}
+          {!s.sealed && <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-ink-2">Open</span>}
+        </h3>
+        <RuleChips rules={s.rules} />
+        {s.summary && <p className="text-[12px] leading-relaxed text-mute">{s.summary}</p>}
+      </div>
+    );
+  return (
+    <div className="flex items-start gap-3 border-t border-line pt-6">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raise text-ink">
+        <Icon name="lock" size={16} />
+      </span>
+      <div className="min-w-0 text-[12px] leading-relaxed text-mute">
+        <p className="flex items-center gap-1 text-[14px] font-semibold text-ink">
+          Sealed rules
+          <InfoTip label="About sealed rules" align="left">
+            {PLAIN.sealed}
+          </InfoTip>
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span>Rules hash</span>
+          <span className="num text-ink-2" title={s.commitment ?? undefined}>
+            {shortHash(s.commitment, 8, 6)}
+          </span>
+          {s.commitment && <CopyButton value={s.commitment} label="Copy the rules hash" />}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Who copies it: the count, what it costs and how the fee splits, the viewer's own copy and, for its author, earnings. */
+function Subscribers({ s, following }: { s: StrategyDetail; following: { budgetUsdc: number; autoExecute: boolean; startedAt: string; paperPnlUsdc: number; fees: { owedUsdc: number; settledUsdc: number } } | null }) {
+  const split = feeSplit(s.price, s.marketFeePct);
+  const earnings = useApi(s.author.isYou ? KEYS.earnings : null, market.earnings);
+  const mine = (earnings.data?.asCreator.byStrategy ?? []).filter((r) => r.strategyId === s.id);
+  const accrued = mine.reduce((a, r) => a + r.accruedUsdc, 0);
+  const settled = mine.reduce((a, r) => a + r.settledUsdc, 0);
+  const pct = earnings.data?.marketFeePct ?? s.marketFeePct;
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p className="text-[12px] text-mute">Copying it now</p>
+          <p className="num mt-1 text-[40px] font-semibold leading-none tracking-tight">{s.subscribers}</p>
+          <p className="mt-1.5 text-[12px] text-mute">{s.status === "listed" ? (s.firstListedAt ? `Listed ${day(s.firstListedAt)}` : "Listed") : "Not taking subscribers"}</p>
+        </div>
+        <img src="/art/scenes/follow.png" alt="" width={96} height={96} className="float pop-in h-24 w-24 object-contain" />
+      </div>
+
+      <div>
+        <h3 className="text-[14px] font-semibold">What it costs</h3>
+        <div className="mt-2">
+          <Fact label="Creator's price" value={priceLabel(s.price)} text />
+          {split && (
+            <>
+              <Fact label={`Marketplace fee (${split.pct}%)`} value={split.marketplace} text />
+              <Fact label="Creator keeps" value={split.creator} text />
+            </>
+          )}
+          <Fact label="Paid" value="Later, in USDC you sign" text last />
+        </div>
+      </div>
+
+      {following && (
+        <div>
+          <h3 className="text-[14px] font-semibold">Your copy</h3>
+          <div className="mt-2">
+            <Fact label="Budget" value={usd(following.budgetUsdc)} />
+            <Fact label="Signals" value={following.autoExecute ? "Run in your limits" : "Ask you first"} text />
+            <Fact label="Since" value={day(following.startedAt)} text />
+            <Fact label="Paper P&L" value={usd(following.paperPnlUsdc)} tone={following.paperPnlUsdc > 0 ? "up" : following.paperPnlUsdc < 0 ? "down" : undefined} />
+            <Fact label="Fees owed" value={usd(following.fees.owedUsdc)} last />
+          </div>
+          <Link href="/strategies/me?tab=following" className="mt-3 inline-flex h-11 items-center rounded-full bg-chip px-5 text-[14px] font-semibold text-ink hover:bg-[#28282d]">
+            Manage your copy
+          </Link>
+        </div>
+      )}
+
+      {s.author.isYou && (
+        <div>
+          <h3 className="text-[14px] font-semibold">Your earnings from it</h3>
+          {earnings.error ? (
+            <Failure error={earnings.error} onRetry={earnings.reload} compact className="mt-2" />
+          ) : !earnings.data ? (
+            <Skeleton className="mt-2 h-24" />
+          ) : (
+            <div className="mt-2">
+              <Fact label="Accrued, not yet paid" value={usd(accrued)} />
+              <Fact label="Settled to you" value={usd(settled)} />
+              {pct != null && <Fact label={`After the ${pct}% marketplace fee`} value={usd(creatorNet(accrued + settled, pct))} last />}
+              {pct == null && <Fact label="Subscribers paying" value={mine.reduce((a, r) => Math.max(a, r.subscribers), 0)} last />}
+            </div>
+          )}
+        </div>
+      )}
+
+      <p className="text-[11px] text-faint">Who copies a strategy stays private; only the count is public.</p>
+    </div>
   );
 }
 
@@ -277,11 +434,11 @@ function Hero({
               </Link>
             ) : following ? (
               <Link href="/strategies/me?tab=following" className="inline-flex h-11 items-center gap-1.5 rounded-full bg-select px-5 text-[14px] font-semibold text-ink hover:bg-white/[0.14]">
-                <Icon name="check" size={16} strokeWidth={2.2} /> Following
+                <Icon name="check" size={16} strokeWidth={2.2} /> Copying
               </Link>
             ) : s.status === "listed" ? (
-              <Button size="lg" className="xs-press px-6" onClick={onSubscribe}>
-                Subscribe<span className="hidden sm:inline"> · {priceLabel(s.price)}</span>
+              <Button size="lg" className="xs-press px-6" onClick={onSubscribe} icon="copy">
+                Copy<span className="hidden sm:inline"> · {priceLabel(s.price)}</span>
               </Button>
             ) : (
               <Button size="lg" kind="grey" disabled>
@@ -387,396 +544,6 @@ function Curves({ s }: { s: StrategyDetail }) {
   );
 }
 
-function Trades({ s }: { s: StrategyDetail }) {
-  const latest = useMemo(() => [...s.signals].reverse(), [s.signals]);
-  const [all, setAll] = useState(false);
-  const shown = all ? latest : latest.slice(0, 12);
-  const fwd = s.forward;
-  return (
-    <div className="space-y-6">
-      {s.rules ? (
-        <div className="space-y-3">
-          <h3 className="text-[14px] font-semibold">{s.author.isYou && s.sealed ? "Rules (only you see these)" : "Rules"}</h3>
-          <RuleChips rules={s.rules} />
-          {s.summary && <p className="text-[12px] leading-relaxed text-mute">{s.summary}</p>}
-        </div>
-      ) : (
-        <div className="flex items-start gap-3 rounded-xl bg-raise p-4">
-          <Icon name="lock" size={18} className="mt-0.5 shrink-0 text-ink" />
-          <div className="min-w-0 text-[12px] leading-relaxed text-mute">
-            <p className="flex items-center gap-1 text-[13px] font-semibold text-ink">
-              Sealed rules
-              <InfoTip label="About sealed rules" align="left">{PLAIN.sealed}</InfoTip>
-            </p>
-            <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span className="text-mute">Rules hash</span>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="num text-ink-2" title={s.commitment ?? undefined}>{shortHash(s.commitment, 8, 6)}</span>
-                {s.commitment && <CopyButton value={s.commitment} label="Copy the rules hash" />}
-              </span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {fwd.open && (
-        <div className="grid grid-cols-2 gap-3 rounded-xl bg-raise p-4 text-[12px] sm:grid-cols-4">
-          <div>
-            <p className="text-mute">Open position</p>
-            <p className="mt-0.5 font-semibold capitalize">{fwd.open.side}</p>
-          </div>
-          <div>
-            <p className="text-mute">Entry</p>
-            <p className="num mt-0.5 font-semibold">{usd(fwd.open.entryPrice)}</p>
-          </div>
-          <div>
-            <p className="text-mute">Mark</p>
-            <p className="num mt-0.5 font-semibold">{fwd.open.markPrice !== null ? usd(fwd.open.markPrice) : "No live mark"}</p>
-          </div>
-          <div>
-            <p className="text-mute">Unrealised</p>
-            <p className={cx("num mt-0.5 font-semibold", toneCls(fwd.open.unrealisedPct))}>{fwd.open.unrealisedPct !== null ? `${returnPct(fwd.open.unrealisedPct)} on margin` : "—"}</p>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <div className="mb-2 flex items-end justify-between gap-3">
-          <h3 className="text-[14px] font-semibold">The record</h3>
-          <span className="text-[12px] text-mute">
-            {s.signals.length} signal{s.signals.length === 1 ? "" : "s"} · latest first
-          </span>
-        </div>
-        {latest.length === 0 ? (
-          <p className="py-6 text-center text-[12px] text-mute">Nothing on the record yet</p>
-        ) : (
-          <ol className="divide-y divide-line">
-            {shown.map((sig) => (
-              <li key={sig.seq} className="flex min-h-[52px] items-center gap-3 py-2">
-                <span className="num w-9 shrink-0 text-[12px] text-faint">#{sig.seq}</span>
-                <span
-                  className={cx(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                    sig.kind === "entry" ? (sig.body.side === "short" ? "bg-down/10 text-down" : "bg-up/10 text-up") : sig.kind === "exit" ? "bg-white/[0.06] text-ink-2" : "bg-select text-ink",
-                  )}
-                >
-                  <Icon name={sig.kind === "entry" ? "arrowUpRight" : sig.kind === "exit" ? "close" : sig.kind === "listed" ? "check" : "dot"} size={14} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="num truncate text-[13px] font-medium">{signalLine(sig.kind, sig.body)}</p>
-                  <p className="num truncate text-[11px] text-mute">
-                    {dayTime(sig.at)} · <span title={sig.hash}>{shortHash(sig.hash, 8, 6)}</span>
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-        {latest.length > 12 && (
-          <button type="button" onClick={() => setAll(!all)} className="mt-2 h-11 text-[12px] font-medium text-ink hover:underline">
-            {all ? "Show the latest 12" : `Show all ${latest.length}`}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-const wfCols: { label: string; get: (m: Metrics) => ReactNode; tone?: (m: Metrics) => string }[] = [
-  { label: "Return", get: (m) => returnPct(m.totalReturnPct), tone: (m) => toneCls(m.totalReturnPct) },
-  { label: "Return per risk", get: (m) => ratio(m.sharpe) },
-  { label: "Max DD", get: (m) => plainPct(m.maxDrawdownPct) },
-  { label: "Win rate", get: (m) => plainPct(m.winRatePct, 0) },
-  { label: "Trades", get: (m) => m.trades },
-];
-
-function LuckTab({ s }: { s: StrategyDetail }) {
-  const luck = s.luck;
-  const wf = s.backtest?.walkForward;
-  if (!luck) return <Empty icon="target" title="Not scored for luck yet" />;
-  const why = luck.why.replace("{n}", String(luck.variantsTried));
-  return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-4">
-        <VerdictMedal verdict={luck.verdict} size={72} />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex items-center gap-1 text-[18px] font-semibold">
-              {VERDICT_LABEL[luck.verdict]}
-              <InfoTip label="Why this verdict" align="left">
-                {VERDICT_MEANING[luck.verdict]} {why}
-              </InfoTip>
-            </h3>
-            <span className="num inline-flex items-center gap-1 text-[12px] text-mute">
-              Skill score {ratio(luck.deflatedSharpe)}
-              <InfoTip label="What the skill score is">{PLAIN.deflatedSharpe}</InfoTip>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {wf && (
-        <div>
-          <h3 className="flex items-center gap-1 text-[14px] font-semibold">
-            Walk-forward
-            <InfoTip label="What walk-forward is" align="left">{PLAIN.walkForward}</InfoTip>
-          </h3>
-          <p className="num mt-0.5 text-[12px] text-mute">
-            Split {day(wf.splitAt)} · {wf.variantsSwept} versions tried · {wf.chosenIsAsWritten ? "best as written" : "best not as written"}
-          </p>
-          <div className="scroll mt-3 overflow-x-auto">
-            <table className="w-full min-w-[520px] text-[12px]">
-              <thead className="text-left text-mute">
-                <tr className="h-9 border-b border-line">
-                  <th className="pr-3 font-normal">Slice</th>
-                  {wfCols.map((c) => (
-                    <th key={c.label} className="px-3 text-right font-normal">
-                      {c.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    ["Tuned on the first 70%", wf.inSample],
-                    ["Run on the last 30% (unseen)", wf.outOfSample],
-                    ["As written, on the last 30%", wf.outOfSampleAsWritten],
-                  ] as const
-                ).map(([label, m]) => (
-                  <tr key={label} className="h-11 border-b border-line last:border-b-0">
-                    <td className="pr-3 text-ink-2">{label}</td>
-                    {wfCols.map((c) => (
-                      <td key={c.label} className={cx("num px-3 text-right", c.tone?.(m))}>
-                        {c.get(m)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      <div className="grid gap-x-8 sm:grid-cols-2">
-        <div>
-          <Fact label="Skill score" value={ratio(luck.deflatedSharpe, 3)} hint={PLAIN.deflatedSharpe} />
-          <Fact label="Sharpe luck alone could reach" value={ratio(luck.luckBenchmarkSharpe, 3)} last />
-        </div>
-        <div>
-          <Fact label="Versions its author tried" value={luck.variantsTried} />
-          <Fact label="Return on unseen history" value={returnPct(luck.oosReturn)} tone={toneOf(luck.oosReturn)} last />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Costs({ bt }: { bt: BacktestReport | null }) {
-  if (!bt) return <Empty icon="coins" title="No backtest yet" />;
-  const c = bt.costs;
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-x-8 sm:grid-cols-2">
-        <div>
-          <Fact label="Fee, each side" value={plainPct(c.feePct, 3)} hint={c.feeSource} />
-          <Fact label="Slippage, each side" value={plainPct(c.slippagePct, 2)} last />
-        </div>
-        <div>
-          <Fact label="Funding" value={c.fundingSource ? "Venue’s hourly rate" : "None (spot)"} text />
-          <Fact label="Fills" value={bt.closeOnly ? "Closes only" : "Open, high, low, close"} last text />
-        </div>
-      </div>
-      <div>
-        <h3 className="text-[14px] font-semibold">What the backtest assumes</h3>
-        <ul className="mt-2 space-y-2">
-          {c.assumptions.map((a) => (
-            <li key={a} className="flex gap-2.5 text-[13px] leading-relaxed text-ink-2">
-              <span aria-hidden className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-mute" />
-              {a}
-            </li>
-          ))}
-          {c.liquidation && (
-            <li className="flex gap-2.5 text-[13px] leading-relaxed text-ink-2">
-              <span aria-hidden className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-warn" />
-              {c.liquidation}
-            </li>
-          )}
-        </ul>
-      </div>
-      <div className="rounded-xl bg-raise p-4 text-[12px] leading-relaxed text-mute">
-        <p>
-          <span className="text-ink-2">Prices:</span> {bt.source}
-        </p>
-        {bt.fundingSource && (
-          <p className="mt-1">
-            <span className="text-ink-2">Funding:</span> {bt.fundingSource}
-          </p>
-        )}
-        <p className="mt-1">
-          <span className="text-ink-2">Range:</span> {bt.range.bars} real {bt.timeframe} bars, {day(bt.range.from)} to {day(bt.range.to)}, after {bt.range.warmupBars} warm-up bars
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function Proof({ v, error, loading, recheck }: { v?: Verification & { checkedAt: number }; error?: unknown; loading: boolean; recheck: () => void }) {
-  const checkedAt = v?.checkedAt;
-  const state = proofState(v, !!error);
-  const bad = state === "broken" || state === "mismatch";
-  const [allAnchors, setAllAnchors] = useState(false);
-  const anchors = v ? (allAnchors ? v.anchors : v.anchors.slice(0, 3)) : [];
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          {loading ? (
-            <img key="thinking" src="/art/scenes/agent-thinking.png" alt="" width={64} height={64} className="xs-pop h-16 w-16 shrink-0 object-contain" />
-          ) : bad ? (
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-down/10 text-down">
-              <Icon name="alert" size={18} />
-            </span>
-          ) : (
-            <img key="receipt" src="/art/scenes/l-receipts.png" alt="" width={64} height={64} className="xs-pop h-16 w-16 shrink-0 object-contain" />
-          )}
-          <div className="min-w-0">
-            <p className={cx("text-[16px] font-semibold", bad && !loading && "text-down")}>{loading ? PROOF_LABEL.checking : PROOF_LABEL[state]}</p>
-            <p className="mt-0.5 text-[13px] leading-relaxed text-ink-2">
-              {loading ? "Reading the stamps from Solana…" : v ? v.verdict : error ? "The checker did not answer." : ""}
-            </p>
-            {checkedAt && !loading && <p className="num mt-1 text-[11px] text-faint">Checked {dayTime(checkedAt)}</p>}
-          </div>
-        </div>
-        <Button kind="primary" size="lg" icon="refresh" disabled={loading} onClick={recheck} className="shrink-0">
-          {loading ? "Verifying…" : "Verify"}
-        </Button>
-      </div>
-
-      {error && !v ? (
-        <Failure error={error} onRetry={recheck} compact />
-      ) : !v ? (
-        <div className="space-y-2">
-          <Skeleton className="h-10" />
-          <Skeleton className="h-10" />
-          <Skeleton className="h-24" />
-        </div>
-      ) : (
-        <>
-          <div>
-            <Fact
-              label="Chain from genesis"
-              value={v.chain.ok ? `${v.chain.length} signal${v.chain.length === 1 ? "" : "s"}, all hash correctly` : `Broken at ${v.chain.brokenAt ?? "?"}`}
-              tone={v.chain.ok ? "ink" : "down"}
-              text
-            />
-            <Fact
-              label="Head"
-              value={
-                <span className="inline-flex items-center gap-1.5">
-                  <span title={v.chain.head}>{shortHash(v.chain.head, 10, 8)}</span>
-                  {v.chain.head && <CopyButton value={v.chain.head} label="Copy the chain head" />}
-                </span>
-              }
-            />
-            <Fact
-              label="Rules hash"
-              value={
-                v.rulesCommitment ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span title={v.rulesCommitment}>{shortHash(v.rulesCommitment, 10, 8)}</span>
-                    <CopyButton value={v.rulesCommitment} label="Copy the rules hash" />
-                  </span>
-                ) : (
-                  "—"
-                )
-              }
-            />
-            <Fact label="Read from" value={v.cluster ? `${v.cluster.key.replace("solana-", "Solana ")} · ${v.cluster.rpcHost}` : "—"} last text />
-          </div>
-
-          <div>
-            <div className="mb-2 flex items-end justify-between gap-3">
-              <h3 className="text-[14px] font-semibold">Anchors on Solana</h3>
-              <span className="text-[12px] text-mute">
-                {v.anchors.filter((a) => a.ok).length} of {v.anchors.length} read back
-              </span>
-            </div>
-            {v.anchors.length === 0 ? (
-              <p className="rounded-xl bg-raise px-4 py-5 text-center text-[12px] text-mute">No stamp on Solana yet</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {anchors.map((a) => {
-                  const st = anchorStatus(a);
-                  return (
-                    <li key={a.signature} className="py-3">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span
-                          className={cx(
-                            "inline-flex h-[20px] items-center gap-1 rounded px-1.5 text-[11px] font-medium",
-                            st.tone === "ok" ? "bg-select text-ink" : st.tone === "bad" ? "bg-down/10 text-down" : "bg-white/[0.06] text-mute",
-                          )}
-                        >
-                          <Icon name={st.tone === "ok" ? "check" : st.tone === "bad" ? "alert" : "history"} size={11} strokeWidth={2.2} />
-                          {st.label}
-                        </span>
-                        <span className="num text-[13px] font-medium">Signal {a.seq}</span>
-                        {a.slot !== null && <span className="num text-[12px] text-mute">slot {a.slot.toLocaleString("en-US")}</span>}
-                        <a
-                          href={explorerTx(a)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="ml-auto inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] font-medium text-ink hover:bg-select"
-                          aria-label={`Open the anchor for signal ${a.seq} on Solana Explorer`}
-                        >
-                          Explorer <Icon name="external" size={12} />
-                        </a>
-                      </div>
-                      <p className="mt-1 text-[12px] leading-relaxed text-mute">{a.detail}</p>
-                      <p className="num mt-0.5 text-[11px] text-faint">
-                        {shortHash(a.signature, 10, 8)} · {a.cluster.replace("solana-", "")} · recorded {dayTime(a.recordedAt)}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {v.anchors.length > 3 && (
-              <button type="button" onClick={() => setAllAnchors(!allAnchors)} className="mt-1 inline-flex h-11 items-center text-[12px] font-medium text-ink hover:underline">
-                {allAnchors ? "Show the newest 3" : `Show all ${v.anchors.length} anchors`}
-              </button>
-            )}
-          </div>
-
-          <div className="rounded-xl bg-raise p-4">
-            <h3 className="flex items-center gap-1 text-[13px] font-semibold">
-              Check it yourself
-              <InfoTip label="How the proof works" align="left">
-                {PLAIN.proof} Redo the math below and you get the same hashes. Edit or delete one trade and every hash after it breaks.
-              </InfoTip>
-            </h3>
-            <dl className="mt-3 space-y-2 text-[12px] leading-relaxed">
-              <div>
-                <dt className="text-mute">Genesis</dt>
-                <dd className="num break-words text-ink-2">{v.method.genesis}</dd>
-              </div>
-              <div>
-                <dt className="text-mute">Each signal</dt>
-                <dd className="num break-words text-ink-2">{v.method.hash}</dd>
-              </div>
-              <div>
-                <dt className="text-mute">Anchor</dt>
-                <dd className="num break-words text-ink-2">{v.method.anchor}</dd>
-              </div>
-            </dl>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 function SubscribeCard({
   s,
   leverage,
@@ -788,8 +555,9 @@ function SubscribeCard({
   following: { budget: number; auto: boolean; since: string } | null;
   onSubscribe: () => void;
 }) {
+  const split = feeSplit(s.price, s.marketFeePct);
   return (
-    <section aria-label="Subscribe" className="rounded-panel bg-panel p-5">
+    <section aria-label="Copy" className="rounded-panel bg-panel p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[12px] text-mute">Price</p>
@@ -799,7 +567,8 @@ function SubscribeCard({
       </div>
       <div className="mt-3">
         <Fact label="Trades" value={`${s.instrument.label} · ${sideText(s.side, leverage)}`} text />
-        <Fact label="Subscribers" value={s.subscribers} />
+        <Fact label="Copying it" value={s.subscribers} />
+        {split && <Fact label={`Marketplace fee (${split.pct}%)`} value={split.marketplace} text />}
         <Fact label="Signals" value={s.instrument.kind === "perp" ? "Ask first, signed by you" : "Ask first, or run in your limits"} last text />
       </div>
       <div className="mt-4">
@@ -810,16 +579,16 @@ function SubscribeCard({
             <p className="flex items-start gap-2 rounded-xl bg-select px-4 py-3 text-[12px] leading-relaxed text-ink">
               <Icon name="check" size={14} className="mt-0.5 shrink-0 text-ink" strokeWidth={2.2} />
               <span className="num">
-                Following · {usd(following.budget)} budget · since {day(following.since)} · {following.auto ? "runs in your limits" : "asks first"}
+                Copying · {usd(following.budget)} budget · since {day(following.since)} · {following.auto ? "runs in your limits" : "asks first"}
               </span>
             </p>
             <Link href="/strategies/me?tab=following" className="inline-flex h-11 w-full items-center justify-center rounded-full bg-chip text-[14px] font-semibold text-ink hover:bg-[#28282d]">
-              Manage or unsubscribe
+              Manage or stop copying
             </Link>
           </div>
         ) : s.status === "listed" ? (
-          <Button size="lg" className="w-full" onClick={onSubscribe}>
-            Subscribe
+          <Button size="lg" className="w-full" onClick={onSubscribe} icon="copy">
+            Copy strategy
           </Button>
         ) : (
           <Button size="lg" kind="grey" className="w-full" disabled>
