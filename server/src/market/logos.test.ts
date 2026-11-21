@@ -183,6 +183,15 @@ describe('an xStock', () => {
     });
   });
 
+  it("gives a bare stock ticker (Phoenix's NVDA perp) its xStock's icon", async () => {
+    getJson.mockImplementation(async (url: string) =>
+      jupiter(url)
+        ? [{ id: 'Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh', icon: 'https://xstocks-metadata.backed.fi/logos/tokens/NVDAx.png' }]
+        : [],
+    );
+    expect((await logoFor('NVDA'))?.url).toBe('https://xstocks-metadata.backed.fi/logos/tokens/NVDAx.png');
+  });
+
   it('is not cached as logo-less when Jupiter cannot be reached', async () => {
     getJson.mockRejectedValue(new Error('timeout'));
     expect(await logoFor('TSLAx')).toBeUndefined();

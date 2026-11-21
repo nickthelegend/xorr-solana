@@ -189,6 +189,17 @@ export async function logoFor(symbol: string): Promise<Answer> {
         if (viaJupiter) cache.set(symbol, viaJupiter);
         return viaJupiter;
       }
+      /*
+       * A bare stock ticker (2026-11-21): Phoenix lists its equity perps as NVDA, TSLA, AAPL, and no registry has a row
+       * for those, so a club's Share a trade drew grey dots. When the ticker has an xStock, its token icon is that
+       * company's logo — the same face the stock rows already wear.
+       */
+      const stock = xStockKey(`${symbol}x`);
+      if (stock) {
+        const viaJupiter = await fromJupiter(stock);
+        if (viaJupiter) cache.set(symbol, viaJupiter);
+        return viaJupiter;
+      }
       const viaOneInch = await fromOneInch(symbol);
       if (viaOneInch?.url) {
         cache.set(symbol, viaOneInch);
