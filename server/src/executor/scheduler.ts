@@ -28,6 +28,7 @@ import { historySweep } from '../venues/predict/triad-history.js';
 import { warmPredictLists } from '../venues/predict/warm.js';
 import { agentSnapshotSweep } from '../agents/history.js';
 import { strategyMarketSweep } from '../strategy-market/sweep.js';
+import { agentCallSweep } from '../crew/agent-calls.js';
 
 export const TICK_MS = Number(process.env.SCHEDULER_TICK_MS ?? 30_000);
 
@@ -171,6 +172,17 @@ export async function tick(now: Date = new Date()): Promise<number> {
     ran += await basketSweep(now);
   } catch (e) {
     log.error('[scheduler] basket sweep failed:', e instanceof Error ? e.message : e);
+  }
+
+  /*
+   * Club calls (2026-11-21), after every sweep that can trade: each trade an agent in a club made since it joined is
+   * posted there as a call (`crew/agent-calls.ts`). Words about trades already made, so it adds nothing to `ran`, and a
+   * failure here is logged and never stops the tick.
+   */
+  try {
+    await agentCallSweep();
+  } catch (e) {
+    log.error('[agent-calls] sweep failed:', e instanceof Error ? e.message : e);
   }
 
   /*
