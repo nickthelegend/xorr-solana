@@ -1,14 +1,14 @@
 "use client";
 /**
- * Inbox, `/inbox` (2026-11-19): the phone's Instagram inbox for traders. Messages (your conversations and your crews'
- * rooms) beside the open conversation on a wide screen; Notifications (crew calls, alerts that went off, the agent's
- * asks); and Follow requests to accept or decline. `?tab=` keeps the tab in the address.
+ * Inbox, `/inbox` (2026-11-19): the phone's Instagram inbox for traders. Messages (2026-11-21: the chats screen on its
+ * DMs folder, so a conversation opens in the same thread as a club); Notifications (club calls, alerts that went off,
+ * the agent's asks); and Follow requests to accept or decline. `?tab=` keeps the tab in the address.
  */
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { social } from "@/components/social/api";
 import { FollowRequests, InboxRail, Notifications } from "@/components/social/InboxParts";
-import { MessengerFrame, NoConversation } from "@/components/social/Messenger";
+import { ChatsScreen } from "@/components/chat/ChatsScreen";
 import { Page, PageHead, RoundIcon, SlideTabs } from "@/components/social/parts";
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/useApi";
@@ -47,9 +47,9 @@ function InboxInner() {
       <PageHead title="Inbox" actions={<RoundIcon icon="search" label="Find people" href="/u" />} />
       <div className="mb-3 border-b border-line">{tabs}</div>
       {tab === "messages" ? (
-        <MessengerFrame key="messages">
-          <NoConversation />
-        </MessengerFrame>
+        <div key="messages" className="overflow-hidden rounded-panel">
+          <ChatsScreen selected={null} folder="dms" className="h-[min(780px,calc(100dvh-52px-var(--bar-h)-180px))]" />
+        </div>
       ) : (
         <div key={tab} className="sx-fade grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 self-start overflow-hidden rounded-panel bg-panel">{tab === "notifications" ? <Notifications /> : <FollowRequests />}</div>

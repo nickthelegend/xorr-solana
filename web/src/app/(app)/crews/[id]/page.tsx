@@ -1,13 +1,23 @@
 "use client";
-/** A crew's own link (`/crews/<id>`): opens that room on the crews screen. */
-import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+/** A club's own link (`/crews/<id>`, with `?code=` when it is invite-only): opens that room on the chats screen. */
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 
-export default function CrewLink() {
+function ClubLink() {
   const { id } = useParams<{ id: string }>();
+  const search = useSearchParams();
   const router = useRouter();
+  const code = search.get("code");
   useEffect(() => {
-    router.replace(`/crews?c=${encodeURIComponent(decodeURIComponent(id))}`);
-  }, [id, router]);
-  return <p className="p-6 text-[12px] text-mute">Opening the crew…</p>;
+    router.replace(`/crews?c=${encodeURIComponent(decodeURIComponent(id))}${code ? `&code=${encodeURIComponent(code)}` : ""}`);
+  }, [id, code, router]);
+  return <p className="p-6 text-[12px] text-mute">Opening the club…</p>;
+}
+
+export default function ClubLinkPage() {
+  return (
+    <Suspense>
+      <ClubLink />
+    </Suspense>
+  );
 }

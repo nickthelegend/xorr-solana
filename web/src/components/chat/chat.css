@@ -1,0 +1,90 @@
+/*
+ * The chats screen (2026-11-21): Telegram Desktop's three panes in XORR's black and white, with Clashy's thread polish.
+ * The wallpaper is a faint doodle of trading things (candles, coins, a chart, bolts, stars) tiled behind the thread.
+ */
+
+.chat-wall {
+  background-color: #050506;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='176' height='176' viewBox='0 0 176 176'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.045' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 14v8M18 40v6M13 22h10v18H13zM34 26v6M34 52v5M29 32h10v20H29z'/%3E%3Ccircle cx='104' cy='26' r='11'/%3E%3Cpath d='M104 20v12M100.5 23.5h5a2.2 2.2 0 0 1 0 4.4h-3a2.2 2.2 0 0 0 0 4.4h5'/%3E%3Cpath d='m150 14-8 14h10l-8 14'/%3E%3Cpath d='m64 74 3.2 6.6 7.2 1-5.2 5 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.2-5 7.2-1z'/%3E%3Cpath d='M14 120c0-6 8-8 10 0 2-8 10-6 10 0 0 7-10 12-10 12s-10-5-10-12z'/%3E%3Cpath d='M118 82h26M144 82l-8-8M144 82l-8 8'/%3E%3Cpath d='M146 128a12 12 0 1 1 0 .1zM141 128h10M146 123v10'/%3E%3Cpath d='M56 156l10-10 10 6 14-14M84 138h6v6'/%3E%3Ccircle cx='118' cy='152' r='3'/%3E%3Ccircle cx='36' cy='84' r='2.5'/%3E%3Ccircle cx='166' cy='104' r='2'/%3E%3Cpath d='M96 112h8M100 108v8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 176px 176px;
+}
+
+/* A sticker or a 1-3 emoji message that just arrived springs in; a reaction pill pops; a quoted message flashes when
+   you jump to it. Off under reduced motion. */
+@keyframes chat-pop {
+  0% {
+    transform: scale(0.35) rotate(var(--chat-tilt, -10deg));
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+@keyframes chat-menu-in {
+  from {
+    transform: scale(0.94) translateY(4px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes chat-flash {
+  0%,
+  60% {
+    background: rgb(171 159 242 / 0.14);
+  }
+  100% {
+    background: transparent;
+  }
+}
+@keyframes chat-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-pop {
+    animation: chat-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  }
+  .chat-menu-in {
+    animation: chat-menu-in 140ms ease-out both;
+    transform-origin: var(--chat-origin, top left);
+  }
+  .chat-rise {
+    animation: chat-rise 220ms ease-out both;
+  }
+  .chat-flash {
+    animation: chat-flash 1.4s ease-out both;
+  }
+}
+
+/* The picker's grids keep their scrollbar thin and dark like the panels'. */
+.chat-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.1) transparent;
+}
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 6px;
+}
+
+/* Emoji in the system's colour font wherever the thread or the picker draws them. */
+.chat-emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  line-height: 1.15;
+}

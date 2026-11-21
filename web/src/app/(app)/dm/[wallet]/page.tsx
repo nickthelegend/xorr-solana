@@ -1,13 +1,12 @@
 "use client";
 /**
- * A direct conversation, `/dm/<wallet>` (2026-11-19): the phone's `app/dm/[wallet].tsx`. On a wide screen it opens in
- * the messenger beside your other conversations; on a phone it fills the page, with a way back to the inbox.
+ * A direct conversation, `/dm/<wallet>` (2026-11-21): the chats screen with that conversation open, in the same thread
+ * as a club.
  */
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Empty } from "@/components/ui";
-import { Conversation, MessengerFrame } from "@/components/social/Messenger";
+import { ChatsScreen } from "@/components/chat/ChatsScreen";
 import { Lost, Page } from "@/components/social/parts";
+import { Empty } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
 const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -19,25 +18,14 @@ export default function DirectThreadPage() {
   if (!SOLANA_ADDRESS.test(wallet))
     return (
       <Page>
-        <Lost title="That’s not a wallet address" action={{ label: "Back to the inbox", href: "/inbox" }} />
+        <Lost title="That’s not a wallet address" action={{ label: "Back to chats", href: "/crews?f=dms" }} />
       </Page>
     );
   if (address && wallet === address)
     return (
       <Page>
-        <Empty art="empty-inbox" title="This is your own wallet" action={{ label: "Back to the inbox", href: "/inbox" }} />
+        <Empty art="empty-inbox" title="This is your own wallet" action={{ label: "Back to chats", href: "/crews?f=dms" }} />
       </Page>
     );
-  return (
-    <Page width={1240}>
-      <div className="mb-3 hidden min-h-[52px] items-center gap-2 lg:flex">
-        <Link href="/inbox" className="text-[20px] font-semibold tracking-[-0.015em] hover:text-ink-2">
-          Inbox
-        </Link>
-      </div>
-      <MessengerFrame selected={wallet}>
-        <Conversation key={wallet} wallet={wallet} compactBack />
-      </MessengerFrame>
-    </Page>
-  );
+  return <ChatsScreen selected={{ kind: "dm", wallet }} folder="dms" />;
 }
