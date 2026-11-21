@@ -10,7 +10,7 @@ import { useGoBack } from '@/nav/useGoBack';
 import { usePad } from '@/pad/usePad';
 import { DesktopGlyph } from '@/pad/PadGlyphs';
 import { deskHost, parseDeskCode } from '@/pad/deskCode';
-import type { DeskPad } from '@/pad/deskInfo';
+import type { DeskPad } from '@/data/padDeskInfo';
 import { Button, DetailRow, HeaderBar, Press, Screen, Text, border, colors, radius, space, typeScale } from '@/ui';
 
 export default function PadDesktop() {
@@ -58,6 +58,16 @@ function Hero({ title, line }: { title: string; line?: string }) {
   );
 }
 
+/** design.md §4: the content region takes the height and the footer sits under it, with no spacer between. */
+function Footed({ footer, children }: { footer: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <View style={{ flex: 1, gap: space.s18 }}>
+      <View style={{ flex: 1, gap: space.s18 }}>{children}</View>
+      {footer}
+    </View>
+  );
+}
+
 function LinkDesk() {
   const pad = usePad();
   const [code, setCode] = useState('');
@@ -81,7 +91,7 @@ function LinkDesk() {
     }
   };
   return (
-    <View style={{ flex: 1, gap: space.s18 }}>
+    <Footed footer={<Button label="Link desk" variant="primary" loading={saving} disabled={!code.trim()} onPress={link} />}>
       <Hero title="Link your desk" line="Pad on USB-C at the desk, this phone linked to it." />
       <View>
         <DetailRow label="Open" value="XORR Desktop › Connect" />
@@ -146,9 +156,7 @@ function LinkDesk() {
           </Text>
         ) : null}
       </View>
-      <View style={{ flex: 1 }} />
-      <Button label="Link desk" variant="primary" loading={saving} disabled={!code.trim()} onPress={link} />
-    </View>
+    </Footed>
   );
 }
 
@@ -181,7 +189,7 @@ function Linked() {
   const problem = pad.deskInfoError ?? (pad.desk.startsWith('Setup required') ? pad.desk : undefined);
   const waiting = Object.values(pad.queue.signals).filter((s) => s.state === 'awaiting').length;
   return (
-    <View style={{ flex: 1, gap: space.s18 }}>
+    <Footed footer={<Button label="Forget desk" variant="secondary" onPress={() => void pad.forget()} />}>
       <Hero title={info?.host ?? deskHost(pad.url)} line={linked ? 'Linked' : pad.desk === 'connecting' ? 'Linking…' : 'Not reachable'} />
       <View>
         <DetailRow label="Address" value={deskHost(pad.url)} />
@@ -199,8 +207,6 @@ function Linked() {
           {problem}
         </Text>
       ) : null}
-      <View style={{ flex: 1 }} />
-      <Button label="Forget desk" variant="secondary" onPress={() => void pad.forget()} />
-    </View>
+    </Footed>
   );
 }

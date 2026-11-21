@@ -81,6 +81,14 @@ export const TOOLS: readonly { route: string; label: string }[] = [
     label: 'Pad',
   },
   {
+    route: '/pad/bluetooth',
+    label: 'Pad \u00b7 Bluetooth',
+  },
+  {
+    route: '/pad/desktop',
+    label: 'Pad \u00b7 Desktop',
+  },
+  {
     route: '/trade',
     label: 'Trade',
   },

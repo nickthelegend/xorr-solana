@@ -109,24 +109,30 @@ function Checking() {
   );
 }
 
+/** design.md §4: the content region takes the height and the footer sits under it, with no spacer between. */
+function Footed({ gap = space.s18, footer, children }: { gap?: number; footer?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <View style={{ flex: 1, gap: space.s18 }}>
+      <View style={{ flex: 1, gap }}>{children}</View>
+      {footer}
+    </View>
+  );
+}
+
 function Unavailable() {
   const router = useRouter();
   return (
-    <View style={{ flex: 1, gap: space.s18 }}>
+    <Footed footer={<Button label="Use XORR Desktop" variant="secondary" onPress={() => router.replace('/pad/desktop')} />}>
       <Hero title="Bluetooth isn’t available on this device" line="Pair from a phone with Bluetooth, or use XORR Desktop." />
-      <View style={{ flex: 1 }} />
-      <Button label="Use XORR Desktop" variant="secondary" onPress={() => router.replace('/pad/desktop')} />
-    </View>
+    </Footed>
   );
 }
 
 function Ask({ title, line, action, onPress }: { title: string; line: string; action: string; onPress: () => void }) {
   return (
-    <View style={{ flex: 1, gap: space.s18 }}>
+    <Footed footer={<Button label={action} variant="primary" onPress={onPress} />}>
       <Hero title={title} line={line} />
-      <View style={{ flex: 1 }} />
-      <Button label={action} variant="primary" onPress={onPress} />
-    </View>
+    </Footed>
   );
 }
 
@@ -144,7 +150,7 @@ function Nearby({
   onSearch: () => void;
 }) {
   return (
-    <View style={{ flex: 1, gap: space.s8 }}>
+    <Footed gap={space.s8} footer={searching ? null : <Button label="Search again" variant="primary" onPress={onSearch} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
         <Text variant="section" style={{ flex: 1 }}>
           Nearby pads
@@ -197,9 +203,7 @@ function Nearby({
           {error}
         </Text>
       ) : null}
-      <View style={{ flex: 1 }} />
-      {searching ? null : <Button label="Search again" variant="primary" onPress={onSearch} />}
-    </View>
+    </Footed>
   );
 }
 
@@ -213,15 +217,13 @@ function Connecting({ name }: { name: string }) {
 
 function Pairing({ name, onCancel }: { name: string; onCancel: () => Promise<void> }) {
   return (
-    <View style={{ flex: 1, gap: space.s18 }}>
+    <Footed footer={<Button label="Cancel" variant="secondary" onPress={() => void onCancel()} />}>
       <Hero title="Enter the code on your pad" line="Your phone asks for the six digits the pad shows." />
       <View>
         <DetailRow label="Pad" value={name} />
         <DetailRow label="On the pad" value="PAIR · ENTER CODE" />
       </View>
-      <View style={{ flex: 1 }} />
-      <Button label="Cancel" variant="secondary" onPress={() => void onCancel()} />
-    </View>
+    </Footed>
   );
 }
 
@@ -234,7 +236,7 @@ function Connected() {
   }, []);
   const last = Object.entries(pad.presses).sort((a, b) => b[1] - a[1])[0];
   return (
-    <View style={{ flex: 1, gap: space.s22 }}>
+    <Footed gap={space.s22} footer={<Button label="Disconnect pad" variant="secondary" onPress={() => void pad.disconnect()} />}>
       <View>
         <DetailRow label="Pad" value={pad.link.device ?? 'xorrpad'} />
         <DetailRow label="Firmware" value={pad.link.firmware ?? 'Reading…'} />
@@ -260,9 +262,7 @@ function Connected() {
         </View>
         <KeyGrid presses={pad.presses} now={now} />
       </View>
-      <View style={{ flex: 1 }} />
-      <Button label="Disconnect pad" variant="secondary" onPress={() => void pad.disconnect()} />
-    </View>
+    </Footed>
   );
 }
 

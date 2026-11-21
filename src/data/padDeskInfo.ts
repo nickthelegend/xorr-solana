@@ -1,4 +1,4 @@
-import type { PadSettings } from './settingsModel';
+import type { PadSettings } from '../pad/settingsModel';
 
 /** A pad the desk sees on one of its links (desk `GET /desk/link`). */
 export type DeskPad = { device: string; link: string; firmware: string | null; secure: boolean; lastSeen: number | null };

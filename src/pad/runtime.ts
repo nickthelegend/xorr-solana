@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { PadDesk } from '../data/padDesk';
 import { signPadRequest } from '../wallet/padRequest';
 import { PadBle, type BleState, type Radio } from './ble';
-import { readDeskInfo, type DeskInfo } from './deskInfo';
+import { readDeskInfo, type DeskInfo } from '../data/padDeskInfo';
 import { pressedAction } from './keyTest';
 import type { FoundPad } from './scanList';
 import { clearSettings, readSettings, saveSettings, validateSettings, type PadSettings } from './settings';
