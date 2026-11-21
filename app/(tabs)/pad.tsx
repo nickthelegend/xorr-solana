@@ -1,48 +1,37 @@
 /**
- * xorrpad — XORR's hardware. Connect the pad over Bluetooth, link the desk, and answer the trade signals it raises.
+ * xorrpad — XORR's hardware. Two ways in: Bluetooth (phone and pad) or XORR Desktop (the pad on USB-C to the desk,
+ * this phone linked to the desk). Below them, the trade signals the desk raises, answered here or on the pad.
  *
- * The hero is a true render of the pad's CAD (xorrpad repo, desk/app/public/media/pad, "not photographs or generated
- * geometry"). Every state comes from the real link: a phone without Bluetooth (the simulator, the web) says so rather
- * than pretending to search.
+ * The hero is a true render of the pad's CAD (xorrpad repo, tools/render3d), blue only. Every status comes from the
+ * real link; a phone without Bluetooth says so on the Bluetooth screen rather than pretending to search.
  */
 import React, { useEffect, useState } from 'react';
-import { Linking, ScrollView, TextInput, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { usePad } from '@/pad/usePad';
 import { canAnswer, isReceipt, type Signal } from '@/pad/signals';
+import { BluetoothGlyph, DesktopGlyph } from '@/pad/PadGlyphs';
 import { Icon } from '@/design/Icon';
 import {
   BackButton,
   Button,
   DetailRow,
   MiniBadge,
+  Press,
   Screen,
-  Sheet,
   SheetCard,
   Text,
-  border,
   colors,
   radius,
   space,
-  typeScale,
 } from '@/ui';
 
 const HERO = require('../../assets/pad/xorrpad-hero.png');
 
-const LINK_LABEL = {
-  disconnected: 'Not connected',
-  scanning: 'Searching…',
-  connecting: 'Connecting…',
-  connected: 'Connected',
-} as const;
-
 export default function Pad() {
   const pad = usePad();
   const router = useRouter();
-  const [deskOpen, setDeskOpen] = useState(false);
-  /** Between the tap and the radio answering, which can take seconds; the link has no state for it yet. */
-  const [checking, setChecking] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const params = useLocalSearchParams<{ signal?: string }>();
   useEffect(() => {
@@ -52,10 +41,43 @@ export default function Pad() {
   const signals = Object.values(pad.queue.signals).sort((a, b) =>
     a.id === params.signal ? -1 : b.id === params.signal ? 1 : b.expiresAt - a.expiresAt,
   );
-  const state = pad.link.state;
-  const connected = state === 'connected';
-  const busy = checking || state === 'scanning' || state === 'connecting';
-  const dot = connected ? colors.accent : busy ? colors.warn : colors.ink38;
+  const link = pad.link.state;
+  const deskLinked = pad.desk === 'connected';
+  const padBusy = link === 'connecting' || link === 'pairing';
+  const status =
+    link === 'connected'
+      ? 'Pad connected'
+      : deskLinked
+        ? 'Desk linked'
+        : padBusy
+          ? 'Pairing…'
+          : pad.url && pad.desk === 'connecting'
+            ? 'Linking…'
+            : 'Not connected';
+  const dot =
+    link === 'connected' || deskLinked
+      ? colors.accent
+      : padBusy || pad.desk === 'connecting'
+        ? colors.warn
+        : colors.ink38;
+
+  const bluetooth =
+    link === 'connected'
+      ? (pad.link.device ?? 'Connected')
+      : link === 'pairing'
+        ? 'Pairing…'
+        : link === 'connecting'
+          ? 'Connecting…'
+          : pad.radio === 'unavailable'
+            ? 'Not on this device'
+            : 'Not paired';
+  const desktop = deskLinked
+    ? (pad.deskInfo?.host ?? 'Linked')
+    : pad.url
+      ? pad.desk === 'connecting'
+        ? 'Linking…'
+        : 'Not reachable'
+      : 'Not linked';
 
   return (
     <Screen tabBar>
@@ -78,107 +100,39 @@ export default function Pad() {
         >
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} />
           <Text variant="secondarySm" color={colors.ink70}>
-            {checking && state === 'disconnected' ? 'Checking Bluetooth…' : LINK_LABEL[state]}
+            {status}
           </Text>
         </View>
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ gap: space.s18, paddingTop: space.s10, paddingBottom: space.s30 }}
+        contentContainerStyle={{ gap: space.s18, paddingTop: space.s6, paddingBottom: space.s30 }}
       >
-        <View style={{ alignItems: 'center' }}>
-          <Image
-            source={HERO}
-            accessibilityLabel="xorrpad, rendered from its CAD"
-            style={{ width: '100%', aspectRatio: 4 / 3, marginTop: -space.s20, marginBottom: space.s8 }}
-            contentFit="contain"
+        <Image
+          source={HERO}
+          accessibilityLabel="xorrpad, rendered from its CAD"
+          style={{ width: '100%', aspectRatio: 4 / 3, marginTop: -space.s20, marginBottom: -space.s20 }}
+          contentFit="contain"
+        />
+
+        <View style={{ flexDirection: 'row', gap: space.s10 }}>
+          <LinkChoice
+            title="Bluetooth"
+            value={bluetooth}
+            live={link === 'connected'}
+            glyph={<BluetoothGlyph size={20} />}
+            href="/pad/bluetooth"
+            testID="pad-bluetooth"
           />
-          <Text variant="titleLg" align="center">
-            {connected ? 'Your desk, in your hands' : 'Trade with real keys'}
-          </Text>
-          <Text variant="body" color={colors.ink55} align="center" style={{ marginTop: space.s6 }}>
-            {connected
-              ? 'Signals land on the pad. Accept or refuse with a key; you still sign every trade.'
-              : 'Pair the pad and every XORR signal shows up on its screen, ready for one key press.'}
-          </Text>
+          <LinkChoice
+            title="Desktop"
+            value={desktop}
+            live={deskLinked}
+            glyph={<DesktopGlyph size={20} />}
+            href="/pad/desktop"
+            testID="pad-desktop"
+          />
         </View>
-
-        {connected ? (
-          <SheetCard padding={space.s16} style={{ gap: space.s4 }}>
-            <DetailRow label="Device" value={pad.link.device ?? 'xorrpad'} />
-            <DetailRow label="Firmware" value={pad.link.firmware ?? 'Reading…'} />
-            <DetailRow label="Power" value="USB-C" />
-            <DetailRow label="Desk relay" value={pad.relay} />
-          </SheetCard>
-        ) : (
-          <View style={{ gap: space.s10 }}>
-            {[
-              ['1', 'Plug the pad into USB-C power'],
-              ['2', 'Keep this phone within a few metres'],
-              ['3', 'Tap Connect and pick your pad'],
-            ].map(([n, t]) => (
-              <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-                <View
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: colors.surfaceAlt,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text variant="control" color={colors.ink70}>
-                    {n}
-                  </Text>
-                </View>
-                <Text variant="body" color={colors.ink70}>
-                  {t}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {pad.link.error ? (
-          <SheetCard
-            padding={space.s14}
-            style={{ flexDirection: 'row', gap: space.s10, alignItems: 'center' }}
-          >
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.warn }} />
-            <Text variant="secondary" color={colors.ink70} style={{ flex: 1 }}>
-              {pad.link.error}
-            </Text>
-          </SheetCard>
-        ) : null}
-
-        <Button
-          label={connected ? 'Disconnect pad' : 'Connect xorrpad'}
-          variant={connected ? 'ghost' : 'accent'}
-          loading={busy}
-          onPress={
-            connected
-              ? pad.disconnect
-              : async () => {
-                  setChecking(true);
-                  try {
-                    await pad.pair();
-                  } finally {
-                    setChecking(false);
-                  }
-                }
-          }
-        />
-
-        <DetailRow
-          label="Desk link"
-          value={
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-              <Text variant="rowPrimary">{pad.url ? pad.desk : 'Not set up'}</Text>
-            </View>
-          }
-          onPress={() => setDeskOpen(true)}
-        />
 
         <View style={{ gap: space.s10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -189,9 +143,12 @@ export default function Pad() {
           </View>
           {!signals.length ? (
             <Text variant="secondary" color={colors.ink45}>
-              {pad.desk === 'connected'
-                ? 'No signals from your desk right now.'
-                : 'Link your desk to receive signals.'}
+              {deskLinked ? 'No signals from your desk right now.' : 'Link your desk to receive signals.'}
+            </Text>
+          ) : null}
+          {pad.error ? (
+            <Text variant="secondary" color={colors.down} accessibilityLiveRegion="polite">
+              {pad.error}
             </Text>
           ) : null}
           {signals.map((signal) => (
@@ -199,7 +156,7 @@ export default function Pad() {
               key={signal.id}
               signal={signal}
               now={now}
-              online={pad.desk === 'connected'}
+              online={deskLinked}
               busy={!!pad.busy}
               signing={!!pad.queue.requests[signal.id]}
               selected={signal.id === params.signal}
@@ -209,115 +166,67 @@ export default function Pad() {
           ))}
         </View>
       </ScrollView>
-      {deskOpen ? <DeskSheet onClose={() => setDeskOpen(false)} /> : null}
     </Screen>
   );
 }
 
-/** The desk link: the URL of your XOR desk and its pad token. Kept off the main screen; most people set it once. */
-function DeskSheet({ onClose }: { onClose: () => void }) {
-  const pad = usePad();
-  const [urlDraft, setUrlDraft] = useState<string>();
-  const url = urlDraft ?? pad.url;
-  const [token, setToken] = useState('');
-  const [saving, setSaving] = useState(false);
-  return (
-    <Sheet
-      title="Desk link"
-      subtitle={pad.url ? `Desk · ${pad.desk}` : 'Connect XORR to your desk'}
-      onClose={onClose}
-      footer={
-        <Button
-          label="Save and connect"
-          variant="accent"
-          loading={saving}
-          disabled={!url || !token}
-          onPress={async () => {
-            setSaving(true);
-            try {
-              await pad.save({ url, token });
-              setToken('');
-            } finally {
-              setSaving(false);
-            }
-          }}
-        />
-      }
-    >
-      <Field
-        label="Desk URL"
-        value={url}
-        onChangeText={setUrlDraft}
-        placeholder="https://your-desk.your-tailnet.ts.net"
-      />
-      <Field
-        label="Pad token"
-        value={token}
-        onChangeText={setToken}
-        placeholder={
-          pad.url ? 'Stored securely · enter to replace' : 'From your desk’s pad settings'
-        }
-        secure
-      />
-      {pad.error ? (
-        <Text variant="secondary" color={colors.down} accessibilityLiveRegion="polite">
-          {pad.error}
-        </Text>
-      ) : null}
-      {pad.url ? (
-        <Button
-          label="Forget desk"
-          variant="ghost"
-          onPress={async () => {
-            await pad.forget();
-            setUrlDraft('');
-            setToken('');
-          }}
-        />
-      ) : null}
-    </Sheet>
-  );
-}
-
-function Field({
-  label,
+/** One of the two ways to connect: a tile with its glyph, its name and the link's real state. */
+function LinkChoice({
+  title,
   value,
-  onChangeText,
-  placeholder,
-  secure,
+  live,
+  glyph,
+  href,
+  testID,
 }: {
-  label: string;
+  title: string;
   value: string;
-  onChangeText: (value: string) => void;
-  placeholder: string;
-  secure?: boolean;
+  live: boolean;
+  glyph: React.ReactNode;
+  href: Href;
+  testID: string;
 }) {
+  const router = useRouter();
   return (
-    <View style={{ gap: space.s8 }}>
-      <Text variant="secondary" color={colors.ink55}>
-        {label}
-      </Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        secureTextEntry={secure}
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholderTextColor={colors.ink38}
-        style={[
-          typeScale.body,
-          border.input,
-          {
-            color: colors.ink,
-            backgroundColor: colors.inputBg,
-            borderRadius: radius.tile,
-            padding: space.s14,
-          },
-        ]}
-      />
-    </View>
+    <Press
+      testID={testID}
+      onPress={() => router.push(href)}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${value}`}
+      style={{
+        flex: 1,
+        minHeight: 132,
+        padding: space.s16,
+        borderRadius: radius.card,
+        backgroundColor: colors.surfaceAlt,
+        justifyContent: 'space-between',
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: colors.control,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {glyph}
+        </View>
+        <Icon name="chevron" size={14} color={colors.ink38} />
+      </View>
+      <View style={{ gap: space.s4 }}>
+        <Text variant="cardTitle">{title}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+          {live ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent }} /> : null}
+          <Text variant="secondarySm" color={live ? colors.ink70 : colors.ink45} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {value}
+          </Text>
+        </View>
+      </View>
+    </Press>
   );
 }
 

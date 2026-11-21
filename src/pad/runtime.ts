@@ -1,15 +1,26 @@
 import { create } from 'zustand';
 import { PadDesk } from '../data/padDesk';
 import { signPadRequest } from '../wallet/padRequest';
-import { PadBle, type BleState } from './ble';
+import { PadBle, type BleState, type Radio } from './ble';
+import { readDeskInfo, type DeskInfo } from './deskInfo';
+import { pressedAction } from './keyTest';
+import type { FoundPad } from './scanList';
 import { clearSettings, readSettings, saveSettings, validateSettings, type PadSettings } from './settings';
 import { canAnswer, emptySignals, isSignal, reduceSignals, type SignalState, type WalletRequest } from './signals';
 import { noticeFor } from './notificationModel';
 import { postPadNotice, preparePadNotifications } from './notifications';
 import { PadRelay } from './relay';
 
-type State = { link: BleState; desk: string; relay: string; url: string; queue: SignalState; busy?: string; error?: string };
-export const usePadState = create<State>(() => ({ link: { state: 'disconnected' }, desk: 'disconnected', relay: 'disconnected', url: '', queue: emptySignals() }));
+type State = {
+  link: BleState; radio: Radio; found: FoundPad[];
+  /** When each key last went down on the paired pad, for the key test. */
+  presses: Record<string, number>;
+  desk: string; relay: string; url: string; queue: SignalState;
+  /** The linked desk's own report (host, pads behind it) and when it last answered. */
+  deskInfo?: DeskInfo; deskInfoError?: string;
+  busy?: string; error?: string;
+};
+export const usePadState = create<State>(() => ({ link: { state: 'disconnected' }, radio: 'idle', found: [], presses: {}, desk: 'disconnected', relay: 'disconnected', url: '', queue: emptySignals() }));
 
 class PadRuntime {
   private desk?: PadDesk;
@@ -17,10 +28,22 @@ class PadRuntime {
   private running = false;
   private noticed = new Set<string>();
   private relay = new PadRelay(bytes => this.ble.write(bytes), relay => usePadState.setState({ relay }));
-  private ble = new PadBle({ state: link => {
-    usePadState.setState({ link });
-    if (link.state !== 'connected') this.relay.close();
-  }, record: (record, bytes) => this.relay.fromPad(this.desk, record, bytes) });
+  private settings?: PadSettings;
+  private deskTimer?: ReturnType<typeof setInterval>;
+  private ble = new PadBle({
+    state: link => {
+      usePadState.setState(s => ({ link, presses: link.state === 'connected' ? s.presses : {} }));
+      if (link.state !== 'connected') this.relay.close();
+    },
+    record: (record, bytes) => {
+      const action = pressedAction(record);
+      if (action) usePadState.setState(s => ({ presses: { ...s.presses, [action]: Date.now() } }));
+      this.relay.fromPad(this.desk, record, bytes);
+    },
+    radio: radio => usePadState.setState({ radio }),
+    found: found => usePadState.setState({ found }),
+    signal: rssi => usePadState.setState(s => ({ link: { ...s.link, rssi } })),
+  });
   private event = (event: unknown) => {
     usePadState.setState(s => ({ queue: reduceSignals(s.queue, event) }));
     for (const signal of Object.values(usePadState.getState().queue.signals)) {
@@ -50,9 +73,24 @@ class PadRuntime {
   private connect(settings: PadSettings) {
     this.relay.close();
     this.desk?.close();
-    usePadState.setState({ url: settings.url, queue: emptySignals(), error: undefined });
+    this.settings = settings;
+    usePadState.setState({ url: settings.url, queue: emptySignals(), error: undefined, deskInfo: undefined, deskInfoError: undefined });
     this.desk = new PadDesk(settings, this.event, desk => usePadState.setState({ desk }));
     this.desk.connect();
+    clearInterval(this.deskTimer);
+    void this.readDesk();
+    this.deskTimer = setInterval(() => void this.readDesk(), 10000);
+  }
+  /** The desk's name and the pads it sees, re-read every ten seconds while a desk is linked. */
+  async readDesk() {
+    const settings = this.settings, generation = this.generation;
+    if (!settings) return;
+    try {
+      const deskInfo = await readDeskInfo(settings);
+      if (settings === this.settings && generation === this.generation) usePadState.setState({ deskInfo, deskInfoError: undefined });
+    } catch (error) {
+      if (settings === this.settings && generation === this.generation) usePadState.setState({ deskInfoError: error instanceof Error ? error.message : 'Setup required: a reachable desk' });
+    }
   }
   async answerNotification(id: string, action: 'accept' | 'refuse') {
     try {
@@ -68,11 +106,13 @@ class PadRuntime {
   }
   async forget() {
     this.relay.close();
-    this.generation++; this.desk?.close(); this.desk = undefined;
-    usePadState.setState({ url: '', queue: emptySignals(), error: undefined });
+    this.generation++; this.desk?.close(); this.desk = undefined; this.settings = undefined; clearInterval(this.deskTimer);
+    usePadState.setState({ url: '', queue: emptySignals(), error: undefined, deskInfo: undefined, deskInfoError: undefined });
     try { await clearSettings(); } catch { this.error(new Error('Setup required: unlock SecureStore to forget the desk')); }
   }
-  pair = () => this.ble.pair();
+  scan = () => this.ble.scan();
+  choose = (id: string) => this.ble.choose(id);
+  stopScan = () => this.ble.stopScan();
   disconnect = () => this.ble.stop();
   async answer(id: string, action: 'accept' | 'refuse', refreshed = false) {
     const current = usePadState.getState();
@@ -109,6 +149,6 @@ class PadRuntime {
     if (value.receipt) this.event({ type: 'receipt', receipt: value.receipt });
   }
   private error(error: unknown) { usePadState.setState({ error: error instanceof Error ? error.message : 'Setup required: reconnect the desk' }); }
-  stop() { this.running = false; this.generation++; this.relay.close(); this.desk?.close(); this.desk = undefined; void this.ble.stop(); }
+  stop() { this.running = false; this.generation++; clearInterval(this.deskTimer); this.relay.close(); this.desk?.close(); this.desk = undefined; void this.ble.stop(); }
 }
 export const padRuntime = new PadRuntime();
