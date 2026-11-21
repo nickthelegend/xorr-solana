@@ -554,6 +554,106 @@ describe('real time, replies and pins (2026-11-13)', () => {
   }, 15_000);
 });
 
+describe('clubs: stickers, reactions, agents and presence (2026-11-21)', () => {
+  let room = '';
+  let agentId = '';
+  beforeAll(async () => {
+    const res = await post('owner', '/crews', { handle: handle('club'), name: 'Club room', privacy: 'public' });
+    room = res.body.crew.id;
+    expect((await post('carol', `/crews/${room}/join`)).status).toBe(200);
+  });
+  afterAll(async () => {
+    if (agentId) await query(`DELETE FROM agents WHERE id = $1`, [agentId]);
+  });
+
+  it('posts a sticker as its pack/slot id, and refuses anything shaped otherwise', async () => {
+    const sent = await post('carol', `/crews/${room}/messages`, { sticker: 'perps/01' });
+    expect(sent.status, JSON.stringify(sent.body)).toBe(201);
+    expect(sent.body.message).toMatchObject({ kind: 'sticker', text: 'perps/01', agent: null, reactions: [] });
+    for (const sticker of ['perps', 'Perps/01', 'perps/1', '../x/01', 'perps/01 hi'])
+      expect((await post('carol', `/crews/${room}/messages`, { sticker })).status, sticker).toBe(400);
+    expect((await post('carol', `/crews/${room}/messages`, { sticker: 'perps/01', text: 'both' })).status).toBe(400);
+    const reply = await post('owner', `/crews/${room}/messages`, { text: 'ha', replyTo: sent.body.message.id });
+    expect(reply.body.message.replyTo).toMatchObject({ kind: 'sticker', text: 'perps/01' });
+  });
+
+  it('counts reactions per emoji with mine, caps one person at three, and takes one back', async () => {
+    const msg = (await post('owner', `/crews/${room}/messages`, { text: 'SOL looks strong' })).body.message;
+    const path = `/crews/${room}/messages/${msg.id}/reactions`;
+    expect((await post('carol', path, { emoji: '🔥' })).status).toBe(201);
+    expect((await post('carol', path, { emoji: '🔥' })).status).toBe(200);
+    const owner = await post('owner', path, { emoji: '🔥' });
+    expect(owner.body.reactions).toEqual([{ emoji: '🔥', count: 2, mine: true }]);
+    await post('carol', path, { emoji: '👍🏽' });
+    await post('carol', path, { emoji: '🇺🇸' });
+    const full = await post('carol', path, { emoji: '❤️' });
+    expect(full.status).toBe(409);
+    expect(full.body.error).toBe('too_many_reactions');
+    const read = await get('carol', `/crews/${room}/messages`);
+    const seen = read.body.messages.find((m: { id: number }) => m.id === msg.id);
+    expect(seen.reactions[0]).toEqual({ emoji: '🔥', count: 2, mine: true });
+    expect(seen.reactions).toHaveLength(3);
+    const back = await call('carol', 'DELETE', `${path}?emoji=${encodeURIComponent('🔥')}`);
+    expect(back.status).toBe(200);
+    expect(back.body.reactions.find((r: { emoji: string }) => r.emoji === '🔥')).toEqual({ emoji: '🔥', count: 1, mine: false });
+  });
+
+  it('refuses words, two emoji, non-members and system lines as reactions', async () => {
+    const msg = (await post('owner', `/crews/${room}/messages`, { text: 'gm' })).body.message;
+    const path = `/crews/${room}/messages/${msg.id}/reactions`;
+    for (const emoji of ['lol', '🔥🔥', '', '🔥 ', 'a🔥']) {
+      const res = await post('carol', path, { emoji });
+      if (emoji === '🔥 ') expect(res.status).toBe(201); // trimmed to one emoji
+      else expect(res.status, emoji).toBe(400);
+    }
+    expect((await post('dave', path, { emoji: '👍' })).status).toBe(403);
+    const sys = (await query<{ id: string }>(`SELECT id FROM crew_messages WHERE crew_id = $1 AND kind = 'system' LIMIT 1`, [room]))[0]!;
+    expect((await post('owner', `/crews/${room}/messages/${sys.id}/reactions`, { emoji: '👍' })).status).toBe(409);
+    expect((await post('owner', `/crews/${room}/messages/99999999/reactions`, { emoji: '👍' })).status).toBe(404);
+  });
+
+  it('wakes a held read on a reaction and hands back the message with its reactions and a new cursor', async () => {
+    const msg = (await post('owner', `/crews/${room}/messages`, { text: 'React to me' })).body.message;
+    const first = await get('carol', `/crews/${room}/messages`);
+    const after = first.body.messages.at(-1).id;
+    const rx = first.body.rx;
+    expect(typeof rx).toBe('number');
+    const t0 = Date.now();
+    const held = get('carol', `/crews/${room}/messages?after=${after}&wait=10&rx=${rx}`);
+    await new Promise((r) => setTimeout(r, 400));
+    expect((await post('owner', `/crews/${room}/messages/${msg.id}/reactions`, { emoji: '🚀' })).status).toBe(201);
+    const res = await held;
+    expect(Date.now() - t0).toBeLessThan(5_000);
+    expect(res.body.messages).toEqual([]);
+    expect(res.body.reactions).toEqual([{ messageId: msg.id, reactions: [{ emoji: '🚀', count: 1, mine: false }] }]);
+    expect(res.body.rx).toBeGreaterThan(rx);
+    // From the new cursor nothing has moved, so the next read waits again.
+    const quiet = await get('carol', `/crews/${room}/messages?after=${after}&wait=1&rx=${res.body.rx}`);
+    expect(quiet.body.reactions).toEqual([]);
+    // A reaction taken back is a change too.
+    await call('owner', 'DELETE', `/crews/${room}/messages/${msg.id}/reactions?emoji=${encodeURIComponent('🚀')}`);
+    const gone = await get('carol', `/crews/${room}/messages?after=${after}&rx=${res.body.rx}`);
+    expect(gone.body.reactions).toEqual([{ messageId: msg.id, reactions: [] }]);
+  }, 15_000);
+
+  it('names the agent behind a message, and counts members with the room open as online', async () => {
+    const wallet = (await query<{ id: string }>(`SELECT id FROM wallets WHERE user_id = $1`, [users.owner]))[0]!;
+    agentId = `crew-test-agent-${run}`;
+    await query(`INSERT INTO agents (id, wallet_id, persona_id, name) VALUES ($1, $2, 'momentum', 'Scout')`, [agentId, wallet.id]);
+    await query(
+      `INSERT INTO crew_messages (crew_id, author_user_id, author_wallet, kind, text, call, agent_id)
+       VALUES ($1, $2, $3, 'call', '', $4, $5)`,
+      [room, users.owner, wallets.owner, JSON.stringify(perpCall), agentId],
+    );
+    const read = await get('carol', `/crews/${room}/messages`);
+    expect(read.body.messages.at(-1).agent).toEqual({ id: agentId, name: 'Scout', art: 'momentum' });
+    expect(read.body.messages.at(-2).agent).toBeNull();
+    // Carol and the owner both read the room in this test run; Bob never opened it.
+    await get('owner', `/crews/${room}/messages`);
+    expect((await get('bob', `/crews/${room}`)).body.crew.onlineCount).toBe(2);
+  });
+});
+
 describe('leaving', () => {
   it('keeps the owner while others remain, lets a member go, and refuses someone not in it', async () => {
     expect((await post('owner', `/crews/${pub}/leave`)).body).toMatchObject({ error: 'owner_must_stay' });

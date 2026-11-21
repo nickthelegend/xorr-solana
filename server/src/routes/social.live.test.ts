@@ -119,6 +119,35 @@ describe('follows and direct messages', () => {
     expect((await call('ana', 'GET', '/social/dm')).body.threads[0].with).toMatchObject({ handle: `ben_${run}`, displayName: 'Ben' });
   });
 
+  it('sends a sticker and a reply, and both read back with their kind and the quoted message (2026-11-21)', async () => {
+    const first = await call('ana', 'POST', `/social/dm/${wallets.ben}`, { sticker: 'bonk/01' });
+    expect(first.status, JSON.stringify(first.body)).toBe(201);
+    expect(first.body.message).toMatchObject({ kind: 'sticker', body: 'bonk/01', fromMe: true, replyTo: null, reactions: [] });
+    const reply = await call('ben', 'POST', `/social/dm/${wallets.ana}`, { body: 'lol', replyTo: Number(first.body.message.id) });
+    expect(reply.body.message.replyTo).toEqual({ id: first.body.message.id, kind: 'sticker', body: 'bonk/01', fromMe: false });
+    expect((await call('ana', 'POST', `/social/dm/${wallets.ben}`, { sticker: 'not a sticker' })).status).toBe(400);
+    expect((await call('ana', 'POST', `/social/dm/${wallets.ben}`, { sticker: 'bonk/01', body: 'both' })).status).toBe(400);
+    expect((await call('ana', 'POST', `/social/dm/${wallets.ben}`, { body: 'x', replyTo: 99999999 })).status).toBe(404);
+    const list = await call('ben', 'GET', '/social/dm');
+    expect(list.body.threads[0].last).toMatchObject({ kind: 'text', body: 'lol', fromMe: true });
+  });
+
+  it('reacts in a conversation, per emoji with mine, and only on its own messages (2026-11-21)', async () => {
+    const convo = await call('ana', 'GET', `/social/dm/${wallets.ben}`);
+    const last = convo.body.messages.at(-1);
+    const path = `/social/dm/${wallets.ben}/messages/${last.id}/reactions`;
+    expect((await call('ana', 'POST', path, { emoji: '😂' })).status).toBe(201);
+    const both = await call('ben', 'POST', `/social/dm/${wallets.ana}/messages/${last.id}/reactions`, { emoji: '😂' });
+    expect(both.body.reactions).toEqual([{ emoji: '😂', count: 2, mine: true }]);
+    expect((await call('ana', 'POST', path, { emoji: 'haha' })).status).toBe(400);
+    // Cy is in no conversation with Ben, so Ana and Ben's message is not hers to react to.
+    expect((await call('cy', 'POST', `/social/dm/${wallets.ben}/messages/${last.id}/reactions`, { emoji: '😂' })).status).toBe(404);
+    const back = await call('ana', 'DELETE', `${path}?emoji=${encodeURIComponent('😂')}`);
+    expect(back.body.reactions).toEqual([{ emoji: '😂', count: 1, mine: false }]);
+    const read = await call('ben', 'GET', `/social/dm/${wallets.ana}`);
+    expect(read.body.messages.at(-1).reactions).toEqual([{ emoji: '😂', count: 1, mine: true }]);
+  });
+
   it('declining deletes the request; unfollowing closes messages again', async () => {
     await call('cy', 'POST', `/social/follow/${wallets.ben}`);
     expect((await call('ben', 'POST', `/social/follow/${wallets.cy}/decline`)).body).toMatchObject({ followsYou: 'none' });

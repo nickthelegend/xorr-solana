@@ -20,6 +20,7 @@ import { one, query, tx } from '../db/index.js';
 import { requireUser } from '../auth/middleware.js';
 import { requireWallet } from './wallet-context.js';
 import { announce, waitForCrew } from '../crew/live.js';
+import { MAX_REACTIONS_PER_PERSON, ReactionInput, StickerId, reactionsOf, type Reaction } from '../crew/chat.js';
 
 export const crewRoutes = new Hono();
 
@@ -46,6 +47,7 @@ type CrewRow = {
 type SummaryRow = CrewRow & {
   my_role: Role | null;
   member_count: number;
+  online_count: number;
   call_count: number;
   last_text: string | null;
   last_kind: string | null;
@@ -53,13 +55,15 @@ type SummaryRow = CrewRow & {
   last_author: string | null;
 };
 
+type Kind = 'text' | 'call' | 'system' | 'sticker';
+
 type MessageRow = {
   id: string;
   crew_id: string;
   author_user_id: string;
   author_wallet: string;
   author_role: Role | null;
-  kind: 'text' | 'call' | 'system';
+  kind: Kind;
   text: string;
   call: Record<string, unknown> | null;
   created_at: Date;
@@ -67,27 +71,46 @@ type MessageRow = {
   copied_by_me: boolean;
   reply_to: string | null;
   reply_wallet: string | null;
-  reply_kind: 'text' | 'call' | 'system' | null;
+  reply_kind: Kind | null;
   reply_text: string | null;
   reply_call: Record<string, unknown> | null;
+  /** The agent that posted it (2026-11-21), when an agent did. Absent from reads that do not join agents. */
+  agent_id?: string | null;
+  agent_name?: string | null;
+  agent_persona?: string | null;
+  reactions?: Reaction[];
 };
 
 /** The longest a read may hold waiting for a new message (2026-11-13). Under the load balancer's and the client's timeouts. */
 const MAX_WAIT_S = 25;
+/** A member counts as online while a read of theirs landed this recently: a held read renews it every 25 s. */
+const ONLINE_S = 60;
 
 /**
- * Every message read selects the same columns: the author's role, copies, and a preview of the message it replies to.
- * `$1` is the crew and `$2` the reader.
+ * Every message read selects the same columns: the author's role, copies, a preview of the message it replies to, the
+ * agent that posted it, and its reactions (per emoji, with whether the reader is one of them). `$1` is the crew and `$2`
+ * the reader.
  */
 const MESSAGE_SELECT = `
     SELECT m.*, cm.role AS author_role,
            (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
            EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $2) AS copied_by_me,
-           r.author_wallet AS reply_wallet, r.kind AS reply_kind, r.text AS reply_text, r.call AS reply_call
+           r.author_wallet AS reply_wallet, r.kind AS reply_kind, r.text AS reply_text, r.call AS reply_call,
+           a.name AS agent_name, a.persona_id AS agent_persona,
+           ${reactionsOf('crew_reactions', 'm.id', '$2')} AS reactions
       FROM crew_messages m
       LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
       LEFT JOIN crew_messages r ON r.id = m.reply_to AND r.crew_id = m.crew_id
+      LEFT JOIN agents a ON a.id = m.agent_id
      WHERE m.crew_id = $1`;
+
+/**
+ * The agent behind a message, or null for a person. `art` names the persona whose mascot the app draws (the four
+ * personas, or `custom:<id>` for one a person made); the server holds no image.
+ */
+function agentOf(m: Pick<MessageRow, 'agent_id' | 'agent_name' | 'agent_persona'>) {
+  return m.agent_id && m.agent_name ? { id: m.agent_id, name: m.agent_name, art: m.agent_persona ?? null } : null;
+}
 
 function toMessage(m: MessageRow) {
   return {
@@ -101,6 +124,8 @@ function toMessage(m: MessageRow) {
       walletShort: walletShort(m.author_wallet),
       role: m.author_role,
     },
+    agent: agentOf(m),
+    reactions: m.reactions ?? [],
     createdAt: m.created_at.toISOString(),
     copyCount: m.copy_count,
     copiedByMe: m.copied_by_me,
@@ -192,6 +217,8 @@ const replyTo = z.number().int().positive().optional();
 const NewMessage = z.union([
   z.object({ call: CallInput, text: z.string().trim().max(500).optional(), replyTo }).strict(),
   z.object({ text: z.string().trim().min(1).max(500), replyTo }).strict(),
+  /** A sticker (2026-11-21): its `pack/slot` id, kept in `text`. */
+  z.object({ sticker: StickerId, replyTo }).strict(),
 ]);
 
 /**
@@ -226,6 +253,7 @@ const NewCopy = z
 const SUMMARY_SELECT = `
   SELECT c.*, m.role AS my_role,
          (SELECT count(*) FROM crew_members x WHERE x.crew_id = c.id)::int AS member_count,
+         (SELECT count(*) FROM crew_members x WHERE x.crew_id = c.id AND x.seen_at > now() - interval '${ONLINE_S} seconds')::int AS online_count,
          (SELECT count(*) FROM crew_messages x WHERE x.crew_id = c.id AND x.kind = 'call')::int AS call_count,
          lm.text AS last_text, lm.kind AS last_kind, lm.created_at AS last_at, lm.author_wallet AS last_author
     FROM crews c
@@ -243,6 +271,8 @@ const toSummary = (r: SummaryRow) => ({
   privacy: r.privacy,
   createdAt: r.created_at.toISOString(),
   memberCount: r.member_count,
+  /** Members with the room open in the last minute (their reads stamp `seen_at`). */
+  onlineCount: r.online_count,
   callCount: r.call_count,
   myRole: r.my_role,
   lastMessage:
@@ -363,12 +393,14 @@ crewRoutes.get('/crews/feed', async (c) => {
   const { userId } = requireUser(c);
   const rows = await query<MessageRow & { crew_name: string; crew_handle: string }>(
     `SELECT m.*, cm.role AS author_role, cr.name AS crew_name, cr.handle AS crew_handle,
+            a.name AS agent_name, a.persona_id AS agent_persona,
             (SELECT count(*) FROM crew_copies x WHERE x.message_id = m.id)::int AS copy_count,
             EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $1) AS copied_by_me
        FROM crew_messages m
        JOIN crew_members mine ON mine.crew_id = m.crew_id AND mine.user_id = $1
        JOIN crews cr ON cr.id = m.crew_id
        LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
+       LEFT JOIN agents a ON a.id = m.agent_id
       WHERE m.kind = 'call' AND m.author_user_id <> $1 ${after != null ? 'AND m.id > $3' : ''}
       ORDER BY m.id DESC
       LIMIT $2`,
@@ -382,6 +414,7 @@ crewRoutes.get('/crews/feed', async (c) => {
       text: m.text,
       call: m.call,
       author: { userId: m.author_user_id, wallet: m.author_wallet, walletShort: walletShort(m.author_wallet), role: m.author_role },
+      agent: agentOf(m),
       createdAt: m.created_at.toISOString(),
       copyCount: m.copy_count,
       copiedByMe: m.copied_by_me,
@@ -700,11 +733,24 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
   const limit = z.coerce.number().int().min(1).max(100).default(50).parse(c.req.query('limit') ?? undefined);
   /** Seconds to hold for something newer than `after` (2026-11-13). Zero, the default, answers at once as before. */
   const wait = z.coerce.number().int().min(0).max(MAX_WAIT_S).default(0).parse(c.req.query('wait') ?? undefined);
+  /**
+   * The reactions cursor the last read returned (2026-11-21): this read also hands back every message whose reactions
+   * changed after it, and a reaction wakes a held read the way a post does. Absent, the read only reports the cursor.
+   */
+  const rx = z.coerce.number().int().min(0).optional().parse(c.req.query('rx') ?? undefined);
   const { userId } = requireUser(c);
   const crew = await summary(id, userId);
   if (!crew) return notFound(c);
   if (crew.privacy === 'invite' && !crew.my_role) {
     return c.json({ error: 'members_only', detail: 'This crew is invite-only; its messages are for its members.' }, 403);
+  }
+  // A member reading the room is in it: stamp them online, at most every 20 seconds.
+  if (crew.my_role) {
+    await query(
+      `UPDATE crew_members SET seen_at = now()
+        WHERE crew_id = $1 AND user_id = $2 AND (seen_at IS NULL OR seen_at < now() - interval '20 seconds')`,
+      [id, userId],
+    );
   }
 
   /*
@@ -716,19 +762,37 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
       ? await query<MessageRow>(`${MESSAGE_SELECT} AND m.id > $3 ORDER BY m.id ASC LIMIT $4`, [id, userId, after, limit])
       : (await query<MessageRow>(`${MESSAGE_SELECT} ORDER BY m.id DESC LIMIT $3`, [id, userId, limit])).reverse();
 
+  /** Messages whose reactions changed after `rx`, with their reactions now, and the cursor to pass next time. */
+  const touched = async () => {
+    if (rx == null) {
+      const top = await one<{ seq: string | null }>(`SELECT max(reactions_seq) AS seq FROM crew_messages WHERE crew_id = $1`, [id]);
+      return { changed: [] as { id: string; seq: string; reactions: Reaction[] }[], cursor: Number(top?.seq ?? 0) };
+    }
+    const changed = await query<{ id: string; seq: string; reactions: Reaction[] }>(
+      `SELECT m.id, m.reactions_seq AS seq, ${reactionsOf('crew_reactions', 'm.id', '$2')} AS reactions
+         FROM crew_messages m
+        WHERE m.crew_id = $1 AND m.reactions_seq > $3
+        ORDER BY m.reactions_seq ASC LIMIT 200`,
+      [id, userId, rx],
+    );
+    return { changed, cursor: changed.length ? Number(changed.at(-1)!.seq) : rx };
+  };
+
   let rows = await read();
+  let moved = await touched();
   let pinnedId = crew.pinned_message_id;
   /*
-   * Held, not polled: with nothing new, wait for a post to this crew (on any copy of the server) or for the time to run
-   * out, then read once more. No database connection is held while waiting. A pin wakes the crew too, and answers the
-   * read with the new pin, or the room would show the old banner until the hold ran out.
+   * Held, not polled: with nothing new, wait for a post or a reaction in this crew (on any copy of the server) or for the
+   * time to run out, then read once more. No database connection is held while waiting. A pin wakes the crew too, and
+   * answers the read with the new pin, or the room would show the old banner until the hold ran out.
    */
-  if (after != null && wait > 0 && rows.length === 0) {
+  if (after != null && wait > 0 && rows.length === 0 && moved.changed.length === 0) {
     const deadline = Date.now() + wait * 1000;
     const signal = c.req.raw.signal;
-    while (rows.length === 0 && Date.now() < deadline && !signal?.aborted) {
+    while (rows.length === 0 && moved.changed.length === 0 && Date.now() < deadline && !signal?.aborted) {
       const woken = await waitForCrew(id, deadline - Date.now(), signal);
       rows = await read();
+      moved = await touched();
       if (!woken) break;
       const now = await one<{ pinned_message_id: string | null }>(`SELECT pinned_message_id FROM crews WHERE id = $1`, [id]);
       if (!now) break;
@@ -747,8 +811,69 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
     messages: rows.map(toMessage),
     myRole: crew.my_role,
     pinned: pinned ? toMessage(pinned) : null,
+    reactions: moved.changed.map((r) => ({ messageId: Number(r.id), reactions: r.reactions })),
+    rx: moved.cursor,
   });
 });
+
+/**
+ * React to a message with one emoji, or take a reaction back (2026-11-21). Members only, never on a system line. One
+ * person puts at most three different emoji on a message; the same one twice is one reaction. Both answer the message's
+ * reactions as they now stand, and wake every held read of the room so the others see it at once.
+ */
+async function react(c: Context, adding: boolean) {
+  const id = crewId.parse(c.req.param('id'));
+  const mid = z.coerce.number().int().positive().parse(c.req.param('mid'));
+  const { emoji } = ReactionInput.parse(
+    adding ? await c.req.json() : { emoji: c.req.query('emoji') ?? (await c.req.json().catch(() => ({}))).emoji },
+  );
+  const { userId } = requireUser(c);
+
+  const member = await one(`SELECT 1 FROM crew_members WHERE crew_id = $1 AND user_id = $2`, [id, userId]);
+  if (!member) {
+    const exists = await one(`SELECT 1 FROM crews WHERE id = $1`, [id]);
+    if (!exists) return notFound(c);
+    return c.json({ error: 'members_only', detail: 'Join this crew to react in it.' }, 403);
+  }
+  const msg = await one<{ kind: Kind }>(`SELECT kind FROM crew_messages WHERE id = $1 AND crew_id = $2`, [mid, id]);
+  if (!msg) return c.json({ error: 'not_found', detail: 'No message with that id in this crew.' }, 404);
+  if (msg.kind === 'system') return c.json({ error: 'not_reactable', detail: 'A join or leave line takes no reactions.' }, 409);
+
+  const changed = await tx(async (client) => {
+    // Locked, so two quick taps cannot both slip under the per-person limit.
+    await client.query(`SELECT 1 FROM crew_messages WHERE id = $1 FOR UPDATE`, [mid]);
+    if (adding) {
+      const mine = await client.query<{ emoji: string }>(
+        `SELECT emoji FROM crew_reactions WHERE message_id = $1 AND user_id = $2`,
+        [mid, userId],
+      );
+      if (mine.rows.some((r) => r.emoji === emoji)) return false;
+      if (mine.rows.length >= MAX_REACTIONS_PER_PERSON) return 'full' as const;
+      await client.query(`INSERT INTO crew_reactions (message_id, user_id, emoji) VALUES ($1, $2, $3)`, [mid, userId, emoji]);
+    } else {
+      const gone = await client.query(`DELETE FROM crew_reactions WHERE message_id = $1 AND user_id = $2 AND emoji = $3`, [
+        mid,
+        userId,
+        emoji,
+      ]);
+      if (!gone.rowCount) return false;
+    }
+    await client.query(`UPDATE crew_messages SET reactions_seq = nextval('crew_reactions_seq') WHERE id = $1`, [mid]);
+    return true;
+  });
+  if (changed === 'full') {
+    return c.json(
+      { error: 'too_many_reactions', detail: `One person puts at most ${MAX_REACTIONS_PER_PERSON} reactions on a message.` },
+      409,
+    );
+  }
+  if (changed) await announce(id, query);
+  const now = await one<{ reactions: Reaction[] }>(`SELECT ${reactionsOf('crew_reactions', '$1', '$2')} AS reactions`, [mid, userId]);
+  return c.json({ messageId: mid, reactions: now?.reactions ?? [] }, adding && changed ? 201 : 200);
+}
+
+crewRoutes.post('/crews/:id/messages/:mid/reactions', (c) => react(c, true));
+crewRoutes.delete('/crews/:id/messages/:mid/reactions', (c) => react(c, false));
 
 /**
  * Pin one message to the top of the room, or clear the pin with `messageId: null` (2026-11-13). The owner and callers
@@ -817,10 +942,12 @@ crewRoutes.post('/crews/:id/messages', async (c) => {
   // The current wallet, the same as every other route reads. A member whose account has since lost every wallet row
   // keeps posting under the address they joined with rather than being refused mid-conversation.
   const wallet = (await requireWallet(c).catch(() => undefined))?.address ?? me.wallet;
+  const sticker = 'sticker' in body ? body.sticker : null;
+  const text = sticker ?? ('text' in body ? (body.text ?? '') : '');
   const row = await one<{ id: string }>(
     `INSERT INTO crew_messages (crew_id, author_user_id, author_wallet, kind, text, call, reply_to)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [id, userId, wallet, call ? 'call' : 'text', body.text ?? '', call ? JSON.stringify(call) : null, body.replyTo ?? null],
+    [id, userId, wallet, call ? 'call' : sticker ? 'sticker' : 'text', text, call ? JSON.stringify(call) : null, body.replyTo ?? null],
   );
   recent.push(now);
   posts.set(userId, recent);
