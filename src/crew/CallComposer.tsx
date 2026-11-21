@@ -1,10 +1,16 @@
 /**
- * Make a call: pick a market from the live lists, a side, leverage for a perp, a suggested size and a line of why.
- * The entry price is the market's price at the moment of posting, read from the same live list — never typed.
+ * Share a trade (a call): pick any market from the live lists, a side, leverage for a perp, a suggested size and a line
+ * of why. The entry price is the market's price at the moment of posting, read from the same live list — never typed.
+ *
+ * Share a position (2026-11-21): pick one of your own open perp positions and post it as a call at its side and
+ * leverage, priced at the venue's mark now; your own entry goes in the note.
  */
 import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
+import { api } from '@/data/api';
+import { useAsync } from '@/data/useAsync';
 import { useCachedAsync } from '@/data/cache';
+import { useStore } from '@/state/store';
 import { system } from '@/data/system';
 import { memes } from '@/memes/api';
 import { shellApi } from '@/shell/api';
@@ -15,7 +21,9 @@ import { assetGradient } from '@/design/gradients';
 import {
   AssetMark,
   Button,
+  EmptyLine,
   InlineError,
+  LoadingRows,
   Pill,
   Press,
   Segmented,
@@ -24,13 +32,14 @@ import {
   border,
   colors,
   divider,
+  money,
   price,
   radius,
   size,
   space,
   typeScale,
 } from '@/ui';
-import type { CallKind, CallSide, CrewCall } from './api';
+import { sideWord, type CallKind, type CallSide, type CrewCall } from './api';
 
 type Option = {
   market: string;
@@ -133,8 +142,7 @@ export function CallComposer({
 
   return (
     <Sheet
-      title="New call"
-      subtitle="Your crew copies it from their own wallets"
+      title="Share a trade"
       onClose={onClose}
       dismissable={!busy}
       footer={
@@ -145,7 +153,7 @@ export function CallComposer({
             </Text>
           ) : null}
           <Button
-            label={pick ? `Post ${side} ${pick.label}` : 'Pick a market'}
+            label={pick ? `Post ${sideWord(side).toLowerCase()} ${pick.label}` : 'Pick a market'}
             variant={sides[0] === side ? 'buy' : 'sell'}
             disabled={!pick || busy}
             loading={busy}
@@ -287,11 +295,11 @@ export function CallComposer({
               backgroundColor:
                 side === s
                   ? i === 0
-                    ? colors.accent
-                    : colors.ink
+                    ? colors.up
+                    : colors.down
                   : i === 0
-                    ? colors.accentBg
-                    : colors.neutralBg,
+                    ? colors.upBg
+                    : colors.downBg,
             }}
           >
             <Text
@@ -299,14 +307,14 @@ export function CallComposer({
               color={
                 side === s
                   ? i === 0
-                    ? colors.accentInk
-                    : colors.bg
-                  : i === 0
-                    ? colors.accent
+                    ? colors.upInk
                     : colors.ink
+                  : i === 0
+                    ? colors.up
+                    : colors.down
               }
             >
-              {s.charAt(0).toUpperCase() + s.slice(1)}
+              {`${sideWord(s).charAt(0)}${sideWord(s).slice(1).toLowerCase()}`}
             </Text>
           </Press>
         ))}
@@ -352,6 +360,126 @@ export function CallComposer({
           },
         ]}
       />
+    </Sheet>
+  );
+}
+
+/** One of the person's own open perp positions, as the venue reads it. */
+type OpenPosition = {
+  venue: string;
+  market: string;
+  side: 'long' | 'short';
+  entryPrice: number | null;
+  markPrice: number | null;
+  leverage: number | null;
+  pnl: number | null;
+};
+
+function useOpenPerps() {
+  const owner = useStore((st) => st.wallet?.address);
+  return useAsync(async () => {
+    if (!owner) return [] as OpenPosition[];
+    const { venues } = await shellApi.perpVenues();
+    const books = await Promise.all(
+      venues.map(async ({ id }) => {
+        const r = await api.get<{
+          positions: {
+            market: string;
+            side: string;
+            entryPrice?: number | null;
+            markPrice?: number | null;
+            leverage?: number | null;
+            unrealizedPnlUsd?: number | null;
+          }[];
+        }>(`/perps/${id}/positions?owner=${encodeURIComponent(owner)}`);
+        return r.positions.map(
+          (p): OpenPosition => ({
+            venue: id,
+            market: p.market,
+            side: /short/i.test(p.side) ? 'short' : 'long',
+            entryPrice: p.entryPrice ?? null,
+            markPrice: p.markPrice ?? null,
+            leverage: p.leverage ?? null,
+            pnl: p.unrealizedPnlUsd ?? null,
+          }),
+        );
+      }),
+    );
+    return books.flat();
+  }, [owner]);
+}
+
+export function SharePosition({ onPost, onClose }: { onPost: (call: CrewCall) => Promise<void>; onClose: () => void }) {
+  const book = useOpenPerps();
+  const [busy, setBusy] = useState<string>();
+  const [problem, setProblem] = useState('');
+  const logos = useLogos((book.data ?? []).map((p) => p.market.replace(/[-/]PERP$/i, '')));
+  return (
+    <Sheet title="Share a position" onClose={onClose} dismissable={!busy}>
+      {problem ? (
+        <Text variant="meta" color={colors.down} align="center">
+          {problem}
+        </Text>
+      ) : null}
+      {book.error ? <InlineError error={book.error} onRetry={book.reload} /> : null}
+      {!book.data && !book.error ? <LoadingRows count={3} /> : null}
+      {book.data && book.data.length === 0 ? <EmptyLine title="No open positions" line="Open a perp and share it here" /> : null}
+      {(book.data ?? []).map((p) => {
+        const key = `${p.venue}:${p.market}:${p.side}`;
+        const symbol = p.market.replace(/[-/]PERP$/i, '');
+        const lev = p.leverage ? Math.min(100, Math.max(1, Math.round(p.leverage))) : undefined;
+        return (
+          <Press
+            key={key}
+            accessibilityRole="button"
+            accessibilityLabel={`Share ${sideWord(p.side).toLowerCase()} ${p.market}`}
+            disabled={!!busy || p.markPrice == null}
+            onPress={async () => {
+              setBusy(key);
+              setProblem('');
+              try {
+                await onPost({
+                  kind: 'perps',
+                  market: p.market,
+                  venue: p.venue,
+                  side: p.side,
+                  ...(lev ? { leverage: lev } : {}),
+                  entryPrice: p.markPrice,
+                  ...(p.entryPrice != null ? { note: `In at ${price(p.entryPrice)}` } : {}),
+                });
+                onClose();
+              } catch (e) {
+                setProblem(e instanceof Error ? e.message : 'The position was not shared.');
+              } finally {
+                setBusy(undefined);
+              }
+            }}
+            style={[{ flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: space.s10 }, divider]}
+          >
+            <AssetMark gradient={assetGradient(symbol)} {...perpLogoProps(logos, symbol)} size={size.markSm} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
+                <Text variant="micro" color={p.side === 'long' ? colors.up : colors.down}>
+                  {sideWord(p.side)}
+                </Text>
+                <Text variant="rowPrimary" numberOfLines={1}>
+                  {`${symbol}${lev ? ` ${lev}×` : ''}`}
+                </Text>
+              </View>
+              <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
+                {`${venueName(p.venue)}${p.entryPrice != null ? ` · in at ${price(p.entryPrice)}` : ''}`}
+              </Text>
+            </View>
+            {busy === key ? (
+              <Text variant="meta">Sharing…</Text>
+            ) : p.pnl != null ? (
+              <Text variant="value" figure="own" color={p.pnl >= 0 ? colors.up : colors.down}>
+                {money(p.pnl, { signed: true })}
+              </Text>
+            ) : null}
+          </Press>
+        );
+      })}
     </Sheet>
   );
 }

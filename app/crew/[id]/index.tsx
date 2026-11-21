@@ -1,74 +1,79 @@
 /**
- * A crew room: chat, calls and copies.
+ * A club room (2026-11-21, rebuilt as a Telegram-style chat after Clashy): people and agents talking, stickers,
+ * reactions, and calls anyone in the club can copy in one tap.
  *
- * The room holds one read open at a time and the server answers it the moment anything newer is posted (2026-11-13; it
- * polled every three seconds before). Press and hold a message to reply to it, pin it, copy it, or ask the agent about a
- * call. A call renders as a card with the live
- * price of its market (perps and xStocks from the lists the Trade tab already keeps warm); Copy opens the person's own
- * order sheet at the call's side and leverage, and a confirmed transaction is recorded against the call with its
- * signature. Callers (and the owner) get the Call button beside the composer; everyone can chat.
+ * The header is the club: back, its crest, its name and "N members · M online" (members with the room open this
+ * minute); tap it for the club's info. The thread is the shared chat kit (`src/chat-thread`): bubbles with tails, swipe
+ * to reply, press and hold for reactions, Reply, Copy text, Pin (owner and callers) and Ask the agent about a call. A
+ * call is a trade card with a big Copy button that opens the person's own order sheet at the call's side and leverage;
+ * a confirmed fill is recorded against the call. The composer has the emoji and sticker keyboard and an attach sheet
+ * where callers share a trade or one of their open positions as a call.
+ *
+ * One read is held open at a time and the server answers it the moment anything is posted or reacted to
+ * (`useCrewRoom`). A desktop window gets the three-pane crews page instead.
  */
-import { toast } from '@/ui/Toast';
-import { MessageIn, useArrivals } from '@/ui/MessageIn';
-import React, { useEffect, useRef, useState } from 'react';
-import { useDesktop } from '@/desktop/useDesktop';
-import { WebCrews } from '@/web/crews/WebCrews';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TextInput,
-  View,
-} from 'react-native';
-import * as Clipboard from 'expo-clipboard';
-import { useChatDrawer } from '@/chat/chatDrawer';
-import { DEFAULT_AGENT } from '@/chat/agents';
+import React, { useEffect, useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDesktop } from '@/desktop/useDesktop';
+import { WebCrews } from '@/web/crews/WebCrews';
+import { useChatDrawer } from '@/chat/chatDrawer';
+import { DEFAULT_AGENT } from '@/chat/agents';
 import { apiReason } from '@/data/apiError';
-import { Icon } from '@/design/Icon';
 import { useGoBack } from '@/nav/useGoBack';
 import { useStore } from '@/state/store';
 import { OrderSheet } from '@/trade/OrderSheet';
 import type { Action, Asset } from '@/trade/model';
-import { callTitle, crewApi, since, youIn, type CrewMessage } from '@/crew/api';
+import { stickerPreview } from '@/stickers';
+import {
+  ChatComposer,
+  ChatThread,
+  PackSheet,
+  PinGlyph,
+  PositionGlyph,
+  TradeGlyph,
+  type MenuAction,
+  type ThreadMessage,
+} from '@/chat-thread';
+import { callTitle, crewApi, sideWord, since, youIn, type CrewMessage } from '@/crew/api';
 import { callMove } from '@/crew/callMove';
-import { HeaderIcon } from '@/trade/AssetDetail';
-import { CallCard } from '@/crew/CallCard';
-import { CallComposer } from '@/crew/CallComposer';
+import { CallCard, callSymbol } from '@/crew/CallCard';
+import { CallComposer, SharePosition } from '@/crew/CallComposer';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import { RoomIntro } from '@/crew/RoomIntro';
 import { preview, useCrewRoom } from '@/crew/useCrewRoom';
+import { toast } from '@/ui/Toast';
+import { Icon } from '@/design/Icon';
 import {
+  BackButton,
   Button,
   ChangePill,
   EmptyLine,
   InlineError,
   LoadingRows,
-  MiniBadge,
-  WalletMark,
-  percent,
-  pnlTone,
-  NavRow,
   Press,
   Screen,
-  Sheet,
   Text,
-  border,
+  WalletMark,
   colors,
+  percent,
+  pnlTone,
   radius,
-  size,
   space,
-  typeScale,
 } from '@/ui';
 
-/** A room with no calls yet: the megaphone scene (2026-11-19 ChatGPT art). */
+/** A room with no messages yet: the megaphone scene (2026-11-19 ChatGPT art). */
 const NO_CALLS = require('../../../assets/art/scenes/call-megaphone.png');
+const AGENT_ART = require('../../../assets/art/agent-avatar.png');
 
 /** A desktop window gets the three-pane crews page (`src/web/crews`); a phone keeps this screen. */
 export default function CrewRoomRoute() {
   return useDesktop() ? <WebCrews /> : <CrewRoom />;
 }
+
+const joinedLine = (m?: CrewMessage) => !!m && m.kind === 'system' && / joined\b/.test(m.text ?? '');
 
 function CrewRoom() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -78,25 +83,63 @@ function CrewRoom() {
   const me = useStore((s) => s.wallet?.address);
   const room = useCrewRoom(id);
   const { detail, messages, loaded, error, setError, pinned, setPinned, nowOf, pull } = room;
+  const role = detail.data?.myRole ?? null;
+  const canCall = role === 'owner' || role === 'caller';
+  const crew = detail.data?.crew;
+  const askAgent = useChatDrawer((s) => s.ask);
+
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  /** Bumped on send: a fresh input drops the height a multi-line draft grew to. */
-  const [composerKey, setComposerKey] = useState(0);
-  const [composing, setComposing] = useState(false);
+  const [replyTo, setReplyTo] = useState<CrewMessage>();
+  const [sharing, setSharing] = useState<'trade' | 'position'>();
   const [copy, setCopy] = useState<CrewMessage>();
   const [joinBusy, setJoinBusy] = useState(false);
-  /** The message whose actions are open (press and hold). */
-  const [acting, setActing] = useState<CrewMessage>();
-  const [replyTo, setReplyTo] = useState<CrewMessage>();
-  const askAgent = useChatDrawer((s) => s.ask);
-  const scroller = useRef<ScrollView>(null);
-  // What the room opened with stays put; a message that lands while it is open slides in.
-  const isNew = useArrivals(messages.map((m) => m.id), loaded);
-  const role = detail.data?.myRole ?? null;
+  const [pack, setPack] = useState<string | null>(null);
 
+  // Who is here changes while the room is open: read the club again every half minute for the header's online count.
+  const reloadDetail = detail.reload;
   useEffect(() => {
-    if (messages.length) setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
-  }, [messages.length]);
+    const t = setInterval(reloadDetail, 30_000);
+    return () => clearInterval(t);
+  }, [reloadDetail]);
+
+  const byId = useMemo(() => new Map(messages.map((m) => [m.id, m])), [messages]);
+  const nameOf = (m: Pick<CrewMessage, 'author' | 'agent'>) =>
+    m.agent ? m.agent.name : me && m.author.wallet === me ? 'You' : m.author.walletShort;
+  const thread: ThreadMessage[] = useMemo(
+    () =>
+      messages.map((m) => {
+        const mine = !m.agent && !!me && m.author.wallet === me;
+        const reply = m.replyTo;
+        return {
+          id: m.id,
+          kind: m.kind,
+          text: m.text ?? '',
+          at: Date.parse(m.createdAt),
+          mine,
+          author: {
+            key: m.agent ? `agent:${m.agent.id}` : m.author.wallet,
+            name: m.agent ? m.agent.name : m.author.walletShort,
+            wallet: m.author.wallet,
+            badge: m.agent ? 'Agent' : m.author.role === 'owner' ? 'Owner' : m.author.role === 'caller' ? 'Caller' : null,
+            agent: !!m.agent,
+          },
+          replyTo: reply
+            ? {
+                id: reply.id,
+                name: byId.get(reply.id) ? nameOf(byId.get(reply.id)!) : reply.walletShort,
+                text: reply.kind === 'sticker' ? stickerPreview(reply.text) : preview(reply),
+                stickerId: reply.kind === 'sticker' ? reply.text : null,
+              }
+            : null,
+          reactions: m.reactions ?? [],
+          ticks: mine ? 'sent' : null,
+        } satisfies ThreadMessage;
+      }),
+    // nameOf reads only `me`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [messages, me, byId],
+  );
 
   async function send() {
     const text = draft.trim();
@@ -106,7 +149,6 @@ function CrewRoom() {
       await room.say(text, replyTo?.id);
       setReplyTo(undefined);
       setDraft('');
-      setComposerKey((k) => k + 1);
     } catch (e) {
       setError(e instanceof Error ? e : new Error('Not sent'));
     } finally {
@@ -114,7 +156,19 @@ function CrewRoom() {
     }
   }
 
-  const crew = detail.data?.crew;
+  async function sendSticker(stickerId: string) {
+    try {
+      await room.sendSticker(stickerId, replyTo?.id);
+      setReplyTo(undefined);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error('Not sent'));
+    }
+  }
+
+  const react = (m: ThreadMessage, emoji: string, add: boolean) => {
+    room.react(Number(m.id), emoji, add).catch((e: unknown) => toast.error('No reaction', e instanceof Error ? e.message : undefined));
+  };
+
   const copyAsset: Asset | undefined = copy?.call
     ? {
         kind: copy.call.kind,
@@ -124,8 +178,36 @@ function CrewRoom() {
       }
     : undefined;
 
+  /** Several people joining in a row fold into one line. */
+  const renderSystem = (_: ThreadMessage, i: number) => {
+    const m = messages[i];
+    if (!m) return null;
+    if (joinedLine(m) && joinedLine(messages[i + 1])) return null;
+    let text = youIn(m.text ?? '', me);
+    if (joinedLine(m) && joinedLine(messages[i - 1])) {
+      let start = i;
+      while (joinedLine(messages[start - 1])) start -= 1;
+      const names = messages.slice(start, i + 1).map((x) => youIn((x.text ?? '').replace(/ joined.*$/, ''), me));
+      text = `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} joined`;
+    }
+    return (
+      <View style={{ alignItems: 'center', marginVertical: space.s6 }}>
+        <View style={{ backgroundColor: colors.control, borderRadius: 10, paddingHorizontal: 11, paddingVertical: 5, maxWidth: '86%' }}>
+          <Text variant="label" color={colors.ink70} numberOfLines={2} align="center">
+            {`${text} · ${since(m.createdAt)}`}
+          </Text>
+        </View>
+      </View>
+    );
+  };
+
+  const onlineLine = crew
+    ? `${crew.memberCount} member${crew.memberCount === 1 ? '' : 's'}${crew.onlineCount != null ? ` · ${crew.onlineCount} online` : ''}`
+    : ' ';
+
   return (
     <Screen gutter="none">
+      {/* The club: back, crest, name and who is here. Tap for its info. */}
       <View
         style={{
           flexDirection: 'row',
@@ -137,32 +219,22 @@ function CrewRoom() {
           borderBottomColor: colors.hairline,
         }}
       >
-        <HeaderIcon name="back" label="Back" onPress={back} />
+        <BackButton onPress={back} />
         <Press
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.s10 }}
           accessibilityRole="button"
-          accessibilityLabel="Crew info and members"
+          accessibilityLabel={`${crew?.name ?? 'Club'} info`}
           onPress={() => router.push(`/crew/${id}/info`)}
         >
-          <CrewAvatar name={crew?.name ?? '…'} size={36} />
+          <CrewAvatar name={crew?.name ?? '…'} size={38} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="cardTitle" numberOfLines={1}>
+            <Text variant="rowTitle" numberOfLines={1}>
               {crew?.name ?? ' '}
             </Text>
-            <Text variant="secondarySm" color={colors.ink45} numberOfLines={1}>
-              {crew
-                ? `${crew.memberCount} member${crew.memberCount === 1 ? '' : 's'} · ${crew.callCount} call${crew.callCount === 1 ? '' : 's'}`
-                : ' '}
+            <Text variant="meta" numberOfLines={1}>
+              {onlineLine}
             </Text>
           </View>
-        </Press>
-        <Press
-          accessibilityRole="button"
-          accessibilityLabel="Crew info"
-          hitHeight={size.hit}
-          onPress={() => router.push(`/crew/${id}/info`)}
-        >
-          <Icon name="more" size={20} color={colors.ink65} />
         </Press>
       </View>
 
@@ -170,8 +242,7 @@ function CrewRoom() {
         <Press
           accessibilityRole="button"
           accessibilityLabel={`Pinned: ${preview(pinned)}`}
-          onLongPress={() => setActing(pinned)}
-          onPress={() => setActing(pinned)}
+          onPress={() => (pinned.kind === 'call' && role && !pinned.copiedByMe && pinned.author.wallet !== me ? setCopy(pinned) : undefined)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -184,188 +255,122 @@ function CrewRoom() {
             borderBottomColor: colors.hairline,
           }}
         >
-          <View
-            style={{
-              width: 3,
-              alignSelf: 'stretch',
-              borderRadius: 2,
-              backgroundColor: colors.accent,
-            }}
-          />
-          {pinned.kind === 'call' && pinned.call ? (
-            <>
-              <Text variant="pill" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {`Pinned \u00B7 ${callTitle(pinned.call)}`}
-              </Text>
-              {(() => {
+          <View style={{ width: 3, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent }} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="label" color={colors.accent}>
+              Pinned
+            </Text>
+            <Text variant="meta" color={colors.ink} numberOfLines={1}>
+              {pinned.kind === 'call' && pinned.call ? callTitle(pinned.call) : preview(pinned)}
+            </Text>
+          </View>
+          {pinned.kind === 'call' && pinned.call
+            ? (() => {
                 const move = callMove(pinned.call, nowOf(pinned.call));
                 return move == null ? null : <ChangePill label={percent(move)} tone={pnlTone(move, 1)} />;
-              })()}
-              <View style={{ flex: 1 }}>
-                {role && !pinned.copiedByMe && pinned.author.wallet !== me ? (
-                  <Press
-                    accessibilityRole="button"
-                    accessibilityLabel="Copy the pinned call"
-                    hitHeight={size.hit}
-                    onPress={() => setCopy(pinned)}
-                    style={{ alignSelf: 'flex-end' }}
-                  >
-                    <Text variant="pill" color={colors.accent}>
-                      Copy
-                    </Text>
-                  </Press>
-                ) : null}
-              </View>
-            </>
-          ) : (
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="label" color={colors.accent}>
-                {`Pinned \u00B7 ${pinned.author.walletShort}`}
-              </Text>
-              <Text variant="meta" color={colors.ink} numberOfLines={1}>
-                {preview(pinned)}
-              </Text>
-            </View>
-          )}
+              })()
+            : null}
+          {pinned.kind === 'call' && role && !pinned.copiedByMe && pinned.author.wallet !== me ? (
+            <Text variant="pill" color={colors.accent}>
+              Copy
+            </Text>
+          ) : null}
         </Press>
       ) : null}
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={insets.top + 56}
-      >
-        <ScrollView
-          ref={scroller}
-          style={{ flex: 1 }}
-          keyboardDismissMode="interactive"
-          contentContainerStyle={{ padding: space.gutter, gap: space.s8 }}
-        >
-          {detail.error ? <InlineError error={detail.error} onRetry={detail.reload} /> : null}
-          {!loaded ? (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={insets.top + 56}>
+        {detail.error ? <InlineError error={detail.error} onRetry={detail.reload} /> : null}
+        {!loaded ? (
+          <View style={{ padding: space.gutter }}>
             <LoadingRows count={4} />
-          ) : messages.length === 0 && !error ? (
-            <EmptyLine title="No messages yet" line="Say hi, or post the first call" art={NO_CALLS} />
-          ) : null}
-          {messages.map((m, i) => {
-            const joined = (x: (typeof messages)[number] | undefined) => !!x && x.kind === 'system' && / joined\b/.test(x.text ?? '');
-            if (joined(m) && joined(messages[i + 1])) return null;
-            if (joined(m) && joined(messages[i - 1])) {
-              let start = i;
-              while (joined(messages[start - 1])) start -= 1;
-              const names = messages.slice(start, i + 1).map((x) => youIn((x.text ?? '').replace(/ joined.*$/, ''), me));
-              return (
-                <Text key={m.id} variant="meta" align="center" style={{ paddingVertical: space.s6 }}>
-                  {`${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''} joined \u00B7 ${since(m.createdAt)}`}
-                </Text>
-              );
+          </View>
+        ) : messages.length === 0 && !error ? (
+          <View style={{ flex: 1, justifyContent: 'center', padding: space.gutter }}>
+            <EmptyLine title="No messages yet" line="Say gm, or share the first trade" art={NO_CALLS} />
+          </View>
+        ) : (
+          <ChatThread
+            messages={thread}
+            ready={loaded}
+            group
+            avatar={(m) =>
+              m.author.agent ? (
+                <View style={{ width: 30, height: 30, borderRadius: 15, overflow: 'hidden', backgroundColor: colors.control }}>
+                  <Image source={AGENT_ART} style={{ width: 30, height: 30 }} contentFit="cover" />
+                </View>
+              ) : (
+                <WalletMark address={m.author.wallet ?? m.author.key} size={30} />
+              )
             }
-            const mine = !!me && m.author.wallet === me;
-            const prev = messages[i - 1];
-            // A call card carries its caller in its own head, so a run's author line goes above words only.
-            const showAuthor =
-              !mine &&
-              m.kind === 'text' &&
-              (prev?.kind !== 'text' || prev?.author.wallet !== m.author.wallet);
-            if (m.kind === 'system')
+            onAuthor={(m) => (m.author.agent || !m.author.wallet ? undefined : router.push(`/u/${m.author.wallet}`))}
+            renderSystem={renderSystem}
+            renderCall={(t) => {
+              const m = byId.get(Number(t.id));
+              if (!m?.call) return null;
+              return <CallCard message={m} now={nowOf(m.call)} mine={t.mine} onCopy={() => setCopy(m)} />;
+            }}
+            menuPreview={(t) => {
+              const m = byId.get(Number(t.id));
+              if (!m?.call) return undefined;
               return (
-                <MessageIn key={m.id} fresh={isNew(m.id)}>
-                  <Text variant="secondarySm" color={colors.ink45} align="center" style={{ paddingVertical: space.s6 }}>
-                    {youIn(m.text ?? '', me)} · {since(m.createdAt)}
-                  </Text>
-                </MessageIn>
+                <View style={{ backgroundColor: colors.surfaceAlt, borderRadius: radius.note, paddingHorizontal: space.s14, paddingVertical: space.s10 }}>
+                  <Text variant="rowTitle">{`${sideWord(m.call.side)} ${callSymbol(m.call)}${m.call.leverage ? ` ${m.call.leverage}×` : ''}`}</Text>
+                  <Text variant="meta">{nameOf(m)}</Text>
+                </View>
               );
-            return (
-              <MessageIn key={m.id} fresh={isNew(m.id)}>
-                <Press
-                  accessibilityHint="Press and hold for reply, pin and copy"
-                  onLongPress={() => setActing(m)}
-                  delayLongPress={320}
-                  style={{ gap: space.s4, marginTop: showAuthor ? space.s8 : 0 }}
-                >
-                  {showAuthor ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s6 }}>
-                      <Press
-                        accessibilityRole="link"
-                        accessibilityLabel={`${m.author.walletShort}'s profile`}
-                        onPress={() => router.push(`/u/${m.author.wallet}`)}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: space.s8 }}
-                      >
-                        <WalletMark address={m.author.wallet} size={28} />
-                        <Text variant="pill" figure="market">
-                          {m.author.walletShort}
-                        </Text>
-                      </Press>
-                      {m.author.role === 'owner' || m.author.role === 'caller' ? (
-                        <MiniBadge label={m.author.role === 'owner' ? 'Owner' : 'Caller'} />
-                      ) : null}
-                      <Text variant="label">{since(m.createdAt)}</Text>
-                    </View>
-                  ) : null}
-                  {m.kind === 'call' && m.call ? (
-                    <CallCard message={m} now={nowOf(m.call)} mine={mine} onCopy={() => setCopy(m)} />
-                  ) : (
-                    <View
-                      style={{
-                        alignSelf: mine ? 'flex-end' : 'flex-start',
-                        maxWidth: 300,
-                        paddingHorizontal: space.s14,
-                        paddingVertical: space.s10,
-                        borderRadius: radius.card,
-                        borderBottomRightRadius: mine ? radius.glyph : radius.card,
-                        borderBottomLeftRadius: mine ? radius.card : radius.glyph,
-                        backgroundColor: mine ? colors.accent : colors.surfaceAlt,
-                      }}
-                    >
-                      {m.replyTo ? (
-                        <View
-                          style={{
-                            borderLeftWidth: 2,
-                            borderLeftColor: mine ? colors.accentInk : colors.accent,
-                            paddingLeft: space.s8,
-                            marginBottom: space.s6,
-                            opacity: 0.85,
-                          }}
-                        >
-                          <Text variant="secondarySm" color={mine ? colors.accentInk : colors.accent}>
-                            {m.replyTo.walletShort}
-                          </Text>
-                          <Text
-                            variant="secondarySm"
-                            color={mine ? colors.accentInk : colors.ink55}
-                            numberOfLines={2}
-                          >
-                            {preview(m.replyTo)}
-                          </Text>
-                        </View>
-                      ) : null}
-                      <Text variant="body" color={mine ? colors.accentInk : colors.ink}>
-                        {m.text}
-                      </Text>
-                    </View>
-                  )}
-                </Press>
-              </MessageIn>
-            );
-          })}
-          {loaded && messages.length > 0 && messages.every((m) => m.kind === 'system') && detail.data ? (
-            <RoomIntro about={detail.data.crew.about} role={role} />
-          ) : null}
-          {error && loaded ? <InlineError error={error} onRetry={() => void pull()} /> : null}
-        </ScrollView>
+            }}
+            onReply={role ? (t) => setReplyTo(byId.get(Number(t.id))) : undefined}
+            onReact={role ? react : undefined}
+            onPack={setPack}
+            actions={(t) => {
+              const m = byId.get(Number(t.id));
+              if (!m) return [];
+              const out: MenuAction[] = [];
+              if (canCall)
+                out.push({
+                  key: 'pin',
+                  label: pinned?.id === m.id ? 'Unpin' : 'Pin',
+                  icon: <PinGlyph size={18} color={colors.ink} />,
+                  onPress: async () => {
+                    const target = pinned?.id === m.id ? null : m.id;
+                    try {
+                      await crewApi.pin(id, target);
+                      setPinned(target == null ? null : m);
+                    } catch (e) {
+                      toast.error('Not pinned', apiReason(e) ?? undefined);
+                    }
+                  },
+                });
+              if (m.kind === 'call' && m.call) {
+                const c = m.call;
+                out.push({
+                  key: 'ask',
+                  label: 'Ask the agent',
+                  icon: <Icon name="sparkle" size={18} color={colors.ink} />,
+                  onPress: () =>
+                    askAgent(
+                      DEFAULT_AGENT.name,
+                      `My club called ${sideWord(c.side).toLowerCase()} ${c.kind === 'memes' ? 'a memecoin' : c.kind === 'perps' ? `${c.market.replace(/[-/].*$/, '')} perps` : c.market}. What do you make of it right now?`,
+                    ),
+                });
+              }
+              return out;
+            }}
+            footer={
+              <>
+                {loaded && messages.length > 0 && messages.every((m) => m.kind === 'system') && detail.data ? (
+                  <RoomIntro about={detail.data.crew.about} role={role} />
+                ) : null}
+                {error && loaded ? <InlineError error={error} onRetry={() => void pull()} /> : null}
+              </>
+            }
+          />
+        )}
 
-        <View
-          style={{
-            paddingHorizontal: space.s14,
-            paddingTop: space.s8,
-            paddingBottom: Math.max(insets.bottom, space.s10),
-            borderTopWidth: 1,
-            borderTopColor: colors.hairline,
-          }}
-        >
-          {detail.data && !role ? (
-            detail.data.crew.privacy === 'invite' ? (
-              <Text variant="secondary" color={colors.ink55} align="center">
+        {detail.data && !role ? (
+          <View style={{ paddingHorizontal: space.s14, paddingTop: space.s8, paddingBottom: Math.max(insets.bottom, space.s10), borderTopWidth: 1, borderTopColor: colors.hairline }}>
+            {detail.data.crew.privacy === 'invite' ? (
+              <Text variant="meta" align="center">
                 Invite only · ask the owner
               </Text>
             ) : (
@@ -377,7 +382,7 @@ function CrewRoom() {
                   setJoinBusy(true);
                   try {
                     await crewApi.join(id);
-                    toast.success(`Joined ${detail.data?.crew.name ?? 'the crew'}`);
+                    toast.success(`Joined ${detail.data?.crew.name ?? 'the club'}`);
                     detail.reload();
                     void pull();
                   } catch (e) {
@@ -387,116 +392,54 @@ function CrewRoom() {
                   }
                 }}
               />
-            )
-          ) : (
-            <View style={{ gap: space.s8 }}>
-              {replyTo ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s10 }}>
-                  <View
-                    style={{
-                      width: 3,
-                      alignSelf: 'stretch',
-                      borderRadius: 2,
-                      backgroundColor: colors.accent,
-                    }}
-                  />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text variant="tagSm" color={colors.accent}>
-                      Replying to {replyTo.author.walletShort}
-                    </Text>
-                    <Text variant="secondarySm" color={colors.ink55} numberOfLines={1}>
-                      {preview(replyTo)}
-                    </Text>
-                  </View>
-                  <Press
-                    accessibilityRole="button"
-                    accessibilityLabel="Cancel reply"
-                    hitHeight={size.hit}
-                    hitWidth={size.hit}
-                    onPress={() => setReplyTo(undefined)}
-                  >
-                    <Icon name="close" size={16} color={colors.ink55} />
-                  </Press>
-                </View>
-              ) : null}
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s8 }}>
-                {role === 'owner' || role === 'caller' ? (
-                  <Press
-                    accessibilityRole="button"
-                    accessibilityLabel="Post a call"
-                    onPress={() => setComposing(true)}
-                    style={{
-                      height: 44,
-                      paddingHorizontal: space.s14,
-                      borderRadius: radius.full,
-                      backgroundColor: colors.accentBg,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: space.s6,
-                    }}
-                  >
-                    <Icon name="plus" size={16} color={colors.accent} strokeWidth={2.6} />
-                    <Text variant="control" color={colors.accent}>
-                      Call
-                    </Text>
-                  </Press>
-                ) : null}
-                <TextInput
-                  key={composerKey}
-                  accessibilityLabel="Message"
-                  placeholder="Message"
-                  placeholderTextColor={colors.ink45}
-                  value={draft}
-                  onChangeText={(t) => setDraft(t.slice(0, 500))}
-                  multiline
-                  style={[
-                    typeScale.body,
-                    border.input,
-                    {
-                      flex: 1,
-                      color: colors.ink,
-                      backgroundColor: colors.inputBg,
-                      borderRadius: 22,
-                      paddingHorizontal: space.s14,
-                      paddingTop: 11,
-                      paddingBottom: 11,
-                      minHeight: 44,
-                      maxHeight: 120,
-                    },
-                  ]}
-                />
-                <Press
-                  accessibilityRole="button"
-                  accessibilityLabel="Send"
-                  disabled={!draft.trim() || sending}
-                  onPress={send}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 22,
-                    backgroundColor: draft.trim() ? colors.accent : colors.control,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Icon
-                    name="send"
-                    size={18}
-                    color={draft.trim() ? colors.accentInk : colors.ink38}
-                  />
-                </Press>
-              </View>
-            </View>
-          )}
-        </View>
+            )}
+          </View>
+        ) : detail.data ? (
+          <ChatComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={() => void send()}
+            onSticker={(s) => void sendSticker(s.id)}
+            placeholder="Message"
+            busy={sending}
+            reply={
+              replyTo
+                ? {
+                    id: replyTo.id,
+                    name: nameOf(replyTo),
+                    text: replyTo.kind === 'sticker' ? stickerPreview(replyTo.text ?? '') : preview(replyTo),
+                    stickerId: replyTo.kind === 'sticker' ? replyTo.text : null,
+                  }
+                : null
+            }
+            onCancelReply={() => setReplyTo(undefined)}
+            attach={
+              canCall
+                ? [
+                    { key: 'trade', label: 'Share a trade', icon: <TradeGlyph size={24} color={colors.accentInk} />, onPress: () => setSharing('trade') },
+                    { key: 'position', label: 'Share a position', icon: <PositionGlyph size={24} color={colors.accentInk} />, onPress: () => setSharing('position') },
+                  ]
+                : []
+            }
+          />
+        ) : null}
       </KeyboardAvoidingView>
 
-      {composing ? (
+      {sharing === 'trade' ? (
         <CallComposer
-          onClose={() => setComposing(false)}
+          onClose={() => setSharing(undefined)}
           onPost={async (call) => {
             await room.postCall(call);
-            toast.success('Call posted', 'Your crew sees it now.');
+            toast.success('Trade shared');
+          }}
+        />
+      ) : null}
+      {sharing === 'position' ? (
+        <SharePosition
+          onClose={() => setSharing(undefined)}
+          onPost={async (call) => {
+            await room.postCall(call);
+            toast.success('Position shared');
           }}
         />
       ) : null}
@@ -504,13 +447,7 @@ function CrewRoom() {
         <OrderSheet
           asset={copyAsset}
           action={copy.call.side as Action}
-          initialAmount={
-            copy.call.kind === 'memes'
-              ? undefined
-              : copy.call.sizeUsd
-                ? String(copy.call.sizeUsd)
-                : undefined
-          }
+          initialAmount={copy.call.kind === 'memes' ? undefined : copy.call.sizeUsd ? String(copy.call.sizeUsd) : undefined}
           initialLeverage={copy.call.leverage}
           onClose={() => setCopy(undefined)}
           onDone={(receipt, sized) => {
@@ -518,77 +455,12 @@ function CrewRoom() {
             const mid = copy.id;
             void room
               .recordCopy(mid, receipt.signature, sized?.usd && sized.amount > 0 ? sized.amount : null)
-              .then(() => toast.success('Copy recorded', 'Your crew sees you followed this call.'))
-              .catch((e) =>
-                setError(new Error(apiReason(e) ?? 'Copy was sent but not recorded in the crew')),
-              );
+              .then(() => toast.success('Copy recorded'))
+              .catch((e) => setError(new Error(apiReason(e) ?? 'Copy was sent but not recorded in the club')));
           }}
         />
       ) : null}
-      <Sheet
-        visible={!!acting}
-        onClose={() => setActing(undefined)}
-        title={acting?.kind === 'call' ? 'Call' : 'Message'}
-        subtitle={acting ? `${acting.author.walletShort} · ${since(acting.createdAt)}` : undefined}
-      >
-        {acting ? (
-          <View>
-            {role ? (
-              <NavRow
-                icon="chat"
-                title="Reply"
-                onPress={() => {
-                  setReplyTo(acting);
-                  setActing(undefined);
-                }}
-              />
-            ) : null}
-            {role === 'owner' || role === 'caller' ? (
-              <NavRow
-                icon="star"
-                title={pinned?.id === acting.id ? 'Unpin' : 'Pin to the top'}
-                onPress={async () => {
-                  const target = pinned?.id === acting.id ? null : acting.id;
-                  setActing(undefined);
-                  try {
-                    await crewApi.pin(id, target);
-                    setPinned(target == null ? null : acting);
-                    toast.success(target == null ? 'Unpinned' : 'Pinned for the crew');
-                  } catch (e) {
-                    toast.error('Not pinned', apiReason(e) ?? undefined);
-                  }
-                }}
-              />
-            ) : null}
-            {acting.kind === 'call' && acting.call ? (
-              <NavRow
-                icon="sparkle"
-                title="Ask the agent about this call"
-                detail="Opens the chat with the question ready to send"
-                onPress={() => {
-                  const c = acting.call!;
-                  setActing(undefined);
-                  askAgent(
-                    DEFAULT_AGENT.name,
-                    `My crew called ${c.side} ${c.kind === 'memes' ? 'a memecoin' : c.kind === 'perps' ? `${c.market.replace(/[-/].*$/, '')} perps` : c.market}. What do you make of it right now?`,
-                  );
-                }}
-              />
-            ) : null}
-            {acting.text ? (
-              <NavRow
-                icon="copy"
-                title="Copy text"
-                onPress={async () => {
-                  await Clipboard.setStringAsync(acting.text ?? '');
-                  setActing(undefined);
-                  toast.success('Copied');
-                }}
-              />
-            ) : null}
-          </View>
-        ) : null}
-      </Sheet>
+      <PackSheet packId={pack} onClose={() => setPack(null)} onSend={role ? (s) => void sendSticker(s.id) : undefined} />
     </Screen>
   );
 }

@@ -11,6 +11,8 @@ export type CrewSummary = {
   privacy: CrewPrivacy;
   createdAt: string;
   memberCount: number;
+  /** Members with the room open in the last minute (2026-11-21). */
+  onlineCount?: number;
   callCount: number;
   myRole: CrewRole | null;
   lastMessage: {
@@ -47,16 +49,24 @@ export type CrewCall = {
   sl?: number;
   note?: string;
 };
-export type CrewMessageKind = 'text' | 'call' | 'system';
+export type CrewMessageKind = 'text' | 'call' | 'system' | 'sticker';
+/** One emoji on a message: how many put it there, and whether you are one of them (2026-11-21). */
+export type CrewReaction = { emoji: string; count: number; mine: boolean };
+/** The agent that posted a message, when an agent did. `art` names the persona whose mascot the app draws. */
+export type CrewAgent = { id: string; name: string; art: string | null };
 export type CrewMessage = {
   id: number;
   kind: CrewMessageKind;
   text: string | null;
   call: CrewCall | null;
   author: { userId: string; wallet: string; walletShort: string; role: CrewRole | null };
+  agent?: CrewAgent | null;
+  reactions?: CrewReaction[];
   createdAt: string;
   copyCount: number;
   copiedByMe: boolean;
+  /** The first three wallets that copied a call, oldest first (2026-11-21). */
+  copiers?: string[];
   /** The message this one answers, as a short preview. */
   replyTo?: {
     id: number;
@@ -121,10 +131,28 @@ export const crewApi = {
     api.post<CrewDetail>(`/crews/${id(crew)}/role`, { userId, role }),
   rotateInvite: (crew: string) =>
     api.post<{ inviteCode: string }>(`/crews/${id(crew)}/invite/rotate`, {}),
-  /** With `wait`, the server holds the read until something newer is posted or that many seconds pass. */
-  messages: (crew: string, after?: number, wait?: number) =>
-    api.get<{ messages: CrewMessage[]; myRole: CrewRole | null; pinned?: CrewMessage | null }>(
-      `/crews/${id(crew)}/messages?limit=50${after ? `&after=${after}` : ''}${after && wait ? `&wait=${wait}` : ''}`,
+  /**
+   * With `wait`, the server holds the read until something newer is posted, a reaction changes, or that many seconds
+   * pass. `rx` is the reactions cursor the last read returned: the answer carries the messages whose reactions moved.
+   */
+  messages: (crew: string, after?: number, wait?: number, rx?: number) =>
+    api.get<{
+      messages: CrewMessage[];
+      myRole: CrewRole | null;
+      pinned?: CrewMessage | null;
+      reactions?: { messageId: number; reactions: CrewReaction[] }[];
+      rx?: number;
+    }>(
+      `/crews/${id(crew)}/messages?limit=50${after ? `&after=${after}` : ''}${after && wait ? `&wait=${wait}` : ''}${rx != null ? `&rx=${rx}` : ''}`,
+    ),
+  /** A sticker, by its `pack/slot` id. */
+  sticker: (crew: string, sticker: string, replyTo?: number) =>
+    api.post<{ message: CrewMessage }>(`/crews/${id(crew)}/messages`, replyTo ? { sticker, replyTo } : { sticker }),
+  react: (crew: string, message: number, emoji: string) =>
+    api.post<{ messageId: number; reactions: CrewReaction[] }>(`/crews/${id(crew)}/messages/${message}/reactions`, { emoji }),
+  unreact: (crew: string, message: number, emoji: string) =>
+    api.del<{ messageId: number; reactions: CrewReaction[] }>(
+      `/crews/${id(crew)}/messages/${message}/reactions?emoji=${encodeURIComponent(emoji)}`,
     ),
   say: (crew: string, text: string, replyTo?: number) =>
     api.post<{ message: CrewMessage }>(
@@ -149,10 +177,20 @@ export const crewApi = {
     api.get<{ calls: FeedCall[] }>(`/crews/feed?limit=30${after ? `&after=${after}` : ''}`),
 };
 
-/** "LONG SOL 3×" — a call in the fewest words. */
+/**
+ * A call's side in Nick's words (2026-11-21): BUY and SELL everywhere, a perp's long and short included. A prediction's
+ * YES and NO stay as they are.
+ */
+export function sideWord(side: string): string {
+  if (side === 'long') return 'BUY';
+  if (side === 'short') return 'SELL';
+  return side.toUpperCase();
+}
+
+/** "BUY SOL 3×" — a call in the fewest words. */
 export function callTitle(call: CrewCall) {
   const market = call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market;
-  return `${call.side.toUpperCase()} ${market}${call.leverage ? ` ${call.leverage}×` : ''}`;
+  return `${sideWord(call.side)} ${market}${call.leverage ? ` ${call.leverage}×` : ''}`;
 }
 
 /** "2m", "3h", "Mon" — the timestamp a chat list shows. */

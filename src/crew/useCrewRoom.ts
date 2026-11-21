@@ -5,6 +5,9 @@
  * The room holds one read open at a time and the server answers it the moment anything newer is posted. After a read
  * that brought messages the next one goes at once; only a failure or a fast empty answer pauses (`pace.ts`). Reads stop
  * while the app is in the background and when the room is left.
+ *
+ * Reactions (2026-11-21) ride the same loop: each read passes the reactions cursor the last one returned, and the answer
+ * carries every message whose reactions changed since, so a 🔥 lands in every open room as fast as a message does.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -12,6 +15,8 @@ import { apiReason } from '@/data/apiError';
 import { useCachedAsync } from '@/data/cache';
 import { system } from '@/data/system';
 import { shellApi } from '@/shell/api';
+import { stickerPreview } from '@/stickers';
+import { toggled } from '@/chat-thread/model';
 import { callTitle, crewApi, type CrewCall, type CrewMessage } from './api';
 import { RETRY_MS, turnPause } from './pace';
 
@@ -27,6 +32,7 @@ export function preview(m: {
 }) {
   if (m.kind === 'call' && m.call)
     return `Call: ${callTitle(m.call)}${m.text ? ` · ${m.text}` : ''}`;
+  if (m.kind === 'sticker') return stickerPreview(m.text ?? '');
   return m.text ?? '';
 }
 
@@ -37,6 +43,8 @@ export function useCrewRoom(id: string) {
   const [error, setError] = useState<Error>();
   const [pinned, setPinned] = useState<CrewMessage | null>(null);
   const last = useRef(0);
+  /** The reactions cursor the server last returned. */
+  const rx = useRef<number | undefined>(undefined);
 
   // Live prices for call cards, from the lists Trade already keeps warm.
   const perps = useCachedAsync('perps:all', () => shellApi.allPerps(), []);
@@ -54,17 +62,20 @@ export function useCrewRoom(id: string) {
   const pull = useCallback(
     async (wait = 0): Promise<number | null> => {
       try {
-        const r = await crewApi.messages(id, last.current || undefined, wait);
-        if (r.messages.length) {
-          last.current = Math.max(last.current, r.messages.at(-1)!.id);
+        const r = await crewApi.messages(id, last.current || undefined, wait, rx.current);
+        if (r.rx != null) rx.current = r.rx;
+        const moved = new Map((r.reactions ?? []).map((x) => [x.messageId, x.reactions]));
+        if (r.messages.length || moved.size) {
+          if (r.messages.length) last.current = Math.max(last.current, r.messages.at(-1)!.id);
           setMessages((prev) => {
             const seen = new Set(prev.map((m) => m.id));
-            return [...prev, ...r.messages.filter((m) => !seen.has(m.id))];
+            const kept = moved.size ? prev.map((m) => (moved.has(m.id) ? { ...m, reactions: moved.get(m.id)! } : m)) : prev;
+            return [...kept, ...r.messages.filter((m) => !seen.has(m.id))];
           });
         }
         if (r.pinned !== undefined) setPinned(r.pinned);
         setError(undefined);
-        return r.messages.length;
+        return r.messages.length + moved.size;
       } catch (e) {
         setError(e instanceof Error ? e : new Error('Messages unavailable'));
         return null;
@@ -119,6 +130,45 @@ export function useCrewRoom(id: string) {
     [id, append],
   );
 
+  /** Send a sticker by its `pack/slot` id, optionally in reply. */
+  const sendSticker = useCallback(
+    async (sticker: string, replyTo?: number) => {
+      try {
+        const { message } = await crewApi.sticker(id, sticker, replyTo);
+        append(message);
+        return message;
+      } catch (e) {
+        throw new Error(apiReason(e) ?? (e instanceof Error ? e.message : 'Not sent'));
+      }
+    },
+    [id, append],
+  );
+
+  /**
+   * Add or take back a reaction. Shown at once; the server's answer replaces the guess, and a refusal puts the message's
+   * reactions back the way they were.
+   */
+  const react = useCallback(
+    async (messageId: number, emoji: string, add: boolean) => {
+      let before: CrewMessage['reactions'];
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== messageId) return m;
+          before = m.reactions;
+          return { ...m, reactions: toggled(m.reactions ?? [], emoji, add) };
+        }),
+      );
+      try {
+        const r = add ? await crewApi.react(id, messageId, emoji) : await crewApi.unreact(id, messageId, emoji);
+        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reactions: r.reactions } : m)));
+      } catch (e) {
+        setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reactions: before } : m)));
+        throw new Error(apiReason(e) ?? (e instanceof Error ? e.message : 'The reaction did not go through.'));
+      }
+    },
+    [id],
+  );
+
   /** Post a call (callers and the owner). */
   const postCall = useCallback(
     async (call: CrewCall) => {
@@ -170,6 +220,8 @@ export function useCrewRoom(id: string) {
     pull,
     append,
     say,
+    sendSticker,
+    react,
     postCall,
     pin,
     recordCopy,
