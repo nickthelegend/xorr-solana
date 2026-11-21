@@ -136,11 +136,14 @@ export function GlassDisc({
   );
 }
 
-/** Back's chevron, drawn here rather than from the icon set: a little shorter and heavier, set a hair left of centre. */
+/**
+ * Back's chevron (2026-11-21): Clashy's, which Nick likes — the iOS chevron with no plate behind it, 24pt, 2.4 stroke,
+ * round caps. He rejected the grey circle (Nov 20) and then the glass disc (Nov 21): "do something else".
+ */
 function BackChevron({ color }: { color: string }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-      <Path d="M14.5 5.5 L8 12 L14.5 18.5" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+    <Svg width={26} height={26} viewBox="0 0 24 24" fill="none">
+      <Path d="M15 18 L9 12 L15 6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -148,17 +151,21 @@ function BackChevron({ color }: { color: string }) {
 /** Close's cross, on the same grid and stroke as back's chevron. */
 function CloseCross({ color }: { color: string }) {
   return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-      <Path d="M7 7 L17 17 M17 7 L7 17" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+      <Path d="M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
     </Svg>
   );
 }
 
+/** The bare nav glyph's box: 40pt, pulled 10pt left so the chevron's tip sits on the gutter and 8pt in so the title sits close. */
+const BARE: ViewStyle = { width: NAV_DISC, height: NAV_DISC, marginLeft: -10, marginRight: -8, alignItems: 'center', justifyContent: 'center' };
+
 /**
- * Back — one control, drawn the same on every screen (2026-09-13, glass 2026-11-20).
+ * Back — one control, drawn the same on every screen (2026-09-13; bare chevron 2026-11-21).
  *
- * A 40pt glass disc with a white chevron, its press reaching the full 44pt. It does not navigate by itself — `src/ui`
- * stays free of the router. Screens pass `useGoBack()`, which falls back to Home when there is no history to pop.
+ * A white chevron with nothing behind it, the way Clashy, Telegram and iOS itself draw it, its press reaching the full
+ * 44pt. It does not navigate by itself — `src/ui` stays free of the router. Screens pass `useGoBack()`, which falls back
+ * to Home when there is no history to pop.
  */
 export function BackButton({
   onPress,
@@ -179,20 +186,20 @@ export function BackButton({
       accessibilityLabel={accessibilityLabel}
       hitHeight={NAV_DISC}
       hitWidth={NAV_DISC}
-      style={style}
+      style={[BARE, style]}
     >
-      <GlassDisc>
+      <View style={{ pointerEvents: 'none' }}>
         <BackChevron color={colors.ink} />
-      </GlassDisc>
+      </View>
     </Press>
   );
 }
 
 /**
- * Close — `BackButton`'s twin, for sheets that dismiss rather than pop (2026-09-13, glass 2026-11-20).
+ * Close — `BackButton`'s twin, for sheets that dismiss rather than pop (2026-09-13; bare cross 2026-11-21).
  *
- * The same glass disc. `light` is for the white sheets — the order ticket, Auto Close, the strategy set-ups — where a
- * dark disc would read as a hole in the page, so there it stays a plain light circle.
+ * The same bare glyph as back. `light` is for the white sheets — the order ticket, Auto Close, the strategy set-ups —
+ * where it stays a plain light circle, the way those sheets have always closed.
  */
 export function CloseButton({
   onPress,
@@ -215,7 +222,7 @@ export function CloseButton({
       accessibilityLabel={accessibilityLabel}
       hitHeight={NAV_DISC}
       hitWidth={NAV_DISC}
-      style={style}
+      style={light ? style : [BARE, { marginLeft: 0, marginRight: 0 }, style]}
     >
       {light ? (
         <View
@@ -233,16 +240,16 @@ export function CloseButton({
           </View>
         </View>
       ) : (
-        <GlassDisc>
+        <View style={{ pointerEvents: 'none' }}>
           <CloseCross color={colors.ink} />
-        </GlassDisc>
+        </View>
       )}
     </Press>
   );
 }
 
 /**
- * A screen header: a back circle, a title, and an optional trailing control.
+ * A screen header: a back chevron, a title, and an optional trailing control.
  *
  * Every pushed screen opens with this shape. Keeping it here is what stops each screen from
  * re-deriving the same row and drifting by a couple of points.
