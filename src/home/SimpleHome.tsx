@@ -22,6 +22,7 @@ import { useHasHydrated, useStore } from '@/state/store';
 import { selectionTick } from '@/ui/haptics';
 import { useAgentStatus } from '@/shell/AgentStatus';
 import { useCrewUnread } from '@/crew/CallWatcher';
+import { useChatsBadge } from '@/chats/useChatsBadge';
 import { Icon, type IconName } from '@/design/Icon';
 import { todayChange } from '@/nav/home';
 import { strategyMarket, type ListedStrategy } from '@/strategyMarket/api';
@@ -81,6 +82,7 @@ export function SimpleHome() {
   const stocks = useCachedAsync('xstocks', () => system.xstocks(), []);
   const agent = useAgentStatus();
   const unread = useCrewUnread((s) => s.unread);
+  const chats = useChatsBadge();
   const strategies = useCachedAsync('home:strategies', () => strategyMarket.list({ sort: 'forward_return' }), []);
   useFreshOnReturn(balance);
   useFreshOnReturn(history);
@@ -158,6 +160,14 @@ export function SimpleHome() {
             ) : null}
           </View>
           <RoundButton icon="gift" label="Invite friends" onPress={() => router.push('/invite')} />
+          {/* Chats (2026-11-21): your clubs, conversations and agents, Telegram's list; the count is what you have not read. */}
+          <RoundButton
+            icon="chat"
+            label={chats ? `Chats, ${chats} unread` : 'Chats'}
+            count={chats}
+            testID="home-chats"
+            onPress={() => router.push('/chats' as never)}
+          />
           <RoundButton
             icon={unread ? 'bell' : 'gear'}
             label={unread ? `Inbox, ${unread} new` : 'Settings'}
@@ -318,9 +328,25 @@ export function SimpleHome() {
   );
 }
 
-function RoundButton({ icon, label, dot, onPress }: { icon: IconName; label: string; dot?: boolean; onPress: () => void }) {
+function RoundButton({
+  icon,
+  label,
+  dot,
+  count,
+  testID,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  dot?: boolean;
+  /** An unread count in a lavender pill on the button's corner (the chat bubble). */
+  count?: number;
+  testID?: string;
+  onPress: () => void;
+}) {
   return (
     <Press
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitHeight={size.hit}
@@ -339,6 +365,28 @@ function RoundButton({ icon, label, dot, onPress }: { icon: IconName; label: str
       <Icon name={icon} size={18} color={colors.ink} />
       {dot ? (
         <View style={{ position: 'absolute', top: 8, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandLavender }} />
+      ) : null}
+      {count ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: -4,
+            right: -6,
+            minWidth: 20,
+            height: 20,
+            paddingHorizontal: space.s4,
+            borderRadius: radius.full,
+            borderWidth: 2,
+            borderColor: colors.bg,
+            backgroundColor: colors.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text variant="label" color={colors.accentInk}>
+            {count > 99 ? '99+' : String(count)}
+          </Text>
+        </View>
       ) : null}
     </Press>
   );

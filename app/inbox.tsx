@@ -16,6 +16,7 @@ import { callTitle, since } from '@/crew/api';
 import { CrewAvatar } from '@/crew/CrewAvatar';
 import {
   AgentMark,
+  BackButton,
   EmptyLine,
   NoticeRow,
   LoadingRows,
@@ -36,8 +37,8 @@ import { useRefreshControl } from '@/ui/useRefreshControl';
 import { ListRise } from '@/ui/ListRise';
 import { TabFade } from '@/ui/TabFade';
 import { HeaderIcon } from '@/trade/AssetDetail';
-import { Chats } from './(tabs)/agent';
-import { DmThreads, FollowRequests } from '@/social/InboxParts';
+import { FollowRequests } from '@/social/InboxParts';
+import { ChatList } from '@/chats/ChatList';
 
 const BELL = require('../assets/art/notifications-bell.png');
 /** No alert has gone off: the alerts scene (2026-11-19 ChatGPT art). */
@@ -57,7 +58,7 @@ function PhoneInbox() {
     <Screen>
       {/* §19, GMGN and pump.fun's notification rows under OKX's text tabs. */}
       <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
-        <HeaderIcon name="back" label="Back" onPress={() => goBack()} />
+        <BackButton onPress={() => goBack()} />
         <Text variant="title" style={{ flex: 1 }}>
           Inbox
         </Text>
@@ -90,7 +91,8 @@ function PhoneInbox() {
       {/* Messages and Notifications fade between each other; each one's rows arrive one after another. */}
       <TabFade tab={side} style={{ flex: 1 }}>
         {side === 'messages' ? (
-          <Chats embedded threads={<DmThreads />} />
+          // The same Telegram-style list as Chats (2026-11-21): clubs, conversations and agents, the XORR agent first.
+          <ChatList embedded />
         ) : signedOut ? (
           <SignInPrompt />
         ) : (
