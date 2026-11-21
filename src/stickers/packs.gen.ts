@@ -3,6 +3,28 @@ export type Sticker = { id: string; pack: string; word: string; emoji: string; t
 export type Pack = { id: string; name: string; blurb: string; cover: number; stickers: Sticker[] };
 
 export const PACKS: Pack[] = [
+  { id: 'xorr', name: "XORR", blurb: "The agent's own pack", cover: require('../../assets/stickers/xorr/01.webp'), stickers: [
+    { id: 'xorr/01', pack: 'xorr', word: "GM", emoji: '☕', tags: "good morning hello coffee", src: require('../../assets/stickers/xorr/01.webp') },
+    { id: 'xorr/02', pack: 'xorr', word: "BUY", emoji: '📈', tags: "buy long up green", src: require('../../assets/stickers/xorr/02.webp') },
+    { id: 'xorr/03', pack: 'xorr', word: "SELL", emoji: '📉', tags: "sell short down red", src: require('../../assets/stickers/xorr/03.webp') },
+    { id: 'xorr/04', pack: 'xorr', word: "COPY ME", emoji: '👯', tags: "copy trade follow me", src: require('../../assets/stickers/xorr/04.webp') },
+    { id: 'xorr/05', pack: 'xorr', word: "LFG", emoji: '🙌', tags: "lets go hype lfg", src: require('../../assets/stickers/xorr/05.webp') },
+    { id: 'xorr/06', pack: 'xorr', word: "AGENT ON", emoji: '🤖', tags: "agent bot on start", src: require('../../assets/stickers/xorr/06.webp') },
+    { id: 'xorr/08', pack: 'xorr', word: "TAKE PROFIT", emoji: '💰', tags: "take profit tp money bag win", src: require('../../assets/stickers/xorr/08.webp') },
+    { id: 'xorr/09', pack: 'xorr', word: "STOPPED OUT", emoji: '🛑', tags: "stop loss stopped out sl", src: require('../../assets/stickers/xorr/09.webp') },
+    { id: 'xorr/10', pack: 'xorr', word: "REKT", emoji: '🫠', tags: "rekt liquidated loss melt", src: require('../../assets/stickers/xorr/10.webp') },
+    { id: 'xorr/11', pack: 'xorr', word: "HODL", emoji: '💎', tags: "hodl hold diamond hands coin", src: require('../../assets/stickers/xorr/11.webp') },
+    { id: 'xorr/13', pack: 'xorr', word: "PUMP", emoji: '🎈', tags: "pump up green balloon", src: require('../../assets/stickers/xorr/13.webp') },
+    { id: 'xorr/15', pack: 'xorr', word: "WEN?", emoji: '⌚', tags: "when waiting bored wen", src: require('../../assets/stickers/xorr/15.webp') },
+    { id: 'xorr/16', pack: 'xorr', word: "GN", emoji: '🌙', tags: "good night sleep bye", src: require('../../assets/stickers/xorr/16.webp') },
+    { id: 'xorr/17', pack: 'xorr', word: "THX", emoji: '🙏', tags: "thanks thank you ty", src: require('../../assets/stickers/xorr/17.webp') },
+    { id: 'xorr/18', pack: 'xorr', word: "BULLISH", emoji: '🐂', tags: "bull bullish up confident", src: require('../../assets/stickers/xorr/18.webp') },
+    { id: 'xorr/20', pack: 'xorr', word: "SEND IT", emoji: '✈️', tags: "send it go paper plane", src: require('../../assets/stickers/xorr/20.webp') },
+    { id: 'xorr/21', pack: 'xorr', word: "WAGMI", emoji: '🤝', tags: "wagmi together friends", src: require('../../assets/stickers/xorr/21.webp') },
+    { id: 'xorr/22', pack: 'xorr', word: "LET HIM COOK", emoji: '🍳', tags: "cook chef let him cook", src: require('../../assets/stickers/xorr/22.webp') },
+    { id: 'xorr/23', pack: 'xorr', word: "IN PROFIT", emoji: '😎', tags: "profit green win sunglasses", src: require('../../assets/stickers/xorr/23.webp') },
+    { id: 'xorr/24', pack: 'xorr', word: "CLUB UP", emoji: '🎉', tags: "club crew squad team join", src: require('../../assets/stickers/xorr/24.webp') },
+  ] },
   { id: 'perps', name: "Perps", blurb: "Bulls, bears and liquidation cascades", cover: require('../../assets/stickers/perps/01.webp'), stickers: [
     { id: 'perps/01', pack: 'perps', word: "LONG", emoji: '🐂', tags: "bull buy up", src: require('../../assets/stickers/perps/01.webp') },
     { id: 'perps/02', pack: 'perps', word: "SHORT", emoji: '🐻', tags: "bear sell down", src: require('../../assets/stickers/perps/02.webp') },

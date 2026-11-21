@@ -1,6 +1,14 @@
 {
   "_": "Sticker packs. Each pack is up to 24 stickers [caption, emoji, search tags]; `drop` lists the slots that do not ship (20 per pack). Art lives in assets/stickers/<id>/<slot>.webp. To add a pack: put its cut PNGs (<id>-<slot>.png) in a folder, or its WebP files in assets/stickers/<id>/, add its entry here, then run python3 -I scripts/make-stickers.py [<dir of cut pngs>], which writes the WebP files and src/stickers/packs.gen.ts. Packs whose id starts with xorr come first. The packs other than xorr were drawn for Clashy (same author) in a clay style.",
   "packs": [
+    { "id": "xorr", "drop": [7, 12, 14, 19], "name": "XORR", "blurb": "The agent's own pack", "cover": 1, "stickers": [
+      ["GM", "☕", "good morning hello coffee"], ["BUY", "📈", "buy long up green"], ["SELL", "📉", "sell short down red"], ["COPY ME", "👯", "copy trade follow me"],
+      ["LFG", "🙌", "lets go hype lfg"], ["AGENT ON", "🤖", "agent bot on start"], ["BOT IS COOKING", "💻", "bot agent cooking working"], ["TAKE PROFIT", "💰", "take profit tp money bag win"],
+      ["STOPPED OUT", "🛑", "stop loss stopped out sl"], ["REKT", "🫠", "rekt liquidated loss melt"], ["HODL", "💎", "hodl hold diamond hands coin"], ["TO THE MOON", "🚀", "moon rocket pump up"],
+      ["PUMP", "🎈", "pump up green balloon"], ["DUMP", "💸", "dump down red sell coins"], ["WEN?", "⌚", "when waiting bored wen"], ["GN", "🌙", "good night sleep bye"],
+      ["THX", "🙏", "thanks thank you ty"], ["BULLISH", "🐂", "bull bullish up confident"], ["BEARISH", "🐻", "bear bearish down sad"], ["SEND IT", "✈️", "send it go paper plane"],
+      ["WAGMI", "🤝", "wagmi together friends"], ["LET HIM COOK", "🍳", "cook chef let him cook"], ["IN PROFIT", "😎", "profit green win sunglasses"], ["CLUB UP", "🎉", "club crew squad team join"]
+    ] },
     { "id": "perps", "drop": [12, 18, 19, 23], "name": "Perps", "blurb": "Bulls, bears and liquidation cascades", "cover": 1, "stickers": [
       ["LONG", "🐂", "bull buy up"], ["SHORT", "🐻", "bear sell down"], ["LIQUIDATED", "💀", "liq rekt dead"], ["TP HIT", "🎯", "take profit win"],
       ["SL HIT", "🥲", "stop loss sad"], ["50X", "🚀", "leverage jetpack"], ["SHORT SQUEEZE", "😖", "squeeze pain"], ["FUNDING", "💸", "funding rate paid"],
