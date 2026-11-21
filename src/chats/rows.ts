@@ -40,13 +40,15 @@ const STICKER_ID = /^[a-z0-9]{2,20}\/\d{2}$/;
 export const isSticker = (kind: string | null | undefined, text: string) => kind === 'sticker' || STICKER_ID.test(text.trim());
 
 /**
- * A call in the fewest words, for a list: "BUY NVDAx", "LONG SOL 3×". The same words as `callTitle` in `@/crew/api`,
- * kept here so this module stays free of the API client and testable on Node.
+ * A call in the fewest words, for a list: "BUY NVDAx", "SELL SOL 3×". The same words as `callTitle` in `@/crew/api` (a
+ * perp's long and short read BUY and SELL, as everywhere), kept here so this module stays free of the API client and
+ * testable on Node.
  */
 export function callLine(call: CrewCall | null | undefined): string {
   if (!call) return 'Call';
   const market = call.kind === 'memes' ? `${call.market.slice(0, 4)}…` : call.market;
-  return `${call.side.toUpperCase()} ${market}${call.leverage ? ` ${call.leverage}×` : ''}`;
+  const side = call.side === 'long' ? 'BUY' : call.side === 'short' ? 'SELL' : call.side.toUpperCase();
+  return `${side} ${market}${call.leverage ? ` ${call.leverage}×` : ''}`;
 }
 
 /** A club's last message as one line and who said it. `me` is the reader's wallet, for the room's join lines. */
