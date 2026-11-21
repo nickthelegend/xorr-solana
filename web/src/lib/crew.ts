@@ -17,10 +17,15 @@ export function callMove(call: CrewCall, now: number | null | undefined): number
   return (BUYS.includes(call.side) ? raw : -raw) * (call.kind === "perps" ? call.leverage ?? 1 : 1);
 }
 
-/** "LONG SOL 3x" — a call in the fewest words. */
+/** A side as the app says it: Nick wants Buy and Sell everywhere, so a perp's long and short read BUY and SELL too. */
+export function sideWord(side: string) {
+  return side === "long" ? "BUY" : side === "short" ? "SELL" : side.toUpperCase();
+}
+
+/** "BUY SOL 3x" — a call in the fewest words. */
 export function callTitle(call: CrewCall) {
   const market = call.kind === "memes" ? `${call.market.slice(0, 4)}…` : call.market;
-  return `${call.side.toUpperCase()} ${market}${call.leverage ? ` ${call.leverage}×` : ""}`;
+  return `${sideWord(call.side)} ${market}${call.leverage ? ` ${call.leverage}×` : ""}`;
 }
 
 /** The crew's handle as a lowercase slug of its name. */

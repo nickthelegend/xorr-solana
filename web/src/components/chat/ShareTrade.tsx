@@ -120,7 +120,7 @@ export function ShareTrade({ crew, onPosted, onClose }: { crew: string; onPosted
                   onClick={() => setSide(s)}
                   className={cx("h-7 rounded-full px-3 text-[12px] font-semibold capitalize transition-colors", side === s ? (s === "long" || s === "buy" ? "bg-up text-black" : "bg-down text-white") : "text-mute hover:text-ink")}
                 >
-                  {s}
+                  {s === "long" ? "Buy" : s === "short" ? "Sell" : s}
                 </button>
               ))}
             </span>

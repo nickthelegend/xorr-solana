@@ -709,7 +709,7 @@ function StatusBar({ onChat, onKeys }: { onChat: () => void; onKeys: () => void 
     { href: "/", label: "Discover", icon: "globe" },
     { href: "/trenches", label: "Trenches", icon: "flame" },
     { href: "/portfolio", label: "PnL", icon: "chart" },
-    { href: "/crews", label: "Crews", icon: "users" },
+    { href: "/crews", label: "Chats", icon: "users" },
   ];
   return (
     <footer className="fixed inset-x-0 bottom-0 z-40 flex h-[var(--bar-h)] items-center gap-2 border-t border-line bg-bg px-3 text-[12px]">
@@ -773,7 +773,7 @@ const GO_KEYS = [
   { key: "t", href: "/trenches", label: "Trenches" },
   { key: "p", href: "/predict", label: "Predict" },
   { key: "s", href: "/strategies", label: "Strategies" },
-  { key: "c", href: "/crews", label: "Crews" },
+  { key: "c", href: "/crews", label: "Chats" },
   { key: "o", href: "/portfolio", label: "Portfolio" },
   { key: "a", href: "/agents", label: "Trade with AI" },
   { key: "i", href: "/inbox", label: "Inbox" },

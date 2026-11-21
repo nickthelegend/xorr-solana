@@ -18,7 +18,7 @@ describe("callMove", () => {
 
 describe("names", () => {
   it("titles a call and slugs a handle", () => {
-    expect(callTitle(call({ leverage: 3 }))).toBe("LONG SOL 3×");
+    expect(callTitle(call({ leverage: 3 }))).toBe("BUY SOL 3×");
     expect(callTitle(call({ kind: "memes", market: "4CxjZy", side: "buy" }))).toBe("BUY 4Cxj…");
     expect(handleFrom("  Degen Desk #1 ")).toBe("degen_desk_1");
   });

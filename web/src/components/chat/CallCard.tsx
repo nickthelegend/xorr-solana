@@ -12,7 +12,7 @@ import { PerpTicket } from "@/components/PerpTicket";
 import { Icon } from "@/components/Icon";
 import { PersonAvatar } from "@/components/social/parts";
 import { Change, TokenAvatar, cx } from "@/components/ui";
-import { callMove, callTitle, copyLine, isBuySide } from "@/lib/crew";
+import { callMove, callTitle, copyLine, isBuySide, sideWord } from "@/lib/crew";
 import { pct, price, shortAddress } from "@/lib/format";
 import type { MarketRow } from "@/lib/markets";
 import type { CrewCall } from "@/lib/types";
@@ -29,7 +29,7 @@ export function SidePill({ call, size = "md" }: { call: CrewCall; size?: "sm" | 
   const buy = isBuySide(call.side);
   return (
     <span className={cx("inline-flex shrink-0 items-center rounded-full font-bold tracking-[0.02em]", size === "sm" ? "h-5 px-2 text-[10.5px]" : "h-6 px-2.5 text-[11.5px]", buy ? "bg-up text-black" : "bg-down text-white")}>
-      {call.side.toUpperCase()}
+      {sideWord(call.side)}
       {call.leverage ? ` ${call.leverage}×` : ""}
     </span>
   );
