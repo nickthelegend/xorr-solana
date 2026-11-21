@@ -79,6 +79,8 @@ type MessageRow = {
   agent_name?: string | null;
   agent_persona?: string | null;
   reactions?: Reaction[];
+  /** The first three wallets that copied a call, oldest first, for the faces on its card. */
+  copiers?: string[];
 };
 
 /** The longest a read may hold waiting for a new message (2026-11-13). Under the load balancer's and the client's timeouts. */
@@ -97,7 +99,9 @@ const MESSAGE_SELECT = `
            EXISTS (SELECT 1 FROM crew_copies x WHERE x.message_id = m.id AND x.user_id = $2) AS copied_by_me,
            r.author_wallet AS reply_wallet, r.kind AS reply_kind, r.text AS reply_text, r.call AS reply_call,
            a.name AS agent_name, a.persona_id AS agent_persona,
-           ${reactionsOf('crew_reactions', 'm.id', '$2')} AS reactions
+           ${reactionsOf('crew_reactions', 'm.id', '$2')} AS reactions,
+           (SELECT coalesce(json_agg(x.wallet ORDER BY x.created_at), '[]'::json)
+              FROM (SELECT wallet, created_at FROM crew_copies WHERE message_id = m.id ORDER BY created_at LIMIT 3) x) AS copiers
       FROM crew_messages m
       LEFT JOIN crew_members cm ON cm.crew_id = m.crew_id AND cm.user_id = m.author_user_id
       LEFT JOIN crew_messages r ON r.id = m.reply_to AND r.crew_id = m.crew_id
@@ -129,6 +133,7 @@ function toMessage(m: MessageRow) {
     createdAt: m.created_at.toISOString(),
     copyCount: m.copy_count,
     copiedByMe: m.copied_by_me,
+    copiers: m.copiers ?? [],
     replyTo:
       m.reply_to != null && m.reply_wallet != null
         ? {
@@ -314,6 +319,15 @@ async function detail(id: string, userId: string) {
     myRole: crew.my_role,
     inviteCode: crew.my_role === 'owner' ? crew.invite_code : null,
   };
+}
+
+/** A member reading the club is in it: stamp them online, at most every 20 seconds. A non-member matches no row. */
+async function stampSeen(crew: string, userId: string) {
+  await query(
+    `UPDATE crew_members SET seen_at = now()
+      WHERE crew_id = $1 AND user_id = $2 AND (seen_at IS NULL OR seen_at < now() - interval '20 seconds')`,
+    [crew, userId],
+  );
 }
 
 /** Escape a search term for ILIKE, so `_` in a handle search means an underscore. */
@@ -578,7 +592,10 @@ crewRoutes.post('/crews', async (c) => {
 
 crewRoutes.get('/crews/:id', async (c) => {
   const { userId } = requireUser(c);
-  const out = await detail(crewId.parse(c.req.param('id')), userId);
+  const id = crewId.parse(c.req.param('id'));
+  // Opening the club is being in it: a member reading its page counts as online, as their room reads do.
+  await stampSeen(id, userId);
+  const out = await detail(id, userId);
   return out ? c.json(out) : notFound(c);
 });
 
@@ -744,14 +761,7 @@ crewRoutes.get('/crews/:id/messages', async (c) => {
   if (crew.privacy === 'invite' && !crew.my_role) {
     return c.json({ error: 'members_only', detail: 'This crew is invite-only; its messages are for its members.' }, 403);
   }
-  // A member reading the room is in it: stamp them online, at most every 20 seconds.
-  if (crew.my_role) {
-    await query(
-      `UPDATE crew_members SET seen_at = now()
-        WHERE crew_id = $1 AND user_id = $2 AND (seen_at IS NULL OR seen_at < now() - interval '20 seconds')`,
-      [id, userId],
-    );
-  }
+  if (crew.my_role) await stampSeen(id, userId);
 
   /*
    * Ascending either way. With `after`, the next page forward from that id — the poll. Without it, the latest `limit`

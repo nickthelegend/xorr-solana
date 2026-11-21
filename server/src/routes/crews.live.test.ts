@@ -368,7 +368,7 @@ describe('copying a call', () => {
     const bobView = (await get('bob', `/crews/${pub}/messages`)).body.messages.find((m: { id: number }) => m.id === callId);
     expect(bobView).toMatchObject({ copyCount: 2, copiedByMe: true });
     const carolView = (await get('carol', `/crews/${pub}/messages`)).body.messages.find((m: { id: number }) => m.id === callId);
-    expect(carolView).toMatchObject({ copyCount: 2, copiedByMe: false });
+    expect(carolView).toMatchObject({ copyCount: 2, copiedByMe: false, copiers: [wallets.bob, wallets.dave] });
   });
 });
 
