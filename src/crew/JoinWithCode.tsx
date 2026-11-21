@@ -1,5 +1,5 @@
 /**
- * Join an invite-only crew with the code its owner shared.
+ * Join an invite-only club (a crew) with the code its owner shared.
  *
  * An invite-only crew is never listed, and the owner's share sheet sends a sentence with a 10-character code in it. This
  * is where that code goes: a row on Crews that opens a sheet with one field. The code names its crew on the server
@@ -34,7 +34,7 @@ export function JoinWithCodeRow() {
     <>
       <Press
         accessibilityRole="button"
-        accessibilityLabel="Join a crew with an invite code"
+        accessibilityLabel="Join a club with an invite code"
         onPress={() => setOpen(true)}
         style={[
           // One roomy row on black with a thin divider, as Home's rows are (2026-11-20).
@@ -59,7 +59,7 @@ export function JoinWithCodeRow() {
   );
 }
 
-function JoinWithCodeSheet({ onClose }: { onClose: () => void }) {
+export function JoinWithCodeSheet({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,7 +85,7 @@ function JoinWithCodeSheet({ onClose }: { onClose: () => void }) {
       subtitle="Paste the message or code"
       onClose={onClose}
       dismissable={!busy}
-      footer={<Button label="Join crew" variant="accent" disabled={!ready} loading={busy} onPress={join} />}
+      footer={<Button label="Join club" variant="accent" disabled={!ready} loading={busy} onPress={join} />}
     >
       <View style={{ gap: space.s10 }}>
         <TextInput

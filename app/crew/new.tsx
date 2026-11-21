@@ -1,9 +1,11 @@
 /**
- * Start a crew: a name, a handle, one line about it, public or invite-only. You become its owner and first caller.
+ * Start a club (a crew on the server): a name, a handle, one line about it, public or invite-only. You become its owner
+ * and first caller.
  *
  * Laid out as a Sanctum form (2026-11-19, mono-proto): the crest on top, the three fields, who can join as two radio
- * rows on black (2026-11-20, Home's look: no grey cards, counters instead of helper sentences), and Create crew docked
- * at the bottom.
+ * rows on black (2026-11-20, Home's look: no grey cards, counters instead of helper sentences), and Create club docked
+ * at the bottom. 2026-11-21: back on the left like every pushed screen, the crest large on a lavender halo that follows
+ * the name as it is typed, and the club opens on its own page after, where agents are added.
  */
 import { toast } from '@/ui/Toast';
 import React, { useState } from 'react';
@@ -17,8 +19,8 @@ import { useDesktop } from '@/desktop/useDesktop';
 import { WebNewCrew } from '@/web/crews/WebNewCrew';
 import { Icon } from '@/design/Icon';
 import {
+  BackButton,
   Button,
-  CloseButton,
   Panel,
   Press,
   Screen,
@@ -63,11 +65,11 @@ function NewCrew() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s12 }}>
+      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
+        <BackButton onPress={back} />
         <Text variant="screenTitle" style={{ flex: 1 }}>
-          New crew
+          New club
         </Text>
-        <CloseButton onPress={back} />
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -76,9 +78,23 @@ function NewCrew() {
       >
         <Rise index={0} style={{ alignItems: 'center', gap: space.s8, paddingBottom: space.s8 }}>
           {/* The crest settles in once; it then follows the name as it is typed, without popping on every letter. */}
-          <PopIn>
-            <CrewAvatar name={name} size={84} />
-          </PopIn>
+          <View
+            style={{
+              width: 128,
+              height: 128,
+              borderRadius: radius.full,
+              backgroundColor: colors.accentBg,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <PopIn>
+              <CrewAvatar name={name} size={96} />
+            </PopIn>
+          </View>
+          <Text variant="section" numberOfLines={1}>
+            {name.trim() || 'Your club'}
+          </Text>
           <Text variant="meta">@{h || 'handle'}</Text>
         </Rise>
         <Rise index={1}>
@@ -86,7 +102,7 @@ function NewCrew() {
             <View style={{ gap: space.s14 }}>
               <Field label="Name" count={`${name.length}/32`}>
                 <TextInput
-                  accessibilityLabel="Crew name"
+                  accessibilityLabel="Club name"
                   placeholder="Solana Degens"
                   placeholderTextColor={colors.ink38}
                   value={name}
@@ -98,7 +114,7 @@ function NewCrew() {
               {/* A handle too short to pass turns its counter red, rather than a sentence of rules under the field. */}
               <Field label="Handle" count={`${h.length}/20`} bad={h.length > 0 && !/^[a-z0-9_]{3,20}$/.test(h)}>
                 <TextInput
-                  accessibilityLabel="Crew handle"
+                  accessibilityLabel="Club handle"
                   placeholder="solana_degens"
                   placeholderTextColor={colors.ink38}
                   autoCapitalize="none"
@@ -114,7 +130,7 @@ function NewCrew() {
               </Field>
               <Field label="About" count={`${about.length}/140`}>
                 <TextInput
-                  accessibilityLabel="About this crew"
+                  accessibilityLabel="About this club"
                   placeholder="Perps on SOL majors. Calls with a stop, always."
                   placeholderTextColor={colors.ink38}
                   value={about}
@@ -150,7 +166,8 @@ function NewCrew() {
         ) : null}
       </ScrollView>
       <Button
-        label="Create crew"
+        testID="club-create"
+        label="Create club"
         variant="primary"
         disabled={!valid || busy}
         loading={busy}
@@ -164,11 +181,11 @@ function NewCrew() {
               about: about.trim(),
               privacy,
             });
-            toast.success(`${d.crew.name} is live`, 'Invite people and post the first call.');
-            router.replace(`/crew/${d.crew.id}`);
+            toast.success(`${d.crew.name} is live`);
+            router.replace(`/crew/${d.crew.id}/info`);
           } catch (e) {
             setProblem(
-              apiReason(e) ?? (e instanceof Error ? e.message : 'The crew was not created.'),
+              apiReason(e) ?? (e instanceof Error ? e.message : 'The club was not created.'),
             );
           } finally {
             setBusy(false);
