@@ -76,9 +76,8 @@ export function DiscoverClubs() {
 
   return (
     <Screen gutter="none">
-      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.gutter }}>
+      <View style={{ height: size.headerStack, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.gutter }}>
         <BackButton onPress={back} />
-        <View style={{ flex: 1 }} />
         <Press
           testID="clubs-new"
           accessibilityRole="button"

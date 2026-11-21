@@ -197,7 +197,7 @@ function MobileRoster() {
       </Fill>
 
       <Text variant="footnote" color={colors.ink55} align="center" style={{ marginTop: space.s14 }}>
-        Past performance says nothing about tomorrow
+        Past performance of a strategy says nothing about tomorrow
       </Text>
     </Screen>
   );

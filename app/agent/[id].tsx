@@ -88,9 +88,8 @@ function MobileAgentDetail() {
 
   return (
     <Screen gutter="none">
-      <View style={{ paddingHorizontal: space.gutter, height: size.headerStack, flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ paddingHorizontal: space.gutter, height: size.headerStack, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <BackButton onPress={goBack} />
-        <View style={{ flex: 1 }} />
         {agent && (agent.hired || agent.custom) ? (
           <IconButton
             name="gear"
@@ -260,7 +259,7 @@ function Profile({ agent, reload }: { agent: AgentRow; reload: () => void }) {
         <Tile label="30d P&L" value={money(agent.pnl30d, { signed: true })} color={pnlColor(agent.pnl30d)} />
         <Tile label="Win rate" value={winRate(agent)} />
         <Tile label="Trades" value={String(agent.trades)} />
-        <Tile label="Wallet" value={!yours || !isSolana ? '\u2014' : w ? money(w.usdc) : wallet.error ? '!' : '\u2026'} />
+        <Tile label="Wallet" value={!yours || !isSolana ? '\u2014' : w ? money(w.usdc) : wallet.error ? 'Error' : '\u2026'} />
       </Rise>
       {wallet.error ? <InlineError error={wallet.error} onRetry={wallet.reload} label="Its wallet" /> : null}
 

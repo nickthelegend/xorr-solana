@@ -198,7 +198,7 @@ function Body({ s, initialTab }: { s: StrategyDetail; initialTab?: DetailTab }) 
               roll
             />
             <Text variant="meta" numberOfLines={1}>
-              {s.backtest ? `${btYears >= 1 ? `${btYears.toFixed(1)} years` : `${Math.round(btYears * 365)} days`} of real bars` : 'not run'}
+              {s.backtest ? `${btYears >= 1 ? `${Math.round(btYears * 10) / 10} years` : `${Math.round(btYears * 365)} days`} of real bars` : 'not run'}
             </Text>
           </View>
         </Rise>
