@@ -53,6 +53,7 @@ import { clubRoutes } from './routes/clubs.js';
 import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
 import { strategyMarketRoutes } from './strategy-market/routes.js';
+import { mcpRoutes } from './mcp/routes.js';
 import { guardRequests } from './http/guards.js';
 import { requestId, currentRequestId, log } from './http/request-id.js';
 import { startScheduler } from './executor/scheduler.js';
@@ -199,6 +200,18 @@ app.route('/', rpcRelay);
  * answers only its own bodies and passes the rest on (strategy-market/routes.ts).
  */
 app.route('/', strategyMarketRoutes);
+/*
+ * XORR over MCP (2026-11-22): read-only tools for AI agents at POST /mcp (mcp/routes.ts). The tools answer through the
+ * same public routes in process. XORR_WEB_URL makes the answers link to the web app; XORR_MCP_ALLOWED_ORIGINS lists
+ * browser origins allowed to call it (none by default: MCP clients are not web pages).
+ */
+app.route(
+  '/',
+  mcpRoutes((path, init) => Promise.resolve(app.request(path, init)), {
+    webUrl: process.env.XORR_WEB_URL ?? null,
+    allowedOrigins: (process.env.XORR_MCP_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+  }),
+);
 app.route('/', routes);
 app.route('/', strategyRoutes);
 app.route('/', agentSurface);

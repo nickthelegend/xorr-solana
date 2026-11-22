@@ -67,6 +67,8 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/memes/feed',
   /** Strategy Market listings: public stats and forward records, no rules and no user data. */
   '/market/strategies',
+  /** XORR over MCP (2026-11-22): read-only tools for AI agents over the same public reads (server/src/mcp/routes.ts). */
+  '/mcp',
 ];
 
 export const PUBLIC_PREFIXES: readonly string[] = [

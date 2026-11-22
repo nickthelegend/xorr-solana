@@ -87,6 +87,8 @@ const PUBLIC_PATHS = new Set([
   '/memes/feed',
   /** Strategy Market listings (2026-11-18): public stats and forward records, never anyone's rules or money. */
   '/market/strategies',
+  /** XORR over MCP (2026-11-22): read-only tools for AI agents over the same public reads (server/src/mcp/routes.ts). */
+  '/mcp',
 ]);
 
 /**
