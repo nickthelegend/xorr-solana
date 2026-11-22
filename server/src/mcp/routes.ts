@@ -17,8 +17,9 @@
  */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { THRESHOLDS } from '../strategy-market/luck.js';
-import { deflatedSharpe, sharpeVariance } from '../strategy-market/stats.js';
+import { LuckArgs, luckCheck } from '../strategy-market/luck-check.js';
+
+export { luckCheck };
 
 export const MCP_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const;
 const SERVER_INFO = { name: 'xorr', title: 'XORR', version: '0.1.0' };
@@ -59,16 +60,6 @@ const ListArgs = z.object({
 });
 
 const IdArgs = z.object({ id: z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9_-]+$/, 'A strategy id from list_strategies.') });
-
-const LuckArgs = z.object({
-  sharpe: z.number().min(-50).max(50),
-  periodsPerYear: z.number().positive().max(600_000).default(365),
-  observations: z.number().int().min(10).max(50_000_000),
-  trials: z.number().int().min(1).max(1_000_000_000).default(1),
-  skew: z.number().min(-50).max(50).default(0),
-  kurtosis: z.number().min(1).max(1_000).default(3),
-  trialSharpeStdev: z.number().min(0).max(100).optional(),
-});
 
 /** Turn a zod schema's shape into the JSON Schema an MCP client reads. Small and explicit beats a dependency. */
 const num = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'number', description, ...extra });
@@ -280,32 +271,6 @@ export const TOOLS: Tool[] = [
     run: async (args) => luckCheck(LuckArgs.parse(args)),
   },
 ];
-
-export function luckCheck(a: z.infer<typeof LuckArgs>) {
-  const root = Math.sqrt(a.periodsPerYear);
-  const sr = a.sharpe / root;
-  const own = sharpeVariance(sr, a.observations, a.skew, a.kurtosis);
-  const variance = a.trialSharpeStdev !== undefined ? (a.trialSharpeStdev / root) ** 2 : Number.isFinite(own) ? own : 0;
-  const { dsr, benchmark } = deflatedSharpe({ sr, T: a.observations, skew: a.skew, kurtosis: a.kurtosis, trials: a.trials, trialVariance: variance });
-  const p = Number.isFinite(dsr) ? dsr : 0;
-  const reading =
-    p >= THRESHOLDS.robustDsr
-      ? 'Likely skill: the Sharpe stands clear of what this many lucky tries would produce.'
-      : p >= THRESHOLDS.luckDsr
-        ? 'Unclear: not enough evidence either way. Wait for a live record.'
-        : 'Likely luck: the best of this many random tries would look about this good.';
-  return {
-    deflatedSharpe: Number(p.toFixed(4)),
-    luckBenchmarkSharpeAnnualised: Number((benchmark * root).toFixed(3)),
-    sharpeAnnualised: a.sharpe,
-    trials: a.trials,
-    observations: a.observations,
-    varianceSource: a.trialSharpeStdev !== undefined ? 'trialSharpeStdev (spread of the tried variants)' : "the estimate's own noise (lenient: pass trialSharpeStdev when known)",
-    reading,
-    caveat:
-      'This tests selection luck only. It cannot see look-ahead bias, unrealistic fills, missing costs or a market that changed; only a sealed live record can. Not investment advice.',
-  };
-}
 
 const rpcError = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 

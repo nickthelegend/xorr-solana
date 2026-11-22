@@ -9,11 +9,15 @@
  *
  * The web terminal stays for screens 768px and wider.
  */
+import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Wordmark, cx } from "./ui";
 
 /** Under this width the browser is a phone: the web terminal's layouts start at a tablet. */
 const PHONE = "(max-width: 767px)";
+
+/** Routes that stay themselves on a phone: standalone public pages, not the terminal. */
+const OPEN_ON_PHONES = ["/luck"];
 
 const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || "";
 const DAPP_URL = process.env.NEXT_PUBLIC_DAPP_STORE_URL || "";
@@ -29,11 +33,14 @@ function subscribe(onChange: () => void) {
  * browser has answered, only that one stays mounted.
  */
 export function MobileGate({ children }: { children: ReactNode }) {
+  const path = usePathname();
   const phone = useSyncExternalStore<boolean | null>(
     subscribe,
     () => window.matchMedia(PHONE).matches,
     () => null,
   );
+  // Public pages people open from a shared link on their phone (the luck check) are pages, not the terminal.
+  if (OPEN_ON_PHONES.some((p) => path === p || path?.startsWith(`${p}/`))) return <>{children}</>;
   if (phone === true) return <GetTheApp />;
   if (phone === false) return <>{children}</>;
   return (

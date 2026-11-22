@@ -89,6 +89,8 @@ const PUBLIC_PATHS = new Set([
   '/market/strategies',
   /** XORR over MCP (2026-11-22): read-only tools for AI agents over the same public reads (server/src/mcp/routes.ts). */
   '/mcp',
+  /** The luck check (2026-11-22): arithmetic on numbers the caller sends; no data, no user. */
+  '/market/luck-check',
 ]);
 
 /**

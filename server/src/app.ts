@@ -54,6 +54,7 @@ import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
 import { strategyMarketRoutes } from './strategy-market/routes.js';
 import { mcpRoutes } from './mcp/routes.js';
+import { luckCheckRoutes } from './strategy-market/luck-check.js';
 import { guardRequests } from './http/guards.js';
 import { requestId, currentRequestId, log } from './http/request-id.js';
 import { startScheduler } from './executor/scheduler.js';
@@ -200,6 +201,8 @@ app.route('/', rpcRelay);
  * answers only its own bodies and passes the rest on (strategy-market/routes.ts).
  */
 app.route('/', strategyMarketRoutes);
+// The public luck check (GET /market/luck-check): the Deflated Sharpe for any backtest, for the web app's /luck page.
+app.route('/', luckCheckRoutes);
 /*
  * XORR over MCP (2026-11-22): read-only tools for AI agents at POST /mcp (mcp/routes.ts). The tools answer through the
  * same public routes in process. XORR_WEB_URL makes the answers link to the web app; XORR_MCP_ALLOWED_ORIGINS lists
