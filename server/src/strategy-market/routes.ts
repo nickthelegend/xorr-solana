@@ -2,7 +2,8 @@
  * The Strategy Market's routes (2026-11-18). Each one is public or authenticated on purpose:
  *
  * PUBLIC (in `auth/middleware.ts` and mirrored in `src/data/publicPaths.ts`) — reads that hold nobody's money:
- *   GET  /market/strategies                 listings, filtered and sorted
+ *   GET  /market/strategies                 listings, filtered (kind, verdict, KPI floors) and sorted
+ *   GET  /market/strategies/stats           the market in counts: listed, backtests, verdicts, anchors, subscribers
  *   GET  /market/strategies/:id             public stats, forward record, backtest summary and luck
  *   GET  /market/strategies/:id/verify      the chain recomputed and its Solana anchors read back
  *   A token on a public read is still honoured, so the AUTHOR sees their sealed rules on the detail route; a token that
@@ -59,6 +60,7 @@ import {
   type Price,
   type StrategyRow,
 } from './store.js';
+import { sparkOf } from './report.js';
 
 export const strategyMarketRoutes = new Hono();
 
@@ -371,12 +373,33 @@ strategyMarketRoutes.post('/strategies/:id/fork', async (c) => {
 
 // ── Public reads ─────────────────────────────────────────────────────────────
 
-const SORTS = ['forward_return', 'deflated_sharpe', 'days_live', 'subscribers', 'drawdown'] as const;
+const SORTS = [
+  'forward_return',
+  'deflated_sharpe',
+  'days_live',
+  'subscribers',
+  'drawdown',
+  'backtest_return',
+  'sharpe',
+  'win_rate',
+  'profit_factor',
+  'trades',
+  'newest',
+] as const;
+const optNum = (min: number, max: number) => z.coerce.number().min(min).max(max).optional();
 const ListQuery = z.object({
   kind: z.enum(INSTRUMENT_KINDS).optional(),
   instrument: z.string().trim().max(20).optional(),
   verdict: z.enum(['robust', 'fragile', 'likely luck']).optional(),
   sort: z.enum(SORTS).default('deflated_sharpe'),
+  /** KPI floors and ceilings on the backtest, as a buyer would filter them. */
+  minSharpe: optNum(-100, 100),
+  maxDrawdown: optNum(0, 100),
+  minTrades: optNum(0, 100_000),
+  minWinRate: optNum(0, 100),
+  minReturn: optNum(-100, 1_000_000),
+  sealed: z.enum(['true', 'false']).optional(),
+  q: z.string().trim().max(60).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });
@@ -407,10 +430,34 @@ strategyMarketRoutes.get('/market/strategies', async (c) => {
     list.push({ seq: s.seq, kind: s.kind, at: new Date(s.at).toISOString(), body: s.body });
     bySid.set(s.strategy_id, list);
   }
-  const views = rows.map((r) => {
+  const all = rows.map((r) => {
     const v = view(r, { viewerUserId: viewer, stats: statsOf(r, bySid.get(r.id) ?? []), subscribers: counts.get(r.id) ?? 0, authorWallet: wallets.get(r.author_user_id) });
-    // The list carries the curve's shape, not every point of the backtest; the detail route has the rest.
-    return { ...v, backtest: v.backtest ? { metrics: v.backtest.metrics, range: v.backtest.range, source: v.backtest.source } : null };
+    // The list carries the curve's shape and the headline KPIs, not every point of the backtest; the detail route has the rest.
+    const b = v.backtest;
+    return {
+      ...v,
+      backtest: b
+        ? {
+            metrics: b.metrics,
+            range: b.range,
+            source: b.source,
+            profitFactor: b.tradeStats?.profitFactor ?? null,
+            spark: sparkOf(b.equity.map(([, e]) => e)),
+          }
+        : null,
+    };
+  });
+  const needle = q.q?.toLowerCase();
+  const views = all.filter((v) => {
+    const m = v.backtest?.metrics;
+    if (q.sealed && String(v.sealed) !== q.sealed) return false;
+    if (needle && ![v.title, v.instrument.label, v.author.wallet ?? ''].some((s) => s.toLowerCase().includes(needle))) return false;
+    if (q.minSharpe !== undefined && !(m && m.sharpe >= q.minSharpe)) return false;
+    if (q.maxDrawdown !== undefined && !(m && m.maxDrawdownPct <= q.maxDrawdown)) return false;
+    if (q.minTrades !== undefined && !(m && m.trades >= q.minTrades)) return false;
+    if (q.minWinRate !== undefined && !(m && m.winRatePct >= q.minWinRate)) return false;
+    if (q.minReturn !== undefined && !(m && m.totalReturnPct >= q.minReturn)) return false;
+    return true;
   });
   const key: Record<(typeof SORTS)[number], (v: (typeof views)[number]) => number> = {
     forward_return: (v) => v.forward.returnPct,
@@ -419,9 +466,80 @@ strategyMarketRoutes.get('/market/strategies', async (c) => {
     subscribers: (v) => v.subscribers,
     // Shallowest first.
     drawdown: (v) => -Math.max(v.forward.maxDrawdownPct, v.backtest?.metrics.maxDrawdownPct ?? 0),
+    backtest_return: (v) => v.backtest?.metrics.totalReturnPct ?? -Infinity,
+    sharpe: (v) => v.backtest?.metrics.sharpe ?? -Infinity,
+    win_rate: (v) => v.backtest?.metrics.winRatePct ?? -Infinity,
+    profit_factor: (v) => v.backtest?.profitFactor ?? -Infinity,
+    trades: (v) => v.backtest?.metrics.trades ?? -Infinity,
+    newest: (v) => (v.firstListedAt ? Date.parse(v.firstListedAt) : 0),
   };
   views.sort((a, b) => key[q.sort](b) - key[q.sort](a) || a.id.localeCompare(b.id));
-  return c.json({ total: views.length, sort: q.sort, filters: { kind: q.kind ?? null, instrument: q.instrument ?? null, verdict: q.verdict ?? null }, strategies: views.slice(q.offset, q.offset + q.limit) });
+  return c.json({
+    total: views.length,
+    listed: all.length,
+    sort: q.sort,
+    filters: {
+      kind: q.kind ?? null,
+      instrument: q.instrument ?? null,
+      verdict: q.verdict ?? null,
+      minSharpe: q.minSharpe ?? null,
+      maxDrawdown: q.maxDrawdown ?? null,
+      minTrades: q.minTrades ?? null,
+      minWinRate: q.minWinRate ?? null,
+      minReturn: q.minReturn ?? null,
+      sealed: q.sealed ?? null,
+      q: q.q ?? null,
+    },
+    strategies: views.slice(q.offset, q.offset + q.limit),
+  });
+});
+
+/**
+ * The market in numbers, for the header of the browse screens: how much was tested, how much survived, what is sealed
+ * and anchored. Counts only; every one is a row the database holds on this chain.
+ */
+strategyMarketRoutes.get('/market/strategies/stats', async (c) => {
+  const [m, v, a, s] = await Promise.all([
+    one<{ listed: number; sealed: number; robust: number; fragile: number; luck: number; drafts: number; tested: number }>(
+      `SELECT count(*) FILTER (WHERE status = 'listed')::int AS listed,
+              count(*) FILTER (WHERE status = 'listed' AND sealed)::int AS sealed,
+              count(*) FILTER (WHERE status = 'listed' AND backtest->'luck'->>'verdict' = 'robust')::int AS robust,
+              count(*) FILTER (WHERE status = 'listed' AND backtest->'luck'->>'verdict' = 'fragile')::int AS fragile,
+              count(*) FILTER (WHERE status = 'listed' AND backtest->'luck'->>'verdict' = 'likely luck')::int AS luck,
+              count(*) FILTER (WHERE status <> 'listed')::int AS drafts,
+              count(*) FILTER (WHERE backtest IS NOT NULL)::int AS tested
+         FROM market_strategies WHERE chain = current_setting('xorr.chain_key')`,
+    ),
+    one<{ variants: number; swept: number }>(
+      `SELECT (SELECT count(*)::int FROM strategy_variants v JOIN market_strategies m ON m.id = v.strategy_id
+                WHERE m.chain = current_setting('xorr.chain_key')) AS variants,
+              COALESCE((SELECT sum((backtest->'walkForward'->>'variantsSwept')::int)::int FROM market_strategies
+                WHERE chain = current_setting('xorr.chain_key') AND backtest IS NOT NULL), 0) AS swept`,
+    ),
+    one<{ anchors: number; signals: number }>(
+      `SELECT (SELECT count(*)::int FROM strategy_anchors a JOIN market_strategies m ON m.id = a.strategy_id
+                WHERE m.chain = current_setting('xorr.chain_key')) AS anchors,
+              (SELECT count(*)::int FROM strategy_signals g JOIN market_strategies m ON m.id = g.strategy_id
+                WHERE m.chain = current_setting('xorr.chain_key')) AS signals`,
+    ),
+    one<{ subscribers: number }>(
+      `SELECT count(*)::int AS subscribers FROM strategy_subscriptions s JOIN market_strategies m ON m.id = s.strategy_id
+        WHERE s.status = 'active' AND m.chain = current_setting('xorr.chain_key')`,
+    ),
+  ]);
+  return c.json({
+    listed: m?.listed ?? 0,
+    sealed: m?.sealed ?? 0,
+    verdicts: { robust: m?.robust ?? 0, fragile: m?.fragile ?? 0, likelyLuck: m?.luck ?? 0 },
+    drafts: m?.drafts ?? 0,
+    /** Rule sets backtested on real bars, plus the walk-forward variants swept around them. */
+    backtests: (m?.tested ?? 0) + (v?.swept ?? 0),
+    /** Every version anyone composed, backtested or forked: the "tries" the luck score counts. */
+    variantsTried: v?.variants ?? 0,
+    signals: a?.signals ?? 0,
+    anchors: a?.anchors ?? 0,
+    subscribers: s?.subscribers ?? 0,
+  });
 });
 
 strategyMarketRoutes.get('/market/strategies/:id', async (c) => {

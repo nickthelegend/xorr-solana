@@ -13,6 +13,7 @@ import { forwardStats, type ForwardSignal, type ForwardStats } from './forward-s
 import { instrumentLabel, type Rules } from './rules.js';
 import type { Luck } from './luck.js';
 import { marketFeePct } from './market-fee.js';
+import { drawdownOf, tradeStatsOf, type TradeStats } from './report.js';
 
 export type Price = { kind: 'monthly'; usdc: number } | { kind: 'performance'; pctOfProfit: number };
 
@@ -157,11 +158,19 @@ export function statsOf(row: StrategyRow, signals: readonly ForwardSignal[]): Fo
   });
 }
 
-/** The backtest as anyone may see it: everything but the trades and the tuned parameters. */
-export function publicBacktest(b: BacktestReport | null): Omit<BacktestReport, 'sealed' | 'luck'> | null {
+/**
+ * The backtest as anyone may see it: everything but the trades and the tuned parameters, plus the report built from
+ * the trades (`report.ts`) and the drawdown under the curve. A backtest stored before the report existed gets one from
+ * its stored trades, marked 'latest' when only the most recent of them were kept.
+ */
+export function publicBacktest(
+  b: BacktestReport | null,
+): (Omit<BacktestReport, 'sealed' | 'luck' | 'tradeStats'> & { tradeStats: TradeStats | null; drawdown: [number, number][] }) | null {
   if (!b) return null;
-  const { sealed: _sealed, luck: _luck, ...rest } = b;
-  return rest;
+  const { sealed, luck: _luck, tradeStats, ...rest } = b;
+  const stored = sealed?.trades ?? [];
+  const stats = tradeStats ?? (stored.length ? tradeStatsOf(stored, stored.length < b.metrics.trades ? 'latest' : 'all') : null);
+  return { ...rest, tradeStats: stats, drawdown: drawdownOf(b.equity ?? []) };
 }
 
 export function canSeeRules(row: Pick<StrategyRow, 'author_user_id' | 'sealed' | 'status' | 'first_listed_at'>, viewerUserId: string | undefined): boolean {
@@ -212,7 +221,10 @@ export function view(
       ? {
           rules: row.rules,
           summary: row.summary,
-          ...(mine ? { prompt: row.prompt, backtestTrades: row.backtest?.sealed.trades ?? [], tunedRules: row.backtest?.sealed.tunedRules ?? null } : {}),
+          // Open rules can be replayed by anyone, so their backtest's trades are no secret; the tuned parameters and
+          // the prompt stay the author's.
+          backtestTrades: row.backtest?.sealed.trades ?? [],
+          ...(mine ? { prompt: row.prompt, tunedRules: row.backtest?.sealed.tunedRules ?? null } : {}),
         }
       : {}),
   };

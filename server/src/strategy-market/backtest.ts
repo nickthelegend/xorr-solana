@@ -11,6 +11,7 @@ import { fundingLookup, simulate, type Costs, type FundingLookup, type SimResult
 import { BARS_PER_YEAR, RulesSchema, TIMEFRAME_MS, rulesHash, warmupBars, type Condition, type Rules } from './rules.js';
 import { cagrPct, maxDrawdownPct, moments, periodSharpe, returnsOf, sharpe, sortino } from './stats.js';
 import { luckScore, type Luck } from './luck.js';
+import { tradeStatsOf, type TradeStats } from './report.js';
 
 /** The share of bars the walk-forward tunes on. */
 export const IN_SAMPLE_SHARE = 0.7;
@@ -171,6 +172,8 @@ export type BacktestReport = {
     variantsSwept: number;
     chosenIsAsWritten: boolean;
   };
+  /** Aggregates of every trade (profit factor, sides, exits, distribution): public, and no trade can be read back from them. */
+  tradeStats?: TradeStats;
   /** Author-only parts: the trades and the walk-forward's chosen parameters. */
   sealed: { trades: TradeRow[]; tunedRules: Rules };
   luck: Luck;
@@ -267,6 +270,7 @@ export function replay(rules: Rules, inputs: ReplayInputs): BacktestReport {
       variantsSwept: variants.length,
       chosenIsAsWritten: rulesHash(best.rules) === rulesHash(rules),
     },
+    tradeStats: tradeStatsOf(full.trades, 'all'),
     sealed: { trades: full.trades.slice(-100), tunedRules: best.rules },
     luck,
   };
