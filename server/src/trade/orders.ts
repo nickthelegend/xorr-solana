@@ -8,11 +8,15 @@ import { log } from '../http/request-id.js';
 
 export { pruneExpiredOrders } from './prepared-store.js';
 
+/** The network the prepared bytes were simulated on. Only XORR Markets in test mUSDC use devnet. */
+export type TradeCluster = 'mainnet-beta' | 'devnet';
 type Order = {
   predictionVenue?: 'jupiter';
   prepared: PreparedTrade;
   /** What the person asked for, booked in their trade history when the chain confirms it. */
   fill?: FillOrder;
+  /** Absent on every order before 2026-11-29, which were all mainnet. */
+  cluster?: TradeCluster;
 };
 /** How a send ended, kept on the order so a retry on any API copy gets the same answer and never a second send. */
 type Outcome = { receipt: TradeReceipt } | { error: string; pending?: string };
@@ -30,11 +34,12 @@ export async function registerTrade(
   prepared: PreparedTrade,
   predictionVenue?: 'jupiter',
   fill?: FillOrder,
+  cluster: TradeCluster = 'mainnet-beta',
 ): Promise<string> {
   const transaction = VersionedTransaction.deserialize(Buffer.from(prepared.transaction, 'base64'));
   if (transaction.message.staticAccountKeys[0]?.toBase58() !== owner)
     throw new Error('Trade payer does not match wallet');
-  const order: Order = { predictionVenue, prepared, fill };
+  const order: Order = { predictionVenue, prepared, fill, ...(cluster === 'devnet' ? { cluster } : {}) };
   return insertOrder('trade', owner, order, TTL_MS, 1_000, 'Too many prepared trades; try again shortly');
 }
 
@@ -48,13 +53,18 @@ export async function sendPreparedTrade(
   owner: string,
   id: string,
   signed: Uint8Array,
-  conn: Connection,
+  /** A connection, or one chosen by the order's stored cluster (`/trade/send`, the only route that sends devnet). */
+  connection: Connection | ((cluster: TradeCluster) => Promise<Connection>),
   access?: TradeAccess,
 ): Promise<TradeReceipt> {
   const order = await loadOrder<Order, Outcome>('trade', id);
   if (!order || order.owner !== owner)
     throw new Error('Prepared trade unavailable; request a fresh quote and sign again');
   assertTradeAccess(order.body.predictionVenue, access);
+  const cluster = order.body.cluster ?? 'mainnet-beta';
+  if (typeof connection !== 'function' && cluster !== 'mainnet-beta')
+    throw new Error('Devnet trades are sent through /trade/send only');
+  const conn = typeof connection === 'function' ? await connection(cluster) : connection;
   const signature = signedTradeSignature(signed, order.body.prepared);
   if (order.outcome) return answer(order.outcome);
   // One copy claims the order and broadcasts it; a retry anywhere else waits for its outcome, so it cannot send twice.

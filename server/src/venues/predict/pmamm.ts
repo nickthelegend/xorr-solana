@@ -12,7 +12,10 @@ import {
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 import type { MarketAccount, SwapDirection } from '@pm-amm/sdk';
-import { mainnetConnection } from '../perps/shared.js';
+import { assertUnsigned, mainnetConnection } from '../perps/shared.js';
+import { prepareTrade } from '../../trade/pipeline.js';
+import { connectionFor, guard, MINT } from '../../../keeper/guards.mjs';
+import { publicCreator } from '../../../keeper/paths.mjs';
 import { marketState, minOutput, quoteSwap } from './pmamm-math.js';
 import { keptRead } from './keptRead.js';
 import {
@@ -32,20 +35,80 @@ const { PmAmmClient, PROTOCOL_DAO } = createRequire(import.meta.url)(
 ) as typeof import('@pm-amm/sdk');
 export const PROGRAM = new PublicKey('GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y');
 export const COLLATERAL = USDC;
-async function context() {
-  const connection = await mainnetConnection('PMAMM_RPC');
-  return { connection, client: PmAmmClient.readOnly(connection, PROGRAM, COLLATERAL) };
+/**
+ * XORR Markets on devnet (2026-11-29): the keeper's own pm-AMM markets in test mUSDC. `devnet` is accepted ONLY for a
+ * market whose authority is the XORR keeper creator and whose collateral is mUSDC, read and simulated on the keeper's
+ * guarded connection (devnet genesis, or the configured loopback fork). Every other market stays mainnet USDC.
+ */
+export type PmammCluster = 'mainnet-beta' | 'devnet';
+export const DEVNET_COLLATERAL = new PublicKey(MINT);
+/** The keeper's guarded devnet (or local fork) connection, for reading, simulating and sending devnet orders. */
+export async function devnetConnection() {
+  const connection = connectionFor();
+  await guard(connection);
+  return connection;
 }
-async function account(market: string) {
-  const c = await context(),
+async function context(cluster: PmammCluster = 'mainnet-beta') {
+  if (cluster === 'devnet') {
+    const connection = await devnetConnection();
+    return {
+      cluster,
+      connection,
+      collateral: DEVNET_COLLATERAL,
+      client: PmAmmClient.readOnly(connection, PROGRAM, DEVNET_COLLATERAL),
+    };
+  }
+  const connection = await mainnetConnection('PMAMM_RPC');
+  return {
+    cluster,
+    connection,
+    collateral: COLLATERAL,
+    client: PmAmmClient.readOnly(connection, PROGRAM, COLLATERAL),
+  };
+}
+async function account(market: string, cluster: PmammCluster = 'mainnet-beta') {
+  const c = await context(cluster),
     pubkey = address(market);
   const info = await c.connection.getAccountInfo(pubkey);
   if (!info || !info.owner.equals(PROGRAM))
     throw new PredictionError('pm-AMM market not found or not program-owned');
   const value = c.client.program.coder.accounts.decode<MarketAccount>('market', info.data);
-  if (!value.collateralMint.equals(COLLATERAL))
-    throw new PredictionError('Market must use mainnet USDC');
+  if (!value.collateralMint.equals(c.collateral))
+    throw new PredictionError(
+      cluster === 'devnet'
+        ? 'Devnet trading is limited to XORR Markets in test mUSDC'
+        : 'Market must use mainnet USDC',
+    );
+  if (cluster === 'devnet' && !value.authority.equals(address(await publicCreator())))
+    throw new PredictionError('Devnet trading is limited to XORR Markets', 403);
   return { ...c, pubkey, account: value };
+}
+/** Simulated, unsigned bytes on the market's own cluster. Devnet never takes a priority fee or Sender tip. */
+async function prepareOn(
+  c: Awaited<ReturnType<typeof account>>,
+  transaction: VersionedTransaction,
+  owner: string,
+) {
+  if (c.cluster === 'mainnet-beta') return prepare(transaction, owner, 'PMAMM_RPC');
+  assertUnsigned(transaction, owner);
+  await guard(c.connection);
+  const result = await prepareTrade({
+    transaction,
+    conn: c.connection,
+    mainnet: false,
+    fee: platformFee(),
+    // The swap's numeric solve costs more when the curve has accrued between simulation and landing: on the fork a
+    // NO buy simulated at ~220k CU ran out of a 1.2x limit (2026-11-29). Devnet takes no priority fee, so headroom
+    // costs nothing.
+    computeMargin: 2,
+  });
+  return {
+    ...result,
+    unsignedTx: result.transaction,
+    signWith: owner,
+    signing: 'external',
+    cluster: 'devnet' as const,
+  };
 }
 function describeMarket(publicKey: PublicKey, m: MarketAccount) {
   const state = marketState(m);
@@ -136,7 +199,7 @@ export async function prices(id: string) {
     observedAt: m.observedAt,
   };
 }
-function quoted(m: MarketAccount, input: TradeInput) {
+function quoted(m: MarketAccount, input: TradeInput, cluster: PmammCluster = 'mainnet-beta') {
   if (!['yes', 'no'].includes(input.side) || !['buy', 'sell'].includes(input.action))
     throw new PredictionError('Invalid side/action');
   const amount = Number(rawAmount(input.amount)),
@@ -156,7 +219,7 @@ function quoted(m: MarketAccount, input: TradeInput) {
     throw new PredictionError('Trade produces no output');
   return {
     venue: 'pmamm',
-    cluster: 'mainnet-beta',
+    cluster,
     market: input.market,
     side: input.side,
     action: input.action,
@@ -164,9 +227,10 @@ function quoted(m: MarketAccount, input: TradeInput) {
     amountInRaw: String(amount),
     amountOutRaw: String(q.out),
     feeRaw: String(q.fee),
-    feeMint: COLLATERAL.toBase58(),
-    inputUnit: input.action === 'buy' ? 'micro-USDC' : 'micro-shares',
-    outputUnit: input.action === 'buy' ? 'micro-shares' : 'micro-USDC',
+    feeMint: m.collateralMint.toBase58(),
+    inputUnit: input.action === 'buy' ? (cluster === 'devnet' ? 'micro-mUSDC' : 'micro-USDC') : 'micro-shares',
+    outputUnit:
+      input.action === 'buy' ? 'micro-shares' : cluster === 'devnet' ? 'micro-mUSDC' : 'micro-USDC',
     price: input.action === 'buy' ? amount / q.out : q.out / amount,
     platformFee: platformFee(),
     observedAt: new Date().toISOString(),
@@ -193,10 +257,11 @@ async function candidate(
     }).compileToV0Message(),
   );
 }
-export async function buildCandidate(input: TradeInput) {
+export async function buildCandidate(input: TradeInput & { cluster?: PmammCluster }) {
+  const cluster = input.cluster ?? 'mainnet-beta';
   const owner = address(walletKey(input.owner, 'PMAMM_TEST_OWNER')),
-    c = await account(input.market);
-  const q = quoted(c.account, input),
+    c = await account(input.market, cluster);
+  const q = quoted(c.account, input, cluster),
     bps = input.slippageBps ?? 100;
   if (!Number.isInteger(bps) || bps < 0 || bps > 1000)
     throw new PredictionError('slippageBps must be 0–1000');
@@ -205,14 +270,15 @@ export async function buildCandidate(input: TradeInput) {
     bps,
   );
   if (minimum <= 0) throw new PredictionError('Minimum output rounds to zero');
-  const a = c.account;
+  const a = c.account,
+    collateral = a.collateralMint;
   const instructions = [
-    createAta(owner, COLLATERAL),
+    createAta(owner, collateral),
     createAta(owner, a.yesMint),
     createAta(owner, a.noMint),
-    createAta(owner, COLLATERAL, PROTOCOL_DAO),
+    createAta(owner, collateral, PROTOCOL_DAO),
   ];
-  if (!a.authority.equals(owner)) instructions.push(createAta(owner, COLLATERAL, a.authority));
+  if (!a.authority.equals(owner)) instructions.push(createAta(owner, collateral, a.authority));
   instructions.push(
     await c.client.ix.swap({
       signer: owner,
@@ -221,18 +287,20 @@ export async function buildCandidate(input: TradeInput) {
       amountIn: Number(q.amountInRaw),
       minOutput: minimum,
       creatorAuthority: a.authority,
+      collateralMint: collateral,
     }),
   );
   return {
+    context: c,
     transaction: await candidate(c, owner, instructions),
     quote: q,
     minOutputRaw: String(minimum),
     slippageBps: bps,
   };
 }
-export async function buildTrade(input: TradeInput) {
-  const { transaction, ...metadata } = await buildCandidate(input);
-  return { ...(await prepare(transaction, input.owner!, 'PMAMM_RPC')), ...metadata };
+export async function buildTrade(input: TradeInput & { cluster?: PmammCluster }) {
+  const { context: c, transaction, ...metadata } = await buildCandidate(input);
+  return { ...(await prepareOn(c, transaction, input.owner!)), ...metadata };
 }
 export async function positions(owner: string) {
   const wallet = address(walletKey(owner, 'PMAMM_TEST_OWNER')),
@@ -269,9 +337,9 @@ export async function positions(owner: string) {
       ];
     });
 }
-export async function buildClaim(input: { owner: string; market: string }) {
+export async function buildClaim(input: { owner: string; market: string; cluster?: PmammCluster }) {
   const owner = address(walletKey(input.owner, 'PMAMM_TEST_OWNER')),
-    c = await account(input.market),
+    c = await account(input.market, input.cluster ?? 'mainnet-beta'),
     a = c.account;
   if (!a.resolved || ![1, 2].includes(a.winningSide))
     throw new PredictionError('Market is not resolved', 409);
@@ -281,17 +349,18 @@ export async function buildClaim(input: { owner: string; market: string }) {
   if (BigInt(balance.value.amount) <= 0n)
     throw new PredictionError('Owner has no winning shares', 409);
   const tx = await candidate(c, owner, [
-    createAta(owner, COLLATERAL),
+    createAta(owner, a.collateralMint),
     createAta(owner, a.yesMint),
     createAta(owner, a.noMint),
     await c.client.ix.claimWinnings({
       signer: owner,
       market: c.pubkey,
       amount: BigInt(balance.value.amount),
+      collateralMint: a.collateralMint,
     }),
   ]);
   return {
-    ...(await prepare(tx, input.owner, 'PMAMM_RPC')),
+    ...(await prepareOn(c, tx, input.owner)),
     market: input.market,
     claimFeeRaw: '0',
   };

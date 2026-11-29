@@ -13,13 +13,19 @@ import {
 } from '../venues/perps/cosigned-orders.js';
 import { onboarding } from '../venues/perps/onboarding.js';
 import { jupiter, pmamm, triad } from '../venues/predict/index.js';
+import { devnetConnection } from '../venues/predict/pmamm.js';
 import { gate, verifiedCountry } from '../venues/predict/compliance.js';
 import { rawAmount, PredictionError } from '../venues/predict/shared.js';
 import { buildTrade } from '../venues/memes/trade.js';
 import { quoteJupiter, prepareJupiterTrade } from '../trade/jupiter.js';
 import { tradableToken } from '../venues/tradable-token.js';
 import { fromUiAmount, readMintScale } from '../solana/balances.js';
-import { registerTrade, sendPreparedTrade, recordedTrade } from '../trade/orders.js';
+import {
+  registerTrade,
+  sendPreparedTrade,
+  recordedTrade,
+  type TradeCluster,
+} from '../trade/orders.js';
 import { TradePendingError } from '../trade/sender.js';
 import type { PreparedTrade } from '../trade/pipeline.js';
 import type { FillOrder } from '../trade/fills.js';
@@ -70,6 +76,8 @@ export const orderInput = z
         action: z.enum(['yes', 'no', 'claim']),
         amount,
         position: z.string().min(32).max(44).optional(),
+        // XORR Markets in test mUSDC (2026-11-29). Devnet is pm-AMM only; the builder also checks the XORR creator.
+        cluster: z.enum(['mainnet-beta', 'devnet']).optional(),
       })
       .strict(),
   ])
@@ -96,6 +104,8 @@ export const orderInput = z
       (Number(input.amount) < 5 || Number(input.amount) > 250)
     )
       refuse('Jupiter buy size must be 5–250 USDC');
+    if (input.kind === 'predict' && input.cluster === 'devnet' && input.venue !== 'pmamm')
+      refuse('Devnet trading is only open on XORR Markets');
   });
 export const tradeRoutes = new Hono();
 tradeRoutes.onError((e, c) => {
@@ -128,6 +138,9 @@ tradeRoutes.post('/trade/prepare', async (c) => {
   let metadata: Record<string, unknown> = {};
   // What the person asked for, booked in their trade history once the chain confirms it.
   let fill: FillOrder | undefined;
+  // Devnet only for XORR Markets in test mUSDC; every other order is mainnet.
+  const cluster: TradeCluster =
+    input.kind === 'predict' && input.cluster === 'devnet' ? 'devnet' : 'mainnet-beta';
   if (input.kind === 'stocks') {
     const token = tradableToken(input.market);
     if (!token) throw new Error('Unknown stock');
@@ -264,7 +277,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
         ? input.venue === 'triad'
           ? await triad.buildClaim({ owner, market: input.market })
           : input.venue === 'pmamm'
-          ? await pmamm.buildClaim({ owner, market: input.market })
+          ? await pmamm.buildClaim({ owner, market: input.market, cluster })
           : await jupiter.buildClaim(
               { owner, position: z.string().min(32).parse(input.position) },
               country,
@@ -286,6 +299,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
               side: input.action,
               amount: input.amount,
               slippageBps: input.slippageBps,
+              cluster,
             })
           : await jupiter.buildTrade(
               {
@@ -305,15 +319,23 @@ tradeRoutes.post('/trade/prepare', async (c) => {
         fee: result.platformFee,
       });
     prepared = result;
-    fill = {
-      kind: 'predict',
-      market: input.market,
+    // Test-money fills are not booked in the mainnet trade history.
+    fill =
+      cluster === 'devnet'
+        ? undefined
+        : {
+            kind: 'predict',
+            market: input.market,
+            venue: input.venue,
+            side: input.action,
+            amount: input.amount,
+            amountUnit: 'USDC',
+          };
+    metadata = {
       venue: input.venue,
-      side: input.action,
-      amount: input.amount,
-      amountUnit: 'USDC',
+      quote: 'quote' in result ? result.quote : null,
+      ...(cluster === 'devnet' ? { cluster } : {}),
     };
-    metadata = { venue: input.venue, quote: 'quote' in result ? result.quote : null };
   }
   return c.json({
     ...prepared,
@@ -324,6 +346,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       prepared,
       input.kind === 'predict' && input.venue === 'jupiter' ? 'jupiter' : undefined,
       fill,
+      cluster,
     ),
   });
 });
@@ -345,7 +368,8 @@ tradeRoutes.post('/trade/send', async (c) => {
       await wallet(c),
       body.tradeId,
       Buffer.from(body.transaction, 'base64'),
-      await mainnetConnection(),
+      // The order's own cluster, stored when it was prepared: a devnet order never reaches a mainnet RPC.
+      (cluster) => (cluster === 'devnet' ? devnetConnection() : mainnetConnection()),
       {
         country: verifiedCountry(c.req.raw.headers),
         predictionEligibility: c.req.header('x-xorr-prediction-eligibility') === 'accepted',
@@ -354,6 +378,10 @@ tradeRoutes.post('/trade/send', async (c) => {
   );
 });
 tradeRoutes.get('/trade/status/:signature', async (c) => {
+  const cluster = z
+    .enum(['mainnet-beta', 'devnet'])
+    .optional()
+    .parse(c.req.query('cluster') || undefined);
   const owner = await wallet(c),
     signature = z
       .string()
@@ -363,7 +391,7 @@ tradeRoutes.get('/trade/status/:signature', async (c) => {
   if (receipt) return c.json({ status: 'confirmed', receipt });
   const status = (
     await (
-      await mainnetConnection()
+      await (cluster === 'devnet' ? devnetConnection() : mainnetConnection())
     ).getSignatureStatus(signature, { searchTransactionHistory: true })
   ).value;
   return c.json({

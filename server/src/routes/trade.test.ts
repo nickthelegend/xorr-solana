@@ -77,6 +77,40 @@ describe('shared wallet trade entry', () => {
       ).toBe(false);
     expect(orderInput.safeParse({ ...stock, amount: '0.0000001' }).success).toBe(false);
   });
+  it('opens devnet only to pm-AMM XORR Markets and keeps every other order on mainnet', () => {
+    const predict = {
+      kind: 'predict',
+      venue: 'pmamm',
+      market: 'market',
+      action: 'yes',
+      slippageBps: 100,
+      amount: '5',
+    };
+    expect(orderInput.parse({ ...predict, cluster: 'devnet' })).toMatchObject({ cluster: 'devnet' });
+    expect(orderInput.parse({ ...predict, action: 'claim', cluster: 'devnet' })).toMatchObject({
+      cluster: 'devnet',
+    });
+    expect(orderInput.parse(predict)).not.toHaveProperty('cluster');
+    expect(orderInput.parse({ ...predict, cluster: 'mainnet-beta' })).toMatchObject({
+      cluster: 'mainnet-beta',
+    });
+    for (const venue of ['jupiter', 'triad'])
+      expect(orderInput.safeParse({ ...predict, venue, cluster: 'devnet' }).success).toBe(false);
+    for (const cluster of ['testnet', 'localnet', 'mainnet', ''])
+      expect(orderInput.safeParse({ ...predict, cluster }).success).toBe(false);
+    expect(orderInput.safeParse({ ...stock, cluster: 'devnet' }).success).toBe(false);
+    expect(
+      orderInput.safeParse({ ...stock, kind: 'perps', venue: 'phoenix', action: 'long', leverage: 2, cluster: 'devnet' })
+        .success,
+    ).toBe(false);
+  });
+  it('refuses an unknown status cluster before any RPC read', async () => {
+    const res = await tradeRoutes.request(
+      `/trade/status/${'1'.repeat(88)}?cluster=testnet`,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Invalid trade request' });
+  });
   it('retains bounded Phoenix account indices on position actions', () => {
     const input = {
       ...stock,
