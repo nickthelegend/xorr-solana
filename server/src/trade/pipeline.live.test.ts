@@ -29,7 +29,7 @@ describe.skipIf(!live)('shared execution core against real mainnet', () => {
   }, 45_000);
 
   it('confirms a real existing mainnet signature without sending a transaction', async () => {
-    const signatures = await conn.getSignaturesForAddress(SENDER_TIP_ACCOUNT, { limit: 5 }, 'confirmed');
+    const signatures = await conn.getSignaturesForAddress(SENDER_TIP_ACCOUNT, { limit: 50 }, 'confirmed');
     const signature = signatures.find((s) => !s.err);
     expect(signature).toBeDefined();
     const { lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');

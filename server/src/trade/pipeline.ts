@@ -14,6 +14,15 @@ async function rpcRead<T>(operation: Promise<T>, action: string): Promise<T> {
   try { return await operation; } catch { throw new Error(`Solana ${action} unavailable`); }
 }
 
+/** Simulate the exact message. A load-balanced RPC can answer BlockhashNotFound for a blockhash another of its
+ * nodes just handed out; only then re-simulate with the node's own blockhash (a program's result does not depend
+ * on it, and the returned bytes keep the original blockhash). Every other error stays an error. */
+async function simulateExact(conn: Connection, tx: VersionedTransaction) {
+  const first = await rpcRead(conn.simulateTransaction(tx, { sigVerify: false, commitment: 'confirmed' }), 'simulation');
+  if (first.value.err !== 'BlockhashNotFound') return first;
+  return rpcRead(conn.simulateTransaction(tx, { sigVerify: false, commitment: 'confirmed', replaceRecentBlockhash: true }), 'simulation');
+}
+
 export type PreparedTrade = {
   transaction: string;
   blockhash: string;
@@ -84,7 +93,7 @@ export async function prepareTrade(params: {
   const legacy = transaction.message.version === 'legacy';
   const candidate = compileTrade(message, [ComputeBudgetProgram.setComputeUnitLimit({ units: MAX_COMPUTE_UNITS }),
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }), ...instructions], tables, legacy);
-  const simulation = await rpcRead(conn.simulateTransaction(candidate, { sigVerify: false, commitment: 'confirmed' }), 'simulation');
+  const simulation = await simulateExact(conn, candidate);
   if (simulation.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(simulation.value.err)}`);
   const computeUnits = computeUnitLimit(simulation.value.unitsConsumed, params.computeMargin);
   const lockedWritableAccounts = [...new Map(instructions.flatMap((ix) => ix.keys)
@@ -98,7 +107,7 @@ export async function prepareTrade(params: {
   const raw = final.serialize();
   if (raw.length > 1232) throw new Error('Trade exceeds the wallet transaction size limit');
   // Simulate the actual final message, including priority fees and tip, before requesting a signature.
-  const checked = await rpcRead(conn.simulateTransaction(final, { sigVerify: false, commitment: 'confirmed' }), 'simulation');
+  const checked = await simulateExact(conn, final);
   if (checked.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(checked.value.err)}`);
   return {
     transaction: Buffer.from(raw).toString('base64'), ...latest, fee: params.fee ?? feeLine(),
