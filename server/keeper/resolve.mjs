@@ -1,7 +1,7 @@
 /** Exact-expiry oracle resolution with a durable evidence-before-send journal. */
 import { readdir } from 'node:fs/promises';
 import { PublicKey } from '@solana/web3.js';
-import { assertMint, guard, MINT } from './guards.mjs';
+import { assertMint, explorerTx, forkMode, guard, MINT } from './guards.mjs';
 import { fetchPrice } from './pyth.mjs';
 import { questionFor, marketIdFor, TEMPLATES } from './markets.mjs';
 import { STATE_DIR, RESOLUTIONS_DIR, readJson, writePublicJson } from './paths.mjs';
@@ -51,7 +51,7 @@ async function publishIfConfirmed(context, record, market, evidence, file) {
       'resolution signature does not prove this market outcome; archive RPC required',
     );
   evidence.confirmedAt = new Date().toISOString();
-  evidence.resolveTransaction = `https://explorer.solana.com/tx/${evidence.resolveSignature}?cluster=devnet`;
+  evidence.resolveTransaction = explorerTx(evidence.resolveSignature);
   await writePublicJson(file, evidence);
   record.resolveSignature = evidence.resolveSignature;
   record.resolved = true;
@@ -143,6 +143,7 @@ export async function resolveOne(context, record) {
     market: record.market,
     creator: record.creator,
     cluster: 'devnet',
+    ...(forkMode() ? { network: 'localfork' } : {}),
     collateralMint: MINT,
     question: record.question,
     symbol: record.symbol,

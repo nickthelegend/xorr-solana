@@ -3,10 +3,11 @@ import { open, unlink } from 'node:fs/promises';
 import { PublicKey } from '@solana/web3.js';
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { pathToFileURL } from 'node:url';
-import { guard, connectionFor, DEVNET_RPC, MINT } from './guards.mjs';
-import { publicCreator, readJson, writePublicJson, FUNDING_FILE } from './paths.mjs';
+import { guard, connectionFor, forkMode, DEVNET_RPC, MINT } from './guards.mjs';
+import { publicCreator, readJson, writePublicJson, ensureDirectories, FUNDING_FILE, FUND_LOCK } from './paths.mjs';
 export async function ensureFunding(options = {}) {
-  const path = new URL('.fund.lock', import.meta.url),
+  await ensureDirectories();
+  const path = FUND_LOCK,
     lock = await open(path, 'wx', 0o600).catch((e) => {
       if (e.code === 'EEXIST')
         throw new Error('keeper funding attempt is already running or its lock needs review');
@@ -29,7 +30,18 @@ async function fund({ depositUsdc = 50 } = {}) {
     owner = new PublicKey(publicKey);
   const ledger = await readJson(FUNDING_FILE, {});
   let lamports = await connection.getBalance(owner);
-  if (lamports < 500000000 && !ledger.airdropAttemptedAt) {
+  const fork = forkMode();
+  if (fork && lamports < 500000000) {
+    // A local fork airdrops from its own faucet; public devnet is never asked.
+    const signature = await connection.requestAirdrop(owner, 2000000000);
+    ledger.forkAirdropSignature = signature;
+    await writePublicJson(FUNDING_FILE, ledger);
+    for (let n = 0; n < 20 && lamports < 500000000; n++) {
+      await new Promise((r) => setTimeout(r, 500));
+      lamports = await connection.getBalance(owner);
+    }
+  }
+  if (!fork && lamports < 500000000 && !ledger.airdropAttemptedAt) {
     ledger.airdropAttemptedAt = new Date().toISOString();
     await writePublicJson(FUNDING_FILE, ledger);
     const faucetConnection = connectionFor(DEVNET_RPC);
@@ -53,7 +65,7 @@ async function fund({ depositUsdc = 50 } = {}) {
   }
   if (lamports < 500000000)
     throw new Error(
-      `Setup required: fund ${publicKey} with ≥0.5 devnet SOL${ledger.airdropError ? ` (${ledger.airdropError})` : ''}`,
+      `Setup required: fund ${publicKey} with ≥0.5 ${fork ? 'local fork' : 'devnet'} SOL${ledger.airdropError ? ` (${ledger.airdropError})` : ''}`,
     );
   const ata = getAssociatedTokenAddressSync(new PublicKey(MINT), owner);
   const balance = async () => {
@@ -61,6 +73,10 @@ async function fund({ depositUsdc = 50 } = {}) {
     return a ? Number(a.data.readBigUInt64LE(64)) / 1e6 : 0;
   };
   let usdc = await balance();
+  if (fork && usdc < depositUsdc)
+    throw new Error(
+      `Setup required: mint ≥${depositUsdc} mUSDC to ${publicKey} with the local fork's own mint authority; the devnet faucet is never called from a fork`,
+    );
   if (usdc < depositUsdc && Date.now() - Number(ledger.musdcFaucetAt || 0) >= 3600000) {
     ledger.musdcFaucetAt = Date.now();
     await writePublicJson(FUNDING_FILE, ledger);

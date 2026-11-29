@@ -1,8 +1,9 @@
 /** Creates this keeper's devnet key once. Stdout contains ONLY its public key. */
 import { Keypair } from '@solana/web3.js';
-import { access, open, writeFile } from 'node:fs/promises';
-import { KEY_FILE, CREATOR_FILE } from './paths.mjs';
+import { access, mkdir, open, writeFile } from 'node:fs/promises';
+import { KEY_FILE, CREATOR_FILE, KEEPER_DIR, NETWORK } from './paths.mjs';
 try {
+  await mkdir(KEEPER_DIR, { recursive: true, mode: 0o700 });
   try {
     await access(CREATOR_FILE);
     throw new Error('keeper public metadata already exists; refusing to overwrite');
@@ -15,7 +16,7 @@ try {
       publicKey = keypair.publicKey.toBase58();
     await file.writeFile(JSON.stringify(Array.from(keypair.secretKey)) + '\n');
     await file.sync();
-    await writeFile(CREATOR_FILE, JSON.stringify({ publicKey, cluster: 'devnet' }) + '\n', {
+    await writeFile(CREATOR_FILE, JSON.stringify({ publicKey, cluster: NETWORK }) + '\n', {
       flag: 'wx',
       mode: 0o644,
     });

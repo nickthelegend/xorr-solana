@@ -43,6 +43,19 @@ mUSDC faucet at most hourly, with journaled attempts. Pending signatures are nev
 blindly resubmitted, including after a crash. A missing key, funds or oracle key
 is setup work, never a fabricated success.
 
+## Local fork mode
+
+`XORR_LOCALFORK=1` points the same keeper at a local `solana-test-validator` that
+clones the pm-AMM program and the mUSDC mint (xorrpad's `tools/localfork/start.sh`
+prints the variables). It needs all of: a loopback RPC in `KEEPER_RPC` (or
+`SOLANA_RPC`; only `127.0.0.1`, `localhost` or `[::1]`), `XORR_LOCALFORK_GENESIS`
+equal to that RPC's genesis and neither mainnet's nor devnet's, and an absolute
+`XORR_LOCALFORK_DIR`. Every key, creator, funding, lock, state and resolution file
+then lives under `$XORR_LOCALFORK_DIR/xorr-keeper/`, never in the repository, and
+`XORR_KEEPER_PUBLIC_KEY` is ignored. Funding airdrops SOL from the fork's own faucet
+and never calls the devnet faucets; mUSDC must be minted with the fork's local mint
+authority. Without `XORR_LOCALFORK=1` nothing changes.
+
 ## Recurrence and oracle rules
 
 The initial xStock universe is **NVDAx, TSLAx and AAPLx**, alongside SOL/BTC/ETH.

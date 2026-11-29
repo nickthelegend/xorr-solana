@@ -3,7 +3,13 @@ import { createRequire } from 'node:module';
 import { readdir } from 'node:fs/promises';
 import { PublicKey } from '@solana/web3.js';
 import type { MarketAccount } from '@pm-amm/sdk';
-import { connectionFor, guard, MINT, PROGRAM as PROGRAM_ID } from '../../../keeper/guards.mjs';
+import {
+  connectionFor,
+  explorerTx,
+  guard,
+  MINT,
+  PROGRAM as PROGRAM_ID,
+} from '../../../keeper/guards.mjs';
 import { publicCreator, RESOLUTIONS_DIR, readJson } from '../../../keeper/paths.mjs';
 import { TEMPLATES, marketIdFor, questionFor } from '../../../keeper/markets.mjs';
 import {
@@ -145,8 +151,7 @@ export async function resolutions(cluster: Cluster, market?: string) {
       evidence.symbol !== m.symbol ||
       evidence.endTs !== m.endTs ||
       evidence.publishTime !== m.endTs ||
-      evidence.resolveTransaction !==
-        `https://explorer.solana.com/tx/${evidence.resolveSignature}?cluster=devnet` ||
+      evidence.resolveTransaction !== explorerTx(String(evidence.resolveSignature)) ||
       !m.resolved ||
       evidence.outcome !== m.winner ||
       typeof evidence.resolveSignature !== 'string'
