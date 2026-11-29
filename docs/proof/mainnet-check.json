@@ -1,0 +1,99 @@
+{
+  "ran": "2026-11-29T07:08:40.959Z",
+  "rpc": "api.mainnet-beta.solana.com",
+  "envSource": "process env",
+  "api": "https://api.xorr.finance",
+  "checks": [
+    {
+      "name": "RPC is Solana mainnet",
+      "ok": true,
+      "required": true,
+      "detail": "api.mainnet-beta.solana.com"
+    },
+    {
+      "name": "XORR_CHAIN=solana-mainnet",
+      "ok": false,
+      "required": true,
+      "detail": "unset"
+    },
+    {
+      "name": "ALLOW_MAINNET=yes",
+      "ok": false,
+      "required": true,
+      "detail": "unset"
+    },
+    {
+      "name": "required production env vars set",
+      "ok": false,
+      "required": true,
+      "detail": "missing: DATABASE_URL, XORR_CHAIN, ALLOW_MAINNET, SOLANA_RPC_URL, HELIUS_API_KEY, JUPITER_API_KEY, XORR_KEY_DELEGATE, XORR_KEY_PAYER, XORR_KEY_VENUE_VAULT, PRIVY_APP_ID, PRIVY_APP_SECRET, OPERATOR_TOKEN, ALLOWED_ORIGINS"
+    },
+    {
+      "name": "optional env vars",
+      "ok": true,
+      "required": false,
+      "detail": "unset: XORR_REFERRAL_ACCOUNT, XORR_FEE_BPS, ANTHROPIC_API_KEY, PREDICT_REGION_SECRET, XORR_MARKETS_MAINNET_CREATOR, XORR_TREASURY_ADDRESS, MOONPAY_API_KEY, PHOENIX_RPC, JUPPERPS_RPC, MEMES_RPC, PYTH_RPC"
+    },
+    {
+      "name": "delegate ACikuhfPnynwUs9yYzGmNybAdRK2AtfMLLovWzdkcSEL",
+      "ok": true,
+      "required": false,
+      "detail": "no account (signs only; the payer pays)"
+    },
+    {
+      "name": "payer 6usPSsycKfrcmEc8zxmRmjVvUCGu2Ygf89RHk7peauhc",
+      "ok": true,
+      "required": true,
+      "detail": "0.07218308 SOL"
+    },
+    {
+      "name": "venueVault CZ1JQUm7CbTrvUimxzpZZAPRbe65d5SV2R91yjAa82i9",
+      "ok": true,
+      "required": true,
+      "detail": "0.09360452 SOL"
+    },
+    {
+      "name": "payer can pay fees and new token-account rent (≥ 0.05 SOL)",
+      "ok": true,
+      "required": true,
+      "detail": "0.07218308 SOL"
+    },
+    {
+      "name": "Jupiter referral account (XORR_REFERRAL_ACCOUNT)",
+      "ok": false,
+      "required": false,
+      "detail": "unset: 0% XORR fee until Nick creates it"
+    },
+    {
+      "name": "Phoenix API",
+      "ok": true,
+      "required": false,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Jupiter Perps API",
+      "ok": true,
+      "required": false,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "Jupiter token API",
+      "ok": true,
+      "required": false,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "deployed server https://api.xorr.finance/readyz (v2 only)",
+      "ok": false,
+      "required": false,
+      "detail": "absent: this is not a v2 server"
+    },
+    {
+      "name": "deployed server reports solana-mainnet",
+      "ok": true,
+      "required": true,
+      "detail": "chain=solana-mainnet sha=?"
+    }
+  ],
+  "ready": false
+}

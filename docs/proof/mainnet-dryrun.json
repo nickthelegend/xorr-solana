@@ -1,0 +1,80 @@
+{
+  "what": "XORR v2 mainnet dry run: vitest.v2-live.config.mts (LIVE=1, XORR_CHAIN=solana-mainnet, ALLOW_MAINNET=yes): real mainnet reads and unsigned transactions simulated with sigVerify off; nothing signed or sent",
+  "ran": "2026-11-29T07:09:15.279Z",
+  "branch": "mono-proto",
+  "totals": {
+    "tests": 92,
+    "passed": 42,
+    "failed": 2,
+    "skipped": 48
+  },
+  "files": [
+    {
+      "file": "server/src/trade/pipeline.live.test.ts",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 2,
+      "failures": []
+    },
+    {
+      "file": "src/pad/desk.live.test.ts",
+      "passed": 0,
+      "failed": 0,
+      "skipped": 3,
+      "failures": []
+    },
+    {
+      "file": "server/src/venues/memes/memes.live.test.ts",
+      "passed": 6,
+      "failed": 1,
+      "skipped": 7,
+      "failures": [
+        {
+          "test": "reads RugCheck holder count, holder distribution, risks and LP reports",
+          "error": "Error: RugCheck HTTP 400"
+        }
+      ]
+    },
+    {
+      "file": "server/src/venues/predict/predict.live.test.ts",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 12,
+      "failures": []
+    },
+    {
+      "file": "server/src/venues/predict/xorr.live.test.ts",
+      "passed": 3,
+      "failed": 1,
+      "skipped": 6,
+      "failures": [
+        {
+          "test": "scans a real devnet pm-AMM market history and parses successful transactions, with no invented totals",
+          "error": "SolanaJSONRPCError: failed to get transactions: Too many requests for a specific RPC call"
+        }
+      ]
+    },
+    {
+      "file": "server/src/venues/perps/all-venues.live.test.ts",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 12,
+      "failures": []
+    },
+    {
+      "file": "server/src/venues/perps/perps.live.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 6,
+      "failures": []
+    }
+  ],
+  "fixedThisRun": [
+    "trade pipeline: BlockhashNotFound from a load-balanced public RPC failed the simulation; it now re-simulates with replaceRecentBlockhash on that error only"
+  ],
+  "failuresExplained": {
+    "RugCheck": "api.rugcheck.xyz answers HTTP 400 unable to generate report for WIF (upstream)",
+    "pm-AMM history": "public devnet RPC 429 rate limit"
+  },
+  "skippedWhy": "tests gated on JUPITER_API_KEY, a funded XORR_TEST_WALLET, PREDICT_REGION_SECRET or keeper keys, none of which are on this Mac"
+}
