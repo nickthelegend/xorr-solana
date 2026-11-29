@@ -120,6 +120,76 @@ services:
       # 8898, not 8899, so it never collides with a validator on the Mac.
       - "127.0.0.1:8898:8080"
 
+  # The web app (web/Dockerfile). `--profile web`. NEXT_PUBLIC_* values are build arguments taken from the shell by
+  # name (export them first); developer sign-in is never built into an image. Talks to the server above.
+  web:
+    profiles: ["web"]
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: ${XORR_WEB_API_URL:-http://localhost:8742}
+        NEXT_PUBLIC_PRIVY_APP_ID: ${NEXT_PUBLIC_PRIVY_APP_ID:-}
+        NEXT_PUBLIC_PRIVY_CLIENT_ID: ${NEXT_PUBLIC_PRIVY_CLIENT_ID:-}
+        NEXT_PUBLIC_SOLANA_RPC: ${NEXT_PUBLIC_SOLANA_RPC:-}
+    image: xorr-web:local
+    init: true
+    restart: unless-stopped
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:8736:8736"
+    depends_on:
+      server:
+        condition: service_started
+
+  # The landing page and waitlist (landing/Dockerfile). `--profile web`. The waitlist's database is a runtime
+  # variable from the shell by name; without it the page renders and the waitlist API answers with an error.
+  landing:
+    profiles: ["web"]
+    build:
+      context: ./landing
+    image: xorr-landing:local
+    init: true
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      DATABASE_URL: ${XORR_WAITLIST_DATABASE_URL:-}
+      WAITLIST_IP_SALT: ${WAITLIST_IP_SALT:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # The XORR Markets devnet keeper (server/keeper): creates the recurring pm-AMM markets, funds them, resolves them
+  # from Pyth. `--profile keeper`. Same image as the server, its own process, and the only container that ever sees
+  # the creator's signing file. That file is bind-mounted read-only and must already exist (mode 0600, made by
+  # `npm run keeper:keygen --prefix server`); compose refuses to start rather than create an empty one. The keeper's
+  # guards refuse any RPC whose genesis is not devnet. It gets only its own variables, never .env.docker.
+  keeper:
+    profiles: ["keeper"]
+    <<: *server-image
+    env_file: []
+    restart: unless-stopped
+    mem_limit: 256m
+    command: ["node", "keeper/run.mjs"]
+    environment:
+      NODE_ENV: production
+      KEEPER_RPC: ${KEEPER_RPC:-https://api.devnet.solana.com}
+      KEEPER_DEPOSIT_USDC: ${KEEPER_DEPOSIT_USDC:-50}
+      PYTH_API_KEY: ${PYTH_API_KEY:-}
+      XORR_KEEPER_PUBLIC_KEY: ${XORR_KEEPER_PUBLIC_KEY:-}
+    volumes:
+      - type: bind
+        source: ./server/keeper/.keeper-devnet.json
+        target: /app/keeper/.keeper-devnet.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - keeper-state:/app/keeper/state
+      - keeper-resolutions:/app/keeper/resolutions
+    # The keeper has no HTTP port; its liveness is its log and the state files it writes.
+    healthcheck:
+      disable: true
+
 volumes:
   pgdata: {}
   forkdata: {}
+  keeper-state: {}
+  keeper-resolutions: {}

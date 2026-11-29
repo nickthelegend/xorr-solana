@@ -1,0 +1,16 @@
+# Built inside the image from package-lock.json; never copied from the Mac (macOS binaries, dev caches).
+node_modules
+.next
+out
+# Secrets never enter the build context: NEXT_PUBLIC_* values arrive as --build-arg, server values as runtime env.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vercel
+*.tsbuildinfo
+*.log
+.DS_Store
+Dockerfile
+.dockerignore
