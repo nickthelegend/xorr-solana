@@ -26,6 +26,8 @@ export type Order = {
   stopLoss?: number;
   traderPdaIndex?: number;
   subaccountIndex?: number;
+  /** XORR Markets in test mUSDC only. Absent means mainnet. */
+  cluster?: 'devnet';
 };
 export function orderFor(
   asset: Asset,
@@ -37,8 +39,20 @@ export function orderFor(
   takeProfit?: number,
   stopLoss?: number,
 ): Order {
-  if (asset.cluster === 'devnet')
-    throw new Error('Devnet preview cannot trade with mainnet funds.');
+  // A devnet market is an XORR Market in test mUSDC: only its own pm-AMM order may say devnet.
+  if (asset.cluster === 'devnet') {
+    if (asset.kind !== 'predict' || asset.venue !== 'pmamm')
+      throw new Error('Devnet markets trade on XORR Markets only.');
+    return {
+      kind: asset.kind,
+      market: asset.market,
+      action,
+      amount,
+      slippageBps,
+      venue: asset.venue,
+      cluster: 'devnet',
+    };
+  }
   const base = { kind: asset.kind, market: asset.market, action, amount, slippageBps };
   if (asset.kind === 'perps')
     return {
@@ -90,7 +104,9 @@ export function amountUnit(asset: Asset, action: Action) {
       ? `${asset.market} shares`
       : asset.kind === 'perps'
         ? 'USD sizing budget'
-        : 'USDC';
+        : asset.cluster === 'devnet'
+          ? 'test mUSDC'
+          : 'USDC';
 }
 
 /**

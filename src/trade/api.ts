@@ -63,9 +63,9 @@ export const tradeApi = {
       undefined,
       eligibilityHeaders(accepted),
     ),
-  status: (signature: string) =>
+  status: (signature: string, cluster?: 'devnet' | 'mainnet-beta') =>
     api.get<{ status: 'pending' | 'confirmed' | 'failed'; receipt: Receipt | null }>(
-      `/trade/status/${encodeURIComponent(signature)}`,
+      `/trade/status/${encodeURIComponent(signature)}${cluster === 'devnet' ? '?cluster=devnet' : ''}`,
     ),
   compliance: (venue: string, accepted: boolean) =>
     api.get<Compliance>(`/predict/${venue}/compliance`, eligibilityHeaders(accepted)),

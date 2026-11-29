@@ -297,7 +297,7 @@ export async function loadSnapshot(
       stat: r.resolved
         ? 'Resolved'
         : `Ends ${new Date(r.endTs * 1000).toUTCString().slice(5, 22)} UTC`,
-      tradable: cluster === 'mainnet-beta' && r.tradable,
+      tradable: r.tradable,
       resolved: r.resolved,
       oracleNotice: result.oracleNotice,
       rows: [

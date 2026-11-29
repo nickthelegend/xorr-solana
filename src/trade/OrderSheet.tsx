@@ -297,7 +297,9 @@ function SheetSession({
     setReceipt(undefined);
     setMessageResult(undefined);
     try {
-      if (CHAIN_KEY !== 'solana-mainnet') throw new Error('Switch to Solana Mainnet to trade.');
+      // A devnet XORR Market order is test mUSDC on devnet; every other order needs mainnet.
+      if (order.cluster !== 'devnet' && CHAIN_KEY !== 'solana-mainnet')
+        throw new Error('Switch to Solana Mainnet to trade.');
       const result = await tradeApi.prepare(order, accepted);
       if (!alive.current) return;
       if (result.requiresClaim === false) {
@@ -409,7 +411,7 @@ function SheetSession({
         return;
       }
 
-      const result = await tradeApi.status(pending);
+      const result = await tradeApi.status(pending, asset.cluster);
       if (result.status === 'pending')
         setProblem('Confirmation pending. Check again before placing another order.');
       else {
@@ -461,7 +463,8 @@ function SheetSession({
   const availableUnit =
     asset.kind === 'memes' ? 'SOL' : asset.kind === 'stocks' && action === 'sell' ? asset.market : 'USDC';
   const available =
-    !funds.data || special || (asset.kind === 'memes' && action === 'sell')
+    // The portfolio balance is mainnet; a devnet order spends test mUSDC, so no mainnet amount is offered.
+    !funds.data || special || asset.cluster === 'devnet' || (asset.kind === 'memes' && action === 'sell')
       ? null
       : asset.kind === 'memes'
         ? heldOf('SOL')
@@ -626,7 +629,7 @@ function SheetSession({
       title={`${verb} ${asset.name}`}
       subtitle={
         stage === 'enter' || stage === 'review'
-          ? `via ${venueName(reviewed ? prepared!.venue : venue)}${comparison.data?.best?.venue === venue ? ' \u00B7 best' : ''}${asset.cluster === 'devnet' ? ' \u00B7 Devnet' : ''}`
+          ? `via ${venueName(reviewed ? prepared!.venue : venue)}${comparison.data?.best?.venue === venue ? ' \u00B7 best' : ''}${asset.cluster === 'devnet' ? ' \u00B7 Devnet \u00B7 test mUSDC' : ''}`
           : undefined
       }
       testID="order-sheet"
@@ -672,7 +675,9 @@ function SheetSession({
               label="Transaction"
               value={`${receipt.signature.slice(0, 4)}…${receipt.signature.slice(-4)}`}
               onPress={() => {
-                void Linking.openURL(`https://solscan.io/tx/${receipt.signature}`);
+                void Linking.openURL(
+                  `https://solscan.io/tx/${receipt.signature}${asset.cluster === 'devnet' ? '?cluster=devnet' : ''}`,
+                );
               }}
             />
           </View>
@@ -869,7 +874,7 @@ function SheetSession({
                   adjustsFontSizeToFit
                   testID="order-amount"
                 >
-                  {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
+                  {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell') || asset.cluster === 'devnet'
                     ? amount
                     : `$${amount}`}
                 </Text>
@@ -878,7 +883,9 @@ function SheetSession({
                     ? unit
                     : isPerpOpen && /^\d+(\.\d+)?$/.test(amount)
                       ? `USD · ${price(+amount * leverage)} position at ${leverage}×`
-                      : 'USDC'}
+                      : asset.cluster === 'devnet'
+                        ? unit
+                        : 'USDC'}
                 </Text>
               </View>
               )}
@@ -912,7 +919,7 @@ function SheetSession({
                     label={
                       asset.kind === 'memes'
                         ? `${v} SOL`
-                        : asset.kind === 'stocks' && action === 'sell'
+                        : (asset.kind === 'stocks' && action === 'sell') || asset.cluster === 'devnet'
                           ? v
                           : `$${v}`
                     }

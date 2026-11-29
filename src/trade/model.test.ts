@@ -9,17 +9,28 @@ const asset: Asset = {
   subaccountIndex: 2,
 };
 describe('shared order review safety', () => {
-  it('refuses a devnet preview before it can become a mainnet order', () => {
-    expect(() =>
-      orderFor(
-        { kind: 'predict', venue: 'pmamm', market: 'market', name: 'Preview', cluster: 'devnet' },
-        'yes',
-        '25',
-        100,
-        2,
-        100,
-      ),
-    ).toThrow('Devnet preview');
+  it('marks a devnet XORR Market order as devnet and never lets another devnet asset become an order', () => {
+    const devnet: Asset = { kind: 'predict', venue: 'pmamm', market: 'market', name: 'XORR', cluster: 'devnet' };
+    expect(orderFor(devnet, 'yes', '25', 100, 2, 100)).toEqual({
+      kind: 'predict',
+      market: 'market',
+      action: 'yes',
+      amount: '25',
+      slippageBps: 100,
+      venue: 'pmamm',
+      cluster: 'devnet',
+    });
+    expect(orderFor(devnet, 'claim', '1', 100, 2, 100)).toMatchObject({ action: 'claim', cluster: 'devnet' });
+    expect(amountUnit(devnet, 'yes')).toBe('test mUSDC');
+    for (const asset of [
+      { ...devnet, venue: 'jupiter' },
+      { ...devnet, venue: 'triad' },
+      { ...devnet, kind: 'perps' as const, venue: 'phoenix' },
+    ])
+      expect(() => orderFor(asset, 'yes', '25', 100, 2, 100)).toThrow('XORR Markets only');
+    const mainnet = orderFor({ ...devnet, cluster: 'mainnet-beta' }, 'yes', '25', 100, 2, 100);
+    expect(mainnet).not.toHaveProperty('cluster');
+    expect(amountUnit({ ...devnet, cluster: undefined }, 'yes')).toBe('USDC');
   });
   it('binds every reviewed input and the wallet to the prepared bytes', () => {
     const order = orderFor(asset, 'long', '25', 100, 2, 100);

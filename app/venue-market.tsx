@@ -281,7 +281,7 @@ function AssetPage() {
                     onAction={() => setSheet('info')}
                   />
                 ) : null}
-                {data.asset.cluster === 'devnet' ? <NoticeRow text="Devnet preview · trading opens on mainnet" /> : null}
+                {data.asset.cluster === 'devnet' ? <NoticeRow text="Devnet · test mUSDC, not real money" /> : null}
                 <TextTabs
                   options={[
                     { value: 'rules', label: 'Rules' },
@@ -618,7 +618,7 @@ function AssetPage() {
               ? 'XORR compares every live Solana perps venue for your size and shows the best one first. You can switch venue on the order sheet.'
               : null,
             data?.asset.cluster === 'devnet'
-              ? 'This is a devnet preview using test mUSDC. Mainnet XORR Markets are not live yet.'
+              ? 'Devnet market in test mUSDC. Not real money.'
               : null,
             data?.oracleNotice,
             data?.asset.cluster && !data.resolved
