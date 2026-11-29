@@ -1,0 +1,257 @@
+{
+  "title": "XORR Markets lifecycle on a local fork, through the server devnet builder",
+  "startedAt": "2026-11-29T16:29:55.599Z",
+  "network": {
+    "kind": "solana-test-validator local fork (pm-AMM program cloned from devnet, mUSDC mint with a local mint authority)",
+    "rpc": "http://127.0.0.1:8930",
+    "genesis": "HcR7xAgd7QFBBiBbCKfZ9tr3P8YRtDBdJFV2HmEQtRuW",
+    "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+    "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+    "solanaCoreVersion": "3.1.11"
+  },
+  "pyth": "Setup required: PYTH_API_KEY",
+  "steps": [
+    {
+      "step": "fund",
+      "at": "2026-11-29T16:29:58.736Z",
+      "signatures": {
+        "keeperAirdrop": "2amBjLpsbjiJH8P14YVXWkdxGaTCfL2dvzYodjFx1cJgcniehaGEqoSw7uR48qVPdACmTJZKSH9LXo6KGWMMFUsx",
+        "keeperMint": "2WyDZm189FyXq22WSrP8DNaKceHEKxBTuc2tydq4j5vHMGz75zMwhXxptcEHbz74bbuGDHw3Ze6BxWzS7ZsB157v",
+        "traderAirdrop": "5u8UuD5CRxy8xijVo6Thaz2siwFD2jUmABpt9T31ooFJ5Rhg5ieW8xb5pWf64fikfWzVMRE3EcJeEWk6FSfjh1Pn",
+        "traderMint": "59JBPzvmsixorSjFTAjVK99j3VWUDm29HEk3ZJ3kEWN2Gh8w3WrypALRLeL6rpjY9ieJKZSGGZSu73jWKZHiDMWo",
+        "lpAirdrop": "5ZkwjguEeuyPm8d8UdWv7pVgYpKHSjNhtFhWtfTAmyH6Yn7ZVSPkAscLeCuGGCyJ6VV3HXoA374fZyt2xX25jpJb",
+        "lpMint": "3jMR3yjED8TBQsYzUzZM1RCQFcNnJjDKxGBQT6qgprD7jy1Lj3wXVifSCHqkThiq5tXiuLwfTHSge6tPcvfGATRS"
+      },
+      "keeperFunding": {
+        "lamports": 7876781240,
+        "musdc": 90.34
+      }
+    },
+    {
+      "step": "create",
+      "at": "2026-11-29T16:30:03.795Z",
+      "signature": "595dv97SEr11U4yri2JRJ3ux7oYVwAYhdgFWw1SJaCTwojjmkWtpuMzJWqMxCJcoArMFpYtzi8FXpucCFo5ap9RK",
+      "market": "8Znv6JTRt1QXaXKtL7K18o7ks122q93uNMm8eyjxoCJx",
+      "question": "XORR fork trade-path test, no oracle",
+      "endTs": 1795970128,
+      "oracleMarket": false,
+      "depositRaw": "50000000",
+      "authority": "89zcYgno24oAec9icTwoZpJWm6jtgWsz9w5Ppy2HeAHb",
+      "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"
+    },
+    {
+      "step": "trade-yes",
+      "at": "2026-11-29T16:30:04.332Z",
+      "signature": "2zpBdM21juk5md7m35RE14vkpYr9t9DtUMfk7qp1uMCSvWnLrhCwjStWbUdXsofEiJTsAZfzp4DEXXdQqRYzqeLJ",
+      "slot": 237,
+      "timeToLandedMs": 483,
+      "transport": "rpc",
+      "priorityFeeLamports": 0,
+      "computeUnits": 1077896,
+      "quote": {
+        "venue": "pmamm",
+        "cluster": "devnet",
+        "market": "8Znv6JTRt1QXaXKtL7K18o7ks122q93uNMm8eyjxoCJx",
+        "side": "yes",
+        "action": "buy",
+        "direction": "usdcToYes",
+        "amountInRaw": "10000000",
+        "amountOutRaw": "18502326",
+        "feeRaw": "200000",
+        "feeMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+        "inputUnit": "micro-mUSDC",
+        "outputUnit": "micro-shares",
+        "price": 0.5404725870682421,
+        "platformFee": {
+          "label": "XORR fee",
+          "bps": 0,
+          "display": "0% fee",
+          "amount": "0",
+          "mint": null,
+          "reason": "not_applied"
+        },
+        "observedAt": "2026-11-29T16:30:03.809Z"
+      },
+      "minOutputRaw": "18317302",
+      "cluster": "devnet",
+      "name": "buy YES 10 mUSDC",
+      "balanceBefore": {
+        "sol": 2,
+        "musdcRaw": "100000000",
+        "yesRaw": "0",
+        "noRaw": "0"
+      },
+      "balanceAfter": {
+        "sol": 1.99591644,
+        "musdcRaw": "90000000",
+        "yesRaw": "18502327",
+        "noRaw": "0"
+      }
+    },
+    {
+      "step": "trade-no",
+      "at": "2026-11-29T16:30:04.861Z",
+      "signature": "4jFtRdPX7uhMHjEs85HNJ1MJGc8Y9jM3eFELgVRB9NbzJQUiNzoi7P3MNcwtPsMkosTKoMzrvp3vKBspGvwj62Xj",
+      "slot": 238,
+      "timeToLandedMs": 492,
+      "transport": "rpc",
+      "priorityFeeLamports": 0,
+      "computeUnits": 450808,
+      "quote": {
+        "venue": "pmamm",
+        "cluster": "devnet",
+        "market": "8Znv6JTRt1QXaXKtL7K18o7ks122q93uNMm8eyjxoCJx",
+        "side": "no",
+        "action": "buy",
+        "direction": "usdcToNo",
+        "amountInRaw": "2000000",
+        "amountOutRaw": "4377356",
+        "feeRaw": "40000",
+        "feeMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+        "inputUnit": "micro-mUSDC",
+        "outputUnit": "micro-shares",
+        "price": 0.4568968116826687,
+        "platformFee": {
+          "label": "XORR fee",
+          "bps": 0,
+          "display": "0% fee",
+          "amount": "0",
+          "mint": null,
+          "reason": "not_applied"
+        },
+        "observedAt": "2026-11-29T16:30:04.341Z"
+      },
+      "minOutputRaw": "4333582",
+      "cluster": "devnet",
+      "name": "buy NO 2 mUSDC",
+      "balanceBefore": {
+        "sol": 1.99591644,
+        "musdcRaw": "90000000",
+        "yesRaw": "18502327",
+        "noRaw": "0"
+      },
+      "balanceAfter": {
+        "sol": 1.99591144,
+        "musdcRaw": "88000000",
+        "yesRaw": "18502327",
+        "noRaw": "4377461"
+      }
+    },
+    {
+      "step": "lp-deposit",
+      "at": "2026-11-29T16:30:05.393Z",
+      "signature": "3ecUHuve39AjJCUj9u5PZQR8MXa8S4tRLUEwYFj5NKSQcwRB4SwPmiMsZjS6EA5k1eBzMFzrFK4zt1NurUdcehaq",
+      "sharesRaw": "4952088796616442989452",
+      "balanceBefore": {
+        "sol": 2,
+        "musdcRaw": "50000000",
+        "yesRaw": "0",
+        "noRaw": "0"
+      },
+      "balanceAfter": {
+        "sol": 1.99809492,
+        "musdcRaw": "30000000",
+        "yesRaw": "0",
+        "noRaw": "0"
+      }
+    },
+    {
+      "step": "lp-withdraw",
+      "at": "2026-11-29T16:30:05.918Z",
+      "signature": "3gWd9xCxaotLMteWx9ew5tTQUXDnrAJTr1QxvPQFb7ztApHSbNusfLkg1WUb4qGyoBd3HtyhV2zhyU92E24DQJ3q",
+      "sharesBurnedRaw": "4952088796616442989452",
+      "sharesLeftRaw": "0",
+      "balanceBefore": {
+        "sol": 1.99809492,
+        "musdcRaw": "30000000",
+        "yesRaw": "0",
+        "noRaw": "0"
+      },
+      "balanceAfter": {
+        "sol": 1.99591144,
+        "musdcRaw": "30000000",
+        "yesRaw": "19999999",
+        "noRaw": "19999999"
+      },
+      "note": "Withdrawal pays the LP its share of the pool as outcome tokens (and collateral when the pool holds any)."
+    },
+    {
+      "step": "lp-redeem-pair",
+      "at": "2026-11-29T16:30:06.439Z",
+      "signature": "7ebuqRGM9gQ8acQ59fcMiE72Cu9uoQzpGQW8zWEcudZQfvZwNGzS4zMmiak9VtTNWVSXVb3jd4NCWPQXVZx7u2T",
+      "pairsRaw": "19999999",
+      "balanceBefore": {
+        "sol": 1.99591144,
+        "musdcRaw": "30000000",
+        "yesRaw": "19999999",
+        "noRaw": "19999999"
+      },
+      "balanceAfter": {
+        "sol": 1.99590644,
+        "musdcRaw": "49999999",
+        "yesRaw": "0",
+        "noRaw": "0"
+      },
+      "note": "One YES plus one NO redeem for one mUSDC before resolution."
+    },
+    {
+      "step": "refuse-foreign",
+      "at": "2026-11-29T16:30:06.962Z",
+      "signature": "2ipjX2U3JgM4S5dtx5jvvD5tcuzs82jXzGAcpajhT8sj7BoVq1ei3aCLaUeh7LPKkmT6U4YFpmX7Hj7Wrh3D27sn",
+      "market": "2jg8267VGT1QkAZ1HFoL1rVTQZg28ByCv9PwfepVjvBz",
+      "authority": "55p4RS7TkAAVfKS4wbXuFKKfLG3o6nagcNeC62Sdn6it",
+      "refusal": "Devnet trading is limited to XORR Markets"
+    },
+    {
+      "step": "reads",
+      "at": "2026-11-29T16:30:07.013Z",
+      "ours": {
+        "creator": "89zcYgno24oAec9icTwoZpJWm6jtgWsz9w5Ppy2HeAHb",
+        "markets": []
+      },
+      "stats": {
+        "complete": true,
+        "markets": 0,
+        "uniqueTraderWallets": 0,
+        "swaps": 0,
+        "volumeUsdc": "0.000000",
+        "creatorFeesUsdc": "0.000000",
+        "units": "devnet mUSDC, 6 decimals"
+      },
+      "thisMarketHistory": {
+        "complete": true,
+        "uniqueTraderWallets": 1,
+        "swaps": 2,
+        "volumeUsdc": "12.000000",
+        "creatorFeesUsdc": "0.120000",
+        "perMarket": [
+          {
+            "market": "8Znv6JTRt1QXaXKtL7K18o7ks122q93uNMm8eyjxoCJx",
+            "uniqueTraderWallets": 1,
+            "swaps": 2,
+            "volumeUsdc": "12.000000",
+            "creatorFeesUsdc": "0.120000",
+            "creationFound": true
+          }
+        ]
+      },
+      "marketState": {
+        "resolved": false,
+        "winningSide": 0,
+        "endTs": 1795970128
+      }
+    }
+  ],
+  "blocked": [
+    "Oracle market creation: Setup required: PYTH_API_KEY. The keeper strikes every XORR template from a signed Pyth price; without it this run creates a trade-path market whose name says it has no oracle.",
+    "Resolution and claim: Setup required: PYTH_API_KEY (keeper resolveOne needs the exact-time signed Hermes update)."
+  ],
+  "wallets": {
+    "keeperCreator": "89zcYgno24oAec9icTwoZpJWm6jtgWsz9w5Ppy2HeAHb",
+    "trader": "3G2wNcAmroeQQEtQBs3UhPuctXsue9fo1GVm436EDpRd",
+    "lp": "55p4RS7TkAAVfKS4wbXuFKKfLG3o6nagcNeC62Sdn6it",
+    "note": "Trader and LP are throwaway keys held only in this process; the keeper key stays in XORR_LOCALFORK_DIR."
+  },
+  "result": "partial: see blocked",
+  "finishedAt": "2026-11-29T16:30:07.013Z"
+}

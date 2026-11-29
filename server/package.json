@@ -23,6 +23,7 @@
     "keeper:fund": "node keeper/fund.mjs",
     "keeper:devnet": "node keeper/run.mjs",
     "keeper:check": "node keeper/check.mjs",
+    "keeper:fork-cycle": "tsx keeper/fork-cycle.mjs",
     "keeper:test": "vitest run --config vitest.predict.config.ts src/venues/predict/xorr.test.ts"
   },
   "dependencies": {
