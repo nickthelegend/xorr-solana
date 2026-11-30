@@ -10,7 +10,7 @@
  */
 import 'dotenv/config';
 import { getJson } from '../http/get.js';
-import { isSolanaCluster } from '../solana/clusters.js';
+import { ON_SOLANA } from '../solana/clusters.js';
 import { STOCKS } from './stocks.js';
 import { CHAIN_KEY, ONEINCH_CHAIN_ID, QUOTE_ADDRESSES } from '../evm/chains.js';
 import { priceOf } from '../market/prices.js';
@@ -24,7 +24,7 @@ const API_KEY = process.env.ONEINCH_API_KEY;
  * this module is imported by shared code, so requiring the key there refused to boot a Solana deployment that has no
  * reason to hold one (2026-09-19). Any 1inch call made without it still fails, in `oneinchGet` below.
  */
-if (!API_KEY && !isSolanaCluster(process.env.XORR_CHAIN ?? '')) {
+if (!API_KEY && !ON_SOLANA) {
   throw new Error('ONEINCH_API_KEY is required — swap routing has no offline fallback by design.');
 }
 

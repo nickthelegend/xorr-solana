@@ -15,7 +15,8 @@ import { isSolanaCluster } from '../solana/clusters.js';
 import { applyFill, listPositions, realisedPnl } from '../positions/index.js';
 
 // Assert the configured deployment itself. The EVM module selects its localnet stub on Solana.
-const CHAIN_KEY = process.env.XORR_CHAIN ?? 'localnet';
+const appChain = process.env.EXPO_PUBLIC_XORR_CHAIN ?? '';
+const CHAIN_KEY = process.env.XORR_CHAIN ?? (isSolanaCluster(appChain) ? appChain : 'localnet');
 const walletId = randomUUID();
 const OTHER = 'chain-scope-probe';
 // No price feed, so nothing in this file reaches the network.
