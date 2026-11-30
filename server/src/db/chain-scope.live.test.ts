@@ -10,14 +10,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { one, pool, query, tx } from './index.js';
-import { CHAIN_KEY } from '../evm/chains.js';
+import { Keypair } from '@solana/web3.js';
+import { isSolanaCluster } from '../solana/clusters.js';
 import { applyFill, listPositions, realisedPnl } from '../positions/index.js';
 
+// Assert the configured deployment itself. The EVM module selects its localnet stub on Solana.
+const CHAIN_KEY = process.env.XORR_CHAIN ?? 'localnet';
 const walletId = randomUUID();
 const OTHER = 'chain-scope-probe';
 // No price feed, so nothing in this file reaches the network.
 const SYMBOL = 'CHAINPROBE';
-const address = `0x${(randomUUID() + randomUUID()).replace(/-/g, '').slice(0, 40)}`;
+const address = isSolanaCluster(CHAIN_KEY) ? Keypair.generate().publicKey.toBase58() : `0x${(randomUUID() + randomUUID()).replace(/-/g, '').slice(0, 40)}`;
 
 beforeAll(async () => {
   await query(`INSERT INTO wallets (id, user_id, address, kind, cluster) VALUES ($1, $2, $3, 'connected', $4)`, [
