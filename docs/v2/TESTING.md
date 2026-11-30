@@ -1,6 +1,26 @@
 # XORR v2 verification
 
-Latest: **Step 11 below** records the final polish run, current screenshots and actual test totals. Authenticated visual sign-off remains BLOCKED by runtime identity/session setup. Earlier sections are historical.
+## Dec 1 Solana Perps & PM verification
+
+Ran on `mono-proto` against disposable PostgreSQL databases, a local Solana validator and public venue services. The dashboard used its local developer sign-in. The counts below overlap because the root suite also collects server tests.
+
+| Check | Result |
+| --- | --- |
+| Default root / server / web suites | Root 3,389 passed and four fork tests skipped. Server 1,773 passed and the same four skipped. Web 156 passed. |
+| Solana fork and Foundry | All four Solana proofs passed, including a capped approval, a revoke and a USDC → NVDAx buy and sale. All 74 Foundry tests passed across five suites. |
+| Pad, keeper and MongoDB mirror | Pad 42/42 with an authenticated local Desk service. Keeper unit checks 12/12. The Postgres-to-MongoDB mirror passed all three tests using a local MongoDB server. |
+| Database bootstrap and query coverage | All 57 migrations applied to a PostgreSQL database created from `template0`. Two concurrent starts succeeded and a third run preserved all migration timestamps. The audit prepared 547 application SQL statements, including resolved dynamic queries and the landing app’s separate waitlist schema. Root and server typechecks passed. |
+| Signed-in web | The production Next.js build passed. At 1440 × 900 the login page, signed-in pages and market detail screens fit the viewport. At 1440 × 360 the shortcuts dialog clipped both ends before the fix. Its top and bottom now sit at 16 and 344 px, and its last shortcut scrolls into view. Also checked the 375 × 812 phone gate. [Before and after captures](../shots/codex-dec1/) |
+| Focused live checks | Strategy Market and prepared orders 43/43 with the local validator. The full trade config passed 43 with two Jupiter funding/key skips. The memes config passed 25 with 11 skips. Chain scope passed on EVM and Solana, including Solana selected through the Expo environment variable. The EVM withdrawal allowlist checks and all five Claude personality tests also passed. |
+| Entire live matrix | The combined root run recorded 293 passed, 55 failed and 108 skipped across 61 files. This includes legacy Base tests pointed at a Solana executor and checks rerun above with their prerequisites. The v2 live config recorded 37 passed, seven failed and 48 skipped. |
+| Dedicated mainnet configurations | Perps recorded 58 passed, six failed and 24 skipped. Predict recorded 72 passed, 16 failed and 16 skipped. Public RPCs throttled history, rejected indexed queries or capped multi-account reads. Two dependent World checks had no market to inspect after discovery failed. Phoenix and Jupiter unsigned simulations succeeded in the combined run. Bullet open, close and TP/SL messages decoded and round-tripped through its official WASM SDK. |
+| HTTP smoke with Claude | 49 steps yielded 41 passed, five failed, two blocked and one skipped. A SOL daily-candle backtest timed out and four dependent listing checks failed. An earlier run completed that backtest with real CoinGecko data. The verified-region and keeper checks stayed blocked. The mainnet-only copy step skipped on the local chain. The smoke now requires actual model text and rejected a reproduced HTTP 200 with a null reply. |
+
+Run the DB regression from `server/` with `npm run test:migrations`. It needs a local Postgres role with `CREATEDB`. Set `TEST_POSTGRES_URL` to select a different admin database. For local Solana, `010-price-observations.sql` creates the price table and `015-chain-scope.sql` adds the ledger chain columns. The reported errors reproduced against the older `xorr` database. Explicit connection URLs take precedence over the new local Solana default.
+
+**BLOCKED live evidence.** The remaining venue proofs need `JUPITER_API_KEY`, funded public test addresses/positions and sufficient RPC capacity. Jupiter Prediction requires a trusted geolocating edge with `PREDICT_REGION_SECRET`. The full devnet keeper run requires `PYTH_API_KEY`, an isolated creator configured via `XORR_KEEPER_PUBLIC_KEY`, 0.5 devnet SOL and 600 devnet mUSDC. The older Base HTTP flows need an EVM deployment, its registered and delegated test wallets and a working `ONEINCH_API_KEY`. Privy also throttled repeated test-token requests. [Exact inputs and release steps](../NICK.md)
+
+## Earlier verification
 
 Step 1, 2026-11-12, local branch `xorr-v2`. No push or deployment.
 

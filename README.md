@@ -12,6 +12,10 @@ on Solana; nobody can watch a market all night. xorr lets an agent do it for you
 - **Website:** https://xorr.finance
 - **Executor health:** https://executor-production-a672.up.railway.app/health
 
+## Dec 1 status for the Solana Perps & PM entry
+
+Local v2 passed the empty-Postgres migration test, all four Solana fork proofs and signed-in desktop layout checks. Mainnet trade receipts remain **BLOCKED** on funded venue accounts, a funded test wallet and `JUPITER_API_KEY`. Jupiter Prediction needs a geolocating edge with `PREDICT_REGION_SECRET`. The devnet keeper needs `XORR_KEEPER_PUBLIC_KEY`, `PYTH_API_KEY`, 0.5 devnet SOL and 600 devnet mUSDC for all 12 templates. Some live venue checks also need indexed/archival RPC capacity. The submission deadline is **Dec 8 at 21:00 UTC**. [Nick’s release checklist](docs/NICK.md) · [Test results](docs/v2/TESTING.md#dec-1-solana-perps--pm-verification)
+
 ## Hosted on Solana mainnet
 
 Since 2026-09-25 the hosted app runs on **Solana mainnet** with real money — no fork, no test tokens.
@@ -190,7 +194,7 @@ createdb xorr_v2_local  # once
 
 On a fresh database it prints `applied <file>` for each migration in `server/src/db/migrations/`.
 The executor and migrator use the same database. An explicit `DATABASE_URL_UNPOOLED` or
-`DATABASE_URL` takes precedence. To verify a clean install and a second migration run locally, run
+`DATABASE_URL` takes precedence. To verify database selection, concurrent startup on an empty database and a repeat migration, run
 `cd server && npm run test:migrations` with a Postgres role that can create databases.
 
 ### 5. Proof: a Jupiter-routed xStock buy
