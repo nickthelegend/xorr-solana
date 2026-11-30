@@ -792,7 +792,7 @@ function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="pop-in w-full max-w-[420px] rounded-2xl border border-line-strong bg-[#121214] p-5" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="pop-in max-h-full w-full max-w-[420px] overflow-y-auto rounded-2xl border border-line-strong bg-[#121214] p-5" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold">Keyboard shortcuts</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full text-mute hover:bg-white/5 hover:text-ink">
