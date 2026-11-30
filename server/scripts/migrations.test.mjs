@@ -9,6 +9,26 @@ import pg from 'pg';
 const run = promisify(execFile);
 const server = new URL('../', import.meta.url);
 
+test('local Solana selects the v2 database and explicit URLs take precedence', async () => {
+  // A fresh process observes the same import-time settings as the executor and migrator.
+  const databasePath = async (env) => {
+    const { stdout } = await run(process.execPath, [
+      '--import', 'tsx', '--input-type=module', '--eval',
+      "import { DATABASE_URL } from './src/db/index.ts'; console.log(new URL(DATABASE_URL).pathname);",
+    ], {
+      cwd: server,
+      env: { PATH: process.env.PATH, DOTENV_CONFIG_PATH: '/dev/null', ...env },
+    });
+    return stdout.trim();
+  };
+  assert.equal(await databasePath({ XORR_CHAIN: 'solana-localnet' }), '/xorr_v2_local');
+  assert.equal(await databasePath({ XORR_CHAIN: 'solana-fork' }), '/xorr_v2_local');
+  assert.equal(await databasePath({ XORR_CHAIN: 'localnet' }), '/xorr');
+  const explicit = { XORR_CHAIN: 'solana-localnet', DATABASE_URL: 'postgres://localhost/selected' };
+  assert.equal(await databasePath(explicit), '/selected');
+  assert.equal(await databasePath({ ...explicit, DATABASE_URL_UNPOOLED: 'postgres://localhost/direct' }), '/direct');
+});
+
 test('the executor migrates an empty PostgreSQL database and can run again', async () => {
   const url = new URL(process.env.TEST_POSTGRES_URL ?? 'postgres://localhost/postgres');
   const admin = new pg.Client({ connectionString: url.href });
