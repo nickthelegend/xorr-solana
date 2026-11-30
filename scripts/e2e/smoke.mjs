@@ -370,7 +370,10 @@ async function main() {
       }),
       'bot say',
     );
-    const text = b.text ?? b.say ?? b.reply ?? JSON.stringify(b);
+    if (b.reason === 'no_key') throw new Blocked(b.detail);
+    if (b.source !== 'model' || typeof b.text !== 'string' || !b.text.trim())
+      throw new Error(`bot say returned no model reply (${b.reason ?? 'invalid response'})`);
+    const text = b.text;
     return `"${String(text).slice(0, 90)}"${b.model ? ` (${b.model})` : ''}`;
   });
   await step('GET /agents/last-look', async (c) => JSON.stringify(ok(await http(c, 'GET', '/agents/last-look', { as: A }), 'last look')).slice(0, 80));
