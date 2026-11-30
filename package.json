@@ -24,6 +24,7 @@
   "dependencies": {
     "@ethersproject/shims": "^5.8.0",
     "@expo/metro-runtime": "~57.0.15",
+    "@lottiefiles/dotlottie-react": "^0.13.5",
     "@moonpay/moonpay-js": "^0.7.6",
     "@privy-io/expo": "^0.72.0",
     "@privy-io/expo-native-extensions": "^0.0.12",
