@@ -21,8 +21,8 @@ export const id = 'bullet',
   label = 'Bullet',
   signing = 'message' as const;
 export const API = 'https://tradingapi.bullet.xyz';
-// Live /rollup/schema on Nov 12. The TP/SL struct differs from the prose signing guide.
-const SCHEMA_HASH = '3e61c63191d44a739a697df60b7a3ec3aa851b082eaf1c4adeb8cb792813b062';
+// Bullet mainnet V0 order and TP/SL messages use the reviewed /rollup/schema.
+const SCHEMA_HASH = '918f5c6d0bf6e713d17ddc726ba4bdb5936d1c21b91fd69837dfb9b9d647e7da';
 type Symbol = {
   marketId: number;
   symbol: string;
