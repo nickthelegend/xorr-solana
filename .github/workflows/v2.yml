@@ -186,6 +186,12 @@ jobs:
         working-directory: server
         run: npm ci --ignore-scripts
 
+      - name: Verify all migrations on a second, empty database
+        working-directory: server
+        env:
+          TEST_POSTGRES_URL: postgres://xorr:xorr-ci@127.0.0.1:5432/postgres
+        run: npm run test:migrations
+
       - name: Smoke (probes, sign-in, crews, people)
         run: node scripts/e2e/smoke.mjs --api http://127.0.0.1:8742 --sections probes,sign-in,crews,people --skip-llm --skip-chain
 

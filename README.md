@@ -138,7 +138,7 @@ You never have to paste in a secret.
 
 - `FORK_RPC`: where the fork listens [`http://127.0.0.1:8899`]. Set it if 8899 is already taken; everything below follows it.
 - `MAINNET_RPC`: upstream the fork clones from [`https://api.mainnet-beta.solana.com`]. Set it to your own RPC if the public one rate-limits you.
-- `DATABASE_URL`: Postgres for step 4 [`postgres://$USER@localhost:5432/xorr`].
+- `DATABASE_URL`: Postgres for step 4 [`postgres://$USER@localhost:5432/xorr_v2_local` on a local Solana fork or localnet].
 - `PROVE_USD`: dollar size of the proof buy [`100`].
 - `XORR_KEY_DIR`, `XORR_KEY_PAYER`, `XORR_KEY_DELEGATE`, `XORR_KEY_DEV_OWNER`, `XORR_KEY_VENUE_VAULT`: optional. If none is set, the fork uses deterministic development keypairs, so your addresses will match the ones below.
 
@@ -183,13 +183,15 @@ The two proof tools do not touch Postgres. The executor and the agent do, so you
 schema up with:
 
 ```bash
-createdb xorr
-(cd server && DATABASE_URL=postgres://$USER@localhost:5432/xorr npm run migrate)
+export XORR_CHAIN=solana-fork
+createdb xorr_v2_local  # once
+(cd server && npm run migrate)
 ```
 
 On a fresh database it prints `applied <file>` for each migration in `server/src/db/migrations/`.
-We got 35 rows in `schema_migrations` and 30 tables. It records what it applied, so running it again
-is free.
+The executor and migrator use the same database. An explicit `DATABASE_URL_UNPOOLED` or
+`DATABASE_URL` takes precedence. To verify a clean install and a second migration run locally, run
+`cd server && npm run test:migrations` with a Postgres role that can create databases.
 
 ### 5. Proof: a Jupiter-routed xStock buy
 

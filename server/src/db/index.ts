@@ -12,10 +12,13 @@ const { Pool } = pg;
  * Neon's direct URL first, when the Neon integration provides one (2026-10-25). Its `DATABASE_URL` is the pooled
  * endpoint, and the pooler refuses the startup option below ("unsupported startup parameter in options").
  */
+// Local Solana development has its own v2 schema. The legacy xorr database can contain
+// pre-Privy wallets with no user_id, so its strategy rows cannot be attributed to v2 users.
+const localDatabase = ON_SOLANA && ['solana-fork', 'solana-localnet'].includes(CHAIN_KEY) ? 'xorr_v2_local' : 'xorr';
 export const DATABASE_URL =
   process.env.DATABASE_URL_UNPOOLED ??
   process.env.DATABASE_URL ??
-  `postgres://${process.env.USER ?? 'postgres'}@localhost:5432/xorr`;
+  `postgres://${process.env.USER ?? 'postgres'}@localhost:5432/${localDatabase}`;
 
 /*
  * Every connection says which chain it serves (PLAN.md 2.6).

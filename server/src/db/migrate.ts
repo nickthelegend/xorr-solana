@@ -28,13 +28,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pool } from './index.js';
+import { DATABASE_URL, pool } from './index.js';
 import { withoutPassword } from './redact.js';
 
 const here = import.meta.dirname;
 // Without the password: this line printed `DATABASE_URL` whole, into the host's deploy log on every deploy.
-const target = process.env.DATABASE_URL ? withoutPassword(process.env.DATABASE_URL) : 'default local xorr';
-console.log(`migrating ${target}`);
+console.log(`migrating ${withoutPassword(DATABASE_URL)}`);
+const dir = path.join(here, 'migrations');
+const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+if (!files.length) throw new Error(`No SQL migrations found in ${dir}`);
 
 /*
  * No statement timeout for migrations (2026-11-13). The pool cancels any statement past `PG_STATEMENT_TIMEOUT_MS`, and
@@ -55,8 +57,6 @@ await pool.query(
    )`,
 );
 
-const dir = path.join(here, 'migrations');
-const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort() : [];
 
 /*
  * Migrations this repo has renumbered, newest name to the name it shipped under.
