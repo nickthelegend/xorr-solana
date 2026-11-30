@@ -29,7 +29,10 @@ test('the executor migrates an empty PostgreSQL database and can run again', asy
         const history = async () => (await db.query(
           'SELECT name, applied_at::text FROM schema_migrations ORDER BY name COLLATE "C"',
         )).rows;
-        await migrate();
+        const starts = await Promise.allSettled([migrate(), migrate()]);
+        for (const start of starts) {
+          if (start.status === 'rejected') throw start.reason;
+        }
         const applied = await history();
         const files = await readdir(new URL('src/db/migrations/', server));
         assert.deepEqual(applied.map(row => row.name), files.filter(name => name.endsWith('.sql')).sort());

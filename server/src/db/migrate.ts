@@ -28,7 +28,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATABASE_URL, pool } from './index.js';
+import pg from 'pg';
+import { DATABASE_URL, PG_CONNECT_TIMEOUT_MS, startupOptions } from './index.js';
 import { withoutPassword } from './redact.js';
 
 const here = import.meta.dirname;
@@ -37,26 +38,6 @@ console.log(`migrating ${withoutPassword(DATABASE_URL)}`);
 const dir = path.join(here, 'migrations');
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
 if (!files.length) throw new Error(`No SQL migrations found in ${dir}`);
-
-/*
- * No statement timeout for migrations (2026-11-13). The pool cancels any statement past `PG_STATEMENT_TIMEOUT_MS`, and
- * an index build on a grown table is allowed to take longer than a request. Queued on each new connection before the
- * first statement it runs, which is how pg documents setting a session variable for a pool.
- */
-pool.on('connect', (client) => {
-  client.query('SET statement_timeout = 0').catch((e: unknown) => {
-    console.error(`could not lift the statement timeout: ${e instanceof Error ? e.message : e}`);
-  });
-});
-
-await pool.query(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
-await pool.query(
-  `CREATE TABLE IF NOT EXISTS schema_migrations (
-     name text PRIMARY KEY,
-     applied_at timestamptz NOT NULL DEFAULT now()
-   )`,
-);
-
 
 /*
  * Migrations this repo has renumbered, newest name to the name it shipped under.
@@ -77,47 +58,65 @@ const RENAMED: Readonly<Record<string, string>> = Object.freeze({
   '20260917T091529-corporate-action-notices.sql': '034-corporate-action-notices.sql',
 });
 
-for (const [current, previous] of Object.entries(RENAMED)) {
-  const { rowCount } = await pool.query(
-    `INSERT INTO schema_migrations (name)
-     SELECT $1 WHERE EXISTS (SELECT 1 FROM schema_migrations WHERE name = $2)
-       AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name = $1)`,
-    [current, previous],
+// Keep the lock and every DDL statement on one session. A second executor starting on
+// the same database waits before touching even the baseline tables.
+const client = new pg.Client({
+  connectionString: DATABASE_URL,
+  connectionTimeoutMillis: PG_CONNECT_TIMEOUT_MS,
+  options: startupOptions(0),
+});
+await client.connect();
+try {
+  await client.query("SELECT pg_advisory_lock(hashtext('xorr.schema_migrations'))");
+  await client.query(fs.readFileSync(path.join(here, 'schema.sql'), 'utf8'));
+  await client.query(
+    `CREATE TABLE IF NOT EXISTS schema_migrations (
+       name text PRIMARY KEY,
+       applied_at timestamptz NOT NULL DEFAULT now()
+     )`,
   );
-  if (rowCount) console.log(`  carried ${previous} forward to ${current}`);
-}
 
-for (const name of files) {
-  const done = await pool.query(`SELECT 1 FROM schema_migrations WHERE name = $1`, [name]);
-  if (done.rowCount) {
-    console.log(`  skip ${name} (already applied)`);
-    continue;
+  for (const [current, previous] of Object.entries(RENAMED)) {
+    const { rowCount } = await client.query(
+      `INSERT INTO schema_migrations (name)
+       SELECT $1 WHERE EXISTS (SELECT 1 FROM schema_migrations WHERE name = $2)
+         AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE name = $1)`,
+      [current, previous],
+    );
+    if (rowCount) console.log(`  carried ${previous} forward to ${current}`);
   }
-  /*
-   * Each migration runs in its own transaction, with its bookkeeping row written inside it.
-   *
-   * A migration that half-applied and then recorded itself as done is the worst outcome here —
-   * every later run would skip it and the schema would be permanently wrong in a way nothing
-   * detects. Same transaction, or neither.
-   */
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    await client.query(fs.readFileSync(path.join(dir, name), 'utf8'));
-    await client.query(`INSERT INTO schema_migrations (name) VALUES ($1)`, [name]);
-    await client.query('COMMIT');
-    console.log(`  applied ${name}`);
-  } catch (e) {
-    await client.query('ROLLBACK');
-    console.error(`  FAILED ${name}: ${e instanceof Error ? e.message : e}`);
-    throw e;
-  } finally {
-    client.release();
-  }
-}
 
-const { rows } = await pool.query(
-  `select table_name from information_schema.tables where table_schema='public' order by table_name`,
-);
-console.log('tables:', rows.map((r) => r.table_name).join(', '));
-await pool.end();
+  for (const name of files) {
+    const done = await client.query(`SELECT 1 FROM schema_migrations WHERE name = $1`, [name]);
+    if (done.rowCount) {
+      console.log(`  skip ${name} (already applied)`);
+      continue;
+    }
+    /*
+     * Each migration runs in its own transaction, with its bookkeeping row written inside it.
+     *
+     * A migration that half-applied and then recorded itself as done is the worst outcome here —
+     * every later run would skip it and the schema would be permanently wrong in a way nothing
+     * detects. Same transaction, or neither.
+     */
+    try {
+      await client.query('BEGIN');
+      await client.query(fs.readFileSync(path.join(dir, name), 'utf8'));
+      await client.query(`INSERT INTO schema_migrations (name) VALUES ($1)`, [name]);
+      await client.query('COMMIT');
+      console.log(`  applied ${name}`);
+    } catch (e) {
+      await client.query('ROLLBACK');
+      console.error(`  FAILED ${name}: ${e instanceof Error ? e.message : e}`);
+      throw e;
+    }
+  }
+
+  const { rows } = await client.query(
+    `select table_name from information_schema.tables where table_schema='public' order by table_name`,
+  );
+  console.log('tables:', rows.map((r) => r.table_name).join(', '));
+} finally {
+  // Closing the session releases its advisory lock, including after a failed migration.
+  await client.end();
+}
