@@ -14,6 +14,7 @@ const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
 const USDT = new PublicKey('Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB');
 
 export type Replay = {
+  slot: number;
   ok: boolean;
   err: unknown;
   unitsConsumed: number | null;
@@ -31,6 +32,7 @@ export async function replay(base64: string): Promise<Replay> {
   });
   const logs = r.value.logs ?? [];
   return {
+    slot: r.context.slot,
     ok: r.value.err == null,
     err: r.value.err,
     unitsConsumed: r.value.unitsConsumed ?? null,

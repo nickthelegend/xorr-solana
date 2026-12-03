@@ -1,0 +1,255 @@
+{
+  "network": "Solana mainnet-beta",
+  "method": "simulateTransaction",
+  "sigVerify": false,
+  "replaceRecentBlockhash": true,
+  "simulationIdDefinition": "SHA-256 of unsigned transaction bytes",
+  "sent": false,
+  "results": [
+    {
+      "venue": "phoenix",
+      "flow": "positions",
+      "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+      "observedAt": "2026-12-03T06:13:12.900Z",
+      "entry": 67.28,
+      "mark": 67.37,
+      "liq": null,
+      "pnl": 0.002700000000000102,
+      "slot": 476866139
+    },
+    {
+      "venue": "phoenix",
+      "flow": "open",
+      "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+      "observedAt": "2026-12-03T06:13:15.535Z",
+      "status": "PASS",
+      "transport": "external",
+      "simulationId": "13d2855f5155a7f2f3053384250cb366da4ff7180f4018f522258c365435a1a8",
+      "slot": 476866153,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 316805,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "logSummary": []
+    },
+    {
+      "venue": "phoenix",
+      "flow": "close",
+      "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+      "observedAt": "2026-12-03T06:13:17.347Z",
+      "status": "PASS",
+      "transport": "external",
+      "simulationId": "374038061bd2384d5fcbd90c76ff551754bed87a3347c9f279f474016c78f0df",
+      "slot": 476866160,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 313702,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "logSummary": []
+    },
+    {
+      "venue": "phoenix",
+      "flow": "tpsl",
+      "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+      "observedAt": "2026-12-03T06:13:19.672Z",
+      "status": "PASS",
+      "transport": "external",
+      "simulationId": "421fb9c318310a94dafc8b3f02b2cb5887272c2c3acefbe11a97e50eed739b16",
+      "slot": 476866171,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 29398,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "logSummary": []
+    },
+    {
+      "venue": "phoenix",
+      "flow": "deposit",
+      "owner": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+      "observedAt": "2026-12-03T06:13:22.158Z",
+      "status": "PASS",
+      "transport": "external",
+      "simulationId": "ca058f7d04e150d958eebcb8557ab099e94fd4196e5221ec560ad28ee28ddc77",
+      "slot": 476866182,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 26202,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+      ],
+      "logSummary": []
+    },
+    {
+      "venue": "phoenix",
+      "flow": "withdraw",
+      "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+      "observedAt": "2026-12-03T06:13:23.862Z",
+      "status": "PASS",
+      "transport": "external",
+      "simulationId": "faf0c7c433c4c25d3d8ea9dda0ce0cb1ed7999933a4579286ee2b706cb9f4a68",
+      "slot": 476866190,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 386018,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy"
+      ],
+      "logSummary": []
+    },
+    {
+      "venue": "jupperps",
+      "flow": "positions",
+      "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+      "observedAt": "2026-12-03T06:13:23.934Z",
+      "entry": 104.49618,
+      "mark": 67.346486,
+      "liq": 57.005365,
+      "pnl": -994.516904
+    },
+    {
+      "venue": "jupperps",
+      "flow": "open",
+      "owner": "Hb5DNZBqFtp3a8NNoG9MaWZ4M8QJuCPqGh2VDHA7UDQM",
+      "observedAt": "2026-12-03T06:13:25.070Z",
+      "status": "PASS",
+      "transport": "cosigned",
+      "simulationId": "260bda239ed83063d0aadefa0cd1a0660a02df287d4625972eb0a6c187cc2e5c",
+      "slot": 476866190,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 234278,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      ],
+      "logSummary": [
+        "Instruction: SetTokenLedger",
+        "Instruction: InstantIncreasePositionPreSwap",
+        "Instruction: InstantIncreasePosition"
+      ]
+    },
+    {
+      "venue": "jupperps",
+      "flow": "close",
+      "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+      "observedAt": "2026-12-03T06:13:25.990Z",
+      "status": "PASS",
+      "transport": "cosigned",
+      "simulationId": "ed96e44360a012fddc8efb5219a3663a46822a2feedaacceeb6b60be13b04589",
+      "slot": 476866200,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 283661,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu"
+      ],
+      "logSummary": [
+        "Instruction: UpdateManyWithPythLazer",
+        "Instruction: VerifyMessage",
+        "Instruction: UpdateAgPrice2",
+        "Instruction: SetTokenLedger",
+        "Instruction: InstantDecreasePosition2",
+        "Instruction: SwapWithTokenLedger"
+      ]
+    },
+    {
+      "venue": "jupperps",
+      "flow": "tpsl",
+      "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+      "observedAt": "2026-12-03T06:13:26.916Z",
+      "status": "PASS",
+      "transport": "cosigned",
+      "simulationId": "dc817a4f7a09850a9443f94358719aa0adeb8c453a27ada971cfe2d3964686ee",
+      "slot": 476866204,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 256882,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+        "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu"
+      ],
+      "logSummary": [
+        "Instruction: UpdateManyWithPythLazer",
+        "Instruction: VerifyMessage",
+        "Instruction: UpdateAgPrice2",
+        "Instruction: InstantCreateTpsl",
+        "Instruction: InstantCreateTpsl"
+      ]
+    },
+    {
+      "venue": "jupperps",
+      "flow": "deposit",
+      "owner": "AhHdYm4exzexzUdndkUoj9SQUGq3PA1ruFhTQD5LEKQ7",
+      "observedAt": "2026-12-03T06:13:27.956Z",
+      "status": "PASS",
+      "transport": "cosigned",
+      "simulationId": "56e98f86806da998effd91e1c1fd8c2130af5f437027a4ddf668857276c77744",
+      "slot": 476866208,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 133495,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+        "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu"
+      ],
+      "logSummary": [
+        "Instruction: UpdateManyWithPythLazer",
+        "Instruction: VerifyMessage",
+        "Instruction: UpdateAgPrice2",
+        "Instruction: InstantIncreasePosition"
+      ]
+    },
+    {
+      "venue": "jupperps",
+      "flow": "withdraw",
+      "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+      "observedAt": "2026-12-03T06:13:28.882Z",
+      "status": "PASS",
+      "transport": "cosigned",
+      "simulationId": "083ac5fba1ceea990c27a5e28c1e45e45b3a432403fc8a2a3b8a7f5fc4a8f094",
+      "slot": 476866212,
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 283283,
+      "programs": [
+        "ComputeBudget111111111111111111111111111111",
+        "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+        "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu"
+      ],
+      "logSummary": [
+        "Instruction: UpdateManyWithPythLazer",
+        "Instruction: VerifyMessage",
+        "Instruction: UpdateAgPrice2",
+        "Instruction: SetTokenLedger",
+        "Instruction: InstantDecreasePosition2",
+        "Instruction: SwapWithTokenLedger"
+      ]
+    }
+  ]
+}
