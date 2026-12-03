@@ -1,0 +1,402 @@
+[
+  {
+    "file": "perps-375.jpg",
+    "key": "perps",
+    "route": "/trade?kind=perps",
+    "path": "/trade",
+    "width": 375,
+    "overflow": 0,
+    "body": "Stocks\nPerps\nPredict\nMemes\nAll\nMajors\nMemes\nStocks\nMajors\nAdrena, Velocity, GMTrade didn’t answer\nRetry\nMarket\nPrice · 24h\nPull down to search\nHold to search\nPositions unavailable at Adrena, Velocity, GMTrade.\nRetry\nSOL\n25×\n+1\n5 venues\n$67.79\n−6.3%\nBTC\n40×\n+1\n5 venues\n$56,970\n−4.8%\nETH\n25×\n+1\n5 venues\n$1,597\n−4.2%\nJUP\n10×\n2 venues\n$0.2232\n−7.4%\nWIF\n5×\nPacifica\n$0.1352\n−2.0%\nHYPE\n10×\n4 venues\n$62.03\n−7.1%\nXRP\n15×\n4 venues\n$0.9010\n−4.8%\nDOGE\n10×\n3 venues\n$0.0561\n−5.7%\nSUI\n10×\n2 venues\n$0.6352\n−5.0%\nNVDA\n20×\n3 venues\n$152.17\n−1.1%\nTSLA\n20×\n3 venues\n$424.93\n+1.5%\nAAPL\n20×\n2 venues\n$350.56\n−0.7%\nXAU\n10×\nPacifica\n$3,686\n—\nZEC\n10×\n4 venues\n$726.95\n−9.4%\nNEAR\n10×\n4 venues\n$3.11\n+0.8%\nLIT\n5×\n4 venues\n$2.55\n−11.6%\nPUMP\n10×\n4 venues\n$0.0027\n−6.6%\nTAO\n5×\n3 venues\n$174.60\n−3.3%\nMSTR\n10×\n3 venues\n$79.41\n−4.8%\nQQQ\n20×\n3 venues\n$669.42\n+0.8%\nMore markets",
+    "errors": []
+  },
+  {
+    "file": "ticket-375.jpg",
+    "key": "ticket",
+    "route": "/venue-market?kind=perps&market=SOL&venue=jupperps",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nPerpetual\n$67.71\nSpot +0.27% past week\nUP TO 500×\nFunding\nNot reported\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\nNot reported\nMax leverage\n500×\nSOL-PERP\nFunding, yearly\n—\nFunding interval\n—\nVenue\nJupiter Perps\nOther venues\nCompare\nBuy\nSell",
+    "errors": []
+  },
+  {
+    "file": "order-sheet-375.jpg",
+    "key": "order-sheet",
+    "route": "/venue-market?kind=perps&market=SOL&venue=jupperps",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nPerpetual\n$67.71\nSpot +0.27% past week\nUP TO 500×\nFunding\nNot reported\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\nNot reported\nMax leverage\n500×\nSOL-PERP\nFunding, yearly\n—\nFunding interval\n—\nVenue\nJupiter Perps\nOther venues\nCompare\nBuy\nSell\nBuy SOL\nvia Jupiter Perps\nBuy · Long\nSell · Short\n$25\nUSD · $50.00 position at 2×\n$25\n$50\n$100\n2×\nEst. liquidation\n…\nJupiter Perps quote\n+\n−\nOrder details\nJupiter Perps · 1% max slippage\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "phoenix-375.jpg",
+    "key": "phoenix",
+    "route": "/venue-market?kind=perps&market=SOL&venue=phoenix",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nPerpetual\n$67.79\nSpot +0.27% past week\nUP TO 25×\nFunding\n-0.0000%/1h\nYearly\n-0.41%\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\n-0.0000%\nMax leverage\n25×\nSOL-PERP\nFunding, yearly\n-0.41%\nFunding interval\n1h\nVenue\nPhoenix\nOther venues\nCompare\nBuy\nSell",
+    "errors": []
+  },
+  {
+    "file": "order-entry-375.jpg",
+    "key": "order-entry",
+    "route": "/venue-market?kind=perps&market=SOL&venue=jupperps&action=long",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nPerpetual\n$67.71\nSpot +0.27% past week\nUP TO 500×\nFunding\nNot reported\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\nNot reported\nMax leverage\n500×\nSOL-PERP\nFunding, yearly\n—\nFunding interval\n—\nVenue\nJupiter Perps\nOther venues\nCompare\nBuy\nSell\nBuy SOL\nvia Jupiter Perps · best\nBuy · Long\nSell · Short\n$25\nUSD · $50.00 position at 2×\n$25\n$50\n$100\n2×\nEst. liquidation\n$34.09\n49.7% away\n+\n−\nOrder details\nXORR 0% fee\nJupiter Perps needs 2 steps first\nNext: Keep SOL for fees\nSet it up\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "position-375.jpg",
+    "key": "position",
+    "route": "/position/SOL?kind=perp&venue=jupperps&owner=H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+    "path": "/position/SOL",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nJupiter Perps\nH7hxpC…xWAe\nLong 2.2×\nOpen\nProfit now\n−$984.61\n−77.25% ROI · on margin · live\nChart\n$104.50\n$67.72\n$57.01\nNov 26\nNov 30\nDec 3\nEntry $104.50\nNow $67.72\nLiq. $57.01\nDetails\nEntry price\n$104.50\nLive price\n$67.72\nSize\n$2,787.95 · 26.6799 SOL\nMargin\n$1,274.60\nLeverage\n2.2× long\nLiquidation price\n$57.01\nOpened\nNot reported by Jupiter Perps\nFees\n$3.40\nVenue\nJupiter Perps\nCopy trade\nTrade SOL",
+    "errors": []
+  },
+  {
+    "file": "phoenix-position-375.jpg",
+    "key": "phoenix-position",
+    "route": "/position/SOL?kind=perp&venue=phoenix&owner=6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+    "path": "/position/SOL",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nPhoenix\n6VXbmC…nGsn\nShort\nOpen\nProfit now\n+$40.15\n+0.89% ROI · on size · live\nChart\n$68.40\n↑ $268.04\nNov 26\nNov 30\nDec 3\nEntry $68.40\nNow $67.80\nLiq. $268.04\nDetails\nEntry price\n$68.40\nLive price\n$67.80\nSize\n$4,537.18 · 66.9200 SOL\nMargin\nNot reported\nLeverage\nNot reported\nLiquidation price\n$268.04\nOpened\nNot reported by Phoenix\nFees\nNot reported\nVenue\nPhoenix\nCopy trade\nTrade SOL",
+    "errors": []
+  },
+  {
+    "file": "setup-375.jpg",
+    "key": "setup",
+    "route": "/perps-setup?venue=phoenix&market=SOL",
+    "path": "/perps-setup",
+    "width": 375,
+    "overflow": 0,
+    "body": "Set up Phoenix\nPhoenix needs 6 steps before this wallet can trade there. Each is checked on the venue itself, in order.\n1\nKeep SOL for fees\nHold at least 0.01 SOL for network fees, account rent and keeper execution fees.\nAdd SOL\n2\nRegister a Phoenix trader account\nPhoenix builds the registration; you sign it, and Phoenix co-signs and broadcasts it.\n3\nActivate trading on Phoenix\nPhoenix is gated: risk-increasing trades need activation (an invite or referral) on phoenix.trade.\n4\nOpen the selected subaccount\nIsolated markets trade from a nonzero subaccount created in Phoenix.\n5\nDeposit USDC collateral into Phoenix\nWallet USDC is converted through Ember and deposited into the trader account.\n6\nHold USDC in this wallet\nOrders pay USDC collateral from the wallet. Needed: 1 USDC; held: 0 USDC.",
+    "errors": []
+  },
+  {
+    "file": "stats-375.jpg",
+    "key": "stats",
+    "route": "/predict/stats",
+    "path": "/stats",
+    "width": 375,
+    "overflow": 0,
+    "body": "Market activity\nMainnet\nDevnet preview\nMainnet market creation waits on a funded creator wallet and the owner’s approval (XORR_MARKETS_MAINNET_CREATOR).\nRefresh chain stats\nVerify\nSource JSON\nOpen XORR Predict",
+    "errors": []
+  },
+  {
+    "file": "agent-375.jpg",
+    "key": "agent",
+    "route": "/agent-home",
+    "path": "/agent-home",
+    "width": 375,
+    "overflow": 0,
+    "body": "i\nXORR Agent\nNo agent is trading right now\nAgent status unavailable\nKill switch\nU\nn\na\nv\na\ni\nl\na\nb\nl\ne\nDaily limit\nU\nn\na\nv\na\ni\nl\na\nb\nl\ne\nSpent today\nU\nn\na\nv\na\ni\nl\na\nb\nl\ne\nLeft today\nCould not read your permission from the chain just now.\nRetry\nLimits\nDaily spend limit\nUnavailable\nRisk profile\nTrading permission\n…\nKill switch\nStrategies\nRunning now\nNone set\nCopying\n0\nStrategy Market\nBasket\nAgents\nYour agents\n0 hired\nNew agent\nMessages\nAll tools\nChat with the agent",
+    "errors": []
+  },
+  {
+    "file": "portfolio-375.jpg",
+    "key": "portfolio",
+    "route": "/portfolio",
+    "path": "/portfolio",
+    "width": 375,
+    "overflow": 0,
+    "body": "Portfolio\ni\nAccount value\n—\nNo history yet\nValue is recorded every 15 minutes\n1D\n1W\n1M\nAll\nWhere it sits\nCash\nCouldn’t be read\n—\nStocks\nCouldn’t be read\n—\nMemes\n$0.00\nPredictions\n$0.00\nSOL\nCouldn’t be read\n—\nPerps\nCouldn’t be read\nNone open\nProfit and loss\nUnrealized\nRealized\nStocks\nNo known cost\n—\nPerps\nNone open\n—\nLatest trades\nAll\nNo trades yet",
+    "errors": []
+  },
+  {
+    "file": "jupiter-predict-375.jpg",
+    "key": "jupiter-predict",
+    "route": "/trade?kind=predict&source=jupiter",
+    "path": "/trade",
+    "width": 375,
+    "overflow": 0,
+    "body": "Stocks\nPerps\nPredict\nMemes\nAll\nPolitics\nSports\nCrypto\nCulture\nHourly\nJupiter\nWorld\npm-AMM\ni\nPull down to search\nHold to search\nVerified caller region required; Setup required: PREDICT_REGION_SECRET and geolocating edge\nSetup required · Jupiter needs a region check\nWhy",
+    "errors": []
+  },
+  {
+    "file": "keeper-375.jpg",
+    "key": "keeper",
+    "route": "/trade?kind=predict&source=xorr",
+    "path": "/trade",
+    "width": 375,
+    "overflow": 0,
+    "body": "Stocks\nPerps\nPredict\nMemes\nAll\nPolitics\nSports\nCrypto\nCulture\nHourly\nJupiter\nWorld\npm-AMM\ni\nPull down to search\nHold to search\nHourly SOL, BTC, ETH and stock markets\nDEVNET\nSetup required: XORR_KEEPER_PUBLIC_KEY (provision the isolated devnet creator with npm run keeper:keygen --prefix server)\nRetry\nSetup required · XORR Markets aren’t running here\nWhy\nMarket activity\nWallets, trades and volume, read from chain",
+    "errors": []
+  },
+  {
+    "file": "perps-1440.jpg",
+    "key": "perps",
+    "route": "/trade?kind=perps",
+    "path": "/trade",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nStocks\nPerps\nMemes\nMARKET\nPRICE\nMAX\nSOL\n5 venues\n$67.89\n25×\nBTC\n5 venues\n$57,057\n40×\nETH\n5 venues\n$1,597\n25×\nHYPE\n4 venues\n$62.14\n10×\nJUP\n2 venues\n$0.2231\n10×\nWIF\nPacifica\n$0.1349\n5×\nXRP\n4 venues\n$0.9020\n15×\nDOGE\n3 venues\n$0.0561\n10×\nSUI\n2 venues\n$0.6353\n10×\nLIT\n4 venues\n$2.56\n5×\nPUMP\n4 venues\n$0.0027\n10×\nNEAR\n4 venues\n$3.11\n10×\nZEC\n4 venues\n$727.96\n10×\nMON\n3 venues\n$0.0087\n5×\nENA\n3 venues\n$0.0999\n10×\nSNDK\n3 venues\n$91.95\n15×\nUNI\n3 venues\n$4.54\n10×\nCRCL\n3 venues\n$48.14\n10×\nTSLA\n3 venues\n$424.47\n20×\nQQQ\n3 venues\n$669.15\n20×\nMU\n3 venues\n$735.50\n15×\nMSTR\n3 venues\n$79.36\n10×\nNVDA\n3 venues\n$152.06\n20×\nTAO\n3 venues\n$174.70\n5×\nANT\n3 venues\n$116.01\n20×\nMETA\n3 venues\n$645.8",
+    "errors": []
+  },
+  {
+    "file": "ticket-1440.jpg",
+    "key": "ticket",
+    "route": "/venue-market?kind=perps&market=SOL&venue=jupperps",
+    "path": "/venue-market",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSOL-PERP\nPerpetual\n$67.81\nSpot +0.27% past week\nUP TO 500×\nFunding\nNot reported\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\nNot reported\nMax leverage\n500×\nSOL-PERP\nFunding, yearly\n—\nFunding interval\n—\nVenue\nJupiter Perps\nOther venues\nCompare\nBuy\nSell",
+    "errors": []
+  },
+  {
+    "file": "order-sheet-1440.jpg",
+    "key": "order-sheet",
+    "route": "/venue-market?kind=perps&market=SOL&venue=jupperps",
+    "path": "/venue-market",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSOL-PERP\nPerpetual\n$67.81\nSpot +0.27% past week\nUP TO 500×\nFunding\nNot reported\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\nNot reported\nMax leverage\n500×\nSOL-PERP\nFunding, yearly\n—\nFunding interval\n—\nVenue\nJupiter Perps\nOther venues\nCompare\nBuy\nSell\nBuy SOL\nvia Jupiter Perps · best\nBuy · Long\nSell · Short\n$25\nUSD · $50.00 position at 2×\n$25\n$50\n$100\n2×\nEst. liquidation\n$34.14\n49.7% away\n+\n−\nOrder details\nXORR 0% fee\nJupiter Perps needs 2 steps first\nNext: Keep SOL for fees\nSet it up\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "phoenix-1440.jpg",
+    "key": "phoenix",
+    "route": "/venue-market?kind=perps&market=SOL&venue=phoenix",
+    "path": "/venue-market",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSOL-PERP\nPerpetual\n$67.89\nSpot +0.27% past week\nUP TO 25×\nFunding\n0.0001%/1h\nYearly\n0.94%\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\n0.0001%\nMax leverage\n25×\nSOL-PERP\nFunding, yearly\n0.94%\nFunding interval\n1h\nVenue\nPhoenix\nOther venues\nCompare\nBuy\nSell",
+    "errors": []
+  },
+  {
+    "file": "order-entry-1440.jpg",
+    "key": "order-entry",
+    "route": "/venue-market?kind=perps&market=SOL&venue=jupperps&action=long",
+    "path": "/venue-market",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSOL-PERP\nPerpetual\n$67.81\nSpot +0.27% past week\nUP TO 500×\nFunding\nNot reported\n74.94\n73.26\n71.58\n69.90\n68.22\n$71.18\nNov 26\nNov 30\nDec 3\n1D\n1W\n1M\nOverview\nVenues\nCalls\nFunding\nNot reported\nMax leverage\n500×\nSOL-PERP\nFunding, yearly\n—\nFunding interval\n—\nVenue\nJupiter Perps\nOther venues\nCompare\nBuy\nSell\nBuy SOL\nvia Bullet · best\nBuy · Long\nSell · Short\n$25\nUSD · $50.00 position at 2×\n$25\n$50\n$100\n2×\nEst. liquidation\nUnavailable\nBullet quote\n+\n−\nOrder details\nXORR 0% fee\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "position-1440.jpg",
+    "key": "position",
+    "route": "/position/SOL?kind=perp&venue=jupperps&owner=H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+    "path": "/position/SOL",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSOL-PERP\nJupiter Perps\nH7hxpC…xWAe\nLong 2.2×\nOpen\nProfit now\n−$984.42\n−77.23% ROI · on margin · live\nChart\n$104.50\n$67.73\n$57.01\nNov 26\nNov 30\nDec 3\nEntry $104.50\nNow $67.73\nLiq. $57.01\nDetails\nEntry price\n$104.50\nLive price\n$67.73\nSize\n$2,787.95 · 26.6799 SOL\nMargin\n$1,274.60\nLeverage\n2.2× long\nLiquidation price\n$57.01\nOpened\nNot reported by Jupiter Perps\nFees\n$3.40\nVenue\nJupiter Perps\nCopy trade\nTrade SOL",
+    "errors": []
+  },
+  {
+    "file": "phoenix-position-1440.jpg",
+    "key": "phoenix-position",
+    "route": "/position/SOL?kind=perp&venue=phoenix&owner=6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+    "path": "/position/SOL",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSOL-PERP\nPhoenix\n6VXbmC…nGsn\nShort\nOpen\nProfit now\n+$38.14\n+0.85% ROI · on size · live\nChart\n$68.40\n↑ $268.04\nNov 26\nNov 30\nDec 3\nEntry $68.40\nNow $67.83\nLiq. $268.04\nDetails\nEntry price\n$68.40\nLive price\n$67.83\nSize\n$4,539.18 · 66.9200 SOL\nMargin\nNot reported\nLeverage\nNot reported\nLiquidation price\n$268.04\nOpened\nNot reported by Phoenix\nFees\nNot reported\nVenue\nPhoenix\nCopy trade\nTrade SOL",
+    "errors": []
+  },
+  {
+    "file": "setup-1440.jpg",
+    "key": "setup",
+    "route": "/perps-setup?venue=phoenix&market=SOL",
+    "path": "/perps-setup",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nSet up Phoenix\nPhoenix needs 6 steps before this wallet can trade there. Each is checked on the venue itself, in order.\n1\nKeep SOL for fees\nHold at least 0.01 SOL for network fees, account rent and keeper execution fees.\nAdd SOL\n2\nRegister a Phoenix trader account\nPhoenix builds the registration; you sign it, and Phoenix co-signs and broadcasts it.\n3\nActivate trading on Phoenix\nPhoenix is gated: risk-increasing trades need activation (an invite or referral) on phoenix.trade.\n4\nOpen the selected subaccount\nIsolated markets trade from a nonzero subaccount created in Phoenix.\n5\nDeposit USDC collateral into Phoenix\nWallet USDC is converted through Ember and deposited i",
+    "errors": []
+  },
+  {
+    "file": "stats-1440.jpg",
+    "key": "stats",
+    "route": "/predict/stats",
+    "path": "/stats",
+    "width": 1440,
+    "overflow": 0,
+    "body": "Predict\nXORR market activity\nMainnet\nDevnet preview\nRefresh\nChain stats unavailable\nSetup required: XORR_MARKETS_MAINNET_CREATOR; BLOCKED: Nick must fund a creator wallet and explicitly approve mainnet\nTry again",
+    "errors": []
+  },
+  {
+    "file": "agent-1440.jpg",
+    "key": "agent",
+    "route": "/agent-home",
+    "path": "/agent-home",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nXORR Agent\nWhat the agent is doing, the strategies it runs and the limit it trades inside.\nAsk the agent\nKill switch\nAgent status unavailable\nNo agent is trading right now\nPause stops the agent loop. The kill switch revokes its trading permission on chain, with your wallet; open positions are left as they are.\nStrategies\n0 running\nNo strategy yet\nThe agent only trades through a strategy you set. A recurring buy is the simplest place to start.\nSet up a recurring buy\nLatest runs\nWHEN\nSTRATEGY\nRESULT\nAMOUNT\nNo runs yet\nEach time a strategy runs, filled, skipped or refused, it is listed here.\nToday’s limit\nResets at midnight UTC\nCould not read your permission from the ",
+    "errors": []
+  },
+  {
+    "file": "portfolio-1440.jpg",
+    "key": "portfolio",
+    "route": "/portfolio",
+    "path": "/portfolio",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nPortfolio\nWhat your account is worth over time, where it sits, and what it has made.\nTrade history\nAccount value\n1D\n1W\n1M\nAll\nNot enough snapshots in this range yet. The value is recorded every 15 minutes while you hold something, and after every trade.\nNOW\n—\nHIGH\n—\nLOW\n—\n0 snapshots read from the chain; deposits and withdrawals move it too.\nWhere it sits\nVALUED\n$0.00\nCash\nCould not be read: Could not read your balance from the chain just now.\n—\nStocks\nCould not be read: Could not read your balance from the chain just now.\n—\nMemes\nMemes you bought or starred, at pool price\n$0.00\nPredictions\nXORR Markets shares at today’s odds\n$0.00\nSOL\nCould not be read: Could not ",
+    "errors": []
+  },
+  {
+    "file": "jupiter-predict-1440.jpg",
+    "key": "jupiter-predict",
+    "route": "/trade?kind=predict&source=jupiter",
+    "path": "/predict",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nPredict\nAll\nTriad\nWorld\nXORR\nJupiter\nCrypto\nSports\nPolitics\nCulture\npm-AMM\nYour positions\n0\nVerified caller region required; Setup required: PREDICT_REGION_SECRET and geolocating edge\nSetup required\nJupiter events need a region check\nThe server needs:\nPREDICT_REGION_SECRET\nBack to XORR Markets\nSystem status\nWHERE MARKETS COME FROM\nXORR Markets\nRecurring hourly and daily markets on SOL, BTC, ETH and top xStocks, created by the XORR keeper on the pm-AMM and settled from the Pyth price at the end time.\npm-AMM\nEvery live pm-AMM market on Solana. Categories are not recorded on chain, so they are listed together.\nJupiter events\nCrypto, sports, politics and culture events",
+    "errors": []
+  },
+  {
+    "file": "keeper-1440.jpg",
+    "key": "keeper",
+    "route": "/trade?kind=predict&source=xorr",
+    "path": "/predict",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nDC\nDC9E…4bzw\nPredict\nAll\nTriad\nWorld\nXORR\nJupiter\nCrypto\nSports\nPolitics\nCulture\npm-AMM\nDevnet preview\nMainnet\nMarket activity\nYour positions\n0\nSetup required: XORR_KEEPER_PUBLIC_KEY (provision the isolated devnet creator with npm run keeper:keygen --prefix server)\nRetry\nSetup required\nXORR Markets are not running on this server\nThe server needs:\nXORR_KEEPER_PUBLIC_KEY\nBrowse pm-AMM markets\nSystem status\nWHERE MARKETS COME FROM\nXORR Markets\nRecurring hourly and daily markets on SOL, BTC, ETH and top xStocks, created by the XORR keeper on the pm-AMM and settled from the Pyth price at the end time.\npm-AMM\nEvery live pm-AMM market on Solana. Categories are not recorded on chain, s",
+    "errors": []
+  },
+  {
+    "file": "predict-375.jpg",
+    "key": "predict",
+    "route": "/trade?kind=predict",
+    "path": "/trade",
+    "width": 375,
+    "overflow": 0,
+    "body": "Stocks\nPerps\nPredict\nMemes\nAll\nPolitics\nSports\nCrypto\nCulture\nHourly\nJupiter\nWorld\npm-AMM\ni\nPull down to search\nHold to search\nWorld, Jupiter not available here\nWhy\nNo open positions\nPolitics · Trending · Triad\n2026 Brazil Presidential Election\nLuiz Inácio Lula da Silva\n54%\n9 outcomes · $23.8K vol · Ends 15 Jul 2027\nTrending\nEnds 1 Jan 2027\nCulture\nBuzeira será solto em 2026?\nYes\n47%\nNo\n53%\nEnds 4 Dec 2026\npm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nEnds 31 Dec 2026\nPolitics\nWhat will be the duration of Nicolás Maduro's sentence?\nMais de 50 anos\n67%\n41 a 50 anos\n60%\nEnds 31 Dec 2026\nCrypto\nBitcoin vs Ibovespa: Which will perform better in 2026?\nBitcoin\n40%\nIbovespa\n60%\nEnds 31 Dec 2026\nCrypto\nWhat will be Kast FDV 24 hours after launch?\n900M – 1.2B USD\n56%\n600M – 900M USD\n54%\nEnds 6 Dec 2026\nSports\nWho will win the 2026 F1 World Drivers' Championship?\nMax Verstappen\n53%\nLando Norris\n35%\nAll markets\nSOL +5% by Dec 4 16:00 UTC\npm-AMM",
+    "errors": []
+  },
+  {
+    "file": "predict-market-375.jpg",
+    "key": "predict-market",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "pm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nAsk the XORR agent\nWhat could move \"SOL +5% by Dec 4 16:00 UTC\"?\nAsk\nRules\nActivity\nLiquidity\n$14.08 USDC\nVenue\npm-AMM\nAdd liquidity\nUSDC\nWithdraw liquidity\nAll LP shares\nRedeem pairs\nYES + NO\nBuy Yes 35¢\nBuy No 65¢",
+    "errors": []
+  },
+  {
+    "file": "buy-yes-375.jpg",
+    "key": "buy-yes",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "pm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nAsk the XORR agent\nWhat could move \"SOL +5% by Dec 4 16:00 UTC\"?\nAsk\nRules\nActivity\nLiquidity\n$14.08 USDC\nVenue\npm-AMM\nAdd liquidity\nUSDC\nWithdraw liquidity\nAll LP shares\nRedeem pairs\nYES + NO\nBuy Yes 35¢\nBuy No 65¢\nYes SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\n$25\nUSDC\n$25\n$50\n$100\nOrder details\npm-AMM · 1% max slippage\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "buy-no-375.jpg",
+    "key": "buy-no",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "pm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nAsk the XORR agent\nWhat could move \"SOL +5% by Dec 4 16:00 UTC\"?\nAsk\nRules\nActivity\nLiquidity\n$14.08 USDC\nVenue\npm-AMM\nAdd liquidity\nUSDC\nWithdraw liquidity\nAll LP shares\nRedeem pairs\nYES + NO\nBuy Yes 35¢\nBuy No 65¢\nNo SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\n$25\nUSDC\n$25\n$50\n$100\nOrder details\npm-AMM · 1% max slippage\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "add-liquidity-375.jpg",
+    "key": "add-liquidity",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "pm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nAsk the XORR agent\nWhat could move \"SOL +5% by Dec 4 16:00 UTC\"?\nAsk\nRules\nActivity\nLiquidity\n$14.08 USDC\nVenue\npm-AMM\nAdd liquidity\nUSDC\nWithdraw liquidity\nAll LP shares\nRedeem pairs\nYES + NO\nBuy Yes 35¢\nBuy No 65¢\nAdd liquidity SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\n$25\nUSDC\n$25\n$50\n$100\nOrder details\npm-AMM · 1% max slippage\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "withdraw-liquidity-375.jpg",
+    "key": "withdraw-liquidity",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "pm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nAsk the XORR agent\nWhat could move \"SOL +5% by Dec 4 16:00 UTC\"?\nAsk\nRules\nActivity\nLiquidity\n$14.08 USDC\nVenue\npm-AMM\nAdd liquidity\nUSDC\nWithdraw liquidity\nAll LP shares\nRedeem pairs\nYES + NO\nBuy Yes 35¢\nBuy No 65¢\nWithdraw all liquidity SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nWithdraw all your LP shares.\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "redeem-pairs-375.jpg",
+    "key": "redeem-pairs",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "pm-AMM\nSOL +5% by Dec 4 16:00 UTC\nYes\n35%\nNo\n65%\nAsk the XORR agent\nWhat could move \"SOL +5% by Dec 4 16:00 UTC\"?\nAsk\nRules\nActivity\nLiquidity\n$14.08 USDC\nVenue\npm-AMM\nAdd liquidity\nUSDC\nWithdraw liquidity\nAll LP shares\nRedeem pairs\nYES + NO\nBuy Yes 35¢\nBuy No 65¢\nRedeem pairs SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\n25\nYES/NO pairs\n25\n50\n100\nOrder details\npm-AMM · 1% max slippage\n1\n2\n3\n4\n5\n6\n7\n8\n9\n.\n0\n⌫\nDeveloper sign-in cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "predict-1440.jpg",
+    "key": "predict",
+    "route": "/trade?kind=predict",
+    "path": "/predict",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nPredict\nAll\nTriad\nWorld\nXORR\nJupiter\nCrypto\nSports\nPolitics\nCulture\npm-AMM\nDevnet preview\nMainnet\nMarket activity\nYour positions\n0\nSetup required: XORR_KEEPER_PUBLIC_KEY (provision the isolated devnet creator with npm run keeper:keygen --prefix server)\nRetry\nSetup required\nXORR Markets are not running on this server\nThe server needs:\nXORR_KEEPER_PUBLIC_KEY\nBrowse pm-AMM markets\nSystem status\nWHERE MARKETS COME FROM\nXORR Markets\nRecurring hourly and daily markets on SOL, BTC, ETH and top xStocks, created by the XORR keeper on the pm-AMM and settled from the Pyth price at the end time.\npm-AMM\nEvery live pm-AMM market on Solana. Categories are not recorded on chain, s",
+    "errors": []
+  },
+  {
+    "file": "predict-market-1440.jpg",
+    "key": "predict-market",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nAll markets\npm-AMM\nOpen\nSOL +5% by Dec 4 16:00 UTC\n35%\nchance of Yes, from the Yes price\nYes\n35¢\nNo\n65¢\nMarket details\nLiquidity\n$14.08 USDC\nHow it settles\nEach Yes share pays 1 USDC if the market resolves Yes, each No share if it resolves No. Prices move with every trade on the pm-AMM.\nYes 35¢\nNo 65¢\nAdd liquidity\nWithdraw LP\nRedeem pairs\nYes SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nAmount, USDC\n$\nUSDC\n$25\n$50\n$100\nMax slippage\n1%\nDev session cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "buy-yes-1440.jpg",
+    "key": "buy-yes",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nAll markets\npm-AMM\nOpen\nSOL +5% by Dec 4 16:00 UTC\n35%\nchance of Yes, from the Yes price\nYes\n35¢\nNo\n65¢\nMarket details\nLiquidity\n$14.08 USDC\nHow it settles\nEach Yes share pays 1 USDC if the market resolves Yes, each No share if it resolves No. Prices move with every trade on the pm-AMM.\nYes 35¢\nNo 65¢\nAdd liquidity\nWithdraw LP\nRedeem pairs\nYes SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nAmount, USDC\n$\nUSDC\n$25\n$50\n$100\nMax slippage\n1%\nDev session cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "buy-no-1440.jpg",
+    "key": "buy-no",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nAll markets\npm-AMM\nOpen\nSOL +5% by Dec 4 16:00 UTC\n35%\nchance of Yes, from the Yes price\nYes\n35¢\nNo\n65¢\nMarket details\nLiquidity\n$14.08 USDC\nHow it settles\nEach Yes share pays 1 USDC if the market resolves Yes, each No share if it resolves No. Prices move with every trade on the pm-AMM.\nYes 35¢\nNo 65¢\nAdd liquidity\nWithdraw LP\nRedeem pairs\nNo SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nAmount, USDC\n$\nUSDC\n$25\n$50\n$100\nMax slippage\n1%\nDev session cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "add-liquidity-1440.jpg",
+    "key": "add-liquidity",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nAll markets\npm-AMM\nOpen\nSOL +5% by Dec 4 16:00 UTC\n35%\nchance of Yes, from the Yes price\nYes\n35¢\nNo\n65¢\nMarket details\nLiquidity\n$14.08 USDC\nHow it settles\nEach Yes share pays 1 USDC if the market resolves Yes, each No share if it resolves No. Prices move with every trade on the pm-AMM.\nYes 35¢\nNo 65¢\nAdd liquidity\nWithdraw LP\nRedeem pairs\nAdd liquidity SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nAmount, USDC\n$\nUSDC\n$25\n$50\n$100\nMax slippage\n1%\nDev session cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "withdraw-liquidity-1440.jpg",
+    "key": "withdraw-liquidity",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nAll markets\npm-AMM\nOpen\nSOL +5% by Dec 4 16:00 UTC\n35%\nchance of Yes, from the Yes price\nYes\n35¢\nNo\n65¢\nMarket details\nLiquidity\n$14.08 USDC\nHow it settles\nEach Yes share pays 1 USDC if the market resolves Yes, each No share if it resolves No. Prices move with every trade on the pm-AMM.\nYes 35¢\nNo 65¢\nAdd liquidity\nWithdraw LP\nRedeem pairs\nWithdraw all liquidity SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nWithdraw all your LP shares.\nDev session cannot sign trades",
+    "errors": []
+  },
+  {
+    "file": "redeem-pairs-1440.jpg",
+    "key": "redeem-pairs",
+    "route": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo?venue=pmamm",
+    "path": "/predict/1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nHome\nPortfolio\nTrade\nPredict\nCrews\nDiscover\nWatchlist\nAgent\nInbox\nSettings\nAsk the agent anything\nIt reads live markets and your positions. It never places a trade for you.\nOpen agent\nSearch stocks, perps, memes, pages\nCmd K\nSolana Localnet\nConnected\nDeposit\nHZ\nHzdV…bqiD\nAll markets\npm-AMM\nOpen\nSOL +5% by Dec 4 16:00 UTC\n35%\nchance of Yes, from the Yes price\nYes\n35¢\nNo\n65¢\nMarket details\nLiquidity\n$14.08 USDC\nHow it settles\nEach Yes share pays 1 USDC if the market resolves Yes, each No share if it resolves No. Prices move with every trade on the pm-AMM.\nYes 35¢\nNo 65¢\nAdd liquidity\nWithdraw LP\nRedeem pairs\nRedeem pairs SOL +5% by Dec 4 16:00 UTC\nvia pm-AMM\nAmount, YES/NO pairs\nYES/NO pairs\n25\n50\n100\nMax slippage\n1%\nDev session cannot sign trades",
+    "errors": []
+  }
+]
