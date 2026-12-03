@@ -20,7 +20,6 @@ import {
   colors,
   pnlTone,
   price,
-  setupRequired,
   space,
 } from '@/ui';
 import { OrderSheet } from './OrderSheet';
@@ -151,16 +150,17 @@ export function TradePositions({
   const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
   useFreshOnReturn(state);
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
-  // A venue that is not set up on this server says so once, on the list below; its positions line would only repeat it.
-  const failed = state.loading ? [] : (state.data?.filter((v) => v.error && !setupRequired(v.error)) ?? []);
+  const failed = state.loading ? [] : (state.data?.filter((v) => v.error) ?? []);
   const [open, setOpen] = useState<Position>();
-  // An empty book takes no room: the list below is what the person came for.
-  if (!owner || (!state.loading && !state.error && !rows.length && !failed.length)) return null;
+  if (!owner) return null;
+  if (!state.loading && !state.error && !rows.length && !failed.length) {
+    return <Text variant="secondary" color={colors.ink55}>No open positions</Text>;
+  }
   // Nothing open that could be read and only venues that would not answer: one line, not a section with no positions.
   if (!state.loading && !state.error && !rows.length && failed.length) {
     return (
       <InlineError
-        error={new Error(`Positions at ${failed.map((v) => venueName(v.venue)).join(', ')} could not be read right now.`)}
+        error={failed.length === 1 && failed[0]?.error ? failed[0].error : new Error(`Positions unavailable at ${failed.map((v) => venueName(v.venue)).join(', ')}.`)}
         onRetry={state.reload}
       />
     );
