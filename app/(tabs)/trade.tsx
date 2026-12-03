@@ -842,7 +842,7 @@ function Predict({ search, onFind }: { search: string; onFind: () => void }) {
             />
           ) : null}
         </View>
-        <TradePositions kind="predict" source={venue} title="Your positions" accepted={accepted} />
+        <TradePositions kind="predict" source={venue} cluster={source === 'xorr' ? cluster : undefined} title="Your positions" accepted={accepted} />
         {setup ? (
           <NoticeRow
             text={source === 'xorr'

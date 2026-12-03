@@ -36,10 +36,12 @@ export function usePositionBook({
   kind,
   accepted = false,
   source = 'pmamm',
+  cluster,
 }: {
   kind: 'perps' | 'predict';
   accepted?: boolean;
   source?: string;
+  cluster?: 'mainnet-beta' | 'devnet';
 }) {
   const owner = useStore((s) => s.wallet?.address);
   const state = useAsync(async () => {
@@ -87,15 +89,15 @@ export function usePositionBook({
                 noRaw: string;
                 claimableUsdcRaw: string;
               }[];
-            }>(`/predict/pmamm/positions?owner=${encodeURIComponent(owner)}`);
+            }>(cluster === 'devnet' ? '/predict/ours/positions' : `/predict/pmamm/positions?owner=${encodeURIComponent(owner)}`);
             for (const p of r.data)
               positions.push({
-                asset: { kind, market: p.market, name: p.name, venue },
+                asset: { kind, market: p.market, name: p.name, venue, cluster },
                 detail: `YES ${Number(p.yesRaw) / 1e6} · NO ${Number(p.noRaw) / 1e6}`,
                 side: Number(p.yesRaw) >= Number(p.noRaw) ? 'YES' : 'NO',
                 claimable: BigInt(p.claimableUsdcRaw) > 0n,
               });
-          } else {
+          } else if (venue === 'jupiter') {
             const r = await api.get<{
               data: {
                 pubkey: string;
@@ -127,7 +129,7 @@ export function usePositionBook({
         }
       }),
     );
-  }, [owner, kind, source, accepted]);
+  }, [owner, kind, source, cluster, accepted]);
   return { owner, state };
 }
 
@@ -135,14 +137,16 @@ export function TradePositions({
   kind,
   accepted = false,
   source = 'pmamm',
+  cluster,
   title = 'Positions',
 }: {
   kind: 'perps' | 'predict';
   accepted?: boolean;
   source?: string;
+  cluster?: 'mainnet-beta' | 'devnet';
   title?: string;
 }) {
-  const { owner, state } = usePositionBook({ kind, accepted, source });
+  const { owner, state } = usePositionBook({ kind, accepted, source, cluster });
   const router = useRouter();
   const [order, setOrder] = useState<{ asset: Asset; action: Action }>();
   useFreshOnReturn(state);
