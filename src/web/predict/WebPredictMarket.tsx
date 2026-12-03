@@ -18,7 +18,7 @@ import { OrderSheet } from '@/trade/OrderSheet';
 import { venueName } from '@/trade/model';
 import { xorrApi } from '@/trade/xorr';
 import { colors, setupRequired } from '@/ui';
-import { Badge, Hoverable, Page, Panel, SkeletonRows, WEmpty, WError, WText } from '../kit';
+import { Badge, Btn, Hoverable, Page, Panel, SkeletonRows, WEmpty, WError, WText } from '../kit';
 import { wcolor, wradius, wspace } from '../theme';
 import { SetupPanel, cents } from './WebPredict';
 
@@ -47,7 +47,7 @@ function MarketPage() {
     () => loadSnapshot('predict', venue, p.market, p.cluster, accepted),
     [],
   );
-  const [side, setSide] = useState<'yes' | 'no'>(p.side === 'no' ? 'no' : 'yes');
+  const [side, setSide] = useState<'yes' | 'no' | 'lp-deposit' | 'lp-withdraw' | 'redeem-pair'>(p.side === 'no' ? 'no' : 'yes');
   const [n, setN] = useState(0);
   const ask = useChatDrawer((s) => s.ask);
   const s = snap.data;
@@ -131,8 +131,8 @@ function MarketPage() {
                       </WText>
                     </View>
                     <View style={{ flex: 1, gap: wspace.x2, paddingBottom: wspace.x1 }}>
-                      <OutcomeBar label="Yes" value={s.yes} tone={colors.up} />
-                      <OutcomeBar label="No" value={s.no} tone={colors.down} />
+                      <OutcomeBar label="Yes" value={s.yes} tone={colors.accent} />
+                      <OutcomeBar label="No" value={s.no} tone={colors.ink65} />
                     </View>
                   </View>
                 </View>
@@ -230,17 +230,13 @@ function MarketPage() {
                       borderRadius: wradius.chip,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: on
-                        ? sd === 'yes'
-                          ? colors.upBg
-                          : colors.downBg
-                        : 'transparent',
+                      backgroundColor: on ? colors.accent : 'transparent',
                     }}
                   >
                     <WText
                       role="bodyStrong"
                       figure="market"
-                      color={on ? (sd === 'yes' ? colors.up : colors.down) : colors.ink55}
+                      color={on ? colors.accentInk : colors.ink55}
                     >
                       {`${sd === 'yes' ? 'Yes' : 'No'} ${cents(sd === 'yes' ? s?.yes : s?.no)}`}
                     </WText>
@@ -248,9 +244,16 @@ function MarketPage() {
                 );
               })}
             </View>
+            {s && venue === 'pmamm' ? (
+              <View style={{ gap: wspace.x1, flexDirection: 'row', flexWrap: 'wrap' }}>
+                {([['lp-deposit', 'Add liquidity'], ['lp-withdraw', 'Withdraw LP'], ['redeem-pair', 'Redeem pairs']] as const)
+                  .filter(([action]) => action !== 'lp-deposit' || s.tradable)
+                  .map(([action, label]) => <Btn key={action} label={label} onPress={() => setSide(action)} />)}
+              </View>
+            ) : null}
             {snap.loading || !s ? (
               <SkeletonRows count={6} height={40} />
-            ) : s.tradable ? (
+            ) : s.tradable || side === 'lp-withdraw' || side === 'redeem-pair' ? (
               <OrderSheet
                 key={`${side}:${n}`}
                 docked
