@@ -38,7 +38,6 @@ export function WebStats() {
     <Page maxWidth={1320}>
       <PageHead
         title="XORR market activity"
-        sub="Public on-chain activity for XORR’s pm-AMM markets."
         back={{ label: 'Predict', onPress: () => router.push('/predict') }}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>

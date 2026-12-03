@@ -13,7 +13,6 @@ import {
   InlineError,
   NavGroup,
   NavRow,
-  NoticeCard,
   Screen,
   Segmented,
   StatGrid,
@@ -84,9 +83,6 @@ function StatsPage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s18, paddingTop: space.s8, paddingBottom: space.s30 }}
       >
-        <Text variant="body" color={colors.ink55}>
-          Public on-chain activity for XORR’s pm-AMM markets, read from Solana and nothing else.
-        </Text>
         <Segmented
           options={[
             { value: 'mainnet-beta', label: 'Mainnet' },
@@ -94,15 +90,6 @@ function StatsPage() {
           ]}
           value={cluster}
           onChange={(network) => router.setParams({ cluster: network })}
-        />
-        <NoticeCard
-          tone={testnet ? 'info' : 'setup'}
-          title={testnet ? 'Devnet test activity' : 'Mainnet activity only'}
-          body={
-            testnet
-              ? 'Test tokens have no monetary value and do not count as mainnet traction.'
-              : 'Market creation on mainnet is not live yet: it waits on a funded creator wallet.'
-          }
         />
         <View accessibilityLiveRegion="polite" style={{ gap: space.s12 }}>
           {loading || !current ? (
