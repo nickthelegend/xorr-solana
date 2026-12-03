@@ -10,6 +10,7 @@
  * a return visit draws the last listing at once, says how old it is, and refreshes behind it.
  */
 import Link from "next/link";
+import { PredictionHoldings } from "@/components/PredictionHoldings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Empty, Failure, Skeleton, Ticker, cx, Mark } from "@/components/ui";
@@ -283,6 +284,7 @@ export default function PredictPage() {
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 lg:px-5">
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-[20px] font-semibold tracking-tight">Predict</h1>
+        <Link className="inline-flex min-h-11 items-center text-sm text-mute" href="/predict/stats">Market activity</Link>
         <label className="relative ml-auto w-full sm:w-64">
           <Icon name="search" size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
           <input
@@ -427,6 +429,8 @@ export default function PredictPage() {
           </span>
         </p>
       )}
+      {(chip === "xorr" || chip === "pmamm" || chip === "jupiter") &&
+        <PredictionHoldings venue={chip === "jupiter" ? "jupiter" : "pmamm"} devnet={chip === "xorr"} accepted={false} />}
     </div>
   );
 }
