@@ -30,6 +30,7 @@ import {
 } from '@/data/pmammStats';
 import { usePublicStats } from '@/data/usePublicStats';
 import { useDesktop } from '@/desktop/useDesktop';
+import { TourTarget } from '@/tour/TourTarget';
 import { WebStats } from '@/web/predict/WebStats';
 
 /** One link out to the chain, as a row: the explorer is where these numbers are checked, so it gets a row's weight. */
@@ -83,14 +84,16 @@ function StatsPage() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: space.s18, paddingTop: space.s8, paddingBottom: space.s30 }}
       >
-        <Segmented
-          options={[
-            { value: 'mainnet-beta', label: 'Mainnet' },
-            { value: 'devnet', label: 'Devnet preview' },
-          ]}
-          value={cluster}
-          onChange={(network) => router.setParams({ cluster: network })}
-        />
+        <TourTarget id="stats-network">
+          <Segmented
+            options={[
+              { value: 'mainnet-beta', label: 'Mainnet' },
+              { value: 'devnet', label: 'Devnet preview' },
+            ]}
+            value={cluster}
+            onChange={(network) => router.setParams({ cluster: network })}
+          />
+        </TourTarget>
         <View accessibilityLiveRegion="polite" style={{ gap: space.s12 }}>
           {loading || !current ? (
             <StatGrid
@@ -160,7 +163,7 @@ function StatsPage() {
           onPress={reread}
         />
         <NavGroup title="Verify">
-          <EvidenceLink label="Source JSON" detail="What this page reads, as served" url={statsUrl(cluster)} />
+          <EvidenceLink label="Source JSON" url={statsUrl(cluster)} />
           {data ? (
             <EvidenceLink
               label="Creator wallet"
@@ -211,29 +214,12 @@ function StatsPage() {
             ))}
           </NavGroup>
         ) : null}
-        <View style={{ gap: space.s8 }}>
-          <Text variant="cardTitle">How this is measured</Text>
+        {data && !complete ? (
           <Text variant="secondary" color={colors.ink55}>
-            The server verifies XORR’s dedicated creator, collateral and deterministic template PDAs, then scans
-            successful on-chain instructions and actual SPL transfers. No analytics, database totals or keeper journal
-            counts are added. Missing creator setup or RPC history never becomes zero traction.
+            Missing transactions · {data.history.missingTransactions.length}{'\n'}
+            Unverified market creations · {data.history.marketsWithoutCreation.length}
           </Text>
-          {data ? (
-            <>
-              <Text variant="secondary" color={colors.ink55}>
-                Source: {data.source}. Unique signer wallets are addresses, not verified people. Self-trades are
-                included; these totals do not establish organic acquisition. {data.volumeDefinition}{' '}
-                {data.creatorFeeDefinition} Liquidity deposits, claims and failed transactions do not count as trades.
-              </Text>
-              {!complete ? (
-                <Text variant="secondary" color={colors.ink55}>
-                  Missing transactions: {data.history.missingTransactions.length}. Markets missing creation proof:{' '}
-                  {data.history.marketsWithoutCreation.length}.
-                </Text>
-              ) : null}
-            </>
-          ) : null}
-        </View>
+        ) : null}
         <Button label="Open XORR Predict" variant="accent" onPress={() => router.push('/trade?kind=predict')} />
       </ScrollView>
     </Screen>

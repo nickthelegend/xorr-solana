@@ -8,7 +8,7 @@ export interface TourStep {
   /** The `TourTarget` id this step lights. */
   target: string;
   /** The tab route the step runs on; the walkthrough moves there first. */
-  route: '/' | '/trade' | '/agent';
+  route: '/' | '/trade' | '/stats' | '/agent';
   title: string;
   body: string;
   /** The corner radius of the lit area, matching the thing itself. */
@@ -50,6 +50,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     title: 'Swipe to discover',
     body: 'Right to buy, left to skip.',
     radius: 28,
+  },
+  {
+    target: 'stats-network',
+    route: '/stats',
+    title: 'Market activity',
+    body: 'Check confirmed swaps, wallets and fees by network.',
+    radius: 18,
   },
   {
     target: 'tab-agents',

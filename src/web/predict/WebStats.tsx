@@ -6,6 +6,7 @@
  * total then reads Unavailable), devnet activity is labelled as test tokens that count for nothing, and a failed or
  * timed-out read says so in place of numbers. Every figure links to where it can be verified on Solana Explorer.
  */
+import { TourTarget } from '@/tour/TourTarget';
 import React from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -41,12 +42,14 @@ export function WebStats() {
         back={{ label: 'Predict', onPress: () => router.push('/predict') }}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: wspace.x2 }}>
-            <TabStrip
-              label="Network"
-              tabs={NETWORKS}
-              value={cluster}
-              onChange={(v: StatsCluster) => router.setParams({ cluster: v })}
-            />
+            <TourTarget id="stats-network">
+              <TabStrip
+                label="Network"
+                tabs={NETWORKS}
+                value={cluster}
+                onChange={(v: StatsCluster) => router.setParams({ cluster: v })}
+              />
+            </TourTarget>
             <Btn
               label={loading ? 'Reading chain history…' : 'Refresh'}
               loading={loading}
@@ -55,11 +58,7 @@ export function WebStats() {
           </View>
         }
       />
-      <WNote tone={testnet ? 'warn' : 'info'}>
-        {testnet
-          ? 'Devnet test activity. Test tokens have no monetary value and do not count as mainnet traction.'
-          : 'Mainnet activity only. Market creation is BLOCKED until Nick approves and funds a creator wallet.'}
-      </WNote>
+      {testnet ? <WNote tone="warn">Devnet · test mUSDC</WNote> : null}
 
       <View accessibilityLiveRegion="polite" style={{ gap: wspace.x5 }} testID="web-stats">
         {loading || !current ? (
@@ -246,22 +245,6 @@ function Body({
         </View>
         <View style={{ flex: 1, minWidth: 320, gap: wspace.x5 }}>
           <Panel title="Verify the numbers" bodyStyle={{ gap: wspace.x3 }}>
-            <WText role="small" color={colors.ink70} selectable>
-              {data.scope}
-            </WText>
-            <WText role="small" color={colors.ink55}>
-              {`Source: ${data.source}. Unique signer wallets are addresses, not verified people. Self-trades are included; these totals do not establish organic acquisition.`}
-            </WText>
-            <WText role="small" color={colors.ink55}>
-              {data.volumeDefinition}
-            </WText>
-            <WText role="small" color={colors.ink55}>
-              {data.creatorFeeDefinition}
-            </WText>
-            <WText role="small" color={colors.ink55}>
-              Liquidity deposits, claims and failed transactions do not count as trades. Protocol fee shares are not
-              included in creator fees.
-            </WText>
             <View style={{ gap: wspace.x1 }}>
               <ExtLink label="Creator on Solana Explorer" url={explorerUrl('address', data.creator, cluster)} />
               <WText role="micro" color={colors.ink45} selectable>
@@ -275,14 +258,7 @@ function Body({
               <ExtLink label="Open source JSON" url={statsUrl(cluster)} />
             </View>
           </Panel>
-          <Panel title="How this is measured" bodyStyle={{ gap: wspace.x3 }}>
-            <WText role="small" color={colors.ink55}>
-              The server verifies XORR’s dedicated creator, collateral and deterministic template PDAs, then scans
-              successful on-chain instructions and actual SPL transfers. No analytics, database totals or keeper journal
-              counts are added. Missing creator setup or RPC history never becomes zero traction.
-            </WText>
-            <Btn label="Open XORR Predict" onPress={() => router.push('/predict')} />
-          </Panel>
+          <Btn label="Open XORR Predict" onPress={() => router.push('/predict')} />
         </View>
       </View>
     </>
