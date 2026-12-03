@@ -97,10 +97,9 @@ async function prepareOn(
     conn: c.connection,
     mainnet: false,
     fee: platformFee(),
-    // The swap's numeric solve costs more when the curve has accrued between simulation and landing: on the fork a
-    // NO buy simulated at ~220k CU ran out of a 1.2x limit (2026-11-29). Devnet takes no priority fee, so headroom
-    // costs nothing.
-    computeMargin: 2,
+    // Time accrual changes the curve's solver cost between simulation and execution.
+    // Reserve the full devnet limit for keeper orders. The priority price here is zero.
+    reserveDevnetCompute: true,
   });
   return {
     ...result,

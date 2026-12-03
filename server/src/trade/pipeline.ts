@@ -77,6 +77,7 @@ export function compileTrade(message: TransactionMessage, instructions: Transact
 export async function prepareTrade(params: {
   transaction: VersionedTransaction; conn: Connection; fee?: FeeLine; mainnet: boolean;
   computeMargin?: number;
+  reserveDevnetCompute?: boolean;
 }): Promise<PreparedTrade> {
   const { transaction, conn, mainnet } = params;
   if (transaction.signatures.some((s) => s.some((b) => b !== 0))) throw new Error('Trade preparation requires an unsigned transaction');
@@ -95,7 +96,8 @@ export async function prepareTrade(params: {
     ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 0 }), ...instructions], tables, legacy);
   const simulation = await simulateExact(conn, candidate);
   if (simulation.value.err) throw new Error(`Trade simulation failed: ${JSON.stringify(simulation.value.err)}`);
-  const computeUnits = computeUnitLimit(simulation.value.unitsConsumed, params.computeMargin);
+  const estimatedLimit = computeUnitLimit(simulation.value.unitsConsumed, params.computeMargin);
+  const computeUnits = !mainnet && params.reserveDevnetCompute ? MAX_COMPUTE_UNITS : estimatedLimit;
   const lockedWritableAccounts = [...new Map(instructions.flatMap((ix) => ix.keys)
     .filter((k) => k.isWritable).map((k) => [k.pubkey.toBase58(), k.pubkey])).values()].slice(0, 128);
   const microLamports = mainnet ? priorityPrice((await rpcRead(conn.getRecentPrioritizationFees({ lockedWritableAccounts }), 'recent fee estimate'))

@@ -42,7 +42,7 @@ import { TEMPLATES, depositAmount } from './markets.mjs';
 import { scanMarketHistory } from './stats.mjs';
 import * as pmamm from '../src/venues/predict/pmamm.ts';
 import * as xorr from '../src/venues/predict/xorr.ts';
-import { sendTrade } from '../src/trade/sender.ts';
+import { sendTrade, signedTradeSignature } from '../src/trade/sender.ts';
 
 const fork = forkConfig();
 if (!fork) {
@@ -120,7 +120,20 @@ async function serverOrder(name, wallet, build) {
   const tx = VersionedTransaction.deserialize(Buffer.from(prepared.transaction, 'base64'));
   tx.sign([wallet]);
   await guard(conn);
-  const receipt = await sendTrade({ conn: await pmamm.devnetConnection(), signed: tx.serialize(), prepared });
+  const signed = tx.serialize();
+  const signature = signedTradeSignature(signed, prepared);
+  let receipt;
+  try {
+    receipt = await sendTrade({ conn: await pmamm.devnetConnection(), signed, prepared });
+  } catch (error) {
+    const recorded = await conn.getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
+    const checked = await conn.simulateTransaction(tx, { commitment: 'confirmed', sigVerify: true }).catch(() => null);
+    step('unconfirmed-or-failed-order', { name, signature, computeLimit: prepared.computeUnits,
+      signedSimulation: checked ? { slot: checked.context.slot, err: checked.value.err, logs: checked.value.logs } : null,
+      slot: recorded?.slot ?? null, error: recorded?.meta?.err ?? error.message,
+      logs: recorded?.meta?.logMessages ?? [] });
+    throw error;
+  }
   return {
     signature: receipt.signature,
     slot: receipt.slot,
@@ -241,7 +254,13 @@ try {
   );
   step('trade-no', { ...buyNo, balanceBefore: afterYes, balanceAfter: await balances(trader.publicKey, market) });
 
-  // 5. An LP adds liquidity and withdraws all of it (SDK instructions, signed by the throwaway LP).
+  const holdings = (await pmamm.positions(trader.publicKey.toBase58(), 'devnet')).find(row => row.market === record.market);
+  if (!holdings || BigInt(holdings.yesRaw) <= 0n || BigInt(holdings.noRaw) <= 0n)
+    throw new Error('The venue position book did not return both purchased outcomes');
+  step('holdings', { market: record.market, owner: holdings.owner, yesRaw: holdings.yesRaw,
+    noRaw: holdings.noRaw, claimableUsdcRaw: holdings.claimableUsdcRaw });
+
+  // 5. The throwaway LP signs the same product builders exposed in the trade API.
   const lpBefore = await balances(lp.publicKey, market);
   const liquidity = (action, amount) => serverOrder(action, lp, () => pmamm.buildLiquidity({
     owner: lp.publicKey.toBase58(), market: marketKey.toBase58(), cluster: 'devnet', action, amount,
