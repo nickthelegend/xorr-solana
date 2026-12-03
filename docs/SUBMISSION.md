@@ -4,10 +4,12 @@ Prepared December 3 for the registered team lead. Deadline **December 8, 2026 at
 
 ## Project Info
 
-**Project Name**  
+**Project Name**
+
 XORR
 
-**Short Description**  
+**Short Description**
+
 Manage leveraged Solana positions and trade YES or NO from one wallet. XORR brings Jupiter and Phoenix perps, keeper-created pm-AMM markets, and a permission-limited trading agent to phone and web.
 
 **Full Description**

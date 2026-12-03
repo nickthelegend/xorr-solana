@@ -4,7 +4,7 @@
 
 | Check | Observation |
 | --- | --- |
-| PostgreSQL migrations | `cd server && npm run test:migrations` passed both real PostgreSQL cases. Applying and repeating migrations made `strategies.chain` and `price_observations` queryable. The suite also covers concurrent migrators. |
+| PostgreSQL migrations | `cd server && npm run test:migrations` passed the configuration test and the real PostgreSQL migration test. Applying and repeating migrations made `strategies.chain` and `price_observations` queryable. The suite also covers concurrent migrators. |
 | Local sign-in | A new public developer wallet connected to an isolated PostgreSQL database. The localnet RPC address had no listener. The Hono wallet route returned the connected localnet wallet. |
 | Mainnet read-only API | A real mainnet-configured process started with `XORR_ROLE=api XORR_JUDGE_MODE=1` and no delegate. `/livez` returned 200. `POST /trade/prepare` returned 503 and `Setup required: XORR_KEY_DELEGATE`. Guard tests covered mutations and batched RPC broadcasts. |
 | Server | 65 selected tests passed across trade primitives, Hono routes, judge restrictions, Jupiter quote units and co-signed order handling. |
