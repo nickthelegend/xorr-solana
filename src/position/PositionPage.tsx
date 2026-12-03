@@ -72,7 +72,7 @@ const LIVE_MS = 15_000;
 const when = (ms: number) =>
   new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-type Params = { id: string; kind?: string; venue?: string; owner?: string; side?: string };
+type Params = { id: string; kind?: string; venue?: string; owner?: string; side?: string; position?: string; sub?: string; pda?: string };
 
 export function PositionPage() {
   const params = useLocalSearchParams<Params>();
@@ -89,9 +89,9 @@ export function PositionPage() {
   const book = useAsync(
     () =>
       bookVenue && bookOwner
-        ? api.get<{ positions: RawVenuePosition[] }>(`/perps/${encodeURIComponent(bookVenue)}/positions?owner=${encodeURIComponent(bookOwner)}`)
+        ? api.get<{ positions: RawVenuePosition[] }>(`/perps/${encodeURIComponent(bookVenue)}/positions?owner=${encodeURIComponent(bookOwner)}${params.pda ? `&traderPdaIndex=${encodeURIComponent(params.pda)}` : ''}`)
         : Promise.resolve(null),
-    [bookVenue, bookOwner],
+    [bookVenue, bookOwner, params.pda],
   );
   useFreshOnReturn(book);
   // An open position's P&L moves: read the venue again every fifteen seconds while the page is open.
@@ -101,9 +101,11 @@ export function PositionPage() {
   }, [book]);
 
   const market = fillMode ? fill.data?.market : params.id;
-  const openRaw = book.data?.positions.find(
-    (p) => p.market === market && (!params.side || p.side.toLowerCase() === params.side.toLowerCase()),
+  const matches = book.data?.positions.filter(
+    (p) => p.market === market && (!params.position || params.position === (p.positionPubkey ?? p.position ?? p.publicKey)) &&
+      (params.sub === undefined || String(p.subaccountIndex) === params.sub) && (!params.side || p.side.toLowerCase() === params.side.toLowerCase()),
   );
+  const openRaw = matches?.length === 1 ? matches[0] : undefined;
   const view: PositionView | null = useMemo(() => {
     if (fillMode) {
       if (!fill.data) return null;
@@ -334,6 +336,10 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
               mark={<Image source={STOP_ART} style={{ width: 34, height: 34 }} resizeMode="contain" accessibilityIgnoresInvertColors />}
               onPress={() => setOrder({ asset, action: 'tpsl' })}
             />
+            {(v.venue === 'phoenix' || v.venue === 'jupperps') && <>
+              <PanelRow label="Add collateral" value="USDC" onPress={() => setOrder({ asset, action: 'deposit' })} />
+              <PanelRow label="Withdraw collateral" value="USDC" onPress={() => setOrder({ asset, action: 'withdraw' })} />
+            </>}
             <Hedge asset={asset} onBuy={(a, action) => setOrder({ asset: a, action })} />
           </Panel>
         ) : null}

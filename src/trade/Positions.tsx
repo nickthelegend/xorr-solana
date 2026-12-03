@@ -194,7 +194,11 @@ export function TradePositions({
               kind === 'perps'
                 ? router.push({
                     pathname: '/position/[id]',
-                    params: { id: p.asset.market, kind: 'perp', venue: p.asset.venue, ...(p.side ? { side: p.side } : {}) },
+                    params: { id: p.asset.market, kind: 'perp', venue: p.asset.venue,
+                      ...(p.asset.position ? { position: p.asset.position } : {}),
+                      ...(p.asset.subaccountIndex != null ? { sub: String(p.asset.subaccountIndex) } : {}),
+                      ...(p.asset.traderPdaIndex != null ? { pda: String(p.asset.traderPdaIndex) } : {}),
+                      ...(p.side ? { side: p.side } : {}) },
                   })
                 : setOpen(p)
             }

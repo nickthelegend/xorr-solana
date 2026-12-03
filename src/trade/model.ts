@@ -1,6 +1,6 @@
 /** Pure review identity: editing any reviewed input invalidates the prepared bytes. */
 export type Kind = 'stocks' | 'perps' | 'predict' | 'memes';
-export type Action = 'buy' | 'sell' | 'long' | 'short' | 'yes' | 'no' | 'claim' | 'close' | 'tpsl';
+export type Action = 'buy' | 'sell' | 'long' | 'short' | 'yes' | 'no' | 'claim' | 'close' | 'tpsl' | 'deposit' | 'withdraw' | 'lp-deposit' | 'lp-withdraw' | 'redeem-pair';
 export type Asset = {
   kind: Kind;
   market: string;
@@ -96,6 +96,8 @@ export const venueName = (v: string) =>
     world: 'World',
   })[v] ?? v;
 export function amountUnit(asset: Asset, action: Action) {
+  if (action === 'deposit' || action === 'withdraw') return 'USDC';
+  if (action === 'redeem-pair') return 'YES/NO pairs';
   return asset.kind === 'memes'
     ? action === 'sell'
       ? '% of spendable balance'

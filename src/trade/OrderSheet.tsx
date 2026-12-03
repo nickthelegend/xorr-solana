@@ -208,7 +208,7 @@ function SheetSession({
     const timer = setInterval(() => setClock(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [prepared]);
-  const special = ['claim', 'close', 'tpsl'].includes(action);
+  const special = ['claim', 'close', 'tpsl', 'lp-withdraw'].includes(action);
   const order = orderFor(
     asset,
     action,
@@ -435,7 +435,11 @@ function SheetSession({
     }
   }
   // A perp's sides read Buy and Sell too (2026-11-20): Buy opens a long, Sell a short.
-  const verb =
+  const labels: Partial<Record<Action, string>> = {
+    deposit: 'Add collateral', withdraw: 'Withdraw collateral', 'lp-deposit': 'Add liquidity',
+    'lp-withdraw': 'Withdraw all liquidity', 'redeem-pair': 'Redeem pairs',
+  };
+  const verb = labels[action] ?? (
     action === 'tpsl'
       ? 'TP / SL'
       : action === 'close'
@@ -446,7 +450,7 @@ function SheetSession({
             ? 'Buy'
             : action === 'short'
               ? 'Sell'
-              : action.charAt(0).toUpperCase() + action.slice(1);
+              : action.charAt(0).toUpperCase() + action.slice(1));
   const unit = amountUnit(asset, action);
   const sideVariant: 'buy' | 'sell' | 'accent' = ['buy', 'long', 'yes'].includes(action)
     ? 'buy'
@@ -464,7 +468,7 @@ function SheetSession({
     asset.kind === 'memes' ? 'SOL' : asset.kind === 'stocks' && action === 'sell' ? asset.market : 'USDC';
   const available =
     // The portfolio balance is mainnet; a devnet order spends test mUSDC, so no mainnet amount is offered.
-    !funds.data || special || asset.cluster === 'devnet' || (asset.kind === 'memes' && action === 'sell')
+    !funds.data || special || action === 'withdraw' || action === 'redeem-pair' || asset.cluster === 'devnet' || (asset.kind === 'memes' && action === 'sell')
       ? null
       : asset.kind === 'memes'
         ? heldOf('SOL')
@@ -791,7 +795,7 @@ function SheetSession({
               <Text variant="body" color={colors.ink70}>
                 {action === 'close'
                   ? 'Closes the whole position.'
-                  : 'Claims your winnings to your wallet.'}
+                  : action === 'lp-withdraw' ? 'Withdraw all your LP shares.' : 'Claims your winnings to your wallet.'}
               </Text>
             )
           ) : asset.kind === 'memes' && action === 'sell' ? (
