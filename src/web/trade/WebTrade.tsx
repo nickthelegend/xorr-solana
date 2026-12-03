@@ -56,7 +56,7 @@ const KINDS: ListKind[] = ['stocks', 'perps', 'memes'];
 
 export function WebTrade() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ kind?: string; market?: string; venue?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; market?: string; venue?: string; source?: string }>();
   const kind: ListKind = KINDS.includes(params.kind as ListKind)
     ? (params.kind as ListKind)
     : 'perps';
@@ -127,7 +127,7 @@ export function WebTrade() {
   );
 
   // The phone keeps predictions as a Trade segment; the desktop gives them their own page.
-  if (params.kind === 'predict') return <Redirect href="/predict" />;
+  if (params.kind === 'predict') return <Redirect href={{ pathname: '/predict', params: params.source ? { source: params.source } : {} }} />;
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}

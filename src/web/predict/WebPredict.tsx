@@ -8,11 +8,12 @@
  */
 import React, { useState } from 'react';
 import { Linking, TextInput, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFreshOnReturn } from '@/data/useFreshOnReturn';
 import { Icon } from '@/design/Icon';
 import { usePredictionEligibility } from '@/trade/eligibility';
-import { usePositionBook } from '@/trade/Positions';
+import { OrderSheet } from '@/trade/OrderSheet';
+import { usePositionBook, type Position } from '@/trade/Positions';
 import {
   PREDICT_CHIPS,
   usePredictList,
@@ -40,7 +41,8 @@ export const cents = (v: number | null | undefined) =>
 
 export function WebPredict() {
   const router = useRouter();
-  const [chip, setChip] = useState<PredictChip>('xorr');
+  const { source } = useLocalSearchParams<{ source?: string }>();
+  const [chip, setChip] = useState<PredictChip>(() => PREDICT_CHIPS.find(c => c.value === source)?.value ?? 'xorr');
   const [cluster, setCluster] = useState<Cluster>('devnet');
   const [q, setQ] = useState('');
   const { accepted, setAccepted } = usePredictionEligibility();
@@ -64,10 +66,6 @@ export function WebPredict() {
         <View style={{ flex: 1, gap: wspace.x1 }}>
           <WText role="title" accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30 }}>
             Predict
-          </WText>
-          <WText role="body" color={colors.ink50}>
-            Buy Yes or No on what happens next. A share pays 1 USDC if it is right and nothing if it
-            is not.
           </WText>
         </View>
         <View
@@ -126,7 +124,7 @@ export function WebPredict() {
       {list.source === 'xorr' && cluster === 'devnet' && !setup ? (
         <NoteBar
           tone="warn"
-          text="Devnet preview: these markets trade test mUSDC on devnet. Mainnet XORR Markets are not live yet."
+          text="Devnet · test mUSDC"
         />
       ) : null}
 
@@ -159,7 +157,7 @@ export function WebPredict() {
         </Panel>
       ) : null}
 
-      <PredictPositions source={list.venue} accepted={accepted} />
+      <PredictPositions source={list.venue} cluster={list.source === 'xorr' ? cluster : undefined} accepted={accepted} />
 
       {setup ? (
         <SetupPanel
@@ -170,13 +168,6 @@ export function WebPredict() {
               : setup.names.includes('PREDICT_REGION_SECRET')
                 ? 'Jupiter events need a region check'
                 : 'Jupiter events are not set up here'
-          }
-          body={
-            list.source === 'xorr'
-              ? 'The hourly SOL, BTC, ETH and stock markets are created by the XORR keeper. This server has no keeper key, so it has no markets to list. Nothing here is broken: the rest of the app keeps working.'
-              : setup.names.includes('PREDICT_REGION_SECRET')
-                ? 'Prediction events are only open where they are allowed, and this server cannot check that yet, so they stay closed.'
-                : 'This server has no Jupiter key, so it cannot list these events yet.'
           }
           others={
             list.source === 'xorr'
@@ -327,7 +318,7 @@ export function SetupPanel({
   onStatus,
 }: {
   title: string;
-  body: string;
+  body?: string;
   names: string[];
   others?: { label: string; onPress: () => void }[];
   onStatus: () => void;
@@ -356,9 +347,7 @@ export function SetupPanel({
           <WText role="title" style={{ fontSize: 18 }}>
             {title}
           </WText>
-          <WText role="body" color={colors.ink55} style={{ maxWidth: 640 }}>
-            {body}
-          </WText>
+          {body ? <WText role="body" color={colors.ink55} style={{ maxWidth: 640 }}>{body}</WText> : null}
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wspace.x2, marginTop: wspace.x1 }}
           >
@@ -498,10 +487,12 @@ function MarketCard({
 }
 
 /** The person's prediction positions for this source, as one strip of rows, only when there are any. */
-function PredictPositions({ source, accepted }: { source: string; accepted: boolean }) {
-  const { owner, state } = usePositionBook({ kind: 'predict', source, accepted });
+function PredictPositions({ source, cluster, accepted }: { source: string; cluster?: Cluster; accepted: boolean }) {
+  const [claim, setClaim] = useState<Position>();
+  const { owner, state } = usePositionBook({ kind: 'predict', source, cluster, accepted });
   const rows = state.loading ? [] : (state.data?.flatMap((v) => v.positions) ?? []);
-  if (!owner || state.loading || (!rows.length && !state.error)) return null;
+  if (!owner) return null;
+  const error = state.error ?? state.data?.find(v => v.error)?.error;
   return (
     <Panel
       title="Your positions"
@@ -512,7 +503,8 @@ function PredictPositions({ source, accepted }: { source: string; accepted: bool
       }
       flush
     >
-      {state.error ? <WError error={state.error} onRetry={state.reload} /> : null}
+      {state.loading ? <SkeletonRows count={1} /> : error ? <WError error={error} onRetry={state.reload} /> :
+        !rows.length ? <WText role="small" color={colors.ink55} style={{ padding: wspace.x4 }}>No open positions</WText> : null}
       {rows.map((p, i) => (
         <View
           key={`${p.asset.market}:${i}`}
@@ -529,13 +521,15 @@ function PredictPositions({ source, accepted }: { source: string; accepted: bool
           <WText role="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
             {p.asset.name}
           </WText>
-          {p.side ? <Badge label={p.side} tone={p.side === 'YES' ? 'up' : 'down'} /> : null}
+          {p.side ? <Badge label={p.side} /> : null}
           <WText role="small" color={colors.ink55} figure="units">
             {p.detail}
           </WText>
-          {p.claimable ? <Badge label="Claimable" tone="accent" /> : null}
+          {p.claimable ? <Btn size="sm" label="Claim winnings" onPress={() => setClaim(p)} /> : null}
         </View>
       ))}
+      {claim ? <OrderSheet asset={claim.asset} action="claim" accepted={accepted}
+        onClose={() => setClaim(undefined)} onDone={() => state.reload()} /> : null}
     </Panel>
   );
 }
