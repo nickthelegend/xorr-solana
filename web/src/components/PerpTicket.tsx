@@ -47,7 +47,7 @@ function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
             <span
               className={cx(
                 "mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
-                s.done ? "bg-up/20 text-up" : s.id === nextId ? "bg-btn text-btn-ink" : "bg-white/10 text-mute",
+                s.done ? "bg-select text-ink" : s.id === nextId ? "bg-btn text-btn-ink" : "bg-white/10 text-mute",
               )}
             >
               {s.done ? <Icon name="check" size={10} /> : i + 1}
@@ -66,7 +66,7 @@ function Steps({ o, onDone }: { o: Onboarding; onDone: () => void }) {
                 </a>
               )}
               {!s.done && s.kind === "build" && auth.cannotSign && <p className="mt-1 text-[11px] text-faint">{auth.cannotSign}</p>}
-              {note?.id === s.id && <p className={cx("mt-1 text-[11px]", note.ok ? "text-up" : "text-down")}>{note.text}</p>}
+              {note?.id === s.id && <p className={cx("mt-1 text-[11px]", note.ok ? "text-ink" : "text-down")}>{note.text}</p>}
             </div>
           </li>
         ))}
@@ -122,7 +122,7 @@ export function PerpTicket({ market, maxLeverage, initialSide = "buy" }: { marke
 
   return (
     <div className="flex flex-col gap-3 p-3">
-      <SideSwitch value={side === "long" ? "buy" : "sell"} onChange={(v) => setSide(v === "buy" ? "long" : "short")} hint={{ buy: "Long", sell: "Short" }} />
+      <SideSwitch neutral value={side === "long" ? "buy" : "sell"} onChange={(v) => setSide(v === "buy" ? "long" : "short")} hint={{ buy: "Long", sell: "Short" }} />
 
       <div className="overflow-hidden rounded-md border border-line-strong">
         <label className="flex h-10 items-center gap-2 bg-white/[0.03] px-3 max-sm:h-12">
@@ -193,7 +193,7 @@ export function PerpTicket({ market, maxLeverage, initialSide = "buy" }: { marke
                     <VenueName venue={v.venue} name={label(v.venue)} size={16} />
                     {v.best && <span className="rounded bg-white/10 px-1 text-[10px] text-ink">Best</span>}
                   </span>
-                  <span className={cx("block truncate text-[11px]", !v.ok ? "text-down" : v.ready ? "text-up" : v.needsSetup ? "text-warn" : "text-mute")}>
+                  <span className={cx("block truncate text-[11px]", !v.ok ? "text-down" : v.ready ? "text-ink" : v.needsSetup ? "text-warn" : "text-mute")}>
                     {!v.ok
                       ? v.error ?? "No quote"
                       : v.ready
@@ -228,7 +228,7 @@ export function PerpTicket({ market, maxLeverage, initialSide = "buy" }: { marke
       {onboarding ? (
         <Steps o={onboarding} onDone={() => quote.reload()} />
       ) : (
-        <Button size="lg" kind={side === "long" ? "buy" : "sell"} className="w-full" disabled={!built.ok || !!busy || !!auth.cannotSign || !chosen} onClick={() => void place()}>
+        <Button size="lg" kind="primary" className="w-full" disabled={!built.ok || !!busy || !!auth.cannotSign || !chosen} onClick={() => void place()}>
           {busy === "prepare" ? "Preparing…" : busy === "sign" ? "Waiting for your signature…" : `${side === "long" ? "Buy" : "Sell"} ${market} ${leverage}× ${side}${chosen ? ` on ${label(chosen.venue)}` : ""}`}
         </Button>
       )}

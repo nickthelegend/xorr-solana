@@ -96,10 +96,12 @@ export function SideSwitch({
   value,
   onChange,
   hint,
+  neutral = false,
   className,
 }: {
   value: "buy" | "sell";
   onChange: (v: "buy" | "sell") => void;
+  neutral?: boolean;
   hint?: { buy: string; sell: string };
   className?: string;
 }) {
@@ -116,7 +118,7 @@ export function SideSwitch({
             onClick={() => onChange(s)}
             className={cx(
               "press inline-flex h-8 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors max-sm:h-11",
-              on ? (s === "buy" ? "bg-up text-black" : "bg-down text-white") : "text-mute hover:text-ink",
+              on ? (neutral ? "bg-btn text-btn-ink" : s === "buy" ? "bg-up text-black" : "bg-down text-white") : "text-mute hover:text-ink",
             )}
           >
             {s === "buy" ? "Buy" : "Sell"}
