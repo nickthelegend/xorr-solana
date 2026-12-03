@@ -31,10 +31,12 @@ Both perps venues passed five independent unsigned mainnet simulations against p
 | LP deposit | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `48T9vDvL56phBQHfw1StJTzEQn1d5vcdHkgZYBsGGGMTGhePcFwEhGasXHjQCMCvwdGTdJUWa5ov2RBsAi4mXMd7` |
 | LP withdrawal | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `3HDMaSXrmTcwQuVX5GAnftSArMLcMGxGTnU4p3kHbvAVmHW835DZRMUhbMqXpeHxeB4nQqfq2c5BDAd5S1p5dL3a` |
 | Redeem paired outcomes | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `5FWCykCbNhbrgM5zyYX1fgdX2NUMP7oVvJdesGXeexUwk9HVexE8emuKVB2udXBgkYcLALByZCEvAUWyH6RBXX6e` |
-| Track YES and NO | XORR Markets | Local venue book · 18503828 micro-YES · 4376637 micro-NO | Read only |
-| Activity | XORR Markets | Local trade-path market · 1 wallet(s) · 2 swaps · 12.000000 mUSDC volume · 0.120000 mUSDC creator fees | Confirmed chain history |
+| Track YES and NO | XORR Markets | Local venue book · 18.503828 YES · 4.376637 NO | Read only |
+| Activity | XORR Markets | Local trade-path market · 1 test wallet · 2 swaps · 12 mUSDC volume · 0.12 mUSDC creator fees | Confirmed chain history |
 | Resolve and claim | XORR Markets | BLOCKED · PYTH_API_KEY | — |
 | Browse, buy YES/NO, track and claim | Jupiter Prediction | Local eligibility gate returned HTTP 451 | — |
+
+The public keeper aggregate counts verified oracle templates. This fork created a trade-path market without an oracle, so the aggregate stayed at zero. The activity row above counts that market alone.
 
 Oracle settlement and claims are **BLOCKED** on `PYTH_API_KEY`. Jupiter Prediction needs `PREDICT_REGION_SECRET`, a geolocating edge, an eligible caller, the venue credential `JUPITER_API_KEY` where required, and a funded `PREDICT_TEST_OWNER` with the inventory being tested. Launching all keeper templates requires `XORR_KEEPER_PUBLIC_KEY`, 0.5 devnet SOL and 600 devnet mUSDC. Live owner-signed receipts require an owner-controlled wallet with SOL and venue collateral. A judge-accessible v2 URL, a public v2 repository for Spark and the film and contact details are outstanding. [Nick’s checklist](docs/NICK.md) · [Verification](docs/v2/TESTING.md) · [Screen audit](docs/v2/SCREENS-JUDGE.md)
 
