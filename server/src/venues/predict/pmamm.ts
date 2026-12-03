@@ -160,9 +160,9 @@ export async function markets(input: { includeClosed?: boolean; creator?: string
     .map(({ publicKey, account: m }) => describeMarket(publicKey, m))
     .filter((m) => input.includeClosed || m.tradable);
 }
-export async function market(id: string) {
-  const c = await account(id);
-  return describeMarket(c.pubkey, c.account);
+export async function market(id: string, cluster: PmammCluster = 'mainnet-beta') {
+  const c = await account(id, cluster);
+  return { ...describeMarket(c.pubkey, c.account), cluster };
 }
 export async function events(input: { includeClosed?: boolean; creator?: string } = {}) {
   const rows = await markets(input),
@@ -302,9 +302,10 @@ export async function buildTrade(input: TradeInput & { cluster?: PmammCluster })
   const { context: c, transaction, ...metadata } = await buildCandidate(input);
   return { ...(await prepareOn(c, transaction, input.owner!)), ...metadata };
 }
-export async function positions(owner: string) {
+export async function positions(owner: string, cluster: PmammCluster = 'mainnet-beta') {
   const wallet = address(walletKey(owner, 'PMAMM_TEST_OWNER')),
-    c = await context();
+    c = await context(cluster);
+  const creator = cluster === 'devnet' ? address(await publicCreator()) : null;
   const [rows, tokens, lps] = await Promise.all([
     c.client.fetchAllMarkets(),
     c.connection.getParsedTokenAccountsByOwner(wallet, { programId: TOKEN_PROGRAM_ID }),
@@ -317,7 +318,7 @@ export async function positions(owner: string) {
     balances.set(token.mint, (balances.get(token.mint) ?? 0n) + BigInt(token.tokenAmount.amount));
   }
   return rows
-    .filter(({ account: m }) => m.collateralMint.equals(COLLATERAL))
+    .filter(({ account: m }) => m.collateralMint.equals(c.collateral) && (!creator || m.authority.equals(creator)))
     .flatMap(({ publicKey, account: m }) => {
       const yes = balances.get(m.yesMint.toBase58()) ?? 0n,
         no = balances.get(m.noMint.toBase58()) ?? 0n;
@@ -326,6 +327,7 @@ export async function positions(owner: string) {
       return [
         {
           ...describeMarket(publicKey, m),
+          cluster,
           owner,
           yesRaw: yes.toString(),
           noRaw: no.toString(),
@@ -364,4 +366,32 @@ export async function buildClaim(input: { owner: string; market: string; cluster
     market: input.market,
     claimFeeRaw: '0',
   };
+}
+
+
+export type LiquidityAction = 'lp-deposit' | 'lp-withdraw' | 'redeem-pair';
+
+export async function buildLiquidity(input: {
+  owner: string; market: string; cluster: PmammCluster; action: LiquidityAction; amount: string;
+}) {
+  const owner = address(walletKey(input.owner, 'PMAMM_TEST_OWNER'));
+  const c = await account(input.market, input.cluster);
+  const params = { signer: owner, market: c.pubkey };
+  let ix: TransactionInstruction;
+  let quantity: bigint;
+  if (input.action === 'lp-withdraw') {
+    const lp = await c.client.fetchLpPosition(c.pubkey, owner);
+    quantity = BigInt(lp?.shares.toString() ?? '0');
+    if (!quantity) throw new PredictionError('No LP shares to withdraw', 409);
+    ix = await c.client.ix.withdrawLiquidity({ ...params, sharesToBurn: quantity });
+  } else {
+    quantity = rawAmount(input.amount);
+    ix = input.action === 'lp-deposit'
+      ? await c.client.ix.depositLiquidity({ ...params, amount: quantity })
+      : await c.client.ix.redeemPair({ ...params, amount: quantity });
+  }
+  const tx = await candidate(c, owner, [
+    createAta(owner, c.collateral), createAta(owner, c.account.yesMint), createAta(owner, c.account.noMint), ix,
+  ]);
+  return { ...(await prepareOn(c, tx, input.owner)), quote: { action: input.action, quantityRaw: quantity.toString() } };
 }

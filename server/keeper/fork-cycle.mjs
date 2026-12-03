@@ -243,24 +243,14 @@ try {
 
   // 5. An LP adds liquidity and withdraws all of it (SDK instructions, signed by the throwaway LP).
   const lpBefore = await balances(lp.publicKey, market);
-  const lpDeposit = await sendLegacy(lp, [
-    await context.client.ix.depositLiquidity({ signer: lp.publicKey, market: marketKey, amount: 20_000_000n }),
-  ]);
+  const liquidity = (action, amount) => serverOrder(action, lp, () => pmamm.buildLiquidity({
+    owner: lp.publicKey.toBase58(), market: marketKey.toBase58(), cluster: 'devnet', action, amount,
+  }));
+  const lpDeposit = (await liquidity('lp-deposit', '20')).signature;
   const position = await context.client.fetchLpPosition(marketKey, lp.publicKey);
   const lpMid = await balances(lp.publicKey, market);
   step('lp-deposit', { signature: lpDeposit, sharesRaw: position.shares.toString(), balanceBefore: lpBefore, balanceAfter: lpMid });
-  const lpWithdraw = await sendLegacy(lp, [
-    // Withdrawal pays out collateral plus YES/NO at the curve, so the LP's outcome token accounts must exist.
-    ...[market.yesMint, market.noMint].map((m) =>
-      createAssociatedTokenAccountIdempotentInstruction(
-        lp.publicKey,
-        getAssociatedTokenAddressSync(m, lp.publicKey),
-        lp.publicKey,
-        m,
-      ),
-    ),
-    await context.client.ix.withdrawLiquidity({ signer: lp.publicKey, market: marketKey, sharesToBurn: position.shares }),
-  ]);
+  const lpWithdraw = (await liquidity('lp-withdraw', '1')).signature;
   const lpAfter = await balances(lp.publicKey, market);
   const left = await context.client.fetchLpPosition(marketKey, lp.publicKey);
   step('lp-withdraw', {
@@ -273,9 +263,7 @@ try {
   });
   const pair = BigInt(lpAfter.yesRaw) < BigInt(lpAfter.noRaw) ? lpAfter.yesRaw : lpAfter.noRaw;
   if (BigInt(pair) > 0n) {
-    const redeem = await sendLegacy(lp, [
-      await context.client.ix.redeemPair({ signer: lp.publicKey, market: marketKey, amount: BigInt(pair) }),
-    ]);
+    const redeem = (await liquidity('redeem-pair', (Number(pair) / 1e6).toFixed(6))).signature;
     step('lp-redeem-pair', {
       signature: redeem,
       pairsRaw: pair,

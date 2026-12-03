@@ -75,7 +75,7 @@ export const orderInput = z
         ...common,
         // Triad (2026-11-14) through the same prepare, sign and send path, so its fills are booked like the others'.
         venue: z.enum(['pmamm', 'jupiter', 'triad']),
-        action: z.enum(['yes', 'no', 'claim']),
+        action: z.enum(['yes', 'no', 'claim', 'lp-deposit', 'lp-withdraw', 'redeem-pair']),
         amount,
         position: z.string().min(32).max(44).optional(),
         // XORR Markets in test mUSDC (2026-11-29). Devnet is pm-AMM only; the builder also checks the XORR creator.
@@ -112,6 +112,8 @@ export const orderInput = z
       (Number(input.amount) < 5 || Number(input.amount) > 250)
     )
       refuse('Jupiter buy size must be 5–250 USDC');
+    if (input.kind === 'predict' && ['lp-deposit', 'lp-withdraw', 'redeem-pair'].includes(input.action) && input.venue !== 'pmamm')
+      refuse('Liquidity is available only on pm-AMM');
     if (input.kind === 'predict' && input.cluster === 'devnet' && input.venue !== 'pmamm')
       refuse('Devnet trading is only open on XORR Markets');
   });
@@ -286,7 +288,9 @@ tradeRoutes.post('/trade/prepare', async (c) => {
     if (input.venue === 'jupiter' && c.req.header('x-xorr-prediction-eligibility') !== 'accepted')
       throw new PredictionError('Review and accept Jupiter eligibility before trading', 403);
     const result =
-      input.action === 'claim'
+      input.action === 'lp-deposit' || input.action === 'lp-withdraw' || input.action === 'redeem-pair'
+        ? await pmamm.buildLiquidity({ owner, market: input.market, action: input.action, amount: input.amount, cluster })
+        : input.action === 'claim'
         ? input.venue === 'triad'
           ? await triad.buildClaim({ owner, market: input.market })
           : input.venue === 'pmamm'
@@ -334,7 +338,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
     prepared = result;
     // Test-money fills are not booked in the mainnet trade history.
     fill =
-      cluster === 'devnet'
+      cluster === 'devnet' || ['lp-deposit', 'lp-withdraw', 'redeem-pair'].includes(input.action)
         ? undefined
         : {
             kind: 'predict',

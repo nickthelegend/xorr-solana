@@ -39,6 +39,7 @@ import { moonpayRoutes } from './routes/moonpay.js';
 import { businessRoutes } from './routes/business.js';
 import { xstockRoutes } from './routes/xstocks.js';
 import { perpsRoutes } from './routes/perps.js';
+import { keeperMarketReads } from './routes/keeper-market-reads.js';
 import { predictRoutes } from './routes/predict.js';
 import { memesRoutes } from './routes/memes.js';
 import { memesDataRoutes } from './routes/memes-data.js';
@@ -245,6 +246,7 @@ app.route('/', businessRoutes);
 app.route('/', xstockRoutes);
 app.route('/', tickRoutes);
 app.route('/', perpsRoutes);
+app.route('/', keeperMarketReads);
 app.route('/', predictRoutes);
 app.route('/', memesRoutes);
 // Web terminal data (2026-11-14): meme sparklines, token info, holders and trades; per-window changes; agent history.

@@ -18,6 +18,13 @@ describe('shared wallet trade entry', () => {
     expect(orderInput.safeParse({ ...p, amount: '1.0000001' }).success).toBe(false);
     expect(orderInput.safeParse({ ...p, venue: 'bulk' }).success).toBe(false);
   });
+  it('keeps LP operations on the reviewed pm-AMM cluster', () => {
+    for (const action of ['lp-deposit', 'lp-withdraw', 'redeem-pair']) {
+      const p = { ...stock, kind: 'predict', action, venue: 'pmamm', cluster: 'devnet' };
+      expect(orderInput.safeParse(p).success).toBe(true);
+      expect(orderInput.safeParse({ ...p, venue: 'jupiter', cluster: 'mainnet-beta' }).success).toBe(false);
+    }
+  });
   it('bounds reviewed slippage and leverage', () => {
     for (const slippageBps of [-1, 1001, 0.5])
       expect(orderInput.safeParse({ ...stock, slippageBps }).success).toBe(false);
