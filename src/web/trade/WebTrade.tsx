@@ -9,7 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Link, Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { repos } from '@/data';
 import { useAsync } from '@/data/useAsync';
 import { prefetch, useCachedAsync } from '@/data/cache';
@@ -513,9 +513,14 @@ function AccountTabs({
       sort: (a, b) => name(a).localeCompare(name(b)),
       render: (r) => (
         <View style={{ minWidth: 0 }}>
-          <WText role="bodyStrong" numberOfLines={1}>
-            {name(r)}
-          </WText>
+          {r.type === 'perp' ? (
+            <Link href={{ pathname: '/position/[id]', params: {
+              id: r.p.asset.market, kind: 'perp', venue: r.p.asset.venue,
+              position: r.p.asset.position, sub: r.p.asset.subaccountIndex, pda: r.p.asset.traderPdaIndex, side: r.p.side,
+            } }} accessibilityLabel={`Manage ${name(r)} position`}>
+              <WText role="bodyStrong" numberOfLines={1}>{name(r)}</WText>
+            </Link>
+          ) : <WText role="bodyStrong" numberOfLines={1}>{name(r)}</WText>}
           <WText role="micro" color={colors.ink45} numberOfLines={1}>
             {r.type === 'perp' ? r.p.detail : 'Wallet'}
           </WText>
@@ -528,16 +533,7 @@ function AccountTabs({
       width: 64,
       render: (r) =>
         r.type === 'perp' ? (
-          <Badge
-            label={(r.p.side ?? '').toUpperCase() || 'OPEN'}
-            tone={
-              /long|buy|yes/i.test(r.p.side ?? '')
-                ? 'up'
-                : /short|sell|no/i.test(r.p.side ?? '')
-                  ? 'down'
-                  : 'neutral'
-            }
-          />
+          <Badge label={(r.p.side ?? '').toUpperCase() || 'OPEN'} />
         ) : (
           <Badge label="SPOT" />
         ),
