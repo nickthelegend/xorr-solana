@@ -40,8 +40,8 @@ export type Onboarding = {
   cluster: 'mainnet-beta';
 };
 
-export async function walletBalances(owner: string) {
-  const conn = await mainnetConnection();
+export async function walletBalances(owner: string, rpcVariable?: string) {
+  const conn = await mainnetConnection(rpcVariable);
   const key = new PublicKey(owner);
   const [lamports, usdc, usdt] = await Promise.all([
     conn.getBalance(key, 'confirmed'),
@@ -101,7 +101,7 @@ export async function onboarding(
   options: AccountInput & { usd?: number } = {},
 ): Promise<Onboarding> {
   const owner = walletKey(ownerInput, 'PERPS_AUTHORITY');
-  const wallet = await walletBalances(owner);
+  const wallet = await walletBalances(owner, `${venue.toUpperCase()}_RPC`);
   const need = options.usd && options.usd > 0 ? options.usd : 1;
   switch (venue) {
     case 'phoenix': {
