@@ -359,15 +359,12 @@ export function EventBlock({
   );
 }
 
-/**
- * An outcome's colours: Yes green and No red on a binary market (the founder's rule, 2026-11-18); on an event with
- * several outcomes the leader is white with black words (v14's selected item) and the rest are grey.
- */
+/** Distinguish the outcome selection from the PnL on a filled position. */
 export function outcomeTone(o: Outcome, lead: boolean): { fill: string; ink: string; bar: string; text: string } {
   if (!o.row.event) {
     return o.side === 'yes'
-      ? { fill: colors.up, ink: colors.upInk, bar: colors.up, text: colors.up }
-      : { fill: colors.down, ink: colors.ink, bar: colors.down, text: colors.down };
+      ? { fill: colors.accent, ink: colors.accentInk, bar: colors.accent, text: colors.accent }
+      : { fill: colors.control, ink: colors.ink, bar: colors.ink30, text: colors.ink };
   }
   return lead
     ? { fill: colors.ink, ink: colors.bg, bar: colors.ink, text: colors.ink }

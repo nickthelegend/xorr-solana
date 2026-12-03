@@ -439,9 +439,9 @@ function MarketCard({
         </View>
       </View>
       <View
-        style={{ height: 4, borderRadius: 2, backgroundColor: colors.downBg, overflow: 'hidden' }}
+        style={{ height: 4, borderRadius: 2, backgroundColor: colors.control, overflow: 'hidden' }}
       >
-        <View style={{ width: `${odds ?? 0}%`, height: 4, backgroundColor: colors.up }} />
+        <View style={{ width: `${odds ?? 0}%`, height: 4, backgroundColor: colors.accent }} />
       </View>
       <View style={{ flexDirection: 'row', gap: wspace.x2 }}>
         {(['yes', 'no'] as const).map((side) => (
@@ -456,7 +456,7 @@ function MarketCard({
               flex: 1,
               height: 34,
               borderRadius: wradius.control,
-              backgroundColor: side === 'yes' ? colors.upBg : colors.downBg,
+              backgroundColor: side === 'yes' ? colors.accentBg : colors.control,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -464,7 +464,7 @@ function MarketCard({
             <WText
               role="bodyStrong"
               figure="market"
-              color={side === 'yes' ? colors.up : colors.down}
+              color={side === 'yes' ? colors.accent : colors.ink}
             >
               {`${side === 'yes' ? 'Yes' : 'No'} ${cents(side === 'yes' ? row.yes : row.no)}`}
             </WText>
