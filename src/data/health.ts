@@ -48,7 +48,7 @@ export async function executorHealth(): Promise<HealthBeat> {
       | { chain?: unknown; breakers?: unknown }
       | undefined;
     return {
-      reachable: res.ok,
+      reachable: res.ok || (res.status === 503 && typeof body?.chain === 'string' && !!body.chain.trim()),
       chain: typeof body?.chain === 'string' && body.chain.trim() ? body.chain.trim() : undefined,
       breakers: breakersOf(body?.breakers),
     };
