@@ -298,6 +298,11 @@ function AssetPage() {
                       <DetailRow key={label} label={label} value={value} />
                     ))}
                     <DetailRow label="Venue" value={venueName(data.asset.venue)} />
+                    {data.asset.venue === 'pmamm' && <>
+                      {data.tradable && <DetailRow label="Add liquidity" value={data.asset.cluster === 'devnet' ? 'mUSDC' : 'USDC'} onPress={() => setOrder({ action: 'lp-deposit' })} />}
+                      <DetailRow label="Withdraw liquidity" value="All LP shares" onPress={() => setOrder({ action: 'lp-withdraw' })} />
+                      <DetailRow label="Redeem pairs" value="YES + NO" onPress={() => setOrder({ action: 'redeem-pair' })} />
+                    </>}
                     {data.asset.cluster && data.resolved ? (
                       <DetailRow label="Resolution evidence" value="View" onPress={() => setSheet('evidence')} />
                     ) : null}
