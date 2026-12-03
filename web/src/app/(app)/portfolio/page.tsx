@@ -9,6 +9,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
+import { PerpHoldings } from "@/components/PerpHoldings";
 import { Icon } from "@/components/Icon";
 import { SolGlyph, useShell } from "@/components/Shell";
 import { Button, Change, Empty, Failure, Skeleton, Tabs, Ticker, cx } from "@/components/ui";
@@ -334,6 +335,7 @@ export default function PortfolioPage() {
                 ))}
               </Table>
             ))}
+          {tab === "positions" && address && <><PerpHoldings owner={address} venue="phoenix" /><PerpHoldings owner={address} venue="jupperps" /></>}
           {tab === "positions" &&
             (positions.error && !positions.data ? (
               <Failure error={positions.error} onRetry={positions.reload} />
@@ -343,7 +345,7 @@ export default function PortfolioPage() {
                 <Skeleton className="h-8" />
               </div>
             ) : positions.data.length === 0 ? (
-              <Empty art="empty-positions" title="No open positions" action={{ label: "Find a market", href: "/" }} />
+              <Empty art="empty-positions" title="No spot positions" action={{ label: "Find a market", href: "/" }} />
             ) : (
               <Table head={["Market", "Size", "Entry", "Mark", "Value", "P&L"]}>
                 {positions.data.map((p) => (
