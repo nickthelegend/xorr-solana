@@ -41,6 +41,7 @@
     "@velocity-exchange/sdk": "0.27.0",
     "bs58": "^6.0.0",
     "bulk-keychain": "0.1.32",
+    "decimal.js": "10.6.0",
     "dotenv": "^17.2.3",
     "hono": "^4.10.7",
     "jose": "^6.2.12",

@@ -14,7 +14,7 @@ import {
 import { decompileTrade } from '../../trade/pipeline.js';
 import { BorshAccountsCoder, type Idl, type BN } from '@anchor-lang/core';
 import { PublicKey, VersionedTransaction } from '@solana/web3.js';
-import { toMicroUsd, fromMicroUsd } from './jupiter-units.js';
+import { toMicroUsd, fromMicroUsd, impactRatio } from './jupiter-units.js';
 import { simulateCosigned, type CosignedCandidate } from './cosigned-orders.js';
 /** Programs a Jupiter `/v2` order transaction may invoke; anything else fails closed. */
 const JUPITER_PROGRAMS = new Set([
@@ -186,8 +186,7 @@ export function positionFees(
     const threshold = bi(p.deltaImbalanceThresholdDecimal);
     if (imbalance > threshold) {
       if (threshold <= 0n) throw new Error('invalid Jupiter impact threshold');
-      const power = BigInt(p.exponent),
-        ratio = ceil(imbalance ** power, threshold ** power);
+      const ratio = impactRatio(imbalance, threshold, p.exponent, bi(p.maxFeeBps) * bi(p.feeFactor));
       bps += ceil(ratio, bi(p.feeFactor));
       if (bps > bi(p.maxFeeBps)) bps = bi(p.maxFeeBps);
     }
