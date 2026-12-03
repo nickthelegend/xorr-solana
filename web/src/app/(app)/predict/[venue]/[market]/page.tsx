@@ -512,11 +512,11 @@ function Detail() {
           </div>
           <dl className="space-y-1 text-[12px]">
             <div className="flex justify-between">
-              <dt className="text-mute">Average price</dt>
+              <dt className="text-mute">Indicative price</dt>
               <dd className="num">{cents(price)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-mute">Shares</dt>
+              <dt className="text-mute">Estimated shares</dt>
               <dd className="num">{shares ? shares.toFixed(2) : "—"}</dd>
             </div>
             {d?.feeBps != null && (
