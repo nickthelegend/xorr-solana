@@ -452,7 +452,7 @@ function SheetSession({
               ? 'Sell'
               : action.charAt(0).toUpperCase() + action.slice(1));
   const unit = amountUnit(asset, action);
-  const sideVariant: 'buy' | 'sell' | 'accent' = ['buy', 'long', 'yes'].includes(action)
+  const sideVariant: 'buy' | 'sell' | 'accent' = asset.kind === 'perps' || asset.kind === 'predict' ? 'accent' : ['buy', 'long', 'yes'].includes(action)
     ? 'buy'
     : ['sell', 'short', 'no'].includes(action)
       ? 'sell'
@@ -1276,6 +1276,7 @@ function SideSegment({
       {sides.map((side, i) => {
         const on = side === value;
         const first = i === 0;
+        const outcomeOrPerp = ['long', 'short', 'yes', 'no'].includes(side);
         const label = side === 'long' ? 'Buy · Long' : side === 'short' ? 'Sell · Short' : side.charAt(0).toUpperCase() + side.slice(1);
         return (
           <Press
@@ -1291,10 +1292,10 @@ function SideSegment({
               borderRadius: radius.full,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: on ? (first ? colors.up : colors.down) : 'transparent',
+              backgroundColor: !on ? 'transparent' : outcomeOrPerp ? colors.accent : first ? colors.up : colors.down,
             }}
           >
-            <Text variant="pill" color={on ? (first ? colors.upInk : colors.ink) : colors.ink55}>
+            <Text variant="pill" color={!on ? colors.ink55 : outcomeOrPerp ? colors.accentInk : first ? colors.upInk : colors.ink}>
               {label}
             </Text>
           </Press>
