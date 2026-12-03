@@ -534,10 +534,10 @@ function Terminal() {
             {meta.headlineFormat ? <Ticker value={meta.headlineValue} format={meta.headlineFormat} /> : meta.headline}
           </div>
         </div>
-        <Link href="?side=buy#ticket" className="press inline-flex h-11 items-center rounded-full bg-up px-6 text-[14px] font-semibold text-black hover:brightness-110">
+        <Link href="?side=buy#ticket" className={cx("press inline-flex h-11 items-center rounded-full px-6 text-[14px] font-semibold hover:brightness-110", kind === "perps" ? "bg-btn text-btn-ink" : "bg-up text-black")}>
           Buy
         </Link>
-        <Link href="?side=sell#ticket" className="press inline-flex h-11 items-center rounded-full bg-down px-6 text-[14px] font-semibold text-white hover:brightness-110">
+        <Link href="?side=sell#ticket" className={cx("press inline-flex h-11 items-center rounded-full px-6 text-[14px] font-semibold hover:brightness-110", kind === "perps" ? "bg-select text-ink" : "bg-down text-white")}>
           Sell
         </Link>
       </div>
