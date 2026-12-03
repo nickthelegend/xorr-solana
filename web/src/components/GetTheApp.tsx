@@ -1,13 +1,13 @@
 "use client";
 /**
- * Phone-width browsers get the app, not the web terminal (2026-11-20).
+ * Phone-width browsers first see the app download page.
  *
  * Nick: on a phone the web page should say "install it", the way fomo.family does: its phone view swaps the web app for
  * "Get the app" and sends people to the stores. XORR's phone app is going to Google Play and the Solana dApp Store
  * (Seeker). Until a listing is live its badge says "Coming soon" and links nowhere; set NEXT_PUBLIC_PLAY_STORE_URL or
  * NEXT_PUBLIC_DAPP_STORE_URL and that badge becomes a real "Get it on" link.
  *
- * The web terminal stays for screens 768px and wider.
+ * People can also continue to the web terminal for this browser session.
  */
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
@@ -22,10 +22,28 @@ const OPEN_ON_PHONES = ["/luck"];
 const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL || "";
 const DAPP_URL = process.env.NEXT_PUBLIC_DAPP_STORE_URL || "";
 
+const BROWSER_SESSION = "xorr.mobile.terminal";
+let continuedInTab = false;
+
+function continueInBrowser() {
+  continuedInTab = true;
+  try { sessionStorage.setItem(BROWSER_SESSION, "1"); } catch { /* Tab state still works. */ }
+  window.dispatchEvent(new Event(BROWSER_SESSION));
+}
+
+function showDownloadPage() {
+  if (!window.matchMedia(PHONE).matches || continuedInTab) return false;
+  try { return sessionStorage.getItem(BROWSER_SESSION) !== "1"; } catch { return true; }
+}
+
 function subscribe(onChange: () => void) {
   const query = window.matchMedia(PHONE);
   query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+  window.addEventListener(BROWSER_SESSION, onChange);
+  return () => {
+    query.removeEventListener("change", onChange);
+    window.removeEventListener(BROWSER_SESSION, onChange);
+  };
 }
 
 /**
@@ -36,7 +54,7 @@ export function MobileGate({ children }: { children: ReactNode }) {
   const path = usePathname();
   const phone = useSyncExternalStore<boolean | null>(
     subscribe,
-    () => window.matchMedia(PHONE).matches,
+    showDownloadPage,
     () => null,
   );
   // Public pages people open from a shared link on their phone (the luck check) are pages, not the terminal.
@@ -143,6 +161,8 @@ export function GetTheApp() {
       <div className="relative mx-auto mt-8 flex w-full max-w-[420px] flex-col gap-3">
         <StoreBadge store="Google Play" href={PLAY_URL} mark={<PlayMark />} />
         <StoreBadge store="Solana dApp Store" href={DAPP_URL} mark={<SolanaMark />} />
+        <button type="button" onClick={continueInBrowser}
+          className="press min-h-11 rounded-full bg-panel px-4 text-sm font-semibold text-ink">Continue in browser</button>
         <div className="mt-3 flex items-center justify-center gap-2 text-[13px] text-mute">
           <span>On a computer? Trade on the web.</span>
           <button

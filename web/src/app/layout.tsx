@@ -18,7 +18,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={inter.variable}>
       <body>
         <AuthProvider>
-          {/* A phone-width browser gets "Get the app" instead of the web terminal (components/GetTheApp.tsx). */}
           <MobileGate>{children}</MobileGate>
         </AuthProvider>
       </body>
