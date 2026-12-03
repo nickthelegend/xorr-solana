@@ -71,7 +71,7 @@ function Gauge({ yes }: { yes: number | null }) {
   const p = yes == null ? null : Math.max(0, Math.min(100, yes));
   const r = 28;
   const len = Math.PI * r;
-  const color = p == null ? "var(--color-faint)" : p >= 50 ? "var(--color-up)" : "var(--color-down)";
+  const color = p == null ? "var(--color-faint)" : "var(--color-lavender)";
   const arc = `M6 34a${r} ${r} 0 0 1 ${2 * r} 0`;
   return (
     <div className="relative flex w-[68px] shrink-0 flex-col items-center" title={p == null ? "The venue publishes no price here" : "Chance, from the Yes price"}>
@@ -127,10 +127,10 @@ function SideButtons({ r, size = "md" }: { r: PredictRow; size?: "sm" | "md" }) 
   const cls = size === "md" ? "h-9 text-[13px] max-sm:h-11 [@media(pointer:coarse)]:h-11" : "h-7 min-w-[44px] px-2 text-[11px] max-sm:h-11 max-sm:min-w-[52px] max-sm:text-[12px] [@media(pointer:coarse)]:h-11";
   return (
     <>
-      <Link href={hrefOf(r, "yes")} className={cx("relative z-10 flex items-center justify-center rounded-lg bg-up/[0.12] font-semibold text-up transition-colors hover:bg-up hover:text-black", cls)} aria-label={`Buy Yes on ${r.name} at ${cents(r.yes)}`}>
+      <Link href={hrefOf(r, "yes")} className={cx("relative z-10 flex items-center justify-center rounded-lg bg-lavender/15 font-semibold text-lavender transition-colors hover:bg-lavender hover:text-black", cls)} aria-label={`Buy Yes on ${r.name} at ${cents(r.yes)}`}>
         {size === "md" ? `Buy Yes ${cents(r.yes)}` : "Yes"}
       </Link>
-      <Link href={hrefOf(r, "no")} className={cx("relative z-10 flex items-center justify-center rounded-lg bg-down/[0.12] font-semibold text-down transition-colors hover:bg-down hover:text-white", cls)} aria-label={`Buy No on ${r.name} at ${cents(r.no)}`}>
+      <Link href={hrefOf(r, "no")} className={cx("relative z-10 flex items-center justify-center rounded-lg bg-raise font-semibold text-ink transition-colors hover:bg-select", cls)} aria-label={`Buy No on ${r.name} at ${cents(r.no)}`}>
         {size === "md" ? `Buy No ${cents(r.no)}` : "No"}
       </Link>
     </>
@@ -372,7 +372,7 @@ export default function PredictPage() {
       ) : loading ? (
         <>
           <p className="mb-2 flex items-center gap-2 text-[12px] text-mute" role="status">
-            <span className="live-dot h-1.5 w-1.5 rounded-full bg-mute" /> Loading every venue. The first load can take a few seconds.
+            <span className="live-dot h-1.5 w-1.5 rounded-full bg-mute" /> Reading markets…
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -380,6 +380,10 @@ export default function PredictPage() {
             ))}
           </div>
         </>
+      ) : shown.length === 0 && chip !== "all" && blocked.length ? (
+        <button type="button" className="h-11 rounded-full bg-raise px-4 text-[13px] text-ink" onClick={() => setChip("all")}>
+          Show all venues
+        </button>
       ) : shown.length === 0 ? (
         <div className="rounded-[14px] border border-line bg-panel">
           <Empty
@@ -420,7 +424,7 @@ export default function PredictPage() {
       {all.data && (
         <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-faint">
           <span className="flex items-center gap-1.5">
-            <span className={cx("h-1.5 w-1.5 rounded-full", all.loading ? "live-dot bg-mute" : "bg-up")} />
+            <span className={cx("h-1.5 w-1.5 rounded-full", all.loading ? "live-dot bg-mute" : "bg-lavender")} />
             {all.loading ? "Refreshing" : "Live"}
           </span>
           {all.updatedAt > 0 && now > 0 && <span>Prices read {duration(now - all.updatedAt)} ago</span>}
