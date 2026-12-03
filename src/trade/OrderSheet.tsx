@@ -457,7 +457,8 @@ function SheetSession({
     : ['sell', 'short', 'no'].includes(action)
       ? 'sell'
       : 'accent';
-  const shortUnit = asset.kind === 'perps' ? 'USD' : unit;
+  const shortUnit = isPerpOpen ? 'USD' : unit;
+  const useTokenQuantity = action === 'redeem-pair' || asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell') || asset.cluster === 'devnet';
   const [picker, setPicker] = useState<'venue' | 'slippage' | 'info'>();
   const [detailsOpen, setDetailsOpen] = useState(false);
   // What the person can spend on this side, for the balance line and Max: USDC to buy a stock, open a perp or buy an
@@ -844,7 +845,7 @@ function SheetSession({
                       },
                     ]}
                   >
-                    {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell') ? null : (
+                    {useTokenQuantity ? null : (
                       <Text variant="rowPrimaryLg" color={colors.ink45}>
                         $
                       </Text>
@@ -878,12 +879,12 @@ function SheetSession({
                   adjustsFontSizeToFit
                   testID="order-amount"
                 >
-                  {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell') || asset.cluster === 'devnet'
+                  {useTokenQuantity
                     ? amount
                     : `$${amount}`}
                 </Text>
                 <Text variant="secondary" color={colors.ink55}>
-                  {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
+                  {useTokenQuantity
                     ? unit
                     : isPerpOpen && /^\d+(\.\d+)?$/.test(amount)
                       ? `USD · ${price(+amount * leverage)} position at ${leverage}×`
@@ -923,7 +924,7 @@ function SheetSession({
                     label={
                       asset.kind === 'memes'
                         ? `${v} SOL`
-                        : (asset.kind === 'stocks' && action === 'sell') || asset.cluster === 'devnet'
+                        : useTokenQuantity
                           ? v
                           : `$${v}`
                     }
@@ -1248,7 +1249,7 @@ function SetupCard({
 
 /** How many decimals an amount takes on this side: SOL to 9, shares to 6, dollars to 2. */
 function amountDecimalsFor(kind: Asset['kind'], action: Action): number {
-  return kind === 'memes' ? 9 : kind === 'stocks' && action === 'sell' ? 6 : 2;
+  return kind === 'memes' ? 9 : action === 'redeem-pair' || (kind === 'stocks' && action === 'sell') ? 6 : 2;
 }
 
 /**
