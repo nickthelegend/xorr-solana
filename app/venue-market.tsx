@@ -598,7 +598,7 @@ function AssetPage() {
               <Button
                 testID="asset-buy"
                 style={{ flex: 1 }}
-                variant="buy"
+                variant={kind === 'perps' ? 'accent' : 'buy'}
                 label="Buy"
                 disabled={!canOrder}
                 onPress={() => setOrder({ action: buy })}
@@ -606,7 +606,7 @@ function AssetPage() {
               <Button
                 testID="asset-sell"
                 style={{ flex: 1 }}
-                variant="sell"
+                variant={kind === 'perps' ? 'secondary' : 'sell'}
                 label="Sell"
                 disabled={!canOrder || (kind !== 'perps' && !held)}
                 onPress={() => setOrder({ action: sell })}
@@ -706,10 +706,7 @@ function Outcome({
     <Button
       testID={`asset-buy-${side}`}
       style={{ flex: 1 }}
-      variant={yes ? 'long' : 'short'}
-      // Yes green and No red, with white words (the founder's rule for prediction markets, 2026-11-18).
-      backgroundColor={disabled ? undefined : yes ? colors.up : colors.down}
-      color={disabled ? undefined : yes ? colors.upInk : colors.ink}
+      variant={yes ? 'accent' : 'secondary'}
       label={`${label ? label : `Buy ${yes ? 'Yes' : 'No'}`} ${cents(value)}`}
       figure="market"
       disabled={disabled}
