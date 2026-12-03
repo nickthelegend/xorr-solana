@@ -825,11 +825,7 @@ function SheetSession({
               {docked ? (
                 <View style={{ gap: space.s6 }}>
                   <Text variant="secondarySm" color={colors.ink55}>
-                    {asset.kind === 'memes' || (asset.kind === 'stocks' && action === 'sell')
-                      ? `Amount, ${unit}`
-                      : isPerpOpen
-                        ? 'Size budget, USD'
-                        : 'Amount, USDC'}
+                    {isPerpOpen ? 'Size budget, USD' : `Amount, ${shortUnit}`}
                   </Text>
                   <View
                     style={[
@@ -861,7 +857,7 @@ function SheetSession({
                       style={[typeScale.rowPrimaryLg, { flex: 1, color: colors.ink, height: 42 }]}
                     />
                     <Text variant="secondary" color={colors.ink45}>
-                      {asset.kind === 'memes' ? 'SOL' : asset.kind === 'stocks' && action === 'sell' ? 'shares' : isPerpOpen ? 'USD' : 'USDC'}
+                      {shortUnit}
                     </Text>
                   </View>
                   {isPerpOpen && /^\d+(\.\d+)?$/.test(amount) ? (
