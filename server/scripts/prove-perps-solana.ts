@@ -21,6 +21,12 @@ for (const { venue, adapter, owner, depositOwner } of venues) {
     position: 'positionPubkey' in p ? p.positionPubkey : undefined };
   results.push({ venue, flow: 'positions', owner, observedAt: new Date().toISOString(), entry: p.entryPrice,
     mark: p.markPrice, liq: p.liquidationPrice, pnl: p.unrealizedPnlUsd, ...('slot' in p ? { slot: p.slot } : {}) });
+  if (venue === 'phoenix' && depositOwner !== owner) {
+    const margin = (await phoenix.positions(depositOwner)).find(row => row.market === 'SOL');
+    if (margin) results.push({ venue, flow: 'positions', owner: depositOwner, observedAt: new Date().toISOString(),
+      entry: margin.entryPrice, mark: margin.markPrice, liq: margin.liquidationPrice,
+      pnl: margin.unrealizedPnlUsd, slot: margin.slot });
+  }
   const openOwner = venue === 'jupperps'
     ? process.env.JUPPERPS_OPEN_AUTHORITY || 'Hb5DNZBqFtp3a8NNoG9MaWZ4M8QJuCPqGh2VDHA7UDQM' : owner;
   for (const flow of ['open', 'close', 'tpsl', 'deposit', 'withdraw'] as const) {

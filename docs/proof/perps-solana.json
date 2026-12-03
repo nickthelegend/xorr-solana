@@ -19,6 +19,17 @@
     },
     {
       "venue": "phoenix",
+      "flow": "positions",
+      "owner": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
+      "observedAt": "2026-12-03T06:33:06.389Z",
+      "entry": 68.4,
+      "mark": 68.38,
+      "liq": 268.14,
+      "pnl": 1.3384000000006848,
+      "slot": 476871705
+    },
+    {
+      "venue": "phoenix",
       "flow": "open",
       "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
       "observedAt": "2026-12-03T06:13:15.535Z",
