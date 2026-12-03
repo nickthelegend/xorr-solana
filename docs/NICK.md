@@ -1,5 +1,19 @@
 # For Nick: XORR's mainnet + submission steps, in order
 
+## December 3 submission blockers
+
+| Step | Exact need |
+| --- | --- |
+| Resolve a keeper market and claim winnings | **BLOCKED — `PYTH_API_KEY`**. Anonymous signed-price requests returned HTTP 401. A winning claim also needs the resolved market and the winning owner’s outcome tokens. |
+| Run the published keeper templates | **BLOCKED — `XORR_KEEPER_PUBLIC_KEY`**, the matching isolated keeper and **0.5 devnet SOL plus 600 devnet mUSDC** for 12 markets. Mainnet activity needs a funded and explicitly approved `XORR_MARKETS_MAINNET_CREATOR`. |
+| Buy, track and claim on Jupiter Prediction | **BLOCKED — `PREDICT_REGION_SECRET`** at the server and trusted geolocating edge, an eligible caller who accepts the venue terms, `JUPITER_API_KEY` where the upstream requires it and `PREDICT_TEST_OWNER` with SOL and USDC. A claim needs that owner’s claimable winning position. Local authenticated market and positions reads returned HTTP 451. |
+| Show an owner signing a perp on camera | **BLOCKED — signing wallet** on the chosen venue, funded for SOL fees and margin. Phoenix requires an activated trader subaccount. Jupiter requires a position for TP/SL, collateral adjustment and close. The mainnet simulations used existing public accounts and no signing keys. |
+| Open v2 for judges and enter Spark | **BLOCKED — judge-accessible v2 demo URL**, a **public working v2 repository** for Spark, the pitch video URL, Nick’s contact, registered team-lead account and linked Solana wallet. The technical video is optional. The current v2 remote is private. |
+| Audit a real winning order in both clients | **BLOCKED — owner-controlled claimable position** and the venue-specific requirements above. Local developer sign-in only establishes a public wallet identity. |
+
+No live-money execution is part of this local verification. The older deployment notes below describe a separate release. [Submission](SUBMISSION.md) · [Trading proof](../README.md#trading-proof)
+
+
 Updated 2026-12-01. Budget and sources: [MAINNET.md](MAINNET.md). Score: [JUDGE.md](JUDGE.md).
 Deadline: **2026-12-08 21:00 UTC** (not Dec 5).
 

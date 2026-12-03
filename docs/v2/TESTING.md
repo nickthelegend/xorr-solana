@@ -1,5 +1,24 @@
 # XORR v2 verification
 
+## December 3 Solana verification
+
+| Check | Observation |
+| --- | --- |
+| PostgreSQL migrations | `cd server && npm run test:migrations` passed both real PostgreSQL cases. Applying and repeating migrations made `strategies.chain` and `price_observations` queryable. The suite also covers concurrent migrators. |
+| Local sign-in | A new public developer wallet connected to an isolated PostgreSQL database. The localnet RPC address had no listener. The Hono wallet route returned the connected localnet wallet. |
+| Mainnet read-only API | A real mainnet-configured process started with `XORR_ROLE=api XORR_JUDGE_MODE=1` and no delegate. `/livez` returned 200. `POST /trade/prepare` returned 503 and `Setup required: XORR_KEY_DELEGATE`. Guard tests covered mutations and batched RPC broadcasts. |
+| Server | 65 selected tests passed across trade primitives, Hono routes, judge restrictions, Jupiter quote units and co-signed order handling. |
+| Client | 156 Next workspace unit tests and 27 selected Expo trade/reconnect tests passed. |
+| Mainnet perps | Each venue passed open, close, TP/SL, USDC deposit and USDC withdrawal with RPC `simulateTransaction` on owner-specific unsigned bytes. The Phoenix position exposed no positive liquidation threshold. The displayed PnL and mark are observations at the time of the read. |
+| Jupiter Prediction | The authenticated local market and positions routes returned HTTP 451 without `PREDICT_REGION_SECRET` and a geolocating edge. Signing needs an eligible funded `PREDICT_TEST_OWNER` and `JUPITER_API_KEY` where required. A winner claim needs an owned winning position. |
+| Keeper settlement | The signed Hermes SOL price endpoint returned HTTP 401 without `PYTH_API_KEY`. Resolution and claim are BLOCKED. Publishing the 12-template keeper also requires `XORR_KEEPER_PUBLIC_KEY`, 0.5 devnet SOL and 600 devnet mUSDC. |
+| Release | The v2 demo URL, public repository for Spark, pitch URL, contact and registered team wallet remain with Nick. |
+
+The [perps ledger](../proof/perps-solana.json) records slots and compute units. Re-run with `cd server && npx tsx scripts/prove-perps-solana.ts /tmp/xorr-perps-replay.json` against a mainnet RPC. Defaults are public addresses from the recorded run. Public balances, book depth and open positions change. No signature is required for this replay.
+
+The [prediction ledger](../proof/predict-solana.json) records the fork genesis, receipts, balances and precise settlement blockers. The [screen audit](SCREENS-JUDGE.md) covers the two clients and viewport sizes. [Nick’s release requirements](../NICK.md)
+
+
 ## Dec 1 Solana Perps & PM verification
 
 Ran on `mono-proto` against disposable PostgreSQL databases, a local Solana validator and public venue services. The dashboard used its local developer sign-in. The counts below overlap because the root suite also collects server tests.
