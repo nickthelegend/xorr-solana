@@ -1,4 +1,12 @@
-# XORR Markets on a local fork (2026-11-29)
+# XORR Markets on a local fork
+
+## December 3 product replay
+
+On a fresh Agave 3.1.11 validator, we waited for a finalized slot above 4 before funding the disposable accounts. The keeper created a trade-path market, both buys settled and the venue book returned 18.503828 YES and 4.376637 NO. The product builder completed the LP deposit, full withdrawal and redemption. All three LP orders used the wallet-signed transaction that the Hono trade path prepares.
+
+The market-specific scan found one test trader, two swaps, 12 mUSDC of volume and 0.12 mUSDC in creator fees. The public keeper-template aggregate correctly returned zero verified markets. Resolution and winning claims remain **BLOCKED** on `PYTH_API_KEY`. The ledger includes the local genesis, wallet balances, full signatures and earlier unsuccessful attempts. [December 3 prediction ledger](../proof/predict-solana.json)
+
+## November 29 run
 
 What this proves: XORR's own pm-AMM markets can be traded through the server's
 devnet builder, the same code `POST /trade/prepare` runs for

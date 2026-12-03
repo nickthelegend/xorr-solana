@@ -2,19 +2,43 @@
   <img src="assets/brand/xorr-banner.png" width="820" alt="XORR. — A bot that trades your capital while you get on with your life." />
 </p>
 
-# xorr — an AI agent that trades tokenized stocks on Solana, inside a permission you can revoke
+# XORR · Solana perps and prediction markets
 
-**Built for [STOCKLANA](https://hackathons.solana.com/hackathons/stocklana).** Tokenized US stocks trade around the clock
-on Solana; nobody can watch a market all night. xorr lets an agent do it for you — without ever holding your money.
+Manage the risk on a leveraged position and trade YES or NO from one wallet. The v2 Expo and Next apps use the Hono executor for venue reads, order preparation and settlement. This local build is XORR’s entry for the Solana Perps and Prediction Markets hackathon. Submissions close **December 8, 2026 at 21:00 UTC**. [Event](docs/HACKATHON-SOLANA.md) · [Submission draft](docs/SUBMISSION.md) · [Film brief](docs/FILM-BRIEF.md)
 
-- **Live app:** https://app.xorr.finance — **Solana mainnet, real money.** Sign in with email, Google, X, GitHub
-  or a Solana wallet; bring your own SOL (fees) and USDC. Every transaction is on mainnet and on Solscan.
-- **Website:** https://xorr.finance
-- **Executor health:** https://executor-production-a672.up.railway.app/health
+## Trading proof
 
-## Dec 1 status for the Solana Perps & PM entry
+Both perps venues passed five independent unsigned mainnet simulations against public accounts. Phoenix open, close and TP/SL invoked Flight with an explicitly zero builder fee. The unsigned replay used a public registered builder. XORR attribution needs its own registered public authority in `XORR_PHOENIX_BUILDER`. The IDs below are SHA-256 hashes of unsigned transaction bytes. The replay records the RPC slot, compute units and invoked programs. The keeper used a local validator with the devnet pm-AMM program and test mUSDC. The screenshots use local developer sessions. No mainnet order was sent. [Perps results](docs/proof/perps-solana.json) · [Prediction results and balances](docs/proof/predict-solana.json)
 
-Local v2 passed the empty-Postgres migration test, all four Solana fork proofs and signed-in desktop layout checks. Mainnet trade receipts remain **BLOCKED** on funded venue accounts, a funded test wallet and `JUPITER_API_KEY`. Jupiter Prediction needs a geolocating edge with `PREDICT_REGION_SECRET`. The devnet keeper needs `XORR_KEEPER_PUBLIC_KEY`, `PYTH_API_KEY`, 0.5 devnet SOL and 600 devnet mUSDC for all 12 templates. Some live venue checks also need indexed/archival RPC capacity. The submission deadline is **Dec 8 at 21:00 UTC**. [Nick’s release checklist](docs/NICK.md) · [Test results](docs/v2/TESTING.md#dec-1-solana-perps--pm-verification)
+| Flow | Venue | Where proven | Signature or sim ID |
+| --- | --- | --- | --- |
+| Position book | Phoenix | Live mainnet read · 06:44:19 UTC | Read only |
+| Position book | Phoenix | Live mainnet read · 06:44:20 UTC | Read only |
+| Open | Phoenix | Mainnet simulation · slot 476874844 | `3dc0e157818c99684a15ecbb9811c7141dc6917865418f2c38dba4c3ac61ebd0` |
+| Close | Phoenix | Mainnet simulation · slot 476874853 | `4badc6f54f53136caab7eff64947f90144a83fd08122ec2af47f59b51b02c4f5` |
+| Take-profit and stop-loss | Phoenix | Mainnet simulation · slot 476874864 | `34b98a27aff7053248818d1cd207965ff8a8ea7082f4c64853f30e0a91fbeb92` |
+| Add collateral | Phoenix | Mainnet simulation · slot 476874873 | `400c2c020a80b06621a89569683e17e0281b45f78c11797aecaf7012ab17d244` |
+| Withdraw collateral | Phoenix | Mainnet simulation · slot 476874633 | `697a764701aa80e8a6fb4c9476177f333154dfe8f2fbeea43f17a419a8068270` |
+| Position book | Jupiter Perps | Live mainnet read · 06:44:31 UTC | Read only |
+| Open | Jupiter Perps | Mainnet simulation · slot 476866190 | `260bda239ed83063d0aadefa0cd1a0660a02df287d4625972eb0a6c187cc2e5c` |
+| Close | Jupiter Perps | Mainnet simulation · slot 476874639 | `5a6f8a94d4eb541e85771fde04663f4b5345832fda2bd0e21c4afbf6549a0bd6` |
+| Take-profit and stop-loss | Jupiter Perps | Mainnet simulation · slot 476874891 | `7c222de6bf9ce680e4d2ca7701c71f9aed3448e9f7b52af662b6c55f2a114516` |
+| Add collateral | Jupiter Perps | Mainnet simulation · slot 476874896 | `978c51bf7c453270855796a5f0b9bfc9d8600e54afa03b14ed355a9e81d4ef88` |
+| Withdraw collateral | Jupiter Perps | Mainnet simulation · slot 476874900 | `f0d96083a3e98f7a68f2d59cf6d52281884363080176df91a65e4aac356ac8d8` |
+| Keeper creates trade-path market | XORR Markets | Dec 3 · local pm-AMM fork · keeper | `6AxzMAqhcsBfGaF1U8pk3u5NogVD945S1PrzrL9duEz54Bnufb6R6YC7DT4Gr7nhxNAVzQF3oEZp6drwGMuK7gH` |
+| Buy YES | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `45Yxx2AZG1SdQ6WKfZfATdzGsd95956r45ua95DpoAdsSkmEJNMNBqWe6mLupRKMzrrYgXEsPrhAtM2M1wwB1eXg` |
+| Buy NO | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `5C5W2PsZq36a6xa1rkVpH81atKRRgY2NyoHE9akGjM6PWZFAVMQ6FVLiHsqjK8C1fKNegtVsNrV1AzDi2MLQJdiq` |
+| LP deposit | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `48T9vDvL56phBQHfw1StJTzEQn1d5vcdHkgZYBsGGGMTGhePcFwEhGasXHjQCMCvwdGTdJUWa5ov2RBsAi4mXMd7` |
+| LP withdrawal | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `3HDMaSXrmTcwQuVX5GAnftSArMLcMGxGTnU4p3kHbvAVmHW835DZRMUhbMqXpeHxeB4nQqfq2c5BDAd5S1p5dL3a` |
+| Redeem paired outcomes | XORR Markets | Dec 3 · local pm-AMM fork · product builder | `5FWCykCbNhbrgM5zyYX1fgdX2NUMP7oVvJdesGXeexUwk9HVexE8emuKVB2udXBgkYcLALByZCEvAUWyH6RBXX6e` |
+| Track YES and NO | XORR Markets | Local venue book · 18503828 micro-YES · 4376637 micro-NO | Read only |
+| Activity | XORR Markets | Local trade-path market · 1 wallet(s) · 2 swaps · 12.000000 mUSDC volume · 0.120000 mUSDC creator fees | Confirmed chain history |
+| Resolve and claim | XORR Markets | BLOCKED · PYTH_API_KEY | — |
+| Browse, buy YES/NO, track and claim | Jupiter Prediction | Local eligibility gate returned HTTP 451 | — |
+
+Oracle settlement and claims are **BLOCKED** on `PYTH_API_KEY`. Jupiter Prediction needs `PREDICT_REGION_SECRET`, a geolocating edge, an eligible caller, the venue credential `JUPITER_API_KEY` where required, and a funded `PREDICT_TEST_OWNER` with the inventory being tested. Launching all keeper templates requires `XORR_KEEPER_PUBLIC_KEY`, 0.5 devnet SOL and 600 devnet mUSDC. Live owner-signed receipts require an owner-controlled wallet with SOL and venue collateral. A judge-accessible v2 URL, a public v2 repository for Spark and the film and contact details are outstanding. [Nick’s checklist](docs/NICK.md) · [Verification](docs/v2/TESTING.md) · [Screen audit](docs/v2/SCREENS-JUDGE.md)
+
+The hosted Stocklana app described below is v1. Its production trades belong to the earlier release.
 
 ## Hosted on Solana mainnet
 

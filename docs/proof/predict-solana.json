@@ -1,0 +1,363 @@
+{
+  "checked": "2026-12-03",
+  "mainnetSends": 0,
+  "pmamm": {
+    "mainnetListingSource": "A public venue market, created independently of the XORR keeper.",
+    "mainnetBrowse": {
+      "market": "1hT4RUt8n2sawvHii5oKb1w2CuiYghenc5saioTFpHo",
+      "name": "SOL +5% by Dec 4 16:00 UTC",
+      "collateralMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "yesCents": 35.030000000000086,
+      "noCents": 64.9699999999999,
+      "resolved": false
+    },
+    "fork": {
+      "network": {
+        "kind": "solana-test-validator local fork (pm-AMM program cloned from devnet, mUSDC mint with a local mint authority)",
+        "rpc": "http://127.0.0.1:19890",
+        "genesis": "ACuFswCDWhoGdXHEAGEB7TrKeXxxnKNQk8cKwnsvJomk",
+        "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+        "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+        "solanaCoreVersion": "3.1.11",
+        "startedAt": "2026-12-03T06:54:28.080Z",
+        "finishedAt": "2026-12-03T06:54:39.091Z"
+      },
+      "result": "partial: see blocked",
+      "receipts": [
+        {
+          "step": "create",
+          "signature": "6AxzMAqhcsBfGaF1U8pk3u5NogVD945S1PrzrL9duEz54Bnufb6R6YC7DT4Gr7nhxNAVzQF3oEZp6drwGMuK7gH",
+          "at": "2026-12-03T06:54:36.317Z",
+          "market": "6RczifNSV1GhSx4nSYGyDDXuvF4oHr72YrHRaxdGzyvY"
+        },
+        {
+          "step": "trade-yes",
+          "signature": "45Yxx2AZG1SdQ6WKfZfATdzGsd95956r45ua95DpoAdsSkmEJNMNBqWe6mLupRKMzrrYgXEsPrhAtM2M1wwB1eXg",
+          "slot": 58,
+          "transport": "rpc",
+          "cluster": "devnet",
+          "balanceBefore": {
+            "sol": 2,
+            "musdcRaw": "100000000",
+            "yesRaw": "0",
+            "noRaw": "0"
+          },
+          "balanceAfter": {
+            "sol": 1.99387716,
+            "musdcRaw": "90000000",
+            "yesRaw": "18503828",
+            "noRaw": "0"
+          },
+          "at": "2026-12-03T06:54:36.584Z",
+          "name": "buy YES 10 mUSDC"
+        },
+        {
+          "step": "trade-no",
+          "signature": "5C5W2PsZq36a6xa1rkVpH81atKRRgY2NyoHE9akGjM6PWZFAVMQ6FVLiHsqjK8C1fKNegtVsNrV1AzDi2MLQJdiq",
+          "slot": 59,
+          "transport": "rpc",
+          "cluster": "devnet",
+          "balanceBefore": {
+            "sol": 1.99387716,
+            "musdcRaw": "90000000",
+            "yesRaw": "18503828",
+            "noRaw": "0"
+          },
+          "balanceAfter": {
+            "sol": 1.99387216,
+            "musdcRaw": "88000000",
+            "yesRaw": "18503828",
+            "noRaw": "4376637"
+          },
+          "at": "2026-12-03T06:54:37.099Z",
+          "name": "buy NO 2 mUSDC"
+        },
+        {
+          "step": "holdings",
+          "at": "2026-12-03T06:54:37.107Z",
+          "market": "6RczifNSV1GhSx4nSYGyDDXuvF4oHr72YrHRaxdGzyvY",
+          "owner": "6ST4G9KhSVA9qTdRbaVUcp8WogA4kV6j4h2wJoq7VMec",
+          "yesRaw": "18503828",
+          "noRaw": "4376637",
+          "claimableUsdcRaw": "0"
+        },
+        {
+          "step": "lp-deposit",
+          "signature": "48T9vDvL56phBQHfw1StJTzEQn1d5vcdHkgZYBsGGGMTGhePcFwEhGasXHjQCMCvwdGTdJUWa5ov2RBsAi4mXMd7",
+          "balanceBefore": {
+            "sol": 2,
+            "musdcRaw": "50000000",
+            "yesRaw": "0",
+            "noRaw": "0"
+          },
+          "balanceAfter": {
+            "sol": 1.99401636,
+            "musdcRaw": "30000000",
+            "yesRaw": "0",
+            "noRaw": "0"
+          },
+          "sharesRaw": "4945699559134235376390",
+          "at": "2026-12-03T06:54:37.508Z"
+        },
+        {
+          "step": "lp-withdraw",
+          "signature": "3HDMaSXrmTcwQuVX5GAnftSArMLcMGxGTnU4p3kHbvAVmHW835DZRMUhbMqXpeHxeB4nQqfq2c5BDAd5S1p5dL3a",
+          "balanceBefore": {
+            "sol": 1.99401636,
+            "musdcRaw": "30000000",
+            "yesRaw": "0",
+            "noRaw": "0"
+          },
+          "balanceAfter": {
+            "sol": 1.99591144,
+            "musdcRaw": "30000000",
+            "yesRaw": "19999999",
+            "noRaw": "19999999"
+          },
+          "sharesBurnedRaw": "4945699559134235376390",
+          "sharesLeftRaw": "0",
+          "at": "2026-12-03T06:54:38.021Z"
+        },
+        {
+          "step": "lp-redeem-pair",
+          "signature": "5FWCykCbNhbrgM5zyYX1fgdX2NUMP7oVvJdesGXeexUwk9HVexE8emuKVB2udXBgkYcLALByZCEvAUWyH6RBXX6e",
+          "balanceBefore": {
+            "sol": 1.99591144,
+            "musdcRaw": "30000000",
+            "yesRaw": "19999999",
+            "noRaw": "19999999"
+          },
+          "balanceAfter": {
+            "sol": 1.99590644,
+            "musdcRaw": "49999999",
+            "yesRaw": "0",
+            "noRaw": "0"
+          },
+          "pairsRaw": "19999999",
+          "at": "2026-12-03T06:54:38.536Z"
+        },
+        {
+          "step": "refuse-foreign",
+          "signature": "LJJymxHMRNTs4vHN7jxY63Y8S6Qbfj1kpeq1T1nCy4i2rousqtHJzGfLy98pDKDGWWKQ57sCk9wx3XryRFQxcBF",
+          "at": "2026-12-03T06:54:39.054Z",
+          "market": "EdRvo743MpdPC1cXbyqFSvoAim8TeXVT9Zg31Nomz46p",
+          "refusal": "Devnet trading is limited to XORR Markets"
+        },
+        {
+          "step": "reads",
+          "at": "2026-12-03T06:54:39.091Z",
+          "ours": {
+            "creator": "EAuG74yitU3DBgexcAa7kAocys2Mnbe2kLh4sntNcxMN",
+            "markets": []
+          },
+          "stats": {
+            "complete": true,
+            "markets": 0,
+            "uniqueTraderWallets": 0,
+            "swaps": 0,
+            "volumeUsdc": "0.000000",
+            "creatorFeesUsdc": "0.000000",
+            "units": "devnet mUSDC, 6 decimals"
+          },
+          "thisMarketHistory": {
+            "complete": true,
+            "uniqueTraderWallets": 1,
+            "swaps": 2,
+            "volumeUsdc": "12.000000",
+            "creatorFeesUsdc": "0.120000",
+            "perMarket": [
+              {
+                "market": "6RczifNSV1GhSx4nSYGyDDXuvF4oHr72YrHRaxdGzyvY",
+                "uniqueTraderWallets": 1,
+                "swaps": 2,
+                "volumeUsdc": "12.000000",
+                "creatorFeesUsdc": "0.120000",
+                "creationFound": true
+              }
+            ]
+          },
+          "marketState": {
+            "resolved": false,
+            "winningSide": 0,
+            "endTs": 1796281201
+          }
+        }
+      ],
+      "error": null,
+      "blocked": [
+        "Oracle market creation: Setup required: PYTH_API_KEY. The keeper strikes every XORR template from a signed Pyth price; without it this run creates a trade-path market whose name says it has no oracle.",
+        "Resolution and claim: Setup required: PYTH_API_KEY (keeper resolveOne needs the exact-time signed Hermes update)."
+      ],
+      "startup": "Waited for finalized slot 5 or later before funding this local validator."
+    },
+    "earlierRun": {
+      "date": "2026-11-29",
+      "file": "xorr-markets-fork.json",
+      "method": "The older LP steps used the SDK directly. Their receipts do not verify the new product LP builder."
+    },
+    "resolve": {
+      "status": "BLOCKED",
+      "need": "PYTH_API_KEY",
+      "anonymousHermesHttpStatus": 401
+    },
+    "claim": {
+      "status": "BLOCKED",
+      "need": "PYTH_API_KEY",
+      "reason": "No signed expiry observation or resolved winning holding on this fork."
+    },
+    "otherAttempts": [
+      {
+        "network": {
+          "kind": "solana-test-validator local fork (pm-AMM program cloned from devnet, mUSDC mint with a local mint authority)",
+          "rpc": "http://127.0.0.1:19890",
+          "genesis": "934t4vPJUhynWcN1d47yQfXKsrdMgApBD8TfhpHTE5sQ",
+          "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+          "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+          "solanaCoreVersion": "3.1.11",
+          "startedAt": "2026-12-03T06:14:21.841Z",
+          "finishedAt": "2026-12-03T06:14:39.201Z"
+        },
+        "result": "failed",
+        "error": "Trade reverted on chain: {\"InstructionError\":[5,\"ProgramFailedToComplete\"]}",
+        "receipts": [
+          {
+            "step": "create",
+            "signature": "5ZvMyoMcyH8apn6Tqy91o8cDWXLJq8Wq3bSfRX47vAc9LWBiU9qPP7dxdxusgB8cDYCcPAtr8WYoWFeLpnqqciTe",
+            "at": "2026-12-03T06:14:31.124Z",
+            "market": "HhLB9MX8kB529DMYm9Eb5utMjjzAffYqnv6iZ4nHAKga"
+          },
+          {
+            "step": "trade-yes",
+            "signature": "44oeVBrNFbs6HUotVjx1zeE1uo2kVZyvKmo8Q155Z4kAfDGF86G7kjK8qz3hkGN4kL1LmSrKj4pRh1n5rcsbmXBE",
+            "slot": 34,
+            "transport": "rpc",
+            "cluster": "devnet",
+            "balanceBefore": {
+              "sol": 2,
+              "musdcRaw": "100000000",
+              "yesRaw": "0",
+              "noRaw": "0"
+            },
+            "balanceAfter": {
+              "sol": 1.99387716,
+              "musdcRaw": "90000000",
+              "yesRaw": "18494724",
+              "noRaw": "0"
+            },
+            "at": "2026-12-03T06:14:37.619Z",
+            "name": "buy YES 10 mUSDC"
+          },
+          {
+            "step": "trade-no",
+            "signature": "2m8C4FViCucMD8N46JGufzL9NBArsqD9KYuAA2HUmb4wbo2ELSxYFvL4zRFcjHjNcDb6woN2vLGFXXx94BxJcEi8",
+            "slot": 35,
+            "transport": "rpc",
+            "cluster": "devnet",
+            "balanceBefore": {
+              "sol": 1.99387716,
+              "musdcRaw": "90000000",
+              "yesRaw": "18494724",
+              "noRaw": "0"
+            },
+            "balanceAfter": {
+              "sol": 1.99387216,
+              "musdcRaw": "88000000",
+              "yesRaw": "18494724",
+              "noRaw": "4381120"
+            },
+            "at": "2026-12-03T06:14:38.143Z",
+            "name": "buy NO 2 mUSDC"
+          },
+          {
+            "step": "lp-deposit",
+            "signature": "32NVBy9RcXTKm2NJ7aN9qguQvtBUsvj6EbgxMCCH6a6xteK3CoKeWtwpkf9cGPnTrPcaffM3ffcQdWXK9TfbfA7H",
+            "balanceBefore": {
+              "sol": 2,
+              "musdcRaw": "50000000",
+              "yesRaw": "0",
+              "noRaw": "0"
+            },
+            "balanceAfter": {
+              "sol": 1.99401636,
+              "musdcRaw": "30000000",
+              "yesRaw": "0",
+              "noRaw": "0"
+            },
+            "sharesRaw": "4986038315720951764198",
+            "at": "2026-12-03T06:14:38.675Z"
+          }
+        ]
+      },
+      {
+        "network": {
+          "kind": "solana-test-validator local fork (pm-AMM program cloned from devnet, mUSDC mint with a local mint authority)",
+          "rpc": "http://127.0.0.1:19890",
+          "genesis": "FTAuJdHqtFoRJVGw5YhhAiAx2CXjNW2sZ5uy2bW3HAvR",
+          "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+          "collateralMint": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+          "solanaCoreVersion": "3.1.11",
+          "startedAt": "2026-12-03T06:46:55.774Z",
+          "finishedAt": "2026-12-03T06:48:04.069Z"
+        },
+        "result": "failed",
+        "error": "Trade confirmation pending for 66YdNVbg1x6bUP5fJjTqDw9muGqz8fQ8yp9hR17pgAfVQJNmexFaCKcydwdFe4W56APoGckMudEegcw7prkfZ4xe; check this signature before retrying",
+        "receipts": [
+          {
+            "step": "create",
+            "signature": "mCB248ojnMqytGkqjnbazLt5deGT6aBCAcCi3Hj2Hp7hWNPr9CcEmnJw6nHqxZfPdCd3cznGKbQUtEfLbqJYFd4",
+            "at": "2026-12-03T06:47:04.020Z",
+            "market": "3X5msCDZxUegY8byYErihrWHBVRAKpQpA746SsVzFHCY"
+          },
+          {
+            "step": "unconfirmed-or-failed-order",
+            "signature": "66YdNVbg1x6bUP5fJjTqDw9muGqz8fQ8yp9hR17pgAfVQJNmexFaCKcydwdFe4W56APoGckMudEegcw7prkfZ4xe",
+            "slot": null,
+            "at": "2026-12-03T06:48:04.068Z",
+            "name": "buy YES 10 mUSDC",
+            "computeLimit": 1400000,
+            "error": "Trade confirmation pending for 66YdNVbg1x6bUP5fJjTqDw9muGqz8fQ8yp9hR17pgAfVQJNmexFaCKcydwdFe4W56APoGckMudEegcw7prkfZ4xe; check this signature before retrying",
+            "logs": []
+          }
+        ]
+      }
+    ]
+  },
+  "jupiterPrediction": {
+    "compliance": {
+      "country": null,
+      "allowed": false,
+      "httpStatus": 200
+    },
+    "browse": {
+      "status": "BLOCKED",
+      "httpStatus": 451,
+      "need": "PREDICT_REGION_SECRET and geolocating edge with an eligible caller"
+    },
+    "positions": {
+      "status": "BLOCKED",
+      "httpStatus": 451
+    },
+    "buyYES": {
+      "status": "BLOCKED",
+      "needs": [
+        "verified eligible region",
+        "venue eligibility acceptance",
+        "JUPITER_API_KEY if required by the upstream",
+        "PREDICT_TEST_OWNER with SOL and USDC"
+      ]
+    },
+    "buyNO": {
+      "status": "BLOCKED",
+      "sameRequirementsAs": "buyYES"
+    },
+    "claim": {
+      "status": "BLOCKED",
+      "needs": [
+        "verified eligible region",
+        "venue eligibility acceptance",
+        "claimable winning Jupiter position owned by PREDICT_TEST_OWNER",
+        "SOL for fees"
+      ]
+    }
+  }
+}
