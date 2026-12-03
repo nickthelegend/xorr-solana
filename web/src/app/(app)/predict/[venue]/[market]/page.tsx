@@ -378,10 +378,10 @@ function Detail() {
                     </Link>
                     <span className="num w-12 text-right text-[16px] font-semibold">{o.yes == null ? "—" : `${Math.round(o.yes)}%`}</span>
                     <div className="hidden gap-1.5 sm:flex">
-                      <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}?side=yes`} className="flex h-9 w-[92px] items-center justify-center rounded-lg bg-up/[0.12] text-[12px] font-semibold text-up hover:bg-up hover:text-black">
+                      <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}?side=yes`} className="flex h-9 w-[92px] items-center justify-center rounded-lg bg-select text-[12px] font-semibold text-ink hover:bg-btn hover:text-btn-ink">
                         Yes {cents(o.yes)}
                       </Link>
-                      <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}?side=no`} className="flex h-9 w-[92px] items-center justify-center rounded-lg bg-down/[0.12] text-[12px] font-semibold text-down hover:bg-down hover:text-white">
+                      <Link href={`/predict/${venue}/${encodeURIComponent(o.market)}?side=no`} className="flex h-9 w-[92px] items-center justify-center rounded-lg bg-raise text-[12px] font-semibold text-ink hover:bg-select">
                         No {cents(o.no)}
                       </Link>
                     </div>
@@ -478,7 +478,7 @@ function Detail() {
                 onClick={() => setSide(s)}
                 className={cx(
                   "h-12 rounded-xl text-[14px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-lavender",
-                  side === s ? (s === "yes" ? "bg-up text-black" : "bg-down text-white") : "bg-raise text-ink-2 hover:text-ink",
+                  side === s ? (s === "yes" ? "bg-btn text-btn-ink" : "bg-select text-ink") : "bg-raise text-ink-2 hover:text-ink",
                 )}
               >
                 {s === "yes" ? yesName : noName} {cents(s === "yes" ? d?.yes : d?.no)}
@@ -530,7 +530,7 @@ function Detail() {
                 To win
                 <InfoTip label="About this estimate" align="left">At today&apos;s price, before fees. The fill can move up to 1%.</InfoTip>
               </dt>
-              <dd className="num text-[20px] font-semibold text-up">{shares ? `$${shares.toFixed(2)}` : "—"}</dd>
+              <dd className="num text-[20px] font-semibold text-ink">{shares ? `$${shares.toFixed(2)}` : "—"}</dd>
             </div>
           </dl>
           <div className="rounded-xl border border-line bg-white/[0.02] p-3 text-[11px] leading-relaxed text-mute">
@@ -553,8 +553,8 @@ function Detail() {
           <p className="flex justify-center text-center text-[11px] text-faint">{blocked ?? <InfoTip label="How signing works">You sign the order in your wallet.</InfoTip>}</p>
           {problem && <div className="pop-in rounded-xl border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
           {outcome && (
-            <div className="pop-in flex items-center gap-3 rounded-xl border border-up/30 bg-up/5 px-3 py-2 text-[12px] text-up">
-              <img src="/art/scenes/filled.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+            <div className={cx("pop-in flex items-center gap-3 rounded-xl px-3 py-2 text-[12px]", outcome.kind === "landed" ? "bg-up/5 text-up" : "bg-panel text-ink")}>
+              {outcome.kind === "landed" && <img src="/art/scenes/filled.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />}
               {outcome.kind === "landed" ? (
                 <a href={`https://solscan.io/tx/${outcome.signature}${devnetPreview ? "?cluster=devnet" : ""}`} target="_blank" rel="noreferrer" className="hover:underline">
                   Confirmed {shortAddress(outcome.signature, 6)}
@@ -574,7 +574,7 @@ function Detail() {
               key={s}
               href="#ticket"
               onClick={() => setSide(s)}
-              className={cx("flex h-11 items-center justify-center rounded-xl text-[14px] font-semibold", s === "yes" ? "bg-up text-black" : "bg-down text-white")}
+              className={cx("flex h-11 items-center justify-center rounded-xl text-[14px] font-semibold", s === "yes" ? "bg-btn text-btn-ink" : "bg-select text-ink")}
             >
               Buy {s === "yes" ? yesName : noName} {cents(s === "yes" ? d.yes : d.no)}
             </a>
