@@ -1,0 +1,182 @@
+[
+  {
+    "file": "signin-375.jpg",
+    "key": "signin",
+    "route": "http://127.0.0.1:18734/welcome",
+    "path": "/welcome",
+    "width": 375,
+    "overflow": 0,
+    "body": "ORR\nSkip\nYour agent trades for you.\nOn Solana, around the clock.\nInside limits you sign.\nOne tap stops it.\nCopy strategies with receipts.\nLive records and a luck check.\nEvery market in one app.\nStocks, perps, predictions and memes.\nNext\nI have an account\nDeveloper sign-in\nBrowse markets first\nBy continuing you agree to the \nTerms\n and \nPrivacy Policy\nCan’t reach XORR · Trying again in 14s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "perps-375.jpg",
+    "key": "perps",
+    "route": "/trade?kind=perps",
+    "path": "/trade",
+    "width": 375,
+    "overflow": 0,
+    "body": "Stocks\nPerps\nPredict\nMemes\nAll\nMajors\nMemes\nStocks\nMajors\nAdrena, Velocity, GMTrade didn’t answer\nRetry\nMarket\nPrice · 24h\nPull down to search\nHold to search\nSOL\n25×\n+1\n5 venues\n$68.09\n−5.9%\nBTC\n40×\n+1\n5 venues\n$56,929\n−4.8%\nETH\n25×\n+1\n5 venues\n$1,590\n−4.6%\nJUP\n10×\n2 venues\n$0.2227\n−7.6%\nWIF\n5×\nPacifica\n$0.1353\n−1.4%\nHYPE\n10×\n4 venues\n$61.54\n−7.7%\nXRP\n15×\n4 venues\n$0.9050\n−4.3%\nDOGE\n10×\n3 venues\n$0.0561\n−5.6%\nSUI\n10×\n2 venues\n$0.6339\n−5.2%\nNVDA\n20×\n3 venues\n$151.49\n−1.4%\nTSLA\n20×\n3 venues\n$424.73\n+1.6%\nAAPL\n20×\n2 venues\n$350.91\n−0.5%\nXAU\n10×\nPacifica\n$3,650\n—\nZEC\n10×\n4 venues\n$736.63\n−7.7%\nPUMP\n10×\n4 venues\n$0.0027\n−6.8%\nNEAR\n10×\n4 venues\n$3.07\n−1.2%\nLIT\n5×\n4 venues\n$2.58\n−9.9%\nTAO\n5×\n3 venues\n$174.10\n−3.8%\nMSTR\n10×\n3 venues\n$78.89\n−5.3%\nQQQ\n20×\n3 venues\n$668.71\n+0.8%\nMore markets\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "ticket-375.jpg",
+    "key": "ticket",
+    "route": "/perp/SOL",
+    "path": "/not-here",
+    "width": 375,
+    "overflow": 0,
+    "body": "Not on Solana\nNot on this network\nThat screen is unavailable on Solana. Open Trade to browse the supported markets.\nTrade xStocks\nGo to your wallet\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "position-375.jpg",
+    "key": "position",
+    "route": "/position/SOL?kind=perp&venue=jupperps&owner=H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+    "path": "/position/SOL",
+    "width": 375,
+    "overflow": 0,
+    "body": "SOL-PERP\nJupiter Perps\nH7hxpC…xWAe\nSign in to see this.\nSign in\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "setup-375.jpg",
+    "key": "setup",
+    "route": "/perps-setup?venue=phoenix&market=SOL",
+    "path": "/perps-setup",
+    "width": 375,
+    "overflow": 0,
+    "body": "Set up Phoenix\nSign in to set up a venue for your wallet.\nSign in\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "predict-375.jpg",
+    "key": "predict",
+    "route": "/trade?kind=predict",
+    "path": "/trade",
+    "width": 375,
+    "overflow": 0,
+    "body": "Stocks\nPerps\nPredict\nMemes\nAll\nPolitics\nSports\nCrypto\nCulture\nHourly\nWorld\npm-AMM\ni\nPull down to search\nHold to search\nMarkets didn’t load\nRetry\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "predict-market-375.jpg",
+    "key": "predict-market",
+    "route": "/predict/8Znv6JTRt1QXaXKtL7K18o7ks122q93uNMm8eyjxoCJx?venue=pmamm&cluster=devnet",
+    "path": "/venue-market",
+    "width": 375,
+    "overflow": 0,
+    "body": "This market didn’t load\nRetry\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "stats-375.jpg",
+    "key": "stats",
+    "route": "/predict/stats",
+    "path": "/stats",
+    "width": 375,
+    "overflow": 0,
+    "body": "Market activity\nPublic on-chain activity for XORR’s pm-AMM markets, read from Solana and nothing else.\nMainnet\nDevnet preview\nMainnet activity only\nMarket creation on mainnet is not live yet: it waits on a funded creator wallet.\nMainnet market creation waits on a funded creator wallet and the owner’s approval (XORR_MARKETS_MAINNET_CREATOR).\nRefresh chain stats\nVerify\nSource JSON\nWhat this page reads, as served\nHow this is measured\nThe server verifies XORR’s dedicated creator, collateral and deterministic template PDAs, then scans successful on-chain instructions and actual SPL transfers. No analytics, database totals or keeper journal counts are added. Missing creator setup or RPC history never becomes zero traction.\nOpen XORR Predict",
+    "errors": []
+  },
+  {
+    "file": "agent-375.jpg",
+    "key": "agent",
+    "route": "/bot",
+    "path": "/welcome",
+    "width": 375,
+    "overflow": 0,
+    "body": "ORR\nSkip\nYour agent trades for you.\nOn Solana, around the clock.\nInside limits you sign.\nOne tap stops it.\nCopy strategies with receipts.\nLive records and a luck check.\nEvery market in one app.\nStocks, perps, predictions and memes.\nNext\nI have an account\nDeveloper sign-in\nBrowse markets first\nBy continuing you agree to the \nTerms\n and \nPrivacy Policy\nMomentum Scout\nEarnings Desk\nYield Keeper\nDrawdown Guard\nNew agent\nSign in to talk to your agents.\nSign in\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "signin-1440.jpg",
+    "key": "signin",
+    "route": "http://127.0.0.1:18734/welcome",
+    "path": "/welcome",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nORR\nSkip\nYour agent trades for you.\nOn Solana, around the clock.\nInside limits you sign.\nOne tap stops it.\nCopy strategies with receipts.\nLive records and a luck check.\nEvery market in one app.\n",
+    "errors": []
+  },
+  {
+    "file": "perps-1440.jpg",
+    "key": "perps",
+    "route": "/trade?kind=perps",
+    "path": "/trade",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nStocks\nPerps\nPredict\nMemes\nAll\nMajors\nMemes\nStocks\nMajors\nAdrena, Velocity, GMTrade didn’t answer\nRetry\nMarket\nPrice · 24h\nPull down to search\nHold to search\nSOL\n25×\n+1\n5 venues\n$67.88\n−6.1%\nBTC",
+    "errors": []
+  },
+  {
+    "file": "ticket-1440.jpg",
+    "key": "ticket",
+    "route": "/perp/SOL",
+    "path": "/not-here",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nNot on Solana\nNot on this network\nThat screen is unavailable on Solana. Open Trade to browse the supported markets.\nTrade xStocks\nGo to your wallet\nCan’t reach XORR · Trying again in 5s · offlin",
+    "errors": []
+  },
+  {
+    "file": "position-1440.jpg",
+    "key": "position",
+    "route": "/position/SOL?kind=perp&venue=jupperps&owner=H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+    "path": "/position/SOL",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nSOL-PERP\nJupiter Perps\nH7hxpC…xWAe\nSign in to see this.\nSign in\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "setup-1440.jpg",
+    "key": "setup",
+    "route": "/perps-setup?venue=phoenix&market=SOL",
+    "path": "/perps-setup",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nSet up Phoenix\nSign in to set up a venue for your wallet.\nSign in\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "predict-1440.jpg",
+    "key": "predict",
+    "route": "/trade?kind=predict",
+    "path": "/trade",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nStocks\nPerps\nPredict\nMemes\nAll\nPolitics\nSports\nCrypto\nCulture\nHourly\nWorld\npm-AMM\ni\nPull down to search\nHold to search\nMarkets didn’t load\nRetry\nCan’t reach XORR · Trying again in 5s · offline j",
+    "errors": []
+  },
+  {
+    "file": "predict-market-1440.jpg",
+    "key": "predict-market",
+    "route": "/predict/8Znv6JTRt1QXaXKtL7K18o7ks122q93uNMm8eyjxoCJx?venue=pmamm&cluster=devnet",
+    "path": "/venue-market",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nThis market didn’t load\nRetry\nCan’t reach XORR · Trying again in 5s · offline just now\nTry now",
+    "errors": []
+  },
+  {
+    "file": "stats-1440.jpg",
+    "key": "stats",
+    "route": "/predict/stats",
+    "path": "/stats",
+    "width": 1440,
+    "overflow": 0,
+    "body": "Predict\nXORR market activity\nPublic on-chain activity for XORR’s pm-AMM markets.\nMainnet\nDevnet preview\nRefresh\nMainnet activity only. Market creation is BLOCKED until Nick approves and funds a creator wallet.\nChain stats unavailable\nSetup required: XORR_MARKETS_MAINNET_CREATOR; BLOCKED: Nick must fund a creator wallet and explicitly approve mainnet\nTry again",
+    "errors": []
+  },
+  {
+    "file": "agent-1440.jpg",
+    "key": "agent",
+    "route": "/bot",
+    "path": "/welcome",
+    "width": 1440,
+    "overflow": 0,
+    "body": "XORR\nStocks, perps, memes and predictions. One wallet, one screen.\nXORR is a Solana trading app. Trade from the terminal, follow your crew's calls, and ask the agent what is moving.\nOne terminal for every market\nTokenized US stocks through Jupiter, perps on SOL, BTC, ETH and HYPE across venues, memecoins and prediction markets.\nCrews that trade together\nCallers post a trade; members copy it from their own wallets, and every copy is recorded with its signature.\nAn agent that reads, not guesses\nAsk about anything you hold or watch. Live quote cards appear under the names it mentions; it never writes a number itself.\nYour keys sign every order\nEach trade is prepared, reviewed and signed in your own wallet. Nothing moves without you.\nSolana Localnet\nORR\nSkip\nYour agent trades for you.\nOn Solana, around the clock.\nInside limits you sign.\nOne tap stops it.\nCopy strategies with receipts.\nLive records and a luck check.\nEvery market in one app.\n",
+    "errors": []
+  }
+]
