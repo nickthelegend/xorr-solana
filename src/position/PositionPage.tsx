@@ -188,9 +188,7 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
   const open = v.status === 'open';
   const perp = v.side !== null;
   const roi = roiOf(v);
-  const tone = v.pnlUsd == null ? colors.ink : v.pnlUsd >= 0 ? colors.up : colors.down;
-  const sideCol = v.side === 'long' ? colors.up : v.side === 'short' ? colors.down : colors.ink;
-  const sideBg = v.side === 'long' ? colors.upBg : v.side === 'short' ? colors.downBg : colors.control;
+  const tone = v.pnlUsd == null || v.pnlUsd === 0 ? colors.ink : v.pnlUsd > 0 ? colors.up : colors.down;
   const lev = v.leverage != null ? `${Math.round(v.leverage * 10) / 10}×` : v.cross ? 'cross' : null;
   const sideText = perp ? [v.side === 'long' ? 'Long' : 'Short', lev].filter(Boolean).join(' ') : v.status === 'closed' ? 'Sold' : 'Bought';
   const asset: Asset = {
@@ -234,7 +232,7 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
     <>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: space.gutter, paddingBottom: space.s30, gap: space.s12 }}>
         {/* The result: what it made or lost, and on what. */}
-        <Panel padding={space.s16} style={{ backgroundColor: v.pnlUsd == null ? colors.surfaceAlt : v.pnlUsd >= 0 ? colors.upBg : colors.downBg }}>
+        <Panel padding={space.s16} style={{ backgroundColor: v.pnlUsd == null || v.pnlUsd === 0 ? colors.surfaceAlt : v.pnlUsd > 0 ? colors.upBg : colors.downBg }}>
           {/* The agent's reaction in the corner, as Clashy's trade page has its sticker (2026-11-19 ChatGPT scenes). */}
           {v.pnlUsd != null && v.pnlUsd !== 0 ? (
             <Image
@@ -245,8 +243,8 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
             />
           ) : null}
           <View style={{ flexDirection: 'row', gap: space.s8 }}>
-            <Tag text={sideText} color={sideCol} bg={sideBg} />
-            <Tag text={open ? 'Open' : v.status === 'closed' ? 'Closed' : 'Filled'} color={colors.ink} bg={colors.control} dot={open ? colors.up : undefined} />
+            <Tag text={sideText} color={colors.ink} bg={colors.control} />
+            <Tag text={open ? 'Open' : v.status === 'closed' ? 'Closed' : 'Filled'} color={colors.ink} bg={colors.control} dot={open ? colors.accent : undefined} />
           </View>
           <Text variant="meta" style={{ marginTop: space.s14 }}>
             {heading}
@@ -303,7 +301,7 @@ function Body({ view: v, mine }: { view: PositionView; mine: boolean }) {
             <PanelRow
               label="Leverage"
               value={v.leverage != null ? `${Math.round(v.leverage * 10) / 10}× ${v.side}` : v.cross ? 'Cross' : 'Not reported'}
-              tone={v.leverage != null ? (v.side === 'long' ? 'up' : 'down') : 'muted'}
+              tone={v.leverage != null ? 'ink' : 'muted'}
             />
           ) : null}
           {open && perp ? (
@@ -423,9 +421,9 @@ function ChartPanel({ v }: { v: PositionView }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s14, marginTop: space.s10 }}>
             {v.entry != null ? <Key color={colors.accent} text={`Entry ${price(v.entry)}`} /> : null}
             {v.exit != null ? (
-              <Key color={v.pnlUsd == null ? colors.ink : v.pnlUsd >= 0 ? colors.up : colors.down} text={`Exit ${price(v.exit)}`} />
+              <Key color={v.pnlUsd == null || v.pnlUsd === 0 ? colors.ink : v.pnlUsd > 0 ? colors.up : colors.down} text={`Exit ${price(v.exit)}`} />
             ) : v.mark != null ? (
-              <Key color={v.pnlUsd == null ? colors.ink : v.pnlUsd >= 0 ? colors.up : colors.down} text={`Now ${price(v.mark)}`} />
+              <Key color={v.pnlUsd == null || v.pnlUsd === 0 ? colors.ink : v.pnlUsd > 0 ? colors.up : colors.down} text={`Now ${price(v.mark)}`} />
             ) : null}
             {v.status === 'open' && v.liq != null ? <Key color={colors.down} text={`Liq. ${price(v.liq)}`} /> : null}
           </View>
