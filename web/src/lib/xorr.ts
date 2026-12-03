@@ -126,7 +126,7 @@ export const xorr = {
     ),
   send: (tradeId: string, transaction: string) => api.post<T.Receipt>("/trade/send", { tradeId, transaction }),
   sendCosigned: (tradeId: string, transaction: string) =>
-    api.post<Partial<T.Receipt> & { signature?: string; status?: string }>("/trade/cosigned/send", { tradeId, transaction }),
+    api.post<Partial<T.Receipt> & { signature?: string; status?: string; message?: string }>("/trade/cosigned/send", { tradeId, transaction }),
   sendMessage: (tradeId: string, signature: string) =>
     api.post<{ status: string; venue: string; clientOrderId: string; orderId?: string | null; message: string }>(
       "/trade/message/send",

@@ -19,6 +19,7 @@ import { Empty, Failure, Skeleton, TokenAvatar, cx } from "@/components/ui";
 import { social } from "@/components/social/api";
 import { Lost, Page, PersonAvatar, Pill, PillLink, BackButton, rise } from "@/components/social/parts";
 import { PositionChart } from "@/components/social/PositionChart";
+import { PositionActions } from "@/components/PositionActions";
 import { useAuth } from "@/lib/auth";
 import { pct, price, shortAddress, signedUsd, units, usd } from "@/lib/format";
 import { chartDays, fromFill, fromVenue, heldFor, holdWindow, liqDistance, parsePositionPath, personName, roiOf, type PositionView, type Profile } from "@/lib/social";
@@ -46,7 +47,11 @@ function PositionInner() {
   const venueLabel = (id: string) => venues.data?.venues.find((v) => v.id === id)?.label ?? id;
 
   const market = fillMode ? fill.data?.market : path?.kind === "venue" ? path.market : undefined;
-  const raw = book.data?.positions.find((p) => p.market === market && (!side || p.side.toLowerCase() === side.toLowerCase()));
+  const matches = book.data?.positions.filter((p) => p.market === market
+    && (!search.has("position") || (p.positionPubkey ?? p.position ?? p.publicKey) === search.get("position"))
+    && (!search.has("sub") || String(p.subaccountIndex) === search.get("sub"))
+    && (!side || p.side.toLowerCase() === side.toLowerCase()));
+  const raw = matches?.length === 1 ? matches[0] : undefined;
   const view: PositionView | null = useMemo(() => {
     if (fillMode) {
       if (!fill.data) return null;
@@ -91,7 +96,7 @@ function PositionInner() {
           action={{ label: base ? `Trade ${base}` : "Discover", href: base ? `/m/perps/${encodeURIComponent(base)}` : "/" }}
         />
       ) : (
-        <Body v={view} mine={mine} venueLabel={venueLabel(view.venue)} />
+        <Body v={view} reload={book.reload} mine={mine} venueLabel={venueLabel(view.venue)} />
       )}
     </>
   );
@@ -120,7 +125,7 @@ function Header({ base, perp, market, venue, venueLabel, owner }: { base: string
   );
 }
 
-function Body({ v, mine, venueLabel }: { v: PositionView; mine: boolean; venueLabel: string }) {
+function Body({ v, mine, venueLabel, reload }: { reload: () => void; v: PositionView; mine: boolean; venueLabel: string }) {
   const now = useNow();
   const [copying, setCopying] = useState(false);
   const open = v.status === "open";
@@ -213,15 +218,9 @@ function Body({ v, mine, venueLabel }: { v: PositionView; mine: boolean; venueLa
         {/* The actions */}
         <section className="rounded-panel bg-panel p-4">
           {mine && open && perp ? (
-            <>
-              <div className="flex items-center gap-3">
-                <img src="/art/scenes/stop-loss.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
-                <p className="text-[12px] leading-relaxed text-mute">Close it or set a stop-loss on the {v.base} market.</p>
-              </div>
-              <PillLink href={`/m/perps/${encodeURIComponent(v.base)}`} className="mt-3 w-full">
-                Manage on the {v.base} market
-              </PillLink>
-            </>
+            <PositionActions base={{ kind: "perps", market: v.market, venue: v.venue, position: v.position,
+              traderPdaIndex: v.traderPdaIndex, subaccountIndex: v.subaccountIndex }}
+              actions={["jupperps", "phoenix"].includes(v.venue) ? ["close", "tpsl", "deposit", "withdraw"] : ["close", "tpsl"]} onDone={reload} />
           ) : (
             <>
               {perp && !copying && (

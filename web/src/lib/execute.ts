@@ -23,8 +23,8 @@ export async function execute(p: Prepared, auth: Pick<Auth, "signPrepared" | "si
   if (p.signing === "cosigned") {
     const signed = await auth.signCosigned(p.transaction);
     const r = await xorr.sendCosigned(p.tradeId, signed);
-    if (!r.signature) throw new Error(`The venue answered ${r.status ?? "without a signature"}.`);
-    return { kind: "landed", signature: r.signature, ms: r.timeToLandedMs ?? null };
+    return { kind: "message", status: r.status ?? "unknown", orderId: r.signature ?? null,
+      message: r.message ?? "Check the venue for confirmation." };
   }
   const signed = await auth.signPrepared(p.transaction);
   const r = await xorr.send(p.tradeId, signed);

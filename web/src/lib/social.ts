@@ -500,6 +500,8 @@ export function timeLeft(expiresAt: number | undefined, now: number): { figure: 
 export type RawVenuePosition = {
   market: string;
   side: string;
+  traderPdaIndex?: number;
+  subaccountIndex?: number;
   position?: string;
   publicKey?: string;
   positionPubkey?: string;
@@ -538,6 +540,9 @@ export type PositionView = {
   feesUsd: number | null;
   openedAt: number | null;
   closedAt: number | null;
+  traderPdaIndex?: number;
+  subaccountIndex?: number;
+  position?: string;
   signature?: string;
 };
 
@@ -569,6 +574,8 @@ export function fromVenue(venue: string, r: RawVenuePosition): PositionView {
   const cross = r.isolated === false && marginUsd == null;
   const leverage = positive(r.leverage) ?? (marginUsd != null && sizeUsd != null ? sizeUsd / marginUsd : null);
   return {
+    position: r.positionPubkey ?? r.position ?? r.publicKey,
+    traderPdaIndex: r.traderPdaIndex, subaccountIndex: r.subaccountIndex,
     source: "venue",
     venue,
     market: r.market,
