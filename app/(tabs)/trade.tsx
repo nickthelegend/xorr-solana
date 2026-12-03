@@ -757,6 +757,7 @@ const PREDICT_RAIL: readonly RailItem[] = [
   { value: 'crypto', label: 'Crypto', icon: 'candles' },
   { value: 'culture', label: 'Culture', icon: 'sparkle' },
   { value: 'xorr', label: 'Hourly', icon: 'history' },
+  { value: 'jupiter', label: 'Jupiter', icon: 'compass' },
   { value: 'world', label: 'World', icon: 'grid' },
   { value: 'pmamm', label: 'pm-AMM', icon: 'pulse' },
 ];
@@ -766,8 +767,9 @@ function Predict({ search, onFind }: { search: string; onFind: () => void }) {
   const router = useRouter(),
     open = useOpenAsset();
   // Every venue at once by default: a server without the XORR keeper or Jupiter's region check still lists Triad and World.
-  const [rail, setRail] = useState<string>('all');
-  const chip: Chip = rail === 'xorr' || rail === 'world' || rail === 'pmamm' ? rail : 'all';
+  const { source: initialSource } = useLocalSearchParams<{ source?: string }>();
+  const [rail, setRail] = useState<string>(() => PREDICT_RAIL.some(item => item.value === initialSource) ? initialSource! : 'all');
+  const chip: Chip = rail === 'jupiter' || rail === 'xorr' || rail === 'world' || rail === 'pmamm' ? rail : 'all';
   const category = RAIL_CATEGORIES.has(rail) ? rail : null;
   const [cluster, setCluster] = useState<'devnet' | 'mainnet-beta'>('devnet');
   const [info, setInfo] = useState(false);

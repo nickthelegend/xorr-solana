@@ -20,6 +20,7 @@ export const PREDICT_CHIPS = [
   { value: 'triad', label: 'Triad' },
   { value: 'world', label: 'World' },
   { value: 'xorr', label: 'XORR' },
+  { value: 'jupiter', label: 'Jupiter' },
   { value: 'crypto', label: 'Crypto' },
   { value: 'sports', label: 'Sports' },
   { value: 'politics', label: 'Politics' },
@@ -129,7 +130,7 @@ export function usePredictList({
   limit?: number;
 }) {
   const source = sourceOf(chip);
-  const category = source === 'jupiter' ? chip : 'crypto';
+  const category = source === 'jupiter' && chip !== 'jupiter' ? chip : undefined;
   const viaVenues = VENUE_SOURCES.includes(source);
   const compliance = useAsync(
     () => tradeApi.compliance(source === 'xorr' || source === 'all' ? 'pmamm' : source, accepted),
@@ -172,7 +173,7 @@ export function usePredictList({
         liquidity: r.effectiveLiquidityUsdc,
       }));
     const events = await api.get<{ data: JupiterEvent[] }>(
-      `/predict/jupiter/events?category=${category}&start=0&end=10${discoveryQuery.trim() ? `&query=${encodeURIComponent(discoveryQuery.trim())}` : ''}`,
+      `/predict/jupiter/events?start=0&end=10${category ? `&category=${category}` : ''}${discoveryQuery.trim() ? `&query=${encodeURIComponent(discoveryQuery.trim())}` : ''}`,
       eligibilityHeaders(accepted),
     );
     return jupiterEventRows(events.data);
