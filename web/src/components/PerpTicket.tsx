@@ -235,9 +235,9 @@ export function PerpTicket({ market, maxLeverage, initialSide = "buy" }: { marke
       <p className="flex justify-center text-center text-[11px] text-faint">
         {auth.cannotSign ?? (built.ok ? <InfoTip label="How signing works">Your wallet shows the full transaction or order message before you sign.</InfoTip> : built.reason)}
       </p>
-      {problem && <div className="pop-in rounded-md border border-down/30 bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
+      {problem && <div className="pop-in rounded-md bg-down/5 px-3 py-2 text-[12px] text-down">{problem}</div>}
       {outcome && (
-        <div className="pop-in rounded-md border border-up/30 bg-up/5 px-3 py-2 text-[12px]">
+        <div className={cx("pop-in rounded-md px-3 py-2 text-[12px]", outcome.kind === "landed" ? "bg-up/5" : "bg-panel")}>
           {outcome.kind === "landed" ? (
             <>
               <img src="/art/scenes/filled.png" alt="" width={44} height={44} className="float-right h-11 w-11 object-contain" />
@@ -247,7 +247,7 @@ export function PerpTicket({ market, maxLeverage, initialSide = "buy" }: { marke
               </a>
             </>
           ) : (
-            <p className={outcome.status === "rejected" ? "text-down" : "text-up"}>
+            <p className={outcome.status === "rejected" ? "text-down" : "text-ink-2"}>
               {outcome.status}: {outcome.message}
             </p>
           )}
