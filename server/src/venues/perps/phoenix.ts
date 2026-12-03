@@ -59,11 +59,21 @@ async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
   cache.set(key, entry);
   return entry.promise;
 }
+const FLIGHT_PROGRAM = new PublicKey('F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W');
+function builderConfig() {
+  const value = process.env.XORR_PHOENIX_BUILDER;
+  if (!value) return undefined;
+  const builder = new PublicKey(value);
+  if (!PublicKey.isOnCurve(builder.toBytes())) throw new Error('Invalid XORR_PHOENIX_BUILDER public address');
+  return { builderAuthority: builder.toBase58() as Authority, feeBpsOverride: 0n };
+}
 async function usingClient<T>(
   fn: (client: ReturnType<typeof createPhoenixClient>) => Promise<T>,
+  flight?: ReturnType<typeof builderConfig>,
 ): Promise<T> {
   const client = createPhoenixClient({
     apiUrl: API,
+    ...(flight ? { flight } : {}),
     phoenixEnv: 'prod',
     programAddress: PROGRAM.toBase58() as PhoenixProgramAddress,
     auth: false,
@@ -364,11 +374,12 @@ export async function positions(authority: string, options: AccountInput = {}) {
 export const balances = positions;
 function web3Instruction(
   ix: Awaited<ReturnType<ReturnType<typeof createPhoenixClient>['ixs']['buildPlaceMarketOrder']>>,
+  expected = PROGRAM,
 ) {
-  if (ix.programAddress !== PROGRAM.toBase58())
+  if (ix.programAddress !== expected.toBase58())
     throw new Error('unexpected program in Phoenix order instruction');
   return new TransactionInstruction({
-    programId: PROGRAM,
+    programId: expected,
     data: Buffer.from(ix.data),
     keys: ix.accounts.map((a) => ({
       pubkey: new PublicKey(a.address),
@@ -396,6 +407,7 @@ async function orderInstruction({
   traderPdaIndex: number;
   subaccountIndex: number;
 }) {
+  const flight = builderConfig();
   return usingClient(async (c) => {
     const snapshot = await c.exchange.ready();
     if (snapshot.exchange.programId !== PROGRAM.toBase58())
@@ -414,8 +426,8 @@ async function orderInstruction({
       traderPdaIndex,
       traderSubaccountIndex: subaccountIndex,
     });
-    return { instruction: web3Instruction(ix), orderPacket };
-  });
+    return { instruction: web3Instruction(ix, flight ? FLIGHT_PROGRAM : PROGRAM), orderPacket, builder: flight?.builderAuthority ?? null };
+  }, flight);
 }
 async function compileOrder(authority: string, instructions: TransactionInstruction[]) {
   const connection = await simulationConnection(),
@@ -471,6 +483,7 @@ export async function buildOpenCandidate(input: OpenInput) {
   });
   return {
     transaction: await compileOrder(authority, [built.instruction]),
+    builder: built.builder,
     quote: q,
     slippageBps,
     traderPdaIndex,
@@ -514,6 +527,7 @@ export async function buildClose(input: CloseInput) {
     subaccountIndex: p.subaccountIndex,
   });
   return serialize(authority, [built.instruction], {
+    builder: built.builder,
     market: m.market,
     side,
     baseUnits: p.baseUnits,
@@ -607,6 +621,7 @@ export async function buildTpsl(input: TriggerInput) {
   const exists = await conn.getAccountInfo(new PublicKey(conditionalAddress));
   if (exists && !exists.owner.equals(PROGRAM))
     throw new Error('invalid Phoenix conditional account owner');
+  const flight = builderConfig();
   const instructions = await usingClient(async (c) => {
     const ixs: TransactionInstruction[] = [];
     if (!exists)
@@ -644,10 +659,11 @@ export async function buildTpsl(input: TriggerInput) {
           traderPdaIndex,
           traderSubaccountIndex: subaccountIndex,
         }),
+        flight ? FLIGHT_PROGRAM : PROGRAM,
       ),
     );
     return ixs;
-  });
+  }, flight);
   return serialize(authority, instructions, {
     venue: id,
     market: m.market,

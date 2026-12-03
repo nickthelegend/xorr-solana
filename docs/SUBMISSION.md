@@ -14,7 +14,7 @@ Manage leveraged Solana positions and trade YES or NO from one wallet. XORR brin
 
 **Full Description**
 
-A trader who hedges a position and buys an event outcome usually has to follow two different books. XORR shows the entry, mark, liquidation price and PnL for a perp alongside the trader’s prediction holdings. Owners review orders and sign with their own wallet. Jupiter Perps uses its execute relay after the owner signs. Phoenix uses its instruction builder. Both support opening, adjusting collateral, setting take-profit and stop-loss, and closing.
+A trader who hedges a position and buys an event outcome usually has to follow two different books. XORR shows the entry, mark, liquidation price and PnL for a perp alongside the trader’s prediction holdings. Owners review orders and sign with their own wallet. Jupiter Perps uses its execute relay after the owner signs. Phoenix can route open, close and conditional orders through its Flight builder program with a zero builder-fee override. Both support opening, adjusting collateral, setting take-profit and stop-loss, and closing.
 
 XORR Markets uses the PREDICT pm-AMM. A keeper creates markets, traders buy either outcome, and liquidity providers deposit, withdraw and redeem paired outcomes. The activity view reports wallets, swaps, volume and creator fees with history coverage. Jupiter Prediction has a separate region and eligibility check. An agent can trade within an owner-approved allowance that the owner can revoke.
 

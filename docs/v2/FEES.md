@@ -54,9 +54,9 @@ Phoenix quotes use each live market's standard maker/taker rates and label that
 account discounts are not assumed. FX markets can have different rates. Phoenix
 also documents [referral discounts](https://docs.phoenix.trade/incentive-programs/referral-program.md)
 and a [Flight builder fee](https://docs.phoenix.trade/phoenix/matching-engine/fees.md).
-Flight collection and referral activation are **not configured or implemented**
-in this two-venue port; this is an outstanding monetization item, not a claim
-that Phoenix has no fee mechanism. The onboarding API can co-sign and broadcast,
+Set `XORR_PHOENIX_BUILDER` to a registered builder’s public authority to route opens, reduce-only closes and conditional orders through Flight. XORR sets the builder fee override to zero. Without this setting, the SDK builds direct Phoenix orders. Deposits and withdrawals use Phoenix and Ember. [Phoenix builder codes](https://docs.phoenix.trade/builder-codes)
+
+The onboarding API can co-sign and broadcast,
 so it is not called by this unsigned-only server.
 
 Jupiter Perps fees and borrowing are decoded from mainnet Custody accounts. The
