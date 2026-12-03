@@ -76,7 +76,7 @@ export function xorrRows(markets: XorrMarket[]): PredictRow[] {
     group: m.symbol ? `${m.symbol} above ${m.strike}` : null,
     yes: m.yesCents,
     no: m.noCents,
-    tradable: m.tradable && m.cluster !== "devnet",
+    tradable: m.tradable,
     liquidity: m.effectiveLiquidityUsdc,
     endsAt: m.endTs * 1000,
     resolved: m.resolved,

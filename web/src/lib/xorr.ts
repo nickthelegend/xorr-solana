@@ -83,7 +83,7 @@ export const xorr = {
     api.get<{ markets: T.XorrMarket[]; mainnetCreation?: string; oracleNotice?: string }>(
       "/predict/ours?cluster=devnet&includeClosed=true",
     ),
-  pmammMarket: (market: string) => api.get<T.PmammMarket>(`/predict/pmamm/markets/${enc(market)}`),
+  pmammMarket: (market: string, devnet = false) => api.get<T.PmammMarket>(devnet ? `/predict/ours/market/${enc(market)}` : `/predict/pmamm/markets/${enc(market)}`),
   compliance: (venue: string, accepted: boolean) =>
     api.get<T.Compliance>(
       `/predict/${enc(venue)}/compliance`,
@@ -124,7 +124,8 @@ export const xorr = {
       order,
       eligibilityAccepted ? { "x-xorr-prediction-eligibility": "accepted" } : undefined,
     ),
-  send: (tradeId: string, transaction: string) => api.post<T.Receipt>("/trade/send", { tradeId, transaction }),
+  send: (tradeId: string, transaction: string, accepted = false) => api.post<T.Receipt>("/trade/send", { tradeId, transaction },
+    accepted ? { "x-xorr-prediction-eligibility": "accepted" } : undefined),
   sendCosigned: (tradeId: string, transaction: string) =>
     api.post<Partial<T.Receipt> & { signature?: string; status?: string; message?: string }>("/trade/cosigned/send", { tradeId, transaction }),
   sendMessage: (tradeId: string, signature: string) =>

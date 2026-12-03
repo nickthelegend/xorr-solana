@@ -16,9 +16,9 @@ describe("prediction rows", () => {
   it("keeps pm-AMM cents as they are", () => {
     expect(pmammRows([{ market: "p", name: "SOL > 100", yesCents: 41, noCents: 59, tradable: true, resolved: false, effectiveLiquidityUsdc: 1200 }])[0]).toMatchObject({ yes: 41, liquidity: 1200 });
   });
-  it("marks XORR devnet markets as untradeable previews", () => {
+  it("preserves the keeper market status and test-money cluster", () => {
     const r = xorrRows([{ market: "x", name: "BTC above 100k", cluster: "devnet", symbol: "BTC", strike: "100000", endTs: 1_800_000_000, yesCents: 50, noCents: 50, tradable: true, resolved: false, effectiveLiquidityUsdc: 10 }]);
-    expect(r[0]).toMatchObject({ venue: "pmamm", devnet: true, tradable: false, endsAt: 1_800_000_000_000 });
+    expect(r[0]).toMatchObject({ venue: "pmamm", devnet: true, tradable: true, endsAt: 1_800_000_000_000 });
   });
   it("reads /predict/markets rows per venue and keeps a venue's missing price missing", () => {
     const r = venueRows([

@@ -49,7 +49,7 @@ export function PositionActions({ base, actions, accepted = false, onDone }: {
         setReview({ key, prepared: result });
       } else {
         setReview(null);
-        const result = await execute(prepared, auth);
+        const result = await execute(prepared, auth, accepted);
         setNotice(result.kind === "landed" ? `Confirmed · ${result.signature}` : result.message);
         choose(null);
         onDone();

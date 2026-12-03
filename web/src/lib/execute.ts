@@ -12,7 +12,7 @@ export type Outcome =
   | { kind: "landed"; signature: string; ms: number | null }
   | { kind: "message"; status: string; message: string; orderId: string | null };
 
-export async function execute(p: Prepared, auth: Pick<Auth, "signPrepared" | "signCosigned" | "signMessage">): Promise<Outcome> {
+export async function execute(p: Prepared, auth: Pick<Auth, "signPrepared" | "signCosigned" | "signMessage">, accepted = false): Promise<Outcome> {
   if (p.expiresAt && Date.now() > p.expiresAt) throw new Error("That quote expired. Review again.");
   if (p.signing === "message") {
     if (!p.messageToSign) throw new Error("The venue sent no message to sign. Review again.");
@@ -27,6 +27,6 @@ export async function execute(p: Prepared, auth: Pick<Auth, "signPrepared" | "si
       message: r.message ?? "Check the venue for confirmation." };
   }
   const signed = await auth.signPrepared(p.transaction);
-  const r = await xorr.send(p.tradeId, signed);
+  const r = await xorr.send(p.tradeId, signed, accepted);
   return { kind: "landed", signature: r.signature, ms: r.timeToLandedMs };
 }

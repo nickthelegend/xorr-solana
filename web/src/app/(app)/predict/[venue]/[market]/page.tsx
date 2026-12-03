@@ -25,6 +25,8 @@ import { VENUE_LABEL } from "@/lib/predict";
 import { THEME } from "@/lib/theme";
 import { xorr } from "@/lib/xorr";
 import { OddsBar } from "@/components/OddsBar";
+import { PredictionHoldings } from "@/components/PredictionHoldings";
+import { PositionActions } from "@/components/PositionActions";
 import { VenueLogo } from "@/components/VenueLogo";
 
 type Venue = "jupiter" | "pmamm" | "triad" | "world";
@@ -57,7 +59,7 @@ const num = (v: string | number | null | undefined) => {
 /** Line colours for the event's outcomes: the accent, then the phone's whites and greys (green and red stay for sides). */
 const SERIES = [THEME.ink, THEME.second, THEME.third, "#d4d4d8"];
 
-async function loadMarket(venue: Venue, market: string): Promise<MarketView> {
+async function loadMarket(venue: Venue, market: string, devnet: boolean): Promise<MarketView> {
   const blank = { event: null, eventTitle: null, category: null, yesLabel: null, noLabel: null, volume: null, feeBps: null, startsAt: null, endsAt: null, address: null, outcomes: [] };
   if (venue === "jupiter") {
     const r = await xorr.jupiterMarket(market);
@@ -91,7 +93,7 @@ async function loadMarket(venue: Venue, market: string): Promise<MarketView> {
     const r = await xorr.worldMarket(market);
     return { ...blank, name: r.title, yes: r.yesCents, no: r.noCents, tradable: false, status: "read-only", liquidity: num(r.lockedCash), address: r.market };
   }
-  const r = await xorr.pmammMarket(market);
+  const r = await xorr.pmammMarket(market, devnet);
   return { ...blank, name: r.name, yes: r.yesCents, no: r.noCents, tradable: r.tradable, status: r.resolved ? "resolved" : "open", liquidity: r.effectiveLiquidityUsdc, address: r.market };
 }
 
@@ -242,7 +244,8 @@ function Detail() {
   const market = decodeURIComponent(params.market);
   const auth = useAuth();
   const now = useNow();
-  const m = useApi(`predict:market:${venue}:${market}`, () => loadMarket(venue, market), { refreshMs: 30_000 });
+  const devnetPreview = venue === "pmamm" && source === "xorr";
+  const m = useApi(`predict:market:${venue}:${market}:${devnetPreview}`, () => loadMarket(venue, market, devnetPreview), { refreshMs: 30_000 });
   const [accepted, setAccepted] = useState(false);
   const compliance = useApi(`predict:compliance:${venue}:${accepted}`, () => xorr.compliance(venue, accepted));
   const [side, setSide] = useState<"yes" | "no">(search.get("side") === "no" ? "no" : "yes");
@@ -250,7 +253,6 @@ function Detail() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const devnetPreview = source === "xorr";
   const d = m.data;
 
   async function place() {
@@ -258,8 +260,8 @@ function Detail() {
     setProblem(null);
     setOutcome(null);
     try {
-      const p = await xorr.prepare({ kind: "predict", venue, market, action: side, amount, slippageBps: 100 }, accepted);
-      setOutcome(await execute(p, auth));
+      const p = await xorr.prepare({ kind: "predict", venue, market, action: side, amount, ...(devnetPreview ? { cluster: "devnet" } : {}), slippageBps: 100 }, accepted);
+      setOutcome(await execute(p, auth, accepted));
     } catch (e) {
       setProblem(describe(e).detail);
     } finally {
@@ -275,7 +277,7 @@ function Detail() {
   const shares = price && amt > 0 ? amt / (price / 100) : null;
   const blocked =
     auth.cannotSign ??
-    (devnetPreview ? "XORR Markets are a test preview. They take no real money." : d && !d.tradable ? "This market is not open for trading." : !accepted ? "Accept the venue's eligibility terms first." : null);
+    (!d?.tradable ? "This market is not open for trading." : !accepted ? "Accept the venue's eligibility terms first." : null);
 
   // The chart draws this market and, in an event, the likeliest other outcomes beside it (the route reads up to 8).
   const chartIds = useMemo(() => {
@@ -402,7 +404,7 @@ function Detail() {
                 : venue === "world"
                   ? "World settles this market in CASH. XORR shows it view-only."
                   : venue === "jupiter"
-                    ? "Jupiter settles winning contracts at $1 each, automatically."
+                    ? "Jupiter settles winning contracts at $1 each. Eligible holdings appear below."
                     : "The pm-AMM prices Yes and No on chain; a winning share pays $1."}
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-4">
@@ -436,6 +438,12 @@ function Detail() {
             </dl>
           </section>
         )}
+        {venue === "pmamm" && d && <section className="grid gap-3 rounded-panel bg-panel p-4">
+          <h2 className="text-sm font-semibold">Liquidity</h2>
+          <PositionActions base={{kind:"predict", venue, market, ...(devnetPreview ? {cluster:"devnet"} : {})}}
+            actions={d.tradable ? ["lp-deposit","lp-withdraw","redeem-pair"] : ["lp-withdraw","redeem-pair"]} onDone={m.reload} />
+        </section>}
+        {(venue === "pmamm" || venue === "jupiter") && <PredictionHoldings venue={venue} devnet={devnetPreview} market={market} accepted={accepted} />}
         {!d && !m.loading && !m.error && <Empty art="search" title="Market not found" action={{ label: "Back to Predict", href: "/predict" }} />}
       </div>
 
@@ -480,10 +488,10 @@ function Detail() {
           <div className="rounded-xl bg-white/[0.03] p-3">
             <label className="flex items-center gap-2">
               <span className="text-[13px] font-medium text-ink-2">Amount</span>
-              <span className="ml-auto text-[20px] font-semibold text-mute">$</span>
+              <span className="ml-auto text-[20px] font-semibold text-mute">{devnetPreview ? "mUSDC" : "$"}</span>
               <input
                 inputMode="decimal"
-                aria-label="Amount in USDC"
+                aria-label={devnetPreview ? "Amount in test mUSDC" : "Amount in USDC"}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
                 className="num h-11 w-28 min-w-0 bg-transparent text-right text-[24px] font-semibold outline-none"
@@ -548,7 +556,7 @@ function Detail() {
             <div className="pop-in flex items-center gap-3 rounded-xl border border-up/30 bg-up/5 px-3 py-2 text-[12px] text-up">
               <img src="/art/scenes/filled.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
               {outcome.kind === "landed" ? (
-                <a href={`https://solscan.io/tx/${outcome.signature}`} target="_blank" rel="noreferrer" className="hover:underline">
+                <a href={`https://solscan.io/tx/${outcome.signature}${devnetPreview ? "?cluster=devnet" : ""}`} target="_blank" rel="noreferrer" className="hover:underline">
                   Confirmed {shortAddress(outcome.signature, 6)}
                 </a>
               ) : (
