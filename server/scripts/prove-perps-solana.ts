@@ -5,6 +5,8 @@ import { replay } from '../src/venues/perps/funded-accounts.js';
 import * as phoenix from '../src/venues/perps/phoenix.js';
 import * as jupiter from '../src/venues/perps/jupiter.js';
 
+// The proof borrows a registered public builder for an unsigned replay only. Runtime configuration stays separate.
+process.env.XORR_PHOENIX_BUILDER ||= 'CwtdgLtAWvmAmQxpreaDTEP4dT1omofE6CtyL6NVAJ1g';
 const results: Record<string, unknown>[] = [];
 const venues = [
   { venue: 'phoenix', adapter: phoenix,
@@ -28,7 +30,7 @@ for (const { venue, adapter, owner, depositOwner } of venues) {
       pnl: margin.unrealizedPnlUsd, slot: margin.slot });
   }
   const openOwner = venue === 'jupperps'
-    ? process.env.JUPPERPS_OPEN_AUTHORITY || 'Hb5DNZBqFtp3a8NNoG9MaWZ4M8QJuCPqGh2VDHA7UDQM' : owner;
+    ? process.env.JUPPERPS_OPEN_AUTHORITY || depositOwner : owner;
   for (const flow of ['open', 'close', 'tpsl', 'deposit', 'withdraw'] as const) {
     const address = flow === 'open' ? openOwner : flow === 'deposit' ? depositOwner : owner;
     try {
@@ -65,5 +67,6 @@ for (const { venue, adapter, owner, depositOwner } of venues) {
 const out = process.argv[2] || new URL('../../docs/proof/perps-solana.json', import.meta.url);
 await writeFile(out, JSON.stringify({ network: 'Solana mainnet-beta', method: 'simulateTransaction',
   sigVerify: false, replaceRecentBlockhash: true, simulationIdDefinition: 'SHA-256 of unsigned transaction bytes',
-  sent: false, results }, null, 2) + '\n');
+  sent: false, phoenixFlight: { publicBuilder: process.env.XORR_PHOENIX_BUILDER, feeBpsOverride: 0,
+    routedOrders: ['open', 'close', 'tpsl'], collateral: 'Phoenix and Ember instructions' }, results }, null, 2) + '\n');
 if (results.some(row => row.status && row.status !== 'PASS')) process.exitCode = 1;

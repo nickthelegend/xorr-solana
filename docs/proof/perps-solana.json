@@ -5,44 +5,54 @@
   "replaceRecentBlockhash": true,
   "simulationIdDefinition": "SHA-256 of unsigned transaction bytes",
   "sent": false,
+  "phoenixFlight": {
+    "publicBuilder": "CwtdgLtAWvmAmQxpreaDTEP4dT1omofE6CtyL6NVAJ1g",
+    "feeBpsOverride": 0,
+    "routedOrders": [
+      "open",
+      "close",
+      "tpsl"
+    ],
+    "collateral": "Phoenix and Ember instructions"
+  },
   "results": [
     {
       "venue": "phoenix",
       "flow": "positions",
       "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-      "observedAt": "2026-12-03T06:13:12.900Z",
-      "entry": 67.28,
-      "mark": 67.37,
-      "liq": null,
-      "pnl": 0.002700000000000102,
-      "slot": 476866139
+      "observedAt": "2026-12-03T06:44:19.778Z",
+      "entry": 68.04,
+      "mark": 68,
+      "liq": 2260.27,
+      "pnl": 0.0012000000000001875,
+      "slot": 476874827
     },
     {
       "venue": "phoenix",
       "flow": "positions",
       "owner": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
-      "observedAt": "2026-12-03T06:33:06.389Z",
+      "observedAt": "2026-12-03T06:44:20.119Z",
       "entry": 68.4,
-      "mark": 68.38,
-      "liq": 268.14,
-      "pnl": 1.3384000000006848,
-      "slot": 476871705
+      "mark": 68,
+      "liq": 268.03,
+      "pnl": 26.76800000000038,
+      "slot": 476874829
     },
     {
       "venue": "phoenix",
       "flow": "open",
       "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-      "observedAt": "2026-12-03T06:13:15.535Z",
+      "observedAt": "2026-12-03T06:44:23.026Z",
       "status": "PASS",
       "transport": "external",
-      "simulationId": "13d2855f5155a7f2f3053384250cb366da4ff7180f4018f522258c365435a1a8",
-      "slot": 476866153,
+      "simulationId": "3dc0e157818c99684a15ecbb9811c7141dc6917865418f2c38dba4c3ac61ebd0",
+      "slot": 476874844,
       "ok": true,
       "err": null,
-      "unitsConsumed": 316805,
+      "unitsConsumed": 397824,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
-        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W"
       ],
       "logSummary": []
     },
@@ -50,17 +60,17 @@
       "venue": "phoenix",
       "flow": "close",
       "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-      "observedAt": "2026-12-03T06:13:17.347Z",
+      "observedAt": "2026-12-03T06:44:25.144Z",
       "status": "PASS",
       "transport": "external",
-      "simulationId": "374038061bd2384d5fcbd90c76ff551754bed87a3347c9f279f474016c78f0df",
-      "slot": 476866160,
+      "simulationId": "4badc6f54f53136caab7eff64947f90144a83fd08122ec2af47f59b51b02c4f5",
+      "slot": 476874853,
       "ok": true,
       "err": null,
-      "unitsConsumed": 313702,
+      "unitsConsumed": 341255,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
-        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W"
       ],
       "logSummary": []
     },
@@ -68,17 +78,18 @@
       "venue": "phoenix",
       "flow": "tpsl",
       "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-      "observedAt": "2026-12-03T06:13:19.672Z",
+      "observedAt": "2026-12-03T06:44:27.406Z",
       "status": "PASS",
       "transport": "external",
-      "simulationId": "421fb9c318310a94dafc8b3f02b2cb5887272c2c3acefbe11a97e50eed739b16",
-      "slot": 476866171,
+      "simulationId": "34b98a27aff7053248818d1cd207965ff8a8ea7082f4c64853f30e0a91fbeb92",
+      "slot": 476874864,
       "ok": true,
       "err": null,
-      "unitsConsumed": 29398,
+      "unitsConsumed": 54393,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
-        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+        "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih",
+        "F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W"
       ],
       "logSummary": []
     },
@@ -86,11 +97,11 @@
       "venue": "phoenix",
       "flow": "deposit",
       "owner": "6VXbmCWzQDMv9CB7jGZzXdXb8bXEy3wtCWnqnnUbnGsn",
-      "observedAt": "2026-12-03T06:13:22.158Z",
+      "observedAt": "2026-12-03T06:44:29.204Z",
       "status": "PASS",
       "transport": "external",
-      "simulationId": "ca058f7d04e150d958eebcb8557ab099e94fd4196e5221ec560ad28ee28ddc77",
-      "slot": 476866182,
+      "simulationId": "400c2c020a80b06621a89569683e17e0281b45f78c11797aecaf7012ab17d244",
+      "slot": 476874873,
       "ok": true,
       "err": null,
       "unitsConsumed": 26202,
@@ -106,14 +117,14 @@
       "venue": "phoenix",
       "flow": "withdraw",
       "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-      "observedAt": "2026-12-03T06:13:23.862Z",
+      "observedAt": "2026-12-03T06:43:39.068Z",
       "status": "PASS",
       "transport": "external",
-      "simulationId": "faf0c7c433c4c25d3d8ea9dda0ce0cb1ed7999933a4579286ee2b706cb9f4a68",
-      "slot": 476866190,
+      "simulationId": "697a764701aa80e8a6fb4c9476177f333154dfe8f2fbeea43f17a419a8068270",
+      "slot": 476874633,
       "ok": true,
       "err": null,
-      "unitsConsumed": 386018,
+      "unitsConsumed": 381029,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
         "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
@@ -127,11 +138,11 @@
       "venue": "jupperps",
       "flow": "positions",
       "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
-      "observedAt": "2026-12-03T06:13:23.934Z",
+      "observedAt": "2026-12-03T06:44:31.369Z",
       "entry": 104.49618,
-      "mark": 67.346486,
-      "liq": 57.005365,
-      "pnl": -994.516904
+      "mark": 67.878364,
+      "liq": 57.006212,
+      "pnl": -980.349027
     },
     {
       "venue": "jupperps",
@@ -161,14 +172,14 @@
       "venue": "jupperps",
       "flow": "close",
       "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
-      "observedAt": "2026-12-03T06:13:25.990Z",
+      "observedAt": "2026-12-03T06:43:40.467Z",
       "status": "PASS",
       "transport": "cosigned",
-      "simulationId": "ed96e44360a012fddc8efb5219a3663a46822a2feedaacceeb6b60be13b04589",
-      "slot": 476866200,
+      "simulationId": "5a6f8a94d4eb541e85771fde04663f4b5345832fda2bd0e21c4afbf6549a0bd6",
+      "slot": 476874639,
       "ok": true,
       "err": null,
-      "unitsConsumed": 283661,
+      "unitsConsumed": 282603,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
         "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
@@ -189,14 +200,14 @@
       "venue": "jupperps",
       "flow": "tpsl",
       "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
-      "observedAt": "2026-12-03T06:13:26.916Z",
+      "observedAt": "2026-12-03T06:44:33.093Z",
       "status": "PASS",
       "transport": "cosigned",
-      "simulationId": "dc817a4f7a09850a9443f94358719aa0adeb8c453a27ada971cfe2d3964686ee",
-      "slot": 476866204,
+      "simulationId": "7c222de6bf9ce680e4d2ca7701c71f9aed3448e9f7b52af662b6c55f2a114516",
+      "slot": 476874891,
       "ok": true,
       "err": null,
-      "unitsConsumed": 256882,
+      "unitsConsumed": 219103,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
         "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
@@ -214,14 +225,14 @@
       "venue": "jupperps",
       "flow": "deposit",
       "owner": "AhHdYm4exzexzUdndkUoj9SQUGq3PA1ruFhTQD5LEKQ7",
-      "observedAt": "2026-12-03T06:13:27.956Z",
+      "observedAt": "2026-12-03T06:44:34.057Z",
       "status": "PASS",
       "transport": "cosigned",
-      "simulationId": "56e98f86806da998effd91e1c1fd8c2130af5f437027a4ddf668857276c77744",
-      "slot": 476866208,
+      "simulationId": "978c51bf7c453270855796a5f0b9bfc9d8600e54afa03b14ed355a9e81d4ef88",
+      "slot": 476874896,
       "ok": true,
       "err": null,
-      "unitsConsumed": 133495,
+      "unitsConsumed": 129362,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
         "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
@@ -238,14 +249,14 @@
       "venue": "jupperps",
       "flow": "withdraw",
       "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
-      "observedAt": "2026-12-03T06:13:28.882Z",
+      "observedAt": "2026-12-03T06:44:34.990Z",
       "status": "PASS",
       "transport": "cosigned",
-      "simulationId": "083ac5fba1ceea990c27a5e28c1e45e45b3a432403fc8a2a3b8a7f5fc4a8f094",
-      "slot": 476866212,
+      "simulationId": "f0d96083a3e98f7a68f2d59cf6d52281884363080176df91a65e4aac356ac8d8",
+      "slot": 476874900,
       "ok": true,
       "err": null,
-      "unitsConsumed": 283283,
+      "unitsConsumed": 280666,
       "programs": [
         "ComputeBudget111111111111111111111111111111",
         "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
@@ -262,5 +273,32 @@
         "Instruction: SwapWithTokenLedger"
       ]
     }
-  ]
+  ],
+  "laterAttempts": [
+    {
+      "venue": "phoenix",
+      "flow": "withdraw",
+      "owner": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+      "observedAt": "2026-12-03T06:44:31.293Z",
+      "status": "BLOCKED",
+      "reason": "429 :  {\"jsonrpc\":\"2.0\",\"error\":{\"code\": 429, \"message\":\"Connection rate limits exceeded\"}, \"id\": \"552ee403-5eaf-47c9-b4fa-d78bc3f66e39\" } \r\n"
+    },
+    {
+      "venue": "jupperps",
+      "flow": "open",
+      "owner": "AhHdYm4exzexzUdndkUoj9SQUGq3PA1ruFhTQD5LEKQ7",
+      "observedAt": "2026-12-03T06:44:31.627Z",
+      "status": "BLOCKED",
+      "reason": "429 :  {\"jsonrpc\":\"2.0\",\"error\":{\"code\": 429, \"message\":\"Connection rate limits exceeded\"}, \"id\": \"4d53ccd1-90e8-4053-8af6-dee3f9b38094\" } \r\n"
+    },
+    {
+      "venue": "jupperps",
+      "flow": "close",
+      "owner": "H7hxpCiv9qChwgk9SQ9ZXSnxftkr4MkmC5pR5dhFxWAe",
+      "observedAt": "2026-12-03T06:44:32.092Z",
+      "status": "BLOCKED",
+      "reason": "Solana address lookup table unavailable"
+    }
+  ],
+  "selection": "Each successful result carries its own observation time, owner and slot. Later attempts without a usable RPC response are recorded separately."
 }
