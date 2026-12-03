@@ -25,6 +25,7 @@ import { voiceConfigured } from '../bot/llm.js';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { getConnection } from '../solana/connection.js';
 import { activeClusterKey, isSolanaCluster } from '../solana/clusters.js';
+import { judgeMode } from '../runtime/judge.js';
 import { delegateKeypair, payerKeypair } from '../solana/keys.js';
 import { pythEquityMarks } from '../market/pyth.js';
 import { tesseraMarks } from '../venues/tessera.js';
@@ -90,11 +91,11 @@ function solanaDeps(): Promise<Dep>[] {
   return [
     probe('rpc', true, async () => `${activeClusterKey()} at slot ${await conn.getSlot('confirmed')}`),
     // Not critical, for the reason the EVM gas probe gives: out of fees stops trading, not the server.
-    probe('gas', false, async () => {
+    ...(judgeMode() ? [] : [probe('gas', false, async () => {
       const sol = (await conn.getBalance(payerKeypair().publicKey, 'confirmed')) / LAMPORTS_PER_SOL;
       if (sol < FEE_FLOOR_SOL) throw new Error(`${sol.toFixed(4)} SOL, below the ${FEE_FLOOR_SOL} floor`);
       return `${sol.toFixed(4)} SOL`;
-    }),
+    })]),
     /*
      * The two market sources the Solana build decides with, probed rather than asserted (2026-09-22).
      *
@@ -188,7 +189,8 @@ ops.get('/health', async (c) => {
       chain: SOLANA ? activeClusterKey() : CHAIN_KEY,
       version: BUILD_SHA,
       // On Solana the permission is an SPL delegation to this key, not a contract.
-      delegation: SOLANA ? delegateKeypair().publicKey.toBase58() : DELEGATION_ADDRESS,
+      readOnly: judgeMode(),
+      delegation: judgeMode() ? null : SOLANA ? delegateKeypair().publicKey.toBase58() : DELEGATION_ADDRESS,
       uptimeSec: Math.round((Date.now() - started) / 1000),
       dependencies: deps,
       /** Every upstream host the HTTP lane has seen, with its consecutive failures and when a breaker closes. */

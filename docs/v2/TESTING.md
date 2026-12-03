@@ -854,3 +854,7 @@ used to fill partly, so partial fills are refused with the fillable size; Triad'
 | --- | --- |
 | Triad | Only a wallet with SOL and USDC (or a Triad balance) and the user's signature. Books are thin: orders above the resting size are refused. |
 | World | A public World order API or user-only fill instruction. World's fills are co-signed by World; none exists for integrators today. |
+
+## December 3 local stack
+
+`cd server && npm run test:migrations` passed both PostgreSQL tests, including concurrent migrators against a fresh database, a repeat run and the checks for `strategies.chain` and `price_observations`. An API process booted with `XORR_CHAIN=solana-mainnet ALLOW_MAINNET=yes XORR_JUDGE_MODE=1 XORR_ROLE=api`, answered `/livez` and refused `POST /trade/prepare` with HTTP 503 and `Setup required: XORR_KEY_DELEGATE`. Use the usual Privy configuration and a migrated database. A second localnet API accepted a fresh developer bearer at `POST /wallet/connect` with its Solana RPC pointed at an unused loopback port.

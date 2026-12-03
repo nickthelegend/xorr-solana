@@ -3,6 +3,7 @@
  *
  * Moved out of `index.ts`, where the handler could not be tested without starting the server.
  */
+import { signingUnavailable } from '../runtime/judge.js';
 import type { Context } from 'hono';
 import { ZodError } from 'zod';
 import { currentRequestId, log } from './request-id.js';
@@ -15,6 +16,7 @@ export function errorResponse(err: Error, c: Context): Response {
   // A malformed request is the CLIENT's fault, and saying 500 tells the caller to retry something
   // that will never work. Zod failures and unparseable bodies both used to land here as 500s with
   // a raw validator dump, which was wrong on both the status and the message.
+  if (err.message === signingUnavailable) return c.json({ error: signingUnavailable }, 503);
   if (err instanceof ZodError) {
     const detail = err.issues
       .map((i) => `${i.path.join('.') || 'body'}: ${i.message}`)

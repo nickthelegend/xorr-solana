@@ -10,6 +10,7 @@
  *
  * NEVER logs or prints secret keys — only public keys are logged.
  */
+import { judgeMode, signingUnavailable } from '../runtime/judge.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Keypair } from '@solana/web3.js';
@@ -91,21 +92,25 @@ let cachedDevOwner: Keypair | undefined;
 let cachedVenueVault: Keypair | undefined;
 
 export function delegateKeypair(): Keypair {
+  if (judgeMode()) throw new Error(signingUnavailable);
   cachedDelegate ??= loadOrDeriveKey('delegate', process.env.XORR_KEY_DELEGATE);
   return cachedDelegate;
 }
 
 export function payerKeypair(): Keypair {
+  if (judgeMode()) throw new Error(signingUnavailable);
   cachedPayer ??= loadOrDeriveKey('payer', process.env.XORR_KEY_PAYER);
   return cachedPayer;
 }
 
 export function devOwnerKeypair(): Keypair {
+  if (judgeMode()) throw new Error(signingUnavailable);
   cachedDevOwner ??= loadOrDeriveKey('dev-owner', process.env.XORR_KEY_DEV_OWNER);
   return cachedDevOwner;
 }
 
 export function venueVaultKeypair(): Keypair {
+  if (judgeMode()) throw new Error(signingUnavailable);
   cachedVenueVault ??= loadOrDeriveKey('venue-vault', process.env.XORR_KEY_VENUE_VAULT);
   return cachedVenueVault;
 }

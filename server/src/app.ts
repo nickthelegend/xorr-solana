@@ -7,7 +7,7 @@
 import { rpcRelay } from './routes/rpcRelay.js';
 import { ON_SOLANA, activeClusterKey, getClusterKey } from './solana/clusters.js';
 import { connection as solanaConnection } from './solana/connection.js';
-import { delegateKeypair } from './solana/keys.js';
+import { judgeGuard } from './runtime/judge.js';
 import { Hono } from 'hono';
 import 'dotenv/config';
 import { ZodError } from 'zod';
@@ -190,6 +190,7 @@ app.use('*', async (c, next) => {
  * Idempotency sat in front of the limiter, so a 429 claimed its key and was replayed to every retry for a day. The order
  * is the fix; `http/guards.ts` keeps it, and says why each one sits where it does.
  */
+app.use('*', judgeGuard);
 guardRequests(app, authMiddleware);
 // Closed beta (2026-11-12): off unless XORR_BETA_GATE=1, then a signed-in non-member reaches only /beta/* and /feedback.
 app.use('*', betaGate);

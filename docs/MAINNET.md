@@ -63,3 +63,13 @@ it now re-simulates with the node's own blockhash on that error only.
 payer and venue vault funded, Phoenix / Jupiter Perps / Jupiter token APIs answer, the deployed
 server reports `solana-mainnet` (v1, no `/readyz`); NOT READY only because the production env is in
 Railway, not on this Mac, and the referral account doesn't exist yet.
+
+## Read-only judge server
+
+With a migrated PostgreSQL database, run the following from `server/`.
+
+```sh
+XORR_CHAIN=solana-mainnet ALLOW_MAINNET=yes XORR_ROLE=api XORR_JUDGE_MODE=1 npm start
+```
+
+The API boots without Solana keypairs. Public market reads and authenticated private reads use the normal access rules. Health reports `readOnly: true` and a null delegate. Transaction preparation, signing, relay broadcasts, wallet writes and worker ticks return HTTP 503 with `Setup required: XORR_KEY_DELEGATE`. The scheduler stays off. JSON-RPC reads and simulation remain available. Supplying a key while the mode is enabled keeps this restriction in effect.

@@ -360,7 +360,8 @@ routes.post('/wallet/connect', async (c) => {
      * must not be blocked by a faucet that had nothing to give. Recorded in the trail because a
      * transfer out of the delegate's key should never happen unlogged.
      */
-    await firstFeeDrip(row.id, row.address);
+    // Developer sessions own an address for local UI reads. They never sign.
+    if (!user.userId.startsWith('did:xorr-dev:')) await firstFeeDrip(row.id, row.address);
   }
 
   return c.json(row);

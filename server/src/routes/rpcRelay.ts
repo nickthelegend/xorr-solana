@@ -12,6 +12,7 @@
  * The app falls back to a public node when this cannot answer (`src/wallet/solanaTx.ts`), so the stop still works
  * with the executor down.
  */
+import { judgeMode, signingUnavailable } from '../runtime/judge.js';
 import { Hono } from 'hono';
 import { rpcUrl } from '../solana/clusters.js';
 
@@ -84,6 +85,8 @@ rpcRelay.post('/rpc', async (c) => {
   } catch {
     return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error.' } }, 400);
   }
+  if (judgeMode() && (Array.isArray(body) ? body : [body]).some(call => call?.method === 'sendTransaction'))
+    return c.json({ error: signingUnavailable }, 503);
   const refused = refusedCalls(body);
   if (refused) {
     const out = refused.map((r) => ({ jsonrpc: '2.0', ...r }));
