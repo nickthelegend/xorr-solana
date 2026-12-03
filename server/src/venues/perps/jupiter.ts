@@ -513,3 +513,20 @@ export async function buildTpsl(input: TriggerInput) {
     'create-tpsl',
   );
 }
+
+/** The v2 increase/decrease endpoints accept a zero size delta for collateral-only orders. */
+export async function buildCollateral(input: CloseInput & { owner: string; usdc: number }, direction: 'deposit' | 'withdraw') {
+  const position = await positionOf(input.owner, input.position, input.market);
+  const adding = direction === 'deposit';
+  const raw = toMicroUsd(input.usdc);
+  const result = await api<BuildResponse>(adding ? 'positions/increase' : 'positions/decrease', {
+    ...(adding
+      ? { asset: position.market, side: position.side, inputToken: 'USDC', inputTokenAmount: raw, walletAddress: input.owner }
+      : { positionPubkey: position.positionPubkey, receiveToken: 'USDC', collateralUsdDelta: raw, entirePosition: false }),
+    maxSlippageBps: String(slippage(input.slippageBps)),
+    sizeUsdDelta: '0',
+  });
+  if (result.positionPubkey !== position.positionPubkey || result.quote?.sizeUsdDelta !== '0')
+    throw new Error('Jupiter did not return a collateral-only adjustment for the selected position');
+  return unsigned(result, input.owner, adding ? 'increase-position' : 'decrease-position');
+}

@@ -10,6 +10,14 @@ describe('shared wallet trade entry', () => {
     for (const amount of ['0', '-1', '1e4', 'Infinity', 'NaN', '0.0000000001'])
       expect(orderInput.safeParse({ ...stock, amount }).success).toBe(false);
   });
+  it('binds collateral changes to a supported venue and an exact USDC amount', () => {
+    const p = { ...stock, kind: 'perps', venue: 'phoenix', action: 'deposit', leverage: 1, subaccountIndex: 3 };
+    expect(orderInput.safeParse(p).success).toBe(true);
+    expect(orderInput.safeParse({ ...p, venue: 'jupperps', action: 'withdraw' }).success).toBe(false);
+    expect(orderInput.safeParse({ ...p, venue: 'jupperps', position: '1'.repeat(32) }).success).toBe(true);
+    expect(orderInput.safeParse({ ...p, amount: '1.0000001' }).success).toBe(false);
+    expect(orderInput.safeParse({ ...p, venue: 'bulk' }).success).toBe(false);
+  });
   it('bounds reviewed slippage and leverage', () => {
     for (const slippageBps of [-1, 1001, 0.5])
       expect(orderInput.safeParse({ ...stock, slippageBps }).success).toBe(false);

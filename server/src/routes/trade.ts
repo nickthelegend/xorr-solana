@@ -11,6 +11,8 @@ import {
   submitCosigned,
   cosignedStatus,
 } from '../venues/perps/cosigned-orders.js';
+import * as phoenixPerps from '../venues/perps/phoenix.js';
+import * as jupiterPerps from '../venues/perps/jupiter.js';
 import { onboarding } from '../venues/perps/onboarding.js';
 import { jupiter, pmamm, triad } from '../venues/predict/index.js';
 import { devnetConnection } from '../venues/predict/pmamm.js';
@@ -57,7 +59,7 @@ export const orderInput = z
         kind: z.literal('perps'),
         ...common,
         venue: z.enum(venueIds),
-        action: z.enum(['long', 'short', 'close', 'tpsl']),
+        action: z.enum(['long', 'short', 'close', 'tpsl', 'deposit', 'withdraw']),
         amount,
         leverage: z.number().finite().min(1).max(1000),
         traderPdaIndex: z.number().int().min(0).max(255).optional(),
@@ -86,6 +88,12 @@ export const orderInput = z
     if (input.kind === 'memes' && input.action === 'sell' && input.percent == null)
       refuse('Sell requires percent');
     if (input.kind === 'perps') {
+      if (input.action === 'deposit' || input.action === 'withdraw') {
+        if (!['phoenix', 'jupperps'].includes(input.venue)) refuse('Collateral adjustment unavailable at this venue');
+        if (input.venue === 'jupperps' && !input.position) refuse('Select a Jupiter position');
+        if (!/^\d+(?:\.\d{1,6})?$/.test(input.amount) || Number(input.amount) > 1e7)
+          refuse('Collateral must be at most 10 million USDC with up to six decimals');
+      }
       if (Number(input.amount) > 1e9) refuse('Sizing budget exceeds venue limit');
       if (input.action === 'tpsl' && input.takeProfit == null && input.stopLoss == null)
         refuse('Choose a take profit or stop loss');
@@ -214,8 +222,12 @@ tradeRoutes.post('/trade/prepare', async (c) => {
       subaccountIndex: input.subaccountIndex,
       slippageBps: input.slippageBps,
     };
-    const build = () =>
-      input.action === 'close'
+    const build = () => {
+      if (input.action === 'deposit' || input.action === 'withdraw') {
+        const adapter = input.venue === 'phoenix' ? phoenixPerps : jupiterPerps;
+        return adapter.buildCollateral({ ...base, usdc: Number(input.amount) }, input.action);
+      }
+      return input.action === 'close'
         ? venue.buildClose(base)
         : input.action === 'tpsl'
           ? venue.buildTpsl({
@@ -229,6 +241,7 @@ tradeRoutes.post('/trade/prepare', async (c) => {
               usd: Number(input.amount),
               leverage: input.leverage,
             });
+    };
     let result: Awaited<ReturnType<typeof build>>;
     try {
       result = await build();

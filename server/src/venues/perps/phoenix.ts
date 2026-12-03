@@ -1,6 +1,7 @@
 /** Phoenix perpetuals: mainnet data, unsigned orders and read-only simulation. */
 import {
   createPhoenixClient,
+  TraderStateSnapshotResponseSchema,
   Side,
   OrderFlags,
   calculateLiquidationPriceUsd,
@@ -34,6 +35,7 @@ import {
   type TriggerInput,
   triggers,
 } from './shared.js';
+import { publicJson } from './public-api.js';
 export const id = 'phoenix';
 export const label = 'Phoenix Perps';
 export const PROGRAM = new PublicKey('EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih');
@@ -302,9 +304,17 @@ export async function price(market: string) {
   return (await marketOf(market)).markPrice;
 }
 async function traderState(authority: string, traderPdaIndex: number) {
-  return cached(`trader:${authority}:${traderPdaIndex}`, () =>
-    usingClient((c) => c.api.traders().getTraderStateSnapshot(authority, { traderPdaIndex })),
-  );
+  return cached(`trader:${authority}:${traderPdaIndex}`, async () => {
+    // The SDK drops margin from its parsed snapshot. Read the venue's liquidation
+    // figure from the very same response so marks and margin share a slot.
+    type MarginRow = { subaccountIndex: number; margin?: { positions?: Record<string, { liquidationPrice?: { ui?: string } }> } };
+    const raw = await publicJson<{ snapshot: { subaccounts: MarginRow[] } }>(
+      `${API}/v1/trader/state/${encodeURIComponent(authority)}?traderPdaIndex=${traderPdaIndex}`,
+    );
+    const state = TraderStateSnapshotResponseSchema.parse(raw);
+    const margins = new Map(raw.snapshot.subaccounts.map(sub => [sub.subaccountIndex, sub.margin]));
+    return { ...state, margins };
+  });
 }
 export async function positions(authority: string, options: AccountInput = {}) {
   authority = authorityKey(authority);
@@ -326,6 +336,7 @@ export async function positions(authority: string, options: AccountInput = {}) {
         p.entryPriceUsd == null
           ? (Number(p.entryPriceTicks) * m.tickSize * 10 ** m.baseLotsDecimals) / 1e6
           : Number(p.entryPriceUsd);
+      const liquidation = Number(state.margins.get(sub.subaccountIndex)?.positions?.[p.symbol]?.liquidationPrice?.ui);
       return [
         {
           authority,
@@ -337,6 +348,7 @@ export async function positions(authority: string, options: AccountInput = {}) {
           baseUnits: Math.abs(units),
           baseUnitsDecimal: lotsDecimal(lots, m.baseLotsDecimals),
           entryPrice: entry,
+          liquidationPrice: Number.isFinite(liquidation) && liquidation > 0 ? liquidation : null,
           markPrice: m.markPrice,
           notionalUsd: m.markPrice == null ? null : Math.abs(units) * m.markPrice,
           unrealizedPnlUsd: m.markPrice == null ? null : units * (m.markPrice - entry),
@@ -723,6 +735,10 @@ export async function buildRegister(owner: string) {
  * `buildDepositIxs` returns them. Wallet-only signer; shared simulation path.
  */
 export async function buildDeposit(input: { owner: string; usdc: number } & AccountInput) {
+  return buildCollateral(input, 'deposit');
+}
+
+export async function buildCollateral(input: { owner: string; usdc: number } & AccountInput, direction: 'deposit' | 'withdraw') {
   const authority = authorityKey(input.owner);
   if (!Number.isFinite(input.usdc) || input.usdc <= 0 || input.usdc > 1e7)
     throw new Error('invalid usdc amount');
@@ -731,15 +747,16 @@ export async function buildDeposit(input: { owner: string; usdc: number } & Acco
   const state = await onboarding(authority, { traderPdaIndex, subaccountIndex });
   if (state.state === 'needs_registration')
     throw new Error('Setup required: PHOENIX_REGISTRATION (register the trader first)');
-  const result = await usingClient((c) =>
-    c.ixs.buildDepositIxs({
-      authority: authority as Authority,
-      amount: BigInt(Math.round(input.usdc * 1e6)),
-      traderPdaIndex,
-      traderSubaccountIndex: subaccountIndex,
-    }),
-  );
-  const ember = result.named.emberDeposit.programAddress;
+  const params = {
+    authority: authority as Authority,
+    amount: BigInt(Math.round(input.usdc * 1e6)),
+    traderPdaIndex,
+    traderSubaccountIndex: subaccountIndex,
+  };
+  const result = await usingClient(async c => direction === 'deposit'
+    ? c.ixs.buildDepositIxs(params)
+    : c.ixs.buildWithdrawIxs(params));
+  const ember = 'emberDeposit' in result.named ? result.named.emberDeposit.programAddress : result.named.emberWithdraw.programAddress;
   const instructions = result.instructions.map((ix) => {
     if (!ONBOARD_PROGRAMS.has(ix.programAddress) && ix.programAddress !== ember)
       throw new Error('unexpected program in Phoenix deposit');
@@ -755,7 +772,7 @@ export async function buildDeposit(input: { owner: string; usdc: number } & Acco
   });
   return serialize(authority, instructions, {
     venue: id,
-    step: 'deposit',
+    step: direction,
     usdc: input.usdc,
     traderPdaIndex,
     subaccountIndex,
