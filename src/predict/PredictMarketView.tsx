@@ -99,7 +99,7 @@ export function PredictMarketView({
               PREDICT_VENUE_LABEL[venue] ?? venue,
               data.resolved ? 'Resolved' : (endsText(p.endTs ?? null) ?? data.stat),
             ]
-              .filter(Boolean)
+              .filter((value, index, values) => value && values.indexOf(value) === index)
               .join(' · ')}
           </Text>
           {data.asset.cluster === 'devnet' ? <MiniBadge label="Devnet" tone="warn" /> : null}

@@ -108,7 +108,7 @@ function MarketPage() {
                     ) : !s.tradable ? (
                       <Badge label="Closed here" />
                     ) : (
-                      <Badge label="Open" tone="live" />
+                      <Badge label="Open" />
                     )}
                   </View>
                   <WText
@@ -118,9 +118,9 @@ function MarketPage() {
                   >
                     {s.asset.name}
                   </WText>
-                  <WText role="body" color={colors.ink50}>
-                    {s.stat}
-                  </WText>
+                  {s.stat && s.stat !== venueName(venue) ? (
+                    <WText role="body" color={colors.ink50}>{s.stat}</WText>
+                  ) : null}
                   <View style={{ flexDirection: 'row', gap: wspace.x8, alignItems: 'flex-end' }}>
                     <View>
                       <WText role="display" figure="market">
@@ -268,16 +268,12 @@ function MarketPage() {
                 title={
                   s.resolved
                     ? 'This market has resolved'
-                    : p.cluster === 'devnet'
-                      ? 'Devnet preview: not tradable here'
-                      : 'Trading is closed for this market'
+                    : 'Trading is closed for this market'
                 }
                 body={
                   s.resolved
                     ? 'Winning shares can be claimed from your positions on the Predict page.'
-                    : p.cluster === 'devnet'
-                      ? 'The preview trades test mUSDC on devnet, and your wallet here trades mainnet. Mainnet XORR Markets are not live yet.'
-                      : 'The venue is not accepting orders on it right now.'
+                    : s.stat ?? 'Orders unavailable'
                 }
                 action={{
                   label: 'Ask the agent about it',
