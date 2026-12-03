@@ -131,7 +131,7 @@ function Body({ v, mine, venueLabel, reload }: { reload: () => void; v: Position
   const open = v.status === "open";
   const perp = v.side !== null;
   const roi = roiOf(v);
-  const tone = v.pnlUsd == null ? "text-ink" : v.pnlUsd >= 0 ? "text-up" : "text-down";
+  const tone = v.pnlUsd == null || v.pnlUsd === 0 ? "text-ink" : v.pnlUsd > 0 ? "text-up" : "text-down";
   const lev = v.leverage != null ? `${Math.round(v.leverage * 10) / 10}×` : v.cross ? "cross" : null;
   const sideText = perp ? [v.side === "long" ? "Long" : "Short", lev].filter(Boolean).join(" ") : v.status === "closed" ? "Sold" : "Bought";
   const dist = open ? liqDistance(v) : null;
@@ -150,7 +150,7 @@ function Body({ v, mine, venueLabel, reload }: { reload: () => void; v: Position
     ...(perp
       ? ([
           ["Margin", v.marginUsd != null ? usd(v.marginUsd) : v.cross ? "Cross · the whole account" : "Not reported", v.marginUsd != null ? "ink" : "mute"],
-          ["Leverage", v.leverage != null ? `${Math.round(v.leverage * 10) / 10}× ${v.side}` : v.cross ? "Cross" : "Not reported", v.leverage != null ? (v.side === "long" ? "up" : "down") : "mute"],
+          ["Leverage", v.leverage != null ? `${Math.round(v.leverage * 10) / 10}× ${v.side}` : v.cross ? "Cross" : "Not reported", v.leverage != null ? "ink" : "mute"],
         ] as [string, React.ReactNode, "ink" | "mute" | "up" | "down"][])
       : []),
     ...(open && perp ? [["Liquidation price", v.liq != null ? `${price(v.liq)}${dist != null ? ` · ${dist.toFixed(1)}% away` : ""}` : "None reported", v.liq != null ? "down" : "mute"] as [string, React.ReactNode, "down" | "mute"]] : []),
@@ -197,14 +197,14 @@ function Body({ v, mine, venueLabel, reload }: { reload: () => void; v: Position
 
       <aside {...rise(0, "min-w-0 space-y-3")}>
         {/* The result */}
-        <section className={cx("relative overflow-hidden rounded-panel p-5", v.pnlUsd == null ? "bg-panel" : v.pnlUsd >= 0 ? "bg-up/[0.08]" : "bg-down/[0.08]")}>
+        <section className={cx("relative overflow-hidden rounded-panel p-5", v.pnlUsd == null || v.pnlUsd === 0 ? "bg-panel" : v.pnlUsd > 0 ? "bg-up/[0.08]" : "bg-down/[0.08]")}>
           {v.pnlUsd != null && v.pnlUsd !== 0 && (
             <img src={`/art/scenes/${v.pnlUsd > 0 ? "win" : "loss"}.png`} alt="" width={96} height={96} className="pointer-events-none absolute right-3 top-3 h-24 w-24 object-contain" />
           )}
           <div className="flex flex-wrap gap-2">
-            <span className={cx("inline-flex h-7 items-center rounded-[8px] px-2.5 text-[12px] font-semibold", v.side === "long" ? "bg-up/12 text-up" : v.side === "short" ? "bg-down/12 text-down" : "bg-raise text-ink")}>{sideText}</span>
+            <span className="inline-flex h-7 items-center rounded-[8px] bg-raise px-2.5 text-[12px] font-semibold text-ink">{sideText}</span>
             <span className="inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-raise px-2.5 text-[12px] font-semibold">
-              {open && <span className="live-dot h-[7px] w-[7px] rounded-full bg-up" aria-hidden />}
+              {open && <span className="live-dot h-[7px] w-[7px] rounded-full bg-lavender" aria-hidden />}
               {open ? "Open" : v.status === "closed" ? "Closed" : "Filled"}
             </span>
           </div>
@@ -237,28 +237,23 @@ function Body({ v, mine, venueLabel, reload }: { reload: () => void; v: Position
                     </button>
                   </div>
                   <p className="mt-1 text-[12px] leading-relaxed text-mute">
-                    To match: <b className={v.side === "long" ? "text-up" : "text-down"}>{v.side === "long" ? "Long" : "Short"}</b>
+                    <b className="text-ink">{v.side === "long" ? "Long" : "Short"}</b>
                     {v.leverage != null ? (
                       <>
                         {" "}
                         at <b className="text-ink">{Math.round(v.leverage * 10) / 10}×</b>
                       </>
                     ) : null}
-                    {v.entry != null ? ` (they entered at ${price(v.entry)})` : ""}. Pick the same below. You choose the size.
+                    {v.entry != null ? ` · Entry ${price(v.entry)}` : ""}
                   </p>
                   <div className="-mx-4 mt-1 border-t border-line">
-                    <PerpTicket market={v.base} />
+                    <PerpTicket market={v.base} initialSide={v.side === "short" ? "sell" : "buy"} />
                   </div>
                 </div>
               )}
               <PillLink href={perp ? `/m/perps/${encodeURIComponent(v.base)}` : `/m/stocks/${encodeURIComponent(v.market)}`} kind={perp ? "grey" : "primary"} className="mt-2 w-full">
                 Trade {v.base}
               </PillLink>
-              {!mine && v.source === "venue" && (
-                <p className="mt-3 text-[11px] leading-relaxed text-faint">
-                  A public {venueLabel} position. Copying opens the same side at today’s price, with your own size.
-                </p>
-              )}
             </>
           )}
         </section>
