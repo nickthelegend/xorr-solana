@@ -55,6 +55,7 @@ import { tickRoutes } from './routes/tick.js';
 import { betaGate, betaRoutes } from './routes/beta.js';
 import { strategyMarketRoutes } from './strategy-market/routes.js';
 import { mcpRoutes } from './mcp/routes.js';
+import { radarRoutes } from './radar/routes.js';
 import { luckCheckRoutes } from './strategy-market/luck-check.js';
 import { guardRequests } from './http/guards.js';
 import { requestId, currentRequestId, log } from './http/request-id.js';
@@ -205,6 +206,8 @@ app.route('/', rpcRelay);
 app.route('/', strategyMarketRoutes);
 // The public luck check (GET /market/luck-check): the Deflated Sharpe for any backtest, for the web app's /luck page.
 app.route('/', luckCheckRoutes);
+// Radar (2026-12-05): CoinGecko scan of Solana long-tail tokens, one-token detail with a Jupiter quote, and Ask Radar (radar/routes.ts).
+app.route('/', radarRoutes);
 /*
  * XORR over MCP (2026-11-22): read-only tools for AI agents at POST /mcp (mcp/routes.ts). The tools answer through the
  * same public routes in process. XORR_WEB_URL makes the answers link to the web app; XORR_MCP_ALLOWED_ORIGINS lists

@@ -105,6 +105,8 @@ const PUBLIC_PREFIXES = [
   '/perp/',
   '/strategies/library',
   '/predict/resolutions/',
+  /** Radar (2026-12-05): CoinGecko market and onchain reads for Solana tokens, and Ask Radar; no user data (radar/routes.ts). */
+  '/market/radar',
 ];
 
 /**

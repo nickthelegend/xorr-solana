@@ -233,6 +233,46 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'radar',
+    title: 'Radar: Solana long-tail tokens moving now (CoinGecko)',
+    description:
+      'Scan CoinGecko for Solana-native long-tail tokens moving now: CoinGecko trending searches, the Solana Meme and Solana Ecosystem categories, and onchain pool liquidity and buyer/seller flow. Each row has a 0-100 score, a verdict (take / watch / pass / avoid), plain reasons, risk flags and a pitched trade size capped at 0.2% of pool liquidity. Data provided by CoinGecko.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        sizeUsd: num('Trade size in USD the pitches start from.', { default: 25, minimum: 1, maximum: 10000 }),
+        limit: num('How many tokens to return.', { default: 10, minimum: 1, maximum: 50 }),
+      },
+      additionalProperties: false,
+    },
+    run: async (args, { get }) => {
+      const size = Math.min(10_000, Math.max(1, Number(args.sizeUsd) || 25));
+      const limit = Math.min(50, Math.max(1, Math.round(Number(args.limit) || 10)));
+      return get(`/market/radar?size=${size}&limit=${limit}`);
+    },
+  },
+  {
+    name: 'radar_token',
+    title: 'Radar: one Solana token (CoinGecko + Jupiter)',
+    description:
+      "Everything Radar knows about one Solana token, by CoinGecko coin id or Solana mint: CoinGecko market data, score, flags, 7-day hourly prices, the exchanges it trades on, its Solana pools, and a live Jupiter quote on mainnet for the pitched size (a read; nothing is signed). Data provided by CoinGecko.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        token: { type: 'string', description: 'CoinGecko coin id (e.g. "dogwifcoin") or Solana mint.' },
+        sizeUsd: num('Trade size in USD to quote.', { default: 25, minimum: 1, maximum: 10000 }),
+      },
+      required: ['token'],
+      additionalProperties: false,
+    },
+    run: async (args, { get }) => {
+      const token = String(args.token ?? '').trim();
+      if (!/^[A-Za-z0-9._-]{2,64}$/.test(token)) throw new ToolError('token must be a CoinGecko coin id or a Solana mint');
+      const size = Math.min(10_000, Math.max(1, Number(args.sizeUsd) || 25));
+      return get(`/market/radar/${encodeURIComponent(token)}?size=${size}`);
+    },
+  },
+  {
     name: 'research_book',
     title: "XORR's research book",
     description:

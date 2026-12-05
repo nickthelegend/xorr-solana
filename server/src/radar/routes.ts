@@ -1,0 +1,62 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/**
+ * Radar's HTTP surface (2026-12-05). Public market reads, like the rest of `/market/*`: no user data, no wallet.
+ *
+ *   GET  /market/radar?size=25&limit=20   the ranked scan (radar.ts)
+ *   GET  /market/radar/:token?size=25     one token by CoinGecko id or Solana mint, with a live Jupiter quote
+ *   POST /market/radar/ask {question, history?}   the agent answering with Radar's tools (ask.ts), 8 per 10 minutes per caller
+ *
+ * Errors are CoinGecko's or Jupiter's own words with their status; a missing key says "Setup required".
+ */
+import { Hono } from 'hono';
+import { z, ZodError } from 'zod';
+import { CoinGeckoError } from './coingecko.js';
+import { detail, scan } from './radar.js';
+import { ask, SetupRequired } from './ask.js';
+
+export const radarRoutes = new Hono();
+
+radarRoutes.onError((e, c) => {
+  if (e instanceof ZodError) return c.json({ error: 'Invalid Radar request', detail: e.issues[0]?.message ?? null }, 400);
+  if (e instanceof SetupRequired) return c.json({ error: e.message }, 503);
+  if (e instanceof CoinGeckoError) return c.json({ error: e.message.replace(/https?:\/\/\S+/g, '').trim() }, e.status);
+  return c.json({ error: e instanceof Error ? e.message.replace(/https?:\/\/\S+/g, '').trim() : 'Radar failed' }, 502);
+});
+
+const size = z.coerce.number().min(1).max(10_000).default(25);
+
+radarRoutes.get('/market/radar', async (c) => {
+  const q = z.object({ size, limit: z.coerce.number().int().min(1).max(50).default(20) }).parse(c.req.query());
+  c.header('cache-control', 'public, max-age=30');
+  return c.json(await scan({ sizeUsd: q.size, limit: q.limit }));
+});
+
+radarRoutes.get('/market/radar/:token', async (c) => {
+  const token = z.string().min(2).max(64).regex(/^[A-Za-z0-9._-]+$/).parse(c.req.param('token'));
+  const q = z.object({ size }).parse(c.req.query());
+  c.header('cache-control', 'public, max-age=30');
+  return c.json(await detail(token, { sizeUsd: q.size }));
+});
+
+const asked = new Map<string, number[]>();
+const ASK_WINDOW_MS = 10 * 60_000;
+const ASK_MAX = Number(process.env.RADAR_ASK_MAX ?? 8);
+
+radarRoutes.post('/market/radar/ask', async (c) => {
+  const body = z
+    .object({
+      question: z.string().trim().min(2).max(500),
+      history: z.array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(2_000) })).max(12).default([]),
+    })
+    .parse(await c.req.json().catch(() => ({})));
+  const who = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip') ?? 'local';
+  const now = Date.now();
+  const recent = (asked.get(who) ?? []).filter((t) => now - t < ASK_WINDOW_MS);
+  if (recent.length >= ASK_MAX) {
+    c.header('retry-after', String(Math.ceil((recent[0]! + ASK_WINDOW_MS - now) / 1000)));
+    return c.json({ error: `Radar answers ${ASK_MAX} questions per 10 minutes per visitor; try again shortly` }, 429);
+  }
+  asked.set(who, [...recent, now]);
+  if (asked.size > 5_000) for (const [k, v] of asked) if (!v.some((t) => now - t < ASK_WINDOW_MS)) asked.delete(k);
+  return c.json(await ask(body.question, body.history));
+});
