@@ -8,7 +8,8 @@ RUN npm init -y >/dev/null && npm pkg set type=module \
  && npm cache clean --force
 COPY src/http/get.ts ./src/http/get.ts
 COPY src/radar ./src/radar
-RUN rm -f src/radar/*.test.ts
+# World-readable whatever the host checkout's umask was; the app runs as the unprivileged node user.
+RUN rm -f src/radar/*.test.ts && chmod -R a+rX src
 ENV NODE_ENV=production PORT=8798
 USER node
 EXPOSE 8798
