@@ -3,31 +3,31 @@
   "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
   "ok": true,
   "error": null,
-  "slot": 478577222,
-  "unitsConsumed": 81831,
+  "slot": 478609887,
+  "unitsConsumed": 36900,
   "programs": [
     "Compute Budget",
-    "Jupiter v6",
+    "Associated Token",
     "SPL Token",
-    "DRVSpZ2YUYYKgZP8XtLhAGtT1zYSCKzeHfb4DgRnrgqD",
-    "Orca Whirlpool"
+    "System",
+    "Jupiter v6",
+    "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
   ],
-  "wallet": "FDYyAvtqbwUsCweJTQ2L2fUfmG6utbXUiedBPBKBywcL",
+  "wallet": "9EVzTzLSfYHrjXpejBRFGmZVG9jRsS4tDtcE1NpD6srb",
   "inUsdc": 25,
-  "outAmount": "148226302",
+  "outAmount": "149878500",
   "route": [
-    "Deriverse",
-    "Whirlpool"
+    "Meteora DAMM v2"
   ],
-  "txSha256": "1ea089089e7a956aced91e235a004175150105bcd7b003309857af720138dc96",
+  "txSha256": "eb9c8755afd631c4ede686f4ffd9bcce62b97f8f726fe9c1fd1b23090b4d1fd7",
   "logsTail": [
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 22567 compute units",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
-    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 81531 of 103895 compute units",
-    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 6sDVCAAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 invoke [2]",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 90 of 9615 compute units",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 23333 of 32251 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 5PbuCAAAAAA=",
     "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
   ],
   "rpc": "api.mainnet-beta.solana.com",
-  "at": "2026-12-07T11:54:17.820Z"
+  "at": "2026-12-07T13:50:14.144Z"
 }

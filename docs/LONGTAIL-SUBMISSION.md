@@ -24,7 +24,8 @@ https://youtu.be/h7ADZ0G7yPI
 ### Project name and one-line pitch
 
 XORR Radar: an agent that reads Solana's long tail through CoinGecko, tells you which trade is worth taking and why,
-and proves on Solana mainnet that the trade would go through before you sign.
+proves on Solana mainnet that the trade would go through before you sign, and grades its own past calls on CoinGecko
+OHLCV.
 
 Live demo: https://xorr-radar.vercel.app
 
@@ -57,11 +58,19 @@ CoinGecko is Radar's data source; without it there is no product.
   - the 7-day hourly chart (`/coins/{id}/market_chart`);
   - its Solana pools from CoinGecko's onchain API (`/onchain/networks/solana/tokens/multi/…?include=top_pools`), which
     gives pool liquidity, buyers and sellers in the last hour, and pool age.
+- **Track record:** every scan is written down when made, then graded on CoinGecko's onchain hourly OHLCV
+  (`/onchain/networks/solana/pools/{pool}/ohlcv/hour`) 1h, 4h and 24h later. That gives the median move and the share
+  up for Radar's #1, Take/Watch, Pass and Avoid against every row scanned, out of sample, with the data window shown.
+- **Watchlist alerts:** saved tokens are checked against `/coins/markets?ids=` (price, all-time high and its date) and
+  the onchain pools (1h and 24h volume, liquidity). They raise a volume-spike, liquidity-drop or new-high alert as a
+  browser notification, or on Telegram where the server has a bot.
+- **Shareable card:** a server-drawn 1200×630 card per token (score, verdict, pitch, CoinGecko's 7-day price),
+  attributed to CoinGecko with the time of the read, used as the link's preview image on X and Telegram.
 - **Keys:** every call goes to CoinGecko's official API with a Demo key. The key lives in the server's environment and
   is never in the browser or the repo.
 - **Ask Radar:** Claude, with tools that call the same CoinGecko-backed functions, and every tool call shown above the
   answer.
-- **MCP:** the same reads are available as MCP tools for other agents.
+- **MCP:** the same reads, the track record included, are available as MCP tools for other agents.
 - **Attribution:** "Data provided by CoinGecko" appears wherever its data shows.
 
 ### How does your project use Solana?

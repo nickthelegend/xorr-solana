@@ -6,7 +6,7 @@
 
 Manage the risk on a leveraged position and trade YES or NO from one wallet. The v2 Expo and Next apps use the Hono executor for venue reads, order preparation and settlement. This local build is XORR’s entry for the Solana Perps and Prediction Markets hackathon. Submissions close **December 8, 2026 at 21:00 UTC**. [Event](docs/HACKATHON-SOLANA.md) · [Submission draft](docs/SUBMISSION.md) · [Film brief](docs/FILM-BRIEF.md)
 
-## Radar: Solana's long tail, read through CoinGecko (new feature, built Dec 5–7, 2026)
+## Radar: Solana's long tail, read through CoinGecko (new feature, built from Dec 5, 2026)
 
 > Entry for **Long Tail: a CoinGecko API Hackathon on Solana**, track **Trading & Financial Markets**. Radar is a new,
 > separate feature built from December 5; everything else in this README predates it. Data provided by
@@ -25,6 +25,28 @@ and has Solana mainnet simulate it, so you see whether the trade would execute a
 **Take it** opens XORR's own ticket for that mint, and you sign with
 your own wallet. **Ask Radar** is the same agent in a chat box: Claude Haiku calls the Radar tools, and each call is
 shown above the answer.
+
+Three more tabs and tools, added Dec 7:
+- **Track record.** Is Radar any good? Every scan is written down when it is made: the rank, score, verdict and top
+  pool of each row. Later it is graded on **CoinGecko's onchain hourly OHLCV** for that pool. The entry is the close of
+  the last candle finished before the scan, and the exit is the close of the last candle finished 1h, 4h or 24h
+  later. No price from after the scan feeds the score, so the record is out of sample. The tab shows the median move
+  and the share that rose for four groups: Radar's #1, its Take and Watch rows, Pass, and Avoid. It compares them with
+  every row scanned, and gives the data window and the rows still waiting. The first three scans are the ones
+  committed as `docs/proof/radar-scan.json`. The hosted server adds one every two hours. Rows whose pool has no candle
+  within 6 hours are left ungraded, never filled in. Scans made before a scoring change keep the score they had.
+- **Watchlist and alerts.** Star a token and Radar checks it against CoinGecko every five minutes while the page is
+  open. Three rules can fire:
+  - **volume spike:** the top pool's last hour is at least 3× its 24h hourly pace, and at least $5k;
+  - **liquidity drop:** liquidity is down 20% or more since the token was saved;
+  - **new high:** the price is within 1% of CoinGecko's all-time high, or the high was set in the last day.
+
+  A fired rule raises a browser notification and joins the alert feed. Telegram alerts run the same check on the
+  server for a linked chat. They need a bot of Radar's own (`TELEGRAM_BOT_TOKEN`); the hosted demo has none, so it
+  shows the server's "Setup required".
+- **Shareable card.** The share button on a token copies `/radar/card/<mint>`. That page's `og:image` is a 1200×630
+  card drawn on the server: score, verdict, the agent's pitch, CoinGecko's 7-day price, liquidity, flow, and "Data
+  provided by CoinGecko" with the time of the read. `/radar?t=<mint>` opens Radar on that token.
 
 | Desktop | Ask Radar | Phone (375 px), after a dry-run |
 | --- | --- | --- |
@@ -45,7 +67,9 @@ decimals. Each data block on the page carries a "Data provided by CoinGecko" cre
 | `/coins/markets?order=market_cap_desc` | Keeps "long tail" literal: CoinGecko's top 50, and Solana copies of top-100 coins (ETH, ZEC, HYPE…), are left out. It also gives SOL's price, which sizes the trade in SOL for XORR's ticket. |
 | `/coins/{id}?tickers=true&market_data=true` | One read for the token page: categories, description, and the exchanges it trades on with CoinGecko trust scores. |
 | `/coins/{id}/market_chart?days=7` | The 7-day hourly price chart. |
-| `/onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Real depth and flow: pool liquidity, distinct buyers and sellers in the last hour, and pool age. These drive the depth score and the thin, sellers-lead and brand-new-pool flags. |
+| `/onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Real depth and flow: pool liquidity, distinct buyers and sellers in the last hour, and pool age. These drive the depth score and the thin, sellers-lead and brand-new-pool flags. The watchlist reads the top pool's 1h and 24h volume (volume spike) and the liquidity (liquidity drop) from the same document. |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/hour?token={mint}` | The track record: up to 1,000 hourly candles per pool, priced in the token, to grade each past scan 1h, 4h and 24h later. |
+| `/coins/markets?ids=…` | The watchlist's prices and changes, and CoinGecko's all-time high and its date (new-high alert). |
 
 **Keys.** With `COINGECKO_API_KEY`, every read, `/onchain` included, goes to CoinGecko's official API:
 - a Demo key on `api.coingecko.com` with `x-cg-demo-api-key`, as the hosted demo and the proofs use;
@@ -107,9 +131,13 @@ at `/market/radar*`, and *Take it* opens a ticket that can trade.
 - `GET /market/radar/:mintOrCoinId?size=25`
 - `POST /market/radar/:mintOrCoinId/simulate {size}` (20 per 10 minutes per visitor)
 - `POST /market/radar/ask {question}` (8 per 10 minutes per visitor)
+- `GET /market/radar/track-record`
+- `POST /market/radar/watch {items: [{mint, liquidityAtSave?}]}` (up to 20 tokens)
+- `GET /market/radar/alerts/telegram` and `POST /market/radar/alerts/telegram {code, items}` (Setup required without a bot)
 
-**MCP tools** at `POST /mcp`: `radar`, `radar_token` and `radar_dry_run`, for other agents. Ask Radar has the same
-tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a trade would go through.
+**MCP tools** at `POST /mcp`: `radar`, `radar_token`, `radar_dry_run` and `radar_track_record`, for other agents. Ask
+Radar has the same tools plus `jupiter_quote`. It calls `jupiter_dry_run` when asked whether a trade would go through,
+and `radar_track_record` when asked how Radar has done.
 
 ### Hosted demo
 
@@ -125,26 +153,32 @@ tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a tra
 
 ### Proof and tests
 
-- `docs/proof/radar-scan.json`, `radar-token.json`, `radar-simulation.json` and `radar-ask.json` were written by the
-  live test on Dec 7, 2026. It ran against CoinGecko's official REST and onchain API (Demo key), Jupiter, Solana mainnet
-  and Claude. The proofs hold:
-  - a 20-row scan;
-  - one token with a 169-point chart, 8 venues and a Jupiter quote;
-  - a $25 USDC → MET buy that simulated successfully on mainnet at slot 478,577,222 (81,831 compute units, route Deriverse → Whirlpool);
-  - an Ask Radar answer with its tool call.
+- `docs/proof/radar-*.json` were written by the live test on Dec 7, 2026. It ran against CoinGecko's official REST and
+  onchain API (Demo key), Jupiter, Solana mainnet and Claude. The proofs hold:
+  - a 20-row scan (`radar-scan.json`);
+  - one token with a 169-point chart, 8 venues and a Jupiter quote (`radar-token.json`);
+  - a $25 USDC → MET buy that simulated successfully on mainnet at slot 478,609,887 (36,900 compute units, route
+    Meteora DAMM v2) (`radar-simulation.json`);
+  - a watchlist check of three tokens, with the liquidity rule firing against a doubled baseline (`radar-watch.json`);
+  - the track record of the first three scans: 40 rows graded 1h later on CoinGecko onchain OHLCV, from Dec 7 10:23
+    to 11:53 UTC (`radar-track-record.json`). The hosted page grows as the server adds a scan every two hours;
+  - an Ask Radar answer with its tool call (`radar-ask.json`).
 - Tests: `cd server && LIVE=1 npx vitest run src/radar`.
-  - 6 scoring unit tests (`score.test.ts`, fixed inputs).
-  - 5 live tests (`radar.live.test.ts`, no mocks): scan, token detail and quote, the mainnet dry-run, unknown-token
-    refusal, Ask Radar. All 11 pass (Dec 7, 2026).
-  - The 9 MCP route tests (`src/mcp/routes.test.ts`) pass with the three Radar tools listed.
+  - 13 unit tests on fixed inputs: 6 for scoring (`score.test.ts`); 7 for the alert rules and the no-look-ahead candle
+    pick (`signals.test.ts`).
+  - 8 live tests (`radar.live.test.ts`, no mocks): scan, token detail and quote, the mainnet dry-run, the watchlist
+    check, the track record, Telegram's "Setup required" without a bot, unknown-token refusal, Ask Radar. All 21 pass
+    (Dec 7, 2026).
+  - The MCP route tests (`src/mcp/routes.test.ts`) pass with the four Radar tools listed.
 
 ### What is new for this hackathon
 
 - **Server:** `server/src/radar/*` (CoinGecko client, scoring, scan and detail, Ask Radar, routes, Radar-only server),
   plus the Radar mounts in `server/src/app.ts`, `server/src/auth/middleware.ts` and `server/src/mcp/routes.ts`.
-- **Web:** `web/src/app/(app)/radar/page.tsx`, `web/src/lib/radar.ts`, and in `web/src/components/Shell.tsx` one nav
-  link plus the signed-out frame for `/radar`.
-- **Deploy:** `deploy/radar/` (Dockerfile and compose for the hosted API).
+- **Web:** `web/src/app/(app)/radar/*` (the page, the Watchlist and Track record tabs, the share card),
+  `web/src/lib/radar.ts`, `web/src/lib/radarWatch.ts`, and in `web/src/components/Shell.tsx` one nav link plus the
+  signed-out frame for `/radar`.
+- **Deploy:** `deploy/radar/` (Dockerfile and compose for the hosted API, with a data volume for the track record).
 - **Commits:** from `93038bd` (Dec 5) on.
 
 **Limits.**

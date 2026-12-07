@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T11:54:15.169Z",
+  "at": "2026-12-07T13:49:41.773Z",
   "source": {
     "plan": "demo",
     "market": "CoinGecko API (demo key)",
@@ -7,29 +7,29 @@
     "attribution": "Data provided by CoinGecko",
     "url": "https://www.coingecko.com/en/api"
   },
-  "solUsd": 62.12,
+  "solUsd": 61.01,
   "row": {
     "coinId": "meteora",
     "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
     "symbol": "MET",
     "name": "Meteora",
     "imageUrl": "https://coin-images.coingecko.com/coins/images/69110/large/meteora.png?1757517561",
-    "priceUsd": 0.167974,
-    "marketCapUsd": 96116112,
-    "marketCapRank": 229,
-    "fdvUsd": 167591689,
-    "volume24hUsd": 18097102,
-    "change1hPct": 1.6361,
-    "change24hPct": 0.80794,
-    "change7dPct": 7.39287,
+    "priceUsd": 0.165844,
+    "marketCapUsd": 94903854,
+    "marketCapRank": 230,
+    "fdvUsd": 165477949,
+    "volume24hUsd": 12903604,
+    "change1hPct": 1.74801,
+    "change24hPct": 5.77945,
+    "change7dPct": 4.1067,
     "trendingRank": null,
-    "liquidityUsd": 2924816.425411635,
-    "buyersH1": 11,
-    "sellersH1": 0,
+    "liquidityUsd": 2892605.8583916714,
+    "buyersH1": 13,
+    "sellersH1": 7,
     "topPool": {
-      "address": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
-      "dex": "meteora-damm-v2",
-      "createdAt": "2025-11-13T01:26:00Z"
+      "address": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+      "dex": "meteora",
+      "createdAt": "2025-10-22T00:26:24Z"
     },
     "categories": [
       "Decentralized Exchange (DEX)",
@@ -39,26 +39,26 @@
       "Launchpad",
       "Binance Alpha Spotlight"
     ],
-    "score": 34,
+    "score": 35,
     "verdict": "watch",
     "reasons": [
-      "+1.6% this hour, +0.8% today",
-      "11.0 buyers per seller this hour",
+      "+1.7% this hour, +5.8% today",
+      "1.9 buyers per seller this hour",
       "$2.9M liquidity on Solana",
-      "trades 19% of its market cap a day",
-      "+7.4% this week"
+      "trades 14% of its market cap a day",
+      "+4.1% this week"
     ],
     "flags": [],
     "points": {
-      "momentum": 3,
+      "momentum": 5,
       "flow": 15,
       "depth": 12,
       "turnover": 2,
-      "trend": 2
+      "trend": 1
     },
     "pitch": {
       "sizeUsd": 25,
-      "line": "Watch MET: +1.6% this hour, +0.8% today, 11.0 buyers per seller this hour, $2.9M liquidity on Solana. Score 34; Radar pitches from 50."
+      "line": "Watch MET: +1.7% this hour, +5.8% today, 1.9 buyers per seller this hour, $2.9M liquidity on Solana. Score 35; Radar pitches from 50."
     }
   },
   "about": {
@@ -79,108 +79,108 @@
   "chart": {
     "points": 169,
     "first": [
-      1796040000000,
-      0.15745757835849888
+      1796047200000,
+      0.1586471078846325
     ],
     "last": [
-      1796644380000,
-      0.16809938680032055
+      1796651310000,
+      0.16595665453154812
     ]
   },
   "venues": [
     {
-      "market": "Upbit",
-      "pair": "MET2/KRW",
-      "volumeUsd": 2500990,
-      "trust": null,
-      "spreadPct": 0.4329
-    },
-    {
       "market": "BloFin",
       "pair": "MET/USDT",
-      "volumeUsd": 2308410,
+      "volumeUsd": 2218055,
       "trust": null,
       "spreadPct": 0.181269
     },
     {
       "market": "Binance",
       "pair": "MET/USDT",
-      "volumeUsd": 2207897,
+      "volumeUsd": 1714302,
       "trust": null,
-      "spreadPct": 0.059595
+      "spreadPct": 0.060423
+    },
+    {
+      "market": "Upbit",
+      "pair": "MET2/KRW",
+      "volumeUsd": 1714289,
+      "trust": null,
+      "spreadPct": 0.44843
     },
     {
       "market": "Meteora",
       "pair": "MET/SOL",
-      "volumeUsd": 1252511,
+      "volumeUsd": 753626,
       "trust": null,
-      "spreadPct": 0.609643
-    },
-    {
-      "market": "OKX",
-      "pair": "MET/USDT",
-      "volumeUsd": 1144033,
-      "trust": null,
-      "spreadPct": 0.118554
+      "spreadPct": 0.609845
     },
     {
       "market": "Bybit",
       "pair": "MET/USDT",
-      "volumeUsd": 1104665,
+      "volumeUsd": 731719,
       "trust": null,
-      "spreadPct": 0.059737
+      "spreadPct": 0.120846
     },
     {
       "market": "Meteora",
       "pair": "MET/SOL",
-      "volumeUsd": 1076799,
+      "volumeUsd": 633718,
       "trust": null,
       "spreadPct": 0.603584
     },
     {
-      "market": "Binance",
-      "pair": "MET/TRY",
-      "volumeUsd": 795435,
+      "market": "WhiteBIT",
+      "pair": "MET/USDT",
+      "volumeUsd": 552647,
       "trust": null,
-      "spreadPct": 0.350058
+      "spreadPct": 0.421687
+    },
+    {
+      "market": "OKX",
+      "pair": "MET/USDT",
+      "volumeUsd": 550931,
+      "trust": null,
+      "spreadPct": 0.122026
     }
   ],
   "pools": [
     {
-      "address": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
-      "name": "MET / USDC",
-      "dex": "meteora-damm-v2",
-      "liquidityUsd": 2083051.6584,
-      "volume24hUsd": 211601.453370606,
-      "createdAt": "2025-11-13T01:26:00Z",
-      "change1hPct": 1.894,
-      "change24hPct": 1.004,
+      "address": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+      "name": "MET / SOL",
+      "dex": "meteora",
+      "liquidityUsd": 424485.0323,
+      "volume24hUsd": 609631.87827554,
+      "volumeH1Usd": 24031.9900236317,
+      "createdAt": "2025-10-22T00:26:24Z",
+      "change1hPct": 1.749,
+      "change24hPct": 5.748,
       "h1": {
-        "buys": 70,
-        "sells": 0,
-        "buyers": 11,
-        "sellers": 0
+        "buys": 54,
+        "sells": 15,
+        "buyers": 13,
+        "sellers": 7
       },
       "h24": {
-        "buys": 565,
-        "sells": 386,
-        "buyers": 41,
-        "sellers": 38
+        "buys": 882,
+        "sells": 806,
+        "buyers": 106,
+        "sellers": 107
       }
     }
   ],
   "quote": {
     "inUsdc": 25,
-    "outAmount": "148279561",
-    "outUi": 148.279561,
-    "priceImpactPct": 0.1524909274597345,
+    "outAmount": "149995840",
+    "outUi": 149.99584,
+    "priceImpactPct": 0,
     "route": [
-      "BisonFi",
-      "Whirlpool"
+      "Meteora DAMM v2"
     ],
     "slippageBps": 100,
-    "contextSlot": 478577210,
-    "at": "2026-12-07T11:54:15.169Z"
+    "contextSlot": 478609735,
+    "at": "2026-12-07T13:49:41.773Z"
   },
   "notes": []
 }

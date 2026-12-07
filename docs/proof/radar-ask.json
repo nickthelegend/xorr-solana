@@ -1,14 +1,14 @@
 {
-  "answer": "No token clears Radar's pitch threshold of 50 right now, so I can't recommend a buy for $25. The strongest candidate is MET (Meteora), which scores 34 and is on watch.\n\n- MET: CoinGecko shows +1.4% this hour and +2.1% today, with 11.0 buyers per seller this hour and $2.9M liquidity on Solana.\n- Its risk flags are empty, but the score is well below the pitch threshold.\n- PENGU is the No. 1 trending token on CoinGecko, but sellers lead 32 to 8 this hour, so Radar passes on it.\n- Waiting for a higher score is the better option than forcing a $25 trade today.",
+  "answer": "Radar has no take this hour. Nothing clears its score-50 threshold, so I would not pitch a $25 buy.\n\n- Closest is MET (Meteora), a watch at score 32 per CoinGecko: up 5.8% today, 1.9 buyers per seller this hour, $2.9M Solana liquidity, no risk flags.\n- FARTCOIN is next at score 31 (watch): up 4.9% today, 3.5 buyers per seller, $4.4M liquidity.\n- TRUMP is the one to avoid for now: its FDV is 3.3 times its market cap, meaning a lot of supply is still to unlock.",
   "toolCalls": [
     {
       "name": "radar_scan",
       "input": {
-        "limit": 8,
-        "sizeUsd": 25
+        "sizeUsd": 25,
+        "limit": 8
       },
       "ok": true,
-      "summary": "8 tokens · top MET 34, VINE 32, FARTCOIN 31"
+      "summary": "8 tokens · top MET 32, FARTCOIN 31, ZEREBRO 31"
     }
   ],
   "model": "claude-haiku-5-5"
