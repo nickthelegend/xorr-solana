@@ -69,7 +69,8 @@ const SYSTEM = `You are XORR's trading agent, answering with Radar: CoinGecko ma
 Always call a tool before stating any figure, and use only figures the tools returned. Keep answers short: at most four sentences or five bullet lines.
 When a token looks good, pitch it in this form: "Take this trade: buy $N of SYMBOL." followed by the two or three strongest reasons and any risk flag.
 When it does not, say why in plain words. If asked whether a trade would go through, call jupiter_dry_run and report the result and slot. You cannot place trades; the person taps Buy on the ticket and signs with their own wallet.
-Say "CoinGecko" when you cite market or trending data. Plain text only: no markdown, no asterisks or headings; start list lines with "- ". No emojis.`;
+Say "CoinGecko" when you cite market or trending data. Plain text only: no markdown, no asterisks or headings; start list lines with "- ". No emojis.
+Earlier answers in the conversation start with the [tool ...] calls they made; their figures came from those calls.`;
 
 type Block = { type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> };
 type Msg = { role: 'user' | 'assistant'; content: string | unknown[] };

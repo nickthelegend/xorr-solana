@@ -357,7 +357,7 @@ function AskRadar({ sizeUsd }: { sizeUsd: number }) {
     if (!question || busy) return;
     setText("");
     setBusy(true);
-    const history = log.flatMap((x) => (x.a ? [{ role: "user" as const, text: x.q }, { role: "assistant" as const, text: x.a.answer }] : []));
+    const history = log.flatMap((x) => (x.a ? [{ role: "user" as const, text: x.q }, { role: "assistant" as const, text: `${x.a.toolCalls.map((t) => `[tool ${t.name}: ${t.summary}]`).join("\n")}\n${x.a.answer}`.trim().slice(0, 2000) }] : []));
     setLog((l) => [...l, { q: question }]);
     try {
       const a = await radar.ask(question.includes("$") ? question : `${question} (trade size $${sizeUsd})`, history);
