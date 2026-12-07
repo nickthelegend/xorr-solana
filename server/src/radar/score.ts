@@ -145,6 +145,11 @@ export function pitchLine(symbol: string, verdict: Verdict, sizeUsd: number, j: 
   if (verdict === 'watch')
     return `Watch ${symbol}: ${why || 'little is moving'}. ${j.flags[0] ? `But ${mid(j.flags[0].text)}.` : `Score ${j.score}; Radar pitches from 50.`}`;
   if (verdict === 'avoid') return `Avoid ${symbol}: ${mid(j.flags.find((f) => f.severe)?.text ?? 'Too risky')}.`;
-  const quiet = x?.change24hPct != null && x.change24hPct < 0 ? `down ${Math.abs(x.change24hPct).toFixed(Math.abs(x.change24hPct) < 10 ? 1 : 0)}% today` : 'nothing is moving it';
+  const quiet =
+    x?.change24hPct != null && x.change24hPct < 0
+      ? `down ${Math.abs(x.change24hPct).toFixed(Math.abs(x.change24hPct) < 10 ? 1 : 0)}% today`
+      : j.reasons.length
+        ? `score ${j.score}; Radar pitches from 50`
+        : 'nothing is moving it';
   return `Pass on ${symbol} for now: ${j.flags[0] ? mid(j.flags[0].text) : quiet}.`;
 }

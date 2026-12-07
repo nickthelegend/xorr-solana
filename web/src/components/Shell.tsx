@@ -35,6 +35,7 @@ export const useShell = () => useContext(Ctx);
 const NAV = [
   { href: "/", label: "Discover" },
   { href: "/trenches", label: "Trenches" },
+  { href: "/radar", label: "Radar" },
   { href: "/predict", label: "Predict" },
   { href: "/strategies", label: "Strategies" },
   { href: "/crews", label: "Chats" },

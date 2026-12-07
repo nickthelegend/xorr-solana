@@ -14,7 +14,7 @@
  * Reads go through `http/get.ts`: one lane per host, spacing, retries on 429/5xx with Retry-After, a short cache.
  * A failure is thrown as `CoinGeckoError` in CoinGecko's own words; nothing is filled in.
  */
-import { getJson, UpstreamUnavailable } from '../http/get.js';
+import { getJson, staleValue, UpstreamUnavailable } from '../http/get.js';
 
 export type CoinGeckoPlan = 'public' | 'demo' | 'pro';
 
@@ -54,18 +54,33 @@ export class CoinGeckoError extends Error {
   }
 }
 
-async function read<T>(url: string, what: string, ttlMs: number): Promise<T> {
+/**
+ * `fast`: one attempt, and the last good answer for the same URL (up to an hour old) if that attempt fails. For reads a
+ * screen can draw without, so a busy public tier costs a missing chart, not a minute's wait.
+ */
+async function read<T>(url: string, what: string, ttlMs: number, fast = false): Promise<T> {
   try {
-    return await getJson<T>(url, ttlMs, 25_000, headers());
+    return await getJson<T>(url, ttlMs, 25_000, headers(), fast ? { attempts: 1 } : {});
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
+    if (fast) {
+      const kept = staleValue<T>(url, 60 * 60_000);
+      if (kept !== undefined) return kept;
+    }
     if (/\b404\b/.test(detail)) throw new CoinGeckoError(`CoinGecko has no ${what}`, 404);
+    if (/\b429\b/.test(detail))
+      throw new CoinGeckoError(
+        coinGeckoPlan() === 'public'
+          ? `CoinGecko's keyless tier is rate limiting (${what}); it frees up within a minute, or set COINGECKO_API_KEY`
+          : `CoinGecko rate limit reached (${what}); try again shortly`,
+        503,
+      );
     if (e instanceof UpstreamUnavailable) throw new CoinGeckoError(`CoinGecko is not answering (${what}): ${detail}`, 503);
     throw new CoinGeckoError(`CoinGecko ${what} failed: ${detail}`);
   }
 }
 
-const rest = <T>(path: string, what: string, ttlMs: number) => read<T>(`${restBase()}${path}`, what, ttlMs);
+const rest = <T>(path: string, what: string, ttlMs: number, fast = false) => read<T>(`${restBase()}${path}`, what, ttlMs, fast);
 const onchain = <T>(path: string, what: string, ttlMs: number) => read<T>(`${onchainBase()}${path}`, what, ttlMs);
 
 // ── REST ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -185,11 +200,12 @@ export type CoinDetail = {
 };
 
 /** One coin in one read: about, market data and its exchange tickers (the public tier rate-limits hard, so one call, not three). */
-export async function coinDetail(id: string): Promise<CoinDetail> {
+export async function coinDetail(id: string, fast = false): Promise<CoinDetail> {
   return rest<CoinDetail>(
     `/coins/${encodeURIComponent(id)}?localization=false&tickers=true&market_data=true&community_data=false&developer_data=false&sparkline=false`,
     `coin ${id}`,
     5 * 60_000,
+    fast,
   );
 }
 
@@ -226,8 +242,8 @@ export type Ticker = {
 };
 
 /** Hourly prices for the last week (CoinGecko picks hourly granularity for 2 to 90 days). */
-export async function weekChart(id: string): Promise<[number, number][]> {
-  const doc = await rest<{ prices?: [number, number][] }>(`/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=7`, `price chart for ${id}`, 10 * 60_000);
+export async function weekChart(id: string, fast = false): Promise<[number, number][]> {
+  const doc = await rest<{ prices?: [number, number][] }>(`/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=7`, `price chart for ${id}`, 10 * 60_000, fast);
   if (!Array.isArray(doc.prices)) throw new CoinGeckoError(`CoinGecko price chart for ${id} was empty`);
   return doc.prices;
 }
