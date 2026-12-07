@@ -6,6 +6,112 @@
 
 Manage the risk on a leveraged position and trade YES or NO from one wallet. The v2 Expo and Next apps use the Hono executor for venue reads, order preparation and settlement. This local build is XORR’s entry for the Solana Perps and Prediction Markets hackathon. Submissions close **December 8, 2026 at 21:00 UTC**. [Event](docs/HACKATHON-SOLANA.md) · [Submission draft](docs/SUBMISSION.md) · [Film brief](docs/FILM-BRIEF.md)
 
+## Radar: Solana's long tail, read through CoinGecko (new feature, built Dec 5–7, 2026)
+
+> Entry for **Long Tail: a CoinGecko API Hackathon on Solana**, track **Trading & Financial Markets**. Radar is a new,
+> separate feature built from December 5; everything else in this README predates it. Data provided by
+> [CoinGecko](https://www.coingecko.com/en/api).
+
+Radar finds the Solana long-tail tokens that are moving right now and tells you whether a trade is worth taking.
+XORR's agent reads CoinGecko's trending searches, the Solana Meme and Solana Ecosystem categories and the tokens'
+Solana pools, then scores each token from 0 to 100 and gives a verdict: **take**, **watch**, **pass** or **avoid**. Each
+verdict comes with its reasons and risk flags in plain words, for example "No. 2 on CoinGecko trending", "1.6 buyers
+per seller this hour" or "Thin: $62k of pool liquidity". When a token clears the bar, the agent pitches a sized trade,
+backed by a live Jupiter quote on Solana mainnet. **Take it** opens XORR's own ticket for that mint, and you sign with
+your own wallet. **Ask Radar** is the same agent in a chat box: Claude Haiku calls the Radar tools, and each call is
+shown above the answer.
+
+| Desktop | Phone (375 px) | Ask Radar |
+| --- | --- | --- |
+| ![Radar on desktop](docs/screens/radar/radar-desktop.png) | ![Radar on a phone](docs/screens/radar/radar-phone.png) | ![Ask Radar](docs/screens/radar/radar-ask.png) |
+
+These screenshots come from the local run below. The red wallet banner is expected: the Radar-only server does not
+serve XORR's wallet routes.
+
+### How the CoinGecko API is used
+
+CoinGecko data is the core of Radar. Every figure on the page is CoinGecko's, except the Jupiter quote and a mint's
+decimals. Each data block on the page carries a "Data provided by CoinGecko" credit.
+
+| CoinGecko endpoint | What Radar does with it |
+| --- | --- |
+| `/coins/list?include_platform=true` | Maps every CoinGecko coin to its Solana mint. CoinGecko lists a coin's home platform first, so `bonk` is native to Solana and `render-token` is a bridged copy; only native tokens are kept. |
+| `/search/trending` | Attention: a token's rank in CoinGecko's trending searches is worth up to 20 points. |
+| `/coins/markets?category=solana-meme-coins` and `…=solana-ecosystem` | The candidate pool, busiest first. The 1h, 24h and 7d change, volume, market cap and FDV feed momentum, turnover, trend and the unlock-overhang flag. |
+| `/coins/markets?order=market_cap_desc` | Keeps "long tail" literal: CoinGecko's top 50, and Solana copies of top-100 coins (ETH, ZEC, HYPE…), are left out. It also gives SOL's price, which sizes the trade in SOL for XORR's ticket. |
+| `/coins/{id}?tickers=true&market_data=true` | One read for the token page: categories, description, and the exchanges it trades on with CoinGecko trust scores. |
+| `/coins/{id}/market_chart?days=7` | The 7-day hourly price chart. |
+| `/onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Real depth and flow: pool liquidity, distinct buyers and sellers in the last hour, and pool age. These drive the depth score and the thin, sellers-lead and brand-new-pool flags. |
+
+**Keys.** Without a key, Radar uses CoinGecko's keyless tier. CoinGecko's `/onchain` endpoints refuse keyless callers
+(HTTP 401), so in that mode the onchain read goes to GeckoTerminal's public API: CoinGecko's own DEX product, with the
+same documents. With `COINGECKO_API_KEY` (and `COINGECKO_PLAN=pro` for Analyst), every read goes to CoinGecko's API.
+Each answer names the source that served it (`source.plan`).
+
+**Rate limits.** The keyless tier allows a few calls a minute. Reads are cached, spaced, and retried on HTTP 429 with
+`Retry-After`. Opening a token makes one attempt at the coin read and the chart, then falls back to the last good answer
+or the scan's row. Anything still missing is named on screen ("CoinGecko's keyless tier is rate limiting…"), and the
+page asks again. Nothing is filled in.
+
+### How Solana is used
+
+- **Tokens are Solana mints.** Every row is a Solana-native SPL token, with its mint from CoinGecko's platform data.
+  The detail lists the token's Solana pools (Raydium, Meteora, Orca and others) with liquidity and 24h buys and sells.
+- **A live Jupiter quote on Solana mainnet.** It shows what the pitched USDC buys right now, with price impact, route
+  and the slot it was priced at (`lite-api.jup.ag/swap/v1/quote`). It is a read; nothing is signed.
+- **Solana RPC.** `getTokenSupply` reads each mint's decimals, so the quote shows whole tokens.
+- **The trade.** *Take it* opens XORR's existing meme ticket for that mint with the pitch filled in as SOL. That is the
+  same Jupiter and pump.fun buy path as Trenches: built by the executor, signed by the user's own Solana wallet (a Privy
+  embedded wallet) and sent to Solana. Radar never places an order by itself.
+
+### Run it yourself (about two minutes, no keys needed)
+
+```bash
+# from the root of this repository
+cd server && npm install && npx tsx src/radar/serve.ts         # Radar on http://localhost:8798
+curl -s 'http://localhost:8798/market/radar?size=25&limit=5'    # the ranked scan, as JSON
+```
+
+In a second terminal:
+
+```bash
+cd web && npm install
+NEXT_PUBLIC_API_URL=http://localhost:8798 NEXT_PUBLIC_XORR_DEV_AUTH=1 npm run dev   # open http://localhost:8736/radar
+```
+
+Choose **Developer sign-in** on the login page. For Ask Radar, start the server with `ANTHROPIC_API_KEY`; without it,
+Ask Radar answers "Setup required". With the full XORR executor (`server/`, `npm run dev`), the same routes are mounted
+at `/market/radar*`, and *Take it* opens a ticket that can trade.
+
+**Routes** (public, no user data):
+- `GET /market/radar?size=25&limit=20`
+- `GET /market/radar/:mintOrCoinId?size=25`
+- `POST /market/radar/ask {question}`
+
+**MCP tools** at `POST /mcp`: `radar` and `radar_token`, for other agents.
+
+### Proof and tests
+
+- `docs/proof/radar-scan.json`, `radar-token.json` and `radar-ask.json` were written by the live test against the real
+  CoinGecko, GeckoTerminal, Jupiter and Claude APIs on Dec 7, 2026. They hold a 20-row scan, one token with a 169-point
+  chart, 8 venues and a Jupiter quote at slot 478,552,209, and an Ask Radar answer with its tool call.
+- Tests: `cd server && LIVE=1 npx vitest run src/radar`.
+  - 6 scoring unit tests (`score.test.ts`, fixed inputs).
+  - 4 live tests (`radar.live.test.ts`, no mocks): scan, token detail and quote, unknown-token refusal, Ask Radar.
+  - The 14 MCP route tests cover the new tools.
+
+### What is new for this hackathon
+
+- **Server:** `server/src/radar/*` (CoinGecko client, scoring, scan and detail, Ask Radar, routes, Radar-only server),
+  plus the Radar mounts in `server/src/app.ts`, `server/src/auth/middleware.ts` and `server/src/mcp/routes.ts`.
+- **Web:** `web/src/app/(app)/radar/page.tsx`, `web/src/lib/radar.ts` and one nav link in `web/src/components/Shell.tsx`.
+- **Commits:** from `93038bd` (Dec 5) on.
+
+**Limits.**
+- No buy was placed while building Radar: the proof is quotes and reads, with no funds spent.
+- Ask Radar needs `ANTHROPIC_API_KEY`.
+- The keyless tier is slow under load. The Analyst key (500 calls a minute) removes that limit.
+
 ## Trading proof
 
 Both perps venues passed five independent unsigned mainnet simulations against public accounts. Phoenix open, close and TP/SL invoked Flight with an explicitly zero builder fee. The unsigned replay used a public registered builder. XORR attribution needs its own registered public authority in `XORR_PHOENIX_BUILDER`. The IDs below are SHA-256 hashes of unsigned transaction bytes. The replay records the RPC slot, compute units and invoked programs. The keeper used a local validator with the devnet pm-AMM program and test mUSDC. The screenshots use local developer sessions. No mainnet order was sent. [Perps results](docs/proof/perps-solana.json) · [Prediction results and balances](docs/proof/predict-solana.json)

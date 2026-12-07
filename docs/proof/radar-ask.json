@@ -1,0 +1,15 @@
+{
+  "answer": "No long-tail Solana token clears Radar's bar for a trade right now, so I can't pitch a $25 buy. Radar pitches only from a score of 50, and the top row is AVA at 34, which is a watch.\n\n- **AVA (watch, score 34):** CoinGecko data shows 1.6 buyers per seller this hour, $766k Solana liquidity, and +20% this week. Its daily volume is 209% of its market cap, which is a volatility warning.\n- **PENGU** is No. 2 on CoinGecko trending, but sellers lead 32 to 11 this hour.\n\nRadar will rescan if you want to check again later.",
+  "toolCalls": [
+    {
+      "name": "radar_scan",
+      "input": {
+        "sizeUsd": 25,
+        "limit": 8
+      },
+      "ok": true,
+      "summary": "8 tokens · top AVA 34, USELESS 24, PENGU 23"
+    }
+  ],
+  "model": "claude-haiku-5-5"
+}

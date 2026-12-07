@@ -39,9 +39,20 @@ live('Radar on live CoinGecko data', () => {
 
   it('opens the top token with its chart, exchanges, pools and a live Jupiter quote', async () => {
     const top = s.rows.find((r) => r.liquidityUsd != null && r.liquidityUsd > 100_000) ?? s.rows[0]!;
-    const res = await radarRoutes.request(`/market/radar/${top.mint}?size=25`);
-    expect(res.status).toBe(200);
-    const d = (await res.json()) as RadarDetail;
+    const open = async () => {
+      const res = await radarRoutes.request(`/market/radar/${top.mint}?size=25`);
+      expect(res.status).toBe(200);
+      return (await res.json()) as RadarDetail;
+    };
+    let d = await open();
+    // The keyless tier allows only a few calls a minute: a part it refused comes back named in notes. Wait out the
+    // window once and ask again, so the proof shows the whole token, not the fallback.
+    if (d.notes.length) {
+      expect(d.notes.join(' ')).toMatch(/CoinGecko/);
+      await new Promise((r) => setTimeout(r, 65_000));
+      d = await open();
+    }
+    expect(d.notes).toEqual([]);
     expect(d.row.coinId).toBe(top.coinId);
     expect(d.chart.length).toBeGreaterThan(100);
     expect(d.venues.length).toBeGreaterThan(0);
@@ -50,7 +61,7 @@ live('Radar on live CoinGecko data', () => {
     expect(BigInt(d.quote.outAmount) > 0n).toBe(true);
     expect(d.quote.route.length).toBeGreaterThan(0);
     await writeFile(`${root}docs/proof/radar-token.json`, JSON.stringify({ ...d, chart: { points: d.chart.length, first: d.chart[0], last: d.chart.at(-1) } }, null, 2) + '\n');
-  }, 120_000);
+  }, 240_000);
 
   it('refuses an unknown token in CoinGecko\'s words', async () => {
     const res = await radarRoutes.request('/market/radar/So11111111111111111111111111111111111111113');

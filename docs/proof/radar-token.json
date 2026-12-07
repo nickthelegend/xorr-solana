@@ -1,0 +1,188 @@
+{
+  "at": "2026-12-07T10:25:34.483Z",
+  "source": {
+    "plan": "public",
+    "market": "CoinGecko API (keyless public tier)",
+    "onchain": "GeckoTerminal public API (CoinGecko onchain data)",
+    "attribution": "Data provided by CoinGecko",
+    "url": "https://www.coingecko.com/en/api"
+  },
+  "solUsd": 62.73,
+  "row": {
+    "coinId": "ava-ai",
+    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+    "symbol": "AVA",
+    "name": "Ava AI",
+    "imageUrl": "https://coin-images.coingecko.com/coins/images/51935/large/7VZQ0qhB_400x400_%282%29.jpg?1732206907",
+    "priceUsd": 0.00815743,
+    "marketCapUsd": 8150825,
+    "marketCapRank": 1165,
+    "fdvUsd": 8150825,
+    "volume24hUsd": 16907473,
+    "change1hPct": -5.48279,
+    "change24hPct": -8.38094,
+    "change7dPct": 16.23698,
+    "trendingRank": null,
+    "liquidityUsd": 766024.9680894709,
+    "buyersH1": 60,
+    "sellersH1": 38,
+    "topPool": {
+      "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+      "dex": "raydium",
+      "createdAt": "2024-11-13T19:03:45Z"
+    },
+    "categories": [
+      "Artificial Intelligence (AI)",
+      "Solana Ecosystem",
+      "Meme",
+      "AI Meme",
+      "AI Agents",
+      "Pump.fun Ecosystem",
+      "Binance Alpha Spotlight",
+      "Made in USA"
+    ],
+    "score": 33,
+    "verdict": "watch",
+    "reasons": [
+      "1.6 buyers per seller this hour",
+      "$766k liquidity on Solana",
+      "trades 207% of its market cap a day",
+      "+16% this week"
+    ],
+    "flags": [],
+    "points": {
+      "flow": 12,
+      "depth": 7,
+      "turnover": 10,
+      "trend": 4
+    },
+    "pitch": {
+      "sizeUsd": 25,
+      "line": "Watch AVA: 1.6 buyers per seller this hour, $766k liquidity on Solana, trades 207% of its market cap a day. Score 33; Radar pitches from 50."
+    }
+  },
+  "about": {
+    "categories": [
+      "Artificial Intelligence (AI)",
+      "Solana Ecosystem",
+      "Meme",
+      "AI Meme",
+      "AI Agents",
+      "Pump.fun Ecosystem",
+      "Binance Alpha Spotlight",
+      "Made in USA"
+    ],
+    "homepage": "https://www.holoworld.com/",
+    "twitter": "AVA_holo",
+    "sentimentUpPct": 75,
+    "watchlists": 6631,
+    "description": "Ava is the first AI Agent to be built on HoloworldAI."
+  },
+  "chart": {
+    "points": 169,
+    "first": [
+      1796036400000,
+      0.007247256605175983
+    ],
+    "last": [
+      1796639070000,
+      0.008132291181753664
+    ]
+  },
+  "venues": [
+    {
+      "market": "Raydium",
+      "pair": "AVA/SOL",
+      "volumeUsd": 8090217,
+      "trust": null,
+      "spreadPct": 0.603114
+    },
+    {
+      "market": "Gate",
+      "pair": "AVAAI/USDT",
+      "volumeUsd": 4376291,
+      "trust": null,
+      "spreadPct": 0.254576
+    },
+    {
+      "market": "LBank",
+      "pair": "AVAAI/USDT",
+      "volumeUsd": 1526055,
+      "trust": null,
+      "spreadPct": 0.194104
+    },
+    {
+      "market": "KuCoin",
+      "pair": "AVAAI/USDT",
+      "volumeUsd": 1403751,
+      "trust": null,
+      "spreadPct": 0.362757
+    },
+    {
+      "market": "Ourbit",
+      "pair": "AVAAI/USDT",
+      "volumeUsd": 781679,
+      "trust": null,
+      "spreadPct": 0.194104
+    },
+    {
+      "market": "Kraken",
+      "pair": "AVAAI/USD",
+      "volumeUsd": 289986,
+      "trust": null,
+      "spreadPct": 0.782944
+    },
+    {
+      "market": "KCEX",
+      "pair": "AVAAI/USDT",
+      "volumeUsd": 271447,
+      "trust": null,
+      "spreadPct": 0.363901
+    },
+    {
+      "market": "Bitunix",
+      "pair": "AVAAI/USDT",
+      "volumeUsd": 173429,
+      "trust": null,
+      "spreadPct": 0.303251
+    }
+  ],
+  "pools": [
+    {
+      "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
+      "name": "AVA / SOL",
+      "dex": "raydium",
+      "liquidityUsd": 992476.585,
+      "volume24hUsd": 9798396.56402486,
+      "createdAt": "2024-11-13T19:03:45Z",
+      "change1hPct": -4.932,
+      "change24hPct": -8.206,
+      "h1": {
+        "buys": 246,
+        "sells": 253,
+        "buyers": 60,
+        "sellers": 38
+      },
+      "h24": {
+        "buys": 27978,
+        "sells": 25607,
+        "buyers": 1122,
+        "sellers": 1049
+      }
+    }
+  ],
+  "quote": {
+    "inUsdc": 25,
+    "outAmount": "3073378282",
+    "outUi": 3073.378282,
+    "priceImpactPct": 0,
+    "route": [
+      "GoonFi V2",
+      "Raydium"
+    ],
+    "slippageBps": 100,
+    "contextSlot": 478552209,
+    "at": "2026-12-07T10:25:34.483Z"
+  },
+  "notes": []
+}
