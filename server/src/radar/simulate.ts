@@ -32,6 +32,8 @@ const NAMES: Record<string, string> = {
   pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA: 'Pump AMM',
   '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P': 'pump.fun',
   HADRoNbLovyqhCsocfYQYB7QdfCAAinN9HTePvBCVDQ8: 'Hadron',
+  BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi: 'BisonFi',
+  dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n: 'Meteora DLMM Pro',
 };
 
 const rpcUrl = () => process.env.MAINNET_RPC || process.env.SOLANA_MAINNET_RPC_URL || 'https://api.mainnet-beta.solana.com';
@@ -71,6 +73,17 @@ async function rpcOnce<T>(method: string, params: unknown[]): Promise<T> {
 type TokenBalance = { mint: string; owner?: string; uiTokenAmount: { uiAmount: number | null } };
 type Tx = { transaction: { message: { accountKeys: { pubkey: string; signer: boolean }[] } }; meta: { err: unknown; postTokenBalances?: TokenBalance[] } | null };
 
+/** The wallet's USDC right now, across its token accounts; 0 when the RPC does not answer. */
+async function usdcOf(wallet: string): Promise<number> {
+  const held = await rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { uiAmount: number | null } } } } } }[] }>(
+    'getTokenAccountsByOwner', [wallet, { mint: USDC_MINT }, { encoding: 'jsonParsed' }],
+  ).catch(() => null);
+  return held?.value.reduce((n, a) => n + (a.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0) ?? 0;
+}
+
+/** Jupiter v6 errors a dry-run can hit, in words. */
+const JUPITER_ERRORS: Record<number, string> = { 6001: 'slippage tolerance exceeded', 6024: 'insufficient funds', 6017: 'exact-out amount not matched' };
+
 let payerCache: { at: number; list: { wallet: string; usdc: number }[] } | null = null;
 
 /**
@@ -101,10 +114,7 @@ async function publicPayers(minUsdc: number): Promise<{ wallet: string; usdc: nu
   for (const [i, wallet] of candidates.entries()) {
     const acct = owners.value[i];
     if (acct?.owner !== SYSTEM || acct.lamports < 20_000_000) continue;
-    const held = await rpc<{ value: { account: { data: { parsed: { info: { tokenAmount: { uiAmount: number | null } } } } } }[] }>(
-      'getTokenAccountsByOwner', [wallet, { mint: USDC_MINT }, { encoding: 'jsonParsed' }],
-    ).catch(() => null);
-    const usdc = held?.value.reduce((n, a) => n + (a.account.data.parsed.info.tokenAmount.uiAmount ?? 0), 0) ?? 0;
+    const usdc = await usdcOf(wallet);
     if (usdc >= minUsdc + 1) list.push({ wallet, usdc });
   }
   if (!list.length) throw new CoinGeckoError('No recent Jupiter trader with USDC and SOL to simulate as; try again or set RADAR_SIM_WALLET', 503);
@@ -128,10 +138,28 @@ export type Simulation = {
   at: string;
 };
 
+/**
+ * Simulate the buy as a public wallet. Public wallets spend their USDC, so the payer's balance is read again right before
+ * the simulation, and a run that still fails for funds (Jupiter 6024) is tried once more with freshly found wallets.
+ */
 export async function simulateBuy(mint: string, usd: number): Promise<Simulation> {
+  for (let attempt = 0; ; attempt++) {
+    const payers = await publicPayers(usd);
+    let payer: { wallet: string; usdc: number } | undefined;
+    for (const p of [...payers].sort((a, b) => b.usdc - a.usdc)) {
+      const now = process.env.RADAR_SIM_WALLET ? Number.POSITIVE_INFINITY : await usdcOf(p.wallet);
+      if (now >= usd + 1) { payer = { wallet: p.wallet, usdc: now }; break; }
+    }
+    if (!payer) { payerCache = null; if (attempt < 1) continue; throw new CoinGeckoError('No public wallet with enough USDC to simulate as right now; try again shortly', 503); }
+    const sim = await simulateAs(mint, usd, payer.wallet);
+    if (sim.ok || attempt >= 1 || !/"Custom":6024/.test(sim.error ?? '') || process.env.RADAR_SIM_WALLET) return sim;
+    payerCache = null;
+  }
+}
+
+async function simulateAs(mint: string, usd: number, wallet: string): Promise<Simulation> {
   const amount = Math.round(usd * 1e6);
-  const payers = await publicPayers(usd);
-  const payer = payers.find((p) => p.usdc >= usd * 2) ?? payers[0]!;
+  const payer = { wallet };
   const qRes = await fetch(
     `https://lite-api.jup.ag/swap/v1/quote?inputMint=${USDC_MINT}&outputMint=${mint}&amount=${amount}&slippageBps=100&restrictIntermediateTokens=true`,
     { signal: AbortSignal.timeout(15_000) },
@@ -154,7 +182,7 @@ export async function simulateBuy(mint: string, usd: number): Promise<Simulation
   const programs = [...new Set(logs.map((l) => /^Program (\w+) invoke \[\d+\]/.exec(l)?.[1]).filter((p): p is string => Boolean(p)))].map((p) => NAMES[p] ?? p);
   return {
     ok: sim.value.err == null,
-    error: sim.value.err == null ? null : JSON.stringify(sim.value.err),
+    error: sim.value.err == null ? null : explain(sim.value.err),
     slot: sim.context.slot,
     unitsConsumed: sim.value.unitsConsumed ?? null,
     programs,
@@ -167,4 +195,11 @@ export async function simulateBuy(mint: string, usd: number): Promise<Simulation
     rpc: new URL(rpcUrl()).host,
     at: new Date().toISOString(),
   };
+}
+
+/** The simulation's error with Jupiter's code named, e.g. `{"InstructionError":[3,{"Custom":6024}]} (Jupiter: insufficient funds)`. */
+function explain(err: unknown): string {
+  const raw = JSON.stringify(err);
+  const code = Number(/"Custom":(\d+)/.exec(raw)?.[1]);
+  return JUPITER_ERRORS[code] ? `${raw} (Jupiter: ${JUPITER_ERRORS[code]})` : raw;
 }

@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
     // Optional server-side loggers and storage that Privy's WalletConnect dependencies probe for; the browser build has
     // no use for them, and leaving them unresolved fails the build.
     config.externals = [...(config.externals ?? []), "pino-pretty", "lokijs", "encoding"];
-    // Privy's optional Farcaster mini-app connector; this app does not offer Farcaster sign-in.
-    config.resolve.alias = { ...config.resolve.alias, "@farcaster/mini-app-solana": false };
+    // Privy's optional Farcaster mini-app connector, and Stripe's card SDK that only Privy's fiat on-ramp screen loads (an
+    // optional peer a clean install leaves out); this app offers neither Farcaster sign-in nor card on-ramps.
+    config.resolve.alias = { ...config.resolve.alias, "@farcaster/mini-app-solana": false, "@stripe/stripe-js": false };
     return config;
   },
 };
