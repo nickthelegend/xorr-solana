@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z, ZodError } from 'zod';
 import { jupiter, pmamm, triad, venueOf, world } from '../venues/predict/index.js';
-import { gate, notices, verifiedCountry } from '../venues/predict/compliance.js';
+import { gate, lawBlock, notices, venueTermsGate, verifiedCountry } from '../venues/predict/compliance.js';
 import { PredictionError, categories } from '../venues/predict/shared.js';
 import * as xorr from '../venues/predict/xorr.js';
 import { triadMeta } from '../venues/predict/triad-meta.js';
@@ -65,6 +65,18 @@ predictRoutes.onError((error, c) => {
     { status: 'blocked', error: 'Live prediction API/RPC or unsigned simulation unavailable' },
     502,
   );
+});
+/**
+ * Where the law bans prediction markets (`compliance.ts`), every prediction read and trade is refused, not only the
+ * venues whose terms list the country. What stays open: a venue's compliance notice (so the app can say why), reading
+ * one's own positions, claiming winnings and published resolutions, so a block never traps anyone's money.
+ */
+const OPEN_WHEN_BLOCKED = [/^\/predict\/[^/]+\/compliance$/, /^\/predict\/[^/]+\/positions$/, /^\/predict\/[^/]+\/claim$/, /^\/predict\/resolutions(\/[^/]+)?$/];
+predictRoutes.use('/predict/*', async (c, next) => {
+  const law = lawBlock(verifiedCountry(c.req.raw.headers));
+  if (law && !OPEN_WHEN_BLOCKED.some((r) => r.test(c.req.path)))
+    throw new PredictionError(`Prediction markets are unavailable in your region. ${law}`, 451);
+  await next();
 });
 predictRoutes.get('/predict/venues', (c) =>
   c.json({
@@ -299,7 +311,9 @@ predictRoutes.get('/predict/:venue/compliance', (c) => {
 });
 predictRoutes.use('/predict/:venue/*', async (c, next) => {
   const venue = venueOf(c.req.param('venue')!);
-  gate(venue, verifiedCountry(c.req.raw.headers));
+  // Positions, claims and the notice stay reachable wherever the law blocks new trades; the venue's own terms still apply.
+  if (OPEN_WHEN_BLOCKED.some((r) => r.test(c.req.path))) venueTermsGate(venue, verifiedCountry(c.req.raw.headers));
+  else gate(venue, verifiedCountry(c.req.raw.headers));
   if (venue === 'jupiter' && c.req.header('x-xorr-prediction-eligibility') !== 'accepted')
     throw new PredictionError(
       'Jupiter terms eligibility representation required; see /predict/jupiter/compliance',

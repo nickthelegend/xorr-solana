@@ -133,11 +133,12 @@ describe('prediction boundaries, no external mocks', () => {
     for (const country of ['SG', 'TW', 'IR', 'UA-43', 'UA-40', 'UA'])
       expect(() => gate('jupiter', country)).toThrow();
     expect(() => gate('jupiter', 'UA-32')).not.toThrow();
-    expect(() => gate('jupiter', 'IN')).not.toThrow();
+    // Brazil: on neither Jupiter's list nor XORR's law list (India was the example here until India's law blocked it).
+    expect(() => gate('jupiter', 'BR')).not.toThrow();
   });
   it('requires the terms eligibility representation, after region verification', async () => {
     expect(
-      (await predictRoutes.request('/predict/jupiter/events', { headers: region('IN') })).status,
+      (await predictRoutes.request('/predict/jupiter/events', { headers: region('BR') })).status,
     ).toBe(403);
   });
   it('rejects unknown venues and malformed orders without touching RPC', async () => {
@@ -158,5 +159,37 @@ describe('prediction boundaries, no external mocks', () => {
     expect(rawAmount('250')).toBe(250000000n);
     for (const value of ['0', '-1', '1e6', '1.1234567', '999999999999', 'NaN'])
       expect(() => rawAmount(value)).toThrow();
+  });
+});
+
+describe('prediction markets where the law bans them (2026-11-22)', () => {
+  it('refuses India at every venue, Jupiter or not, before any upstream request', async () => {
+    for (const path of ['/predict/markets', '/predict/pmamm/markets', '/predict/triad/markets', '/predict/pmamm/quote', '/predict/hedge', '/predict/ours']) {
+      const r = await predictRoutes.request(path, { headers: region('IN') });
+      expect(r.status, path).toBe(451);
+      expect(((await r.json()) as { error?: string; detail?: string }).toString()).toBeDefined();
+    }
+    expect(() => gate('pmamm', 'IN')).toThrow(/Online Gaming Act/);
+    expect(() => gate('triad', 'IN')).toThrow(/unavailable in your region/);
+  });
+
+  it('keeps positions, claims, notices and resolutions reachable so a block never traps money', async () => {
+    const open = await predictRoutes.request('/predict/pmamm/compliance', { headers: region('IN') });
+    expect(open.status).toBe(200);
+    expect(((await open.json()) as { allowed: boolean }).allowed).toBe(false);
+    const positions = await predictRoutes.request('/predict/pmamm/positions', { headers: region('IN') });
+    expect(positions.status).not.toBe(451);
+  });
+
+  it('adds countries from XORR_PREDICT_BLOCKED_COUNTRIES without a deploy', async () => {
+    const { lawBlock } = await import('../venues/predict/compliance.js');
+    expect(lawBlock('DE', { XORR_PREDICT_BLOCKED_COUNTRIES: 'de, fr' })).toMatch(/not offered/);
+    expect(lawBlock('BR', { XORR_PREDICT_BLOCKED_COUNTRIES: 'de' })).toBeNull();
+    expect(lawBlock(undefined, {})).toBeNull();
+  });
+
+  it('requires a verified region for every venue on real money, or when told to', async () => {
+    const { regionRequired } = await import('../venues/predict/compliance.js');
+    expect(regionRequired({ XORR_PREDICT_REQUIRE_REGION: '1' })).toBe(true);
   });
 });

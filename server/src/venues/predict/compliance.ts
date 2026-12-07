@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PredictionError } from './shared.js';
+import { getClusterConfig } from '../../solana/clusters.js';
 
 export type Venue = 'jupiter' | 'pmamm' | 'triad' | 'world';
 // API docs plus the Terms incorporated by the API license. "Republic of China"
@@ -83,7 +84,51 @@ export function verifiedCountry(headers: Headers, now = Date.now()): string | un
   const expected = createHmac('sha256', secret).update(`${country}.${timestamp}`).digest();
   return timingSafeEqual(expected, Buffer.from(signature, 'hex')) ? country : undefined;
 }
+/**
+ * Countries whose own law bans real-money prediction markets, refused at every venue XORR routes to, not only where a
+ * venue's terms say so (2026-11-22). `XORR_PREDICT_BLOCKED_COUNTRIES` (comma-separated ISO codes) adds more without a
+ * deploy. Reading positions and claiming winnings stay open everywhere (`routes/predict.ts`), so nobody's money is
+ * trapped by a block.
+ */
+export const lawBlockedRegions: Readonly<Record<string, string>> = {
+  IN: 'India bans real-money online games, prediction markets included (Promotion and Regulation of Online Gaming Act, 2025, in force since May 1, 2026).',
+};
+
+export function lawBlock(country: string | undefined, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (!country) return null;
+  const base = country.split('-')[0]!;
+  if (lawBlockedRegions[base]) return lawBlockedRegions[base]!;
+  const extra = (env.XORR_PREDICT_BLOCKED_COUNTRIES ?? '')
+    .split(',')
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+  return extra.includes(base) || extra.includes(country) ? 'Prediction markets are not offered in this region.' : null;
+}
+
+/** On real money every venue needs a verified region, not only Jupiter: an unknown caller could be anywhere. */
+export function regionRequired(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.XORR_PREDICT_REQUIRE_REGION === '1') return true;
+  try {
+    return getClusterConfig().money === 'real';
+  } catch {
+    return true;
+  }
+}
+
+/** Opening anything new at a venue: the law first, then a known region on real money, then the venue's own terms. */
 export function gate(venue: Venue, country?: string) {
+  const law = lawBlock(country);
+  if (law) throw new PredictionError(`Prediction markets are unavailable in your region. ${law}`, 451);
+  if (venue !== 'jupiter') {
+    if (!country && regionRequired())
+      throw new PredictionError('Verified caller region required; Setup required: PREDICT_REGION_SECRET and geolocating edge', 451);
+    return;
+  }
+  venueTermsGate(venue, country);
+}
+
+/** A venue's own published restrictions only (Jupiter's list), for reads that must stay open where the law blocks. */
+export function venueTermsGate(venue: Venue, country?: string) {
   if (venue !== 'jupiter') return;
   if (!country)
     throw new PredictionError(
