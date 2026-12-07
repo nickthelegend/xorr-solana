@@ -15,8 +15,6 @@ import { NotSignedIn } from '@/data/apiError';
 import {
   Button,
   EmptyLine,
-  InfoButton,
-  InfoSheet,
   InlineError,
   MiniBadge,
   Placeholder,
@@ -32,29 +30,35 @@ import {
 } from '@/ui';
 import { strategyMarket, type StrategyDetail, type Verification } from './api';
 import {
-  VERDICT_LABEL,
-  VERDICT_MEANING,
   explorerTx,
-  plainPct,
   priceLabel,
   priceSplit,
-  ratio,
   returnPct,
   shortHash,
   signalLine,
 } from './format';
 import { RuleChips } from './parts';
 import { KV } from './flow';
+import { KpiGrid, overviewKpis } from './DetailTabsBacktest';
 
 export type DetailTab = 'overview' | 'backtest' | 'record' | 'verify' | 'copiers';
 
 const rpcUrl = () => activeChain.rpcUrls.default.http[0] ?? '';
 
-/** The price, XORR's share of it and the creator's, then what it trades, then its rules or their sealed commitment. */
+/**
+ * The backtest's six most telling KPIs, then the price, XORR's share of it and the creator's, then what it trades, then
+ * its rules or their sealed commitment.
+ */
 export function OverviewTab({ s, leverage }: { s: StrategyDetail; leverage?: number }) {
   const split = priceSplit(s.price, s.marketFeePct);
+  const kpis = overviewKpis(s);
   return (
     <View>
+      {kpis.length > 0 ? (
+        <View style={{ paddingTop: space.s4, paddingBottom: space.s12 }}>
+          <KpiGrid items={kpis} columns={3} />
+        </View>
+      ) : null}
       <KV label="Price" value={priceLabel(s.price)} strong />
       {split?.kind === 'monthly' ? (
         <>
@@ -87,66 +91,7 @@ export function OverviewTab({ s, leverage }: { s: StrategyDetail; leverage?: num
   );
 }
 
-/** The backtest's figures, the real candles it ran on, and the luck score with its walk-forward. */
-export function BacktestTab({ s }: { s: StrategyDetail }) {
-  const [why, setWhy] = useState(false);
-  const b = s.backtest;
-  if (!b) return <EmptyLine title="No backtest of these rules" />;
-  const m = b.metrics;
-  const wf = b.walkForward;
-  return (
-    <View>
-      <KV label="Total return" value={returnPct(m.totalReturnPct)} tone={m.totalReturnPct} strong />
-      <KV label="A year, compounded" value={returnPct(m.cagrPct)} tone={m.cagrPct} />
-      <KV label="Sharpe" value={ratio(m.sharpe)} />
-      <KV label="Max drawdown" value={plainPct(m.maxDrawdownPct)} />
-      <KV label="Win rate" value={`${plainPct(m.winRatePct, 0)} of ${m.trades}`} />
-      <KV label="Time in market" value={plainPct(m.exposurePct, 0)} last />
-
-      <View style={{ paddingTop: space.s20 }}>
-        <Text variant="section">Real candles</Text>
-      </View>
-      <KV label="Bars" value={`${b.range.bars.toLocaleString('en-US')} × ${b.timeframe}`} />
-      <KV label="From" value={day(b.range.from)} />
-      <KV label="To" value={day(b.range.to)} />
-      <KV label="Fee, each side" value={plainPct(b.costs.feePct, 3)} />
-      <KV label="Slippage, each side" value={plainPct(b.costs.slippagePct, 2)} />
-      <KV label="Funding" value={b.costs.fundingSource ? 'Venue’s hourly rate' : 'None (spot)'} last />
-      <Text variant="meta" style={{ paddingTop: space.s8 }} numberOfLines={2}>
-        {`${b.source}${b.closeOnly ? ' · closes only' : ''}`}
-      </Text>
-
-      {s.luck ? (
-        <>
-          <View style={{ paddingTop: space.s20, flexDirection: 'row', alignItems: 'center', gap: space.s8 }}>
-            <Text variant="section" style={{ flex: 1 }}>
-              Luck score
-            </Text>
-            <InfoButton onPress={() => setWhy(true)} accessibilityLabel="What the luck score means" />
-          </View>
-          <KV label="Verdict" value={VERDICT_LABEL[s.luck.verdict]} strong />
-          <KV label="Skill score" value={ratio(s.luck.deflatedSharpe)} />
-          <KV label="Versions tried" value={String(s.luck.variantsTried)} />
-          {wf ? (
-            <>
-              <KV label="Tuned on the first 70%" value={returnPct(wf.inSample.totalReturnPct)} tone={wf.inSample.totalReturnPct} />
-              <KV label="Unseen last 30%" value={returnPct(wf.outOfSample.totalReturnPct)} tone={wf.outOfSample.totalReturnPct} last />
-            </>
-          ) : (
-            <KV label="Unseen history" value={returnPct(s.luck.oosReturn)} tone={s.luck.oosReturn} last />
-          )}
-          {why ? (
-            <InfoSheet
-              title={VERDICT_LABEL[s.luck.verdict]}
-              lines={[VERDICT_MEANING[s.luck.verdict], s.luck.why.replace('{n}', String(s.luck.variantsTried)), 'Past performance says nothing about tomorrow.']}
-              onClose={() => setWhy(false)}
-            />
-          ) : null}
-        </>
-      ) : null}
-    </View>
-  );
-}
+export { BacktestTab } from './DetailTabsBacktest';
 
 type Proof = { data?: Verification; error?: Error; loading: boolean; reload: () => void };
 

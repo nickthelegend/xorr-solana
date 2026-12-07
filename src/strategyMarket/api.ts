@@ -10,7 +10,47 @@ import { api } from '@/data/api';
 export type InstrumentKind = 'xstock' | 'perp' | 'sol';
 export type Verdict = 'robust' | 'fragile' | 'likely luck';
 export type Timeframe = '1h' | '4h' | '1d';
-export type MarketSort = 'forward_return' | 'deflated_sharpe' | 'days_live' | 'subscribers' | 'drawdown';
+export type MarketSort =
+  | 'forward_return'
+  | 'deflated_sharpe'
+  | 'days_live'
+  | 'subscribers'
+  | 'drawdown'
+  | 'backtest_return'
+  | 'sharpe'
+  | 'win_rate'
+  | 'profit_factor'
+  | 'trades'
+  | 'newest';
+
+/** The KPI floors and ceilings a buyer narrows the list by (2026-11-22). Unset means no floor. */
+export type MarketFilters = {
+  minSharpe?: number;
+  /** In percent, as the backtest's own max drawdown is. */
+  maxDrawdown?: number;
+  minTrades?: number;
+  /** In percent. */
+  minWinRate?: number;
+  minReturn?: number;
+  sealed?: boolean;
+  q?: string;
+};
+
+export type MarketListQuery = MarketFilters & { sort?: MarketSort; kind?: InstrumentKind; verdict?: Verdict; limit?: number };
+
+/** The market in counts (`GET /market/strategies/stats`): every one a row the server holds on this chain. */
+export type MarketStats = {
+  listed: number;
+  sealed: number;
+  verdicts: { robust: number; fragile: number; likelyLuck: number };
+  drafts: number;
+  /** Rule sets backtested on real bars, plus the walk-forward variants swept around them. */
+  backtests: number;
+  variantsTried: number;
+  signals: number;
+  anchors: number;
+  subscribers: number;
+};
 
 export type StrategyPrice = { kind: 'monthly'; usdc: number } | { kind: 'performance'; pctOfProfit: number };
 
@@ -67,6 +107,10 @@ export type BacktestReport = {
   costs: { feePct: number; slippagePct: number; feeSource: string; fundingSource: string | null; liquidation: string | null; assumptions: string[] };
   metrics: Metrics;
   equity: [number, number][];
+  /** The report built from the trades (2026-11-22); null for a backtest the server holds no trades for. */
+  tradeStats?: TradeStats | null;
+  /** Percent below the curve's running high at each point of `equity`: 0 or negative. */
+  drawdown?: [number, number][];
   walkForward: {
     splitAt: number;
     inSample: Metrics;
@@ -75,6 +119,54 @@ export type BacktestReport = {
     variantsSwept: number;
     chosenIsAsWritten: boolean;
   };
+};
+
+export type ExitKind = 'stop' | 'take_profit' | 'trailing' | 'time' | 'liquidation';
+
+export type SideStats = { trades: number; wins: number; winRatePct: number | null; netSumPct: number; avgPct: number | null };
+
+/**
+ * Aggregates of a backtest's simulated trades (`server/src/strategy-market/report.ts`). Per-trade returns are on the
+ * margin committed, in percent; the sums are sums of those returns, never the account's return (`metrics.totalReturnPct`).
+ */
+export type TradeStats = {
+  /** 'all' when every trade was counted; 'latest' when only the most recent ones were kept. */
+  basis: 'all' | 'latest';
+  trades: number;
+  wins: number;
+  losses: number;
+  /** Null when no trade lost: there is nothing to divide by. */
+  profitFactor: number | null;
+  avgWinPct: number | null;
+  avgLossPct: number | null;
+  expectancyPct: number | null;
+  bestPct: number | null;
+  worstPct: number | null;
+  avgBars: number | null;
+  maxWinStreak: number;
+  maxLossStreak: number;
+  long: SideStats;
+  short: SideStats;
+  exits: Record<ExitKind, number>;
+  /** Net = gross − fees − funding, each summed over the trades. Funding below zero was received. */
+  structure: { grossSumPct: number; feesSumPct: number; fundingSumPct: number; netSumPct: number };
+  /** `fromPct` inclusive, `toPct` exclusive (the last inclusive). */
+  distribution: { fromPct: number; toPct: number; count: number }[];
+};
+
+/** One simulated trade of the backtest, sent only when the rules are open to the reader. */
+export type BacktestTrade = {
+  entryT: number;
+  exitT: number;
+  side: 'long' | 'short';
+  entryPrice: number;
+  exitPrice: number;
+  exit: ExitKind;
+  bars: number;
+  grossPct: number;
+  feesPct: number;
+  fundingPct: number;
+  netPct: number;
 };
 
 export type ForwardStats = {
@@ -121,9 +213,23 @@ export type StrategyView = {
   prompt?: string | null;
 };
 
-/** The list route carries the backtest's figures only; the detail route has the whole report. */
-export type ListedStrategy = StrategyView & { backtest: Pick<BacktestReport, 'metrics' | 'range' | 'source'> | null };
-export type StrategyDetail = StrategyView & { backtest: BacktestReport | null; signals: Signal[] };
+/** The list route carries the backtest's headline figures and its curve's shape; the detail route has the whole report. */
+export type ListedStrategy = StrategyView & {
+  backtest:
+    | (Pick<BacktestReport, 'metrics' | 'range' | 'source'> & {
+        /** Null with no losing trade, or no trades to judge. */
+        profitFactor?: number | null;
+        /** About 40 equity values, first and last kept. */
+        spark?: number[];
+      })
+    | null;
+};
+export type StrategyDetail = StrategyView & {
+  backtest: BacktestReport | null;
+  signals: Signal[];
+  /** The backtest's trades (the most recent 100 at most): present only when the rules are open to the reader. */
+  backtestTrades?: BacktestTrade[];
+};
 
 export type AnchorCheck = {
   seq: number;
@@ -300,14 +406,24 @@ export type BacktestResult = { strategy: StrategyView; backtest: BacktestReport 
 const enc = encodeURIComponent;
 
 export const strategyMarket = {
-  list: (q: { sort?: MarketSort; kind?: InstrumentKind; verdict?: Verdict } = {}) => {
+  list: (q: MarketListQuery = {}) => {
     const p = new URLSearchParams();
     if (q.sort) p.set('sort', q.sort);
     if (q.kind) p.set('kind', q.kind);
     if (q.verdict) p.set('verdict', q.verdict);
+    if (q.minSharpe !== undefined) p.set('minSharpe', String(q.minSharpe));
+    if (q.maxDrawdown !== undefined) p.set('maxDrawdown', String(q.maxDrawdown));
+    if (q.minTrades !== undefined) p.set('minTrades', String(q.minTrades));
+    if (q.minWinRate !== undefined) p.set('minWinRate', String(q.minWinRate));
+    if (q.minReturn !== undefined) p.set('minReturn', String(q.minReturn));
+    if (q.sealed !== undefined) p.set('sealed', String(q.sealed));
+    if (q.q) p.set('q', q.q);
+    if (q.limit !== undefined) p.set('limit', String(q.limit));
     const qs = p.toString();
-    return api.get<{ total: number; sort: MarketSort; strategies: ListedStrategy[] }>(`/market/strategies${qs ? `?${qs}` : ''}`);
+    return api.get<{ total: number; listed?: number; sort: MarketSort; strategies: ListedStrategy[] }>(`/market/strategies${qs ? `?${qs}` : ''}`);
   },
+  /** The market in counts: tested, listed, verdicts, anchors. Public. */
+  stats: () => api.get<MarketStats>('/market/strategies/stats'),
   get: (id: string) => api.get<StrategyDetail>(`/market/strategies/${enc(id)}`),
   verify: (id: string) => api.get<Verification>(`/market/strategies/${enc(id)}/verify`),
   /** The listing's own rules on another period and starting amount. Stores nothing. */

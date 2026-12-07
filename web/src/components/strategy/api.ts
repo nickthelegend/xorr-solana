@@ -12,17 +12,16 @@ import type {
   Earnings,
   InstrumentKind,
   Limits,
-  MarketList,
   MySubscription,
   Rules,
   ServerSort,
-  StrategyDetail,
   StrategyPrice,
   StrategyView,
   Subscription,
   Verdict,
   Verification,
 } from "@/lib/strategies";
+import { browseQuery, type BrowseList, type BrowseQuery, type MarketStats, type ReportDetail } from "./report";
 
 const enc = encodeURIComponent;
 
@@ -45,9 +44,14 @@ export const market = {
     const p = new URLSearchParams({ sort: q.sort, limit: "100" });
     if (q.kind) p.set("kind", q.kind);
     if (q.verdict) p.set("verdict", q.verdict);
-    return api.get<MarketList>(`/market/strategies?${p.toString()}`);
+    return api.get<BrowseList>(`/market/strategies?${p.toString()}`);
   },
-  get: (id: string) => api.get<StrategyDetail>(`/market/strategies/${enc(id)}`),
+  /** A browse view with the KPI filters and every sort the server takes (5005fec); `listed` counts before the KPI filters. */
+  browse: (q: BrowseQuery) => api.get<BrowseList>(`/market/strategies?${browseQuery(q)}`),
+  /** The market in counts: tested, listed, verdicts, anchored, subscribers. */
+  stats: () => api.get<MarketStats>("/market/strategies/stats"),
+  /** The detail, with the backtest's trade aggregates and drawdown, and its trades where the rules are visible. */
+  get: (id: string) => api.get<ReportDetail>(`/market/strategies/${enc(id)}`),
   verify: (id: string) => api.get<Verification>(`/market/strategies/${enc(id)}/verify`),
   compose: (prompt: string) => api.post<ComposeResult>("/strategies/compose", { prompt }),
   backtest: (strategyId: string) => api.post<BacktestResult>("/strategies/backtest", { strategyId }),
@@ -74,6 +78,8 @@ export const market = {
 /** Cache keys, so a write can refresh exactly the reads it changed. */
 export const KEYS = {
   list: (sort: ServerSort, kind?: InstrumentKind, verdict?: Verdict) => `strategies:list:${sort}:${kind ?? ""}:${verdict ?? ""}`,
+  browse: (q: BrowseQuery) => `strategies:browse:${browseQuery(q)}`,
+  stats: "strategies:stats",
   detail: (id: string) => `strategies:detail:${id}`,
   verify: (id: string) => `strategies:verify:${id}`,
   mine: "strategies:mine",
