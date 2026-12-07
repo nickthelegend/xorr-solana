@@ -78,8 +78,11 @@ export function startRecorder(takeScan: () => Promise<RadarScan>, everyMin = Num
       console.warn(`Radar track record: snapshot failed: ${e instanceof Error ? e.message : e}`);
     }
   };
-  void run();
+  // Grade in the background too (start, then every 30 minutes), so a visitor never waits on the OHLCV reads.
+  const warm = () => void trackRecord().catch((e) => console.warn(`Radar track record: grading failed: ${e instanceof Error ? e.message : e}`));
+  void run().then(warm);
   setInterval(() => void run(), 10 * 60_000).unref();
+  setInterval(warm, 31 * 60_000).unref();
 }
 
 // ── grading ────────────────────────────────────────────────────────────────────────────────────────────────────────
