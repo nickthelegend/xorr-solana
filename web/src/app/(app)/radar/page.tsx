@@ -10,43 +10,22 @@
  * Every figure is CoinGecko's or Jupiter's, attributed where it shows. A failed read says so in the source's words.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import { Badge, Change, Empty, Failure, Skeleton, Sparkline, TokenAvatar, cx } from "@/components/ui";
-import { age, compactNumber, compactUsd, pct, price, shortAddress } from "@/lib/format";
+import { Badge, Change, Empty, Failure, Skeleton, Sparkline, Star, Tabs, TokenAvatar, cx } from "@/components/ui";
+import { compactNumber, compactUsd, pct, price, shortAddress } from "@/lib/format";
 import { marketHref } from "@/lib/markets";
-import { VERDICT_LABEL, VERDICT_TONE, pitchInSol, radar, thin, type RadarAnswer, type RadarDetail, type RadarSimulation, type RadarRow, type RadarScan, type RadarSource } from "@/lib/radar";
+import { VERDICT_LABEL, VERDICT_TONE, pitchInSol, radar, thin, type RadarAnswer, type RadarDetail, type RadarSimulation, type RadarRow, type RadarScan } from "@/lib/radar";
 import { useApi } from "@/lib/useApi";
+import { useNow } from "@/lib/useNow";
+import { toggleWatch, useWatchlist } from "@/lib/radarWatch";
+import { Attribution, ScoreDial } from "./parts";
+import { TrackRecordView } from "./TrackRecord";
+import { WatchlistView, useWatchCheck } from "./Watchlist";
 
 const SIZES = [10, 25, 100] as const;
 const PROMPTS = ["What's the best long-tail Solana trade right now for $25?", "Which tokens should I avoid today, and why?", "Tell me about the top token on Radar."];
-
-function Attribution({ source, at, className }: { source?: RadarSource; at?: string; className?: string }) {
-  return (
-    <p className={cx("flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-faint", className)}>
-      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-ink-2 hover:text-ink">
-        Data provided by CoinGecko
-      </a>
-      {source && <span title={`${source.market} · ${source.onchain}`}>{source.plan === "public" ? "keyless public tier" : `${source.plan} key`}</span>}
-      {at && <span>· updated {age(at)} ago</span>}
-    </p>
-  );
-}
-
-function ScoreDial({ score, verdict, size = 40 }: { score: number; verdict: RadarRow["verdict"]; size?: number }) {
-  const r = size / 2 - 3;
-  const c = 2 * Math.PI * r;
-  const color = verdict === "take" ? "var(--color-up)" : verdict === "avoid" ? "var(--color-down)" : verdict === "watch" ? "var(--color-lavender)" : "var(--color-mute)";
-  return (
-    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} title={`Radar score ${score} of 100`}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(247 247 248 / 0.08)" strokeWidth="3" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(score / 100) * c} ${c}`} />
-      </svg>
-      <span className="num absolute text-[12px] font-semibold text-ink">{score}</span>
-    </span>
-  );
-}
 
 function Row({ r, rank, active, onPick }: { r: RadarRow; rank: number; active: boolean; onPick: () => void }) {
   return (
@@ -151,6 +130,30 @@ function SimResult({ s, symbol }: { s: RadarSimulation; symbol: string }) {
   );
 }
 
+function ShareButton({ r }: { r: RadarRow }) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}/radar/card/${r.mint}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${r.symbol} on XORR Radar`, text: r.pitch.line, url });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2_000);
+  };
+  return (
+    <button type="button" onClick={() => void share()} className="hit inline-flex h-8 items-center gap-1 rounded-full px-2 text-[12px] font-semibold text-mute hover:text-ink" aria-label={`Share ${r.symbol}'s Radar card`}>
+      <Icon name={copied ? "check" : "share"} size={14} />
+      {copied && <span>Copied</span>}
+    </button>
+  );
+}
+
 function Detail({ mint, sizeUsd, fallback, onClose }: { mint: string; sizeUsd: number; fallback?: RadarRow; onClose?: () => void }) {
   const [partial, setPartial] = useState(false);
   const q = useApi<RadarDetail>(`radar:${mint}:${sizeUsd}`, () => radar.token(mint, sizeUsd), { staleMs: 60_000, retryMs: 15_000, refreshMs: partial ? 30_000 : undefined });
@@ -168,6 +171,8 @@ function Detail({ mint, sizeUsd, fallback, onClose }: { mint: string; sizeUsd: n
     }
   };
   const r = d?.row ?? fallback;
+  const watchlist = useWatchlist();
+  const watched = Boolean(r && watchlist.items.some((i) => i.mint === r.mint));
   if (!r) return q.error ? <Failure error={q.error} onRetry={q.reload} /> : <Skeleton className="m-4 h-64" />;
   const sol = d ? pitchInSol(r.pitch.sizeUsd, d.solUsd) : null;
   const quote = d?.quote;
@@ -188,6 +193,10 @@ function Detail({ mint, sizeUsd, fallback, onClose }: { mint: string; sizeUsd: n
           </p>
         </div>
         <ScoreDial score={r.score} verdict={r.verdict} size={52} />
+        <span className="flex flex-col items-center gap-1">
+          <Star on={watched} onToggle={() => toggleWatch(r)} label={r.symbol} className="h-8 w-8" />
+          <ShareButton r={r} />
+        </span>
         {onClose && (
           <button type="button" onClick={onClose} className="hit -mr-1 text-mute hover:text-ink" aria-label="Close">
             <Icon name="close" size={18} />
@@ -429,15 +438,35 @@ function AskRadar({ sizeUsd }: { sizeUsd: number }) {
   );
 }
 
+type View = "scan" | "watch" | "record";
+
 export default function RadarPage() {
+  return (
+    <Suspense>
+      <Radar />
+    </Suspense>
+  );
+}
+
+function Radar() {
+  const params = useSearchParams();
+  const [view, setView] = useState<View>(() => (params.get("view") === "watch" ? "watch" : params.get("view") === "record" ? "record" : "scan"));
+  const watchlist = useWatchlist();
+  const check = useWatchCheck();
+  const now = useNow();
+  const fresh = watchlist.feed.some((a) => now - Date.parse(a.at) < 3_600_000);
   const [sizeUsd, setSizeUsd] = useState<number>(25);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(() => params.get("t"));
   const [sheet, setSheet] = useState(false);
   const s = useApi<RadarScan>(`radar:scan:${sizeUsd}`, () => radar.scan(sizeUsd), { refreshMs: 120_000, staleMs: 60_000, retryMs: 15_000, persist: 10 * 60_000 });
   const rows = useMemo(() => s.data?.rows ?? [], [s.data]);
   const current = picked ?? rows[0]?.mint ?? null;
   const currentRow = rows.find((r) => r.mint === current);
   const takes = rows.filter((r) => r.verdict === "take").length;
+  const pick = (mint: string) => {
+    setPicked(mint);
+    setSheet(true);
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-4 sm:px-5">
@@ -470,8 +499,35 @@ export default function RadarPage() {
         </div>
       )}
 
+      <Tabs
+        value={view}
+        onChange={setView}
+        kind="underline"
+        className="mt-3 border-b border-line"
+        items={[
+          { value: "scan", label: "Scan" },
+          {
+            value: "watch",
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                Watchlist
+                {watchlist.items.length > 0 && <span className="num rounded-full bg-raise px-1.5 text-[11px] text-ink-2">{watchlist.items.length}</span>}
+                {fresh && <span className="h-1.5 w-1.5 rounded-full bg-up" aria-label="New alert" />}
+              </span>
+            ),
+          },
+          { value: "record", label: "Track record" },
+        ]}
+      />
+
       <div className="mt-4 grid gap-px overflow-hidden rounded-panel bg-line lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
         <section className="min-w-0 bg-panel">
+          {view === "watch" ? (
+            <WatchlistView check={check} current={current} onPick={pick} />
+          ) : view === "record" ? (
+            <TrackRecordView onPick={pick} />
+          ) : (
+            <>
           <AskRadar sizeUsd={sizeUsd} />
           {s.data ? (
             rows.length ? (
@@ -481,10 +537,7 @@ export default function RadarPage() {
                   r={r}
                   rank={i + 1}
                   active={r.mint === current}
-                  onPick={() => {
-                    setPicked(r.mint);
-                    setSheet(true);
-                  }}
+                  onPick={() => pick(r.mint)}
                 />
               ))
             ) : (
@@ -498,6 +551,8 @@ export default function RadarPage() {
           <div className="px-3 py-3">
             <Attribution source={s.data?.source} at={s.data?.at} />
           </div>
+            </>
+          )}
         </section>
 
         <aside className="hidden min-w-0 bg-panel lg:block">

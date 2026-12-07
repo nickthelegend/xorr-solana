@@ -94,12 +94,52 @@ export type RadarSimulation = {
 export type RadarToolCall = { name: string; input: Record<string, unknown>; ok: boolean; summary: string };
 export type RadarAnswer = { answer: string; toolCalls: RadarToolCall[]; model: string };
 
+export type RadarAlertRule = "volume" | "liquidity" | "ath";
+export type RadarWatchState = {
+  mint: string;
+  coinId: string | null;
+  symbol: string;
+  name: string;
+  imageUrl: string | null;
+  priceUsd: number | null;
+  change1hPct: number | null;
+  change24hPct: number | null;
+  liquidityUsd: number | null;
+  volumeH1Usd: number | null;
+  volume24hUsd: number | null;
+  athUsd: number | null;
+  athDate: string | null;
+  athChangePct: number | null;
+  alerts: { rule: RadarAlertRule; text: string }[];
+};
+export type RadarWatchCheck = { at: string; source: RadarSource; items: RadarWatchState[] };
+
+export type RadarGroupStats = { n: number; medianPct: number | null; meanPct: number | null; upShare: number | null };
+export type RadarHorizon = "h1" | "h4" | "h24";
+export type RadarTrackRecord = {
+  at: string;
+  source: RadarSource & { ohlcv: string };
+  window: { from: string | null; to: string | null };
+  snapshots: number;
+  rowsSeen: number;
+  horizons: number[];
+  stats: Record<RadarHorizon, { top: RadarGroupStats; takeOrWatch: RadarGroupStats; pass: RadarGroupStats; avoid: RadarGroupStats; all: RadarGroupStats }>;
+  recent: { at: string; rank: number; symbol: string; mint: string; score: number; verdict: RadarVerdict; entry: number; pct: Partial<Record<RadarHorizon, number>> }[];
+  pending: number;
+  ungraded: number;
+};
+export type RadarTelegramStatus = { ready: boolean; bot: string | null; setup: string | null };
+
 const enc = encodeURIComponent;
 
 export const radar = {
   scan: (sizeUsd: number) => api.get<RadarScan>(`/market/radar?size=${sizeUsd}&limit=20`),
   token: (mint: string, sizeUsd: number) => api.get<RadarDetail>(`/market/radar/${enc(mint)}?size=${sizeUsd}`),
   simulate: (mint: string, sizeUsd: number) => api.post<RadarSimulation>(`/market/radar/${enc(mint)}/simulate`, { size: sizeUsd }),
+  trackRecord: () => api.get<RadarTrackRecord>("/market/radar/track-record"),
+  watch: (items: { mint: string; liquidityAtSave?: number | null }[]) => api.post<RadarWatchCheck>("/market/radar/watch", { items }),
+  telegram: () => api.get<RadarTelegramStatus>("/market/radar/alerts/telegram"),
+  linkTelegram: (code: string, items: { mint: string; liquidityAtSave?: number | null }[]) => api.post<{ url: string; linked: boolean }>("/market/radar/alerts/telegram", { code, items }),
   ask: (question: string, history: { role: "user" | "assistant"; text: string }[]) =>
     api.post<RadarAnswer>("/market/radar/ask", { question, history }),
 };
