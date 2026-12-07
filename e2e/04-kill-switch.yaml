@@ -3,6 +3,12 @@ appId: finance.xorr.app
 ---
 - launchApp
 - openLink: 'xorr://safety'
+- runFlow:
+    when:
+      platform: iOS
+      visible: 'Open in [“"]xorr[”"]\?'
+    commands:
+      - tapOn: 'Open'
 
 - assertVisible: 'Trading is live'
 
@@ -14,4 +20,10 @@ appId: finance.xorr.app
 # The state is real, read back from the chain after a relaunch, not a screen-local toggle.
 - launchApp
 - openLink: 'xorr://safety'
+- runFlow:
+    when:
+      platform: iOS
+      visible: 'Open in [“"]xorr[”"]\?'
+    commands:
+      - tapOn: 'Open'
 - assertVisible: 'Trading is stopped'
