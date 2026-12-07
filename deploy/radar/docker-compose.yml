@@ -1,0 +1,32 @@
+# Radar's hosted demo API behind Coolify's Traefik on the hackathon VPS (network "coolify").
+# Redeploy: cd /opt/hk/xorr-radar && git pull --ff-only && docker compose -f deploy/radar/docker-compose.yml up -d --build
+# .env beside this file (mode 600, gitignored) holds ANTHROPIC_API_KEY and, once claimed, COINGECKO_API_KEY + COINGECKO_PLAN.
+# CORS is answered by the app itself (serve.ts reflects the caller's origin); public market reads only, no user data.
+services:
+  radar:
+    build:
+      context: ../../server
+      dockerfile: ../deploy/radar/Dockerfile
+    image: hk-xorr-radar:latest
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 384m
+    cpus: 0.5
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      RADAR_ASK_MAX: "8"
+      RADAR_ASK_DAILY_MAX: "300"
+      RADAR_SIM_DAILY_MAX: "1000"
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.hk-xorr-radar.rule=Host(`xorr-radar-api.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-xorr-radar.entrypoints=https
+      - traefik.http.routers.hk-xorr-radar.tls=true
+      - traefik.http.routers.hk-xorr-radar.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-xorr-radar.loadbalancer.server.port=8798
+networks:
+  coolify:
+    external: true

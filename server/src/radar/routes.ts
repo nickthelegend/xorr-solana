@@ -45,6 +45,23 @@ const asked = new Map<string, number[]>();
 const ASK_WINDOW_MS = 10 * 60_000;
 const ASK_MAX = Number(process.env.RADAR_ASK_MAX ?? 8);
 const simulated = new Map<string, number[]>();
+const ASK_DAILY = Number(process.env.RADAR_ASK_DAILY_MAX ?? 300);
+const SIM_DAILY = Number(process.env.RADAR_SIM_DAILY_MAX ?? 1_000);
+const daily = { day: '', ask: 0, sim: 0 };
+
+/** The caller for rate limits: the proxy's X-Real-IP when hosted (Traefik sets it), else the first X-Forwarded-For hop. */
+function caller(realIp?: string, forwarded?: string): string {
+  return realIp?.trim() || forwarded?.split(',')[0]?.trim() || 'local';
+}
+
+/** A whole-server cap per UTC day, so a hosted demo has a bounded bill; false when today's budget is spent. */
+function dailyBudget(kind: 'ask' | 'sim'): boolean {
+  const day = new Date().toISOString().slice(0, 10);
+  if (daily.day !== day) Object.assign(daily, { day, ask: 0, sim: 0 });
+  if (daily[kind] >= (kind === 'ask' ? ASK_DAILY : SIM_DAILY)) return false;
+  daily[kind] += 1;
+  return true;
+}
 
 /** Per-caller budget over ten minutes; null when allowed, else the seconds to wait. */
 function spend(book: Map<string, number[]>, who: string, max: number): number | null {
@@ -59,12 +76,13 @@ function spend(book: Map<string, number[]>, who: string, max: number): number | 
 radarRoutes.post('/market/radar/:token/simulate', async (c) => {
   const token = z.string().min(2).max(64).regex(/^[A-Za-z0-9._-]+$/).parse(c.req.param('token'));
   const body = z.object({ size }).parse(await c.req.json().catch(() => ({})));
-  const who = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip') ?? 'local';
+  const who = caller(c.req.header('x-real-ip'), c.req.header('x-forwarded-for'));
   const wait = spend(simulated, who, 20);
   if (wait != null) {
     c.header('retry-after', String(wait));
     return c.json({ error: 'Radar simulates 20 trades per 10 minutes per visitor; try again shortly' }, 429);
   }
+  if (!dailyBudget('sim')) return c.json({ error: "Radar's dry-runs for today are used up; they reset at 00:00 UTC" }, 429);
   const index = await solanaCoinIndex();
   const mint = index.byId.get(token) ?? (index.byMint.has(token) ? token : null);
   if (!mint) throw new CoinGeckoError(`CoinGecko lists no Solana token for ${token}`, 404);
@@ -78,7 +96,7 @@ radarRoutes.post('/market/radar/ask', async (c) => {
       history: z.array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(2_000) })).max(12).default([]),
     })
     .parse(await c.req.json().catch(() => ({})));
-  const who = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip') ?? 'local';
+  const who = caller(c.req.header('x-real-ip'), c.req.header('x-forwarded-for'));
   const now = Date.now();
   const recent = (asked.get(who) ?? []).filter((t) => now - t < ASK_WINDOW_MS);
   if (recent.length >= ASK_MAX) {
@@ -87,5 +105,6 @@ radarRoutes.post('/market/radar/ask', async (c) => {
   }
   asked.set(who, [...recent, now]);
   if (asked.size > 5_000) for (const [k, v] of asked) if (!v.some((t) => now - t < ASK_WINDOW_MS)) asked.delete(k);
+  if (!dailyBudget('ask')) return c.json({ error: "Ask Radar's questions for today are used up; they reset at 00:00 UTC" }, 429);
   return c.json(await ask(body.question, body.history));
 });
