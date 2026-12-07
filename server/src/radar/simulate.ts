@@ -122,6 +122,22 @@ async function publicPayers(minUsdc: number): Promise<{ wallet: string; usdc: nu
   return list;
 }
 
+/**
+ * Find public payers ahead of the first visitor (and keep the list fresh), so a dry-run does not wait on the ~20 s
+ * wallet search. Errors are only logged: the request path still searches on its own when the list is empty.
+ */
+export function warmPayers(everyMs = 20 * 60_000): void {
+  const run = () =>
+    publicPayers(100)
+      .then((l) => console.log(`Radar dry-run: ${l.length} public payer(s) ready`))
+      .catch((e) => console.warn(`Radar dry-run: payer warm-up failed: ${e instanceof Error ? e.message : e}`));
+  void run();
+  setInterval(() => {
+    payerCache = null;
+    void run();
+  }, everyMs).unref();
+}
+
 export type Simulation = {
   ok: boolean;
   error: string | null;

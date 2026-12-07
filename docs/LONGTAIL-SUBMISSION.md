@@ -9,7 +9,7 @@ Deadline: **15 December 2026, 23:59 UTC**. Submit on Superteam Earn with Nick's 
 | Live demo | https://xorr-radar.vercel.app (no account needed) |
 | API | https://xorr-radar-api.201-18-198-162.sslip.io/health |
 | Repository | https://github.com/nickthelegend/xorr-solana/tree/mono-proto |
-| Film (2:02, unlisted, anyone with the link) | https://youtu.be/X0l9Xcl4LQc |
+| Film (2:12, unlisted, anyone with the link; recorded live on the hosted demo with the Demo key, the dry-run wait shown at 4× speed) | https://youtu.be/h7ADZ0G7yPI |
 
 ---
 
@@ -19,7 +19,7 @@ https://github.com/nickthelegend/xorr-solana/tree/mono-proto
 
 ### Demo video, up to 3 minutes (YouTube, Loom or X), viewable by anyone with the link
 
-https://youtu.be/X0l9Xcl4LQc
+https://youtu.be/h7ADZ0G7yPI
 
 ### Project name and one-line pitch
 
@@ -55,8 +55,10 @@ CoinGecko is Radar's data source; without it there is no product.
 - **The token page:**
   - coin detail and tickers (`/coins/{id}`), for every exchange the token trades on;
   - the 7-day hourly chart (`/coins/{id}/market_chart`);
-  - its Solana pools from CoinGecko's onchain data (`/onchain/networks/solana/tokens/multi/…`, via the GeckoTerminal
-    public API on the keyless tier).
+  - its Solana pools from CoinGecko's onchain API (`/onchain/networks/solana/tokens/multi/…?include=top_pools`), which
+    gives pool liquidity, buyers and sellers in the last hour, and pool age.
+- **Keys:** every call goes to CoinGecko's official API with a Demo key. The key lives in the server's environment and
+  is never in the browser or the repo.
 - **Ask Radar:** Claude, with tools that call the same CoinGecko-backed functions, and every tool call shown above the
   answer.
 - **MCP:** the same reads are available as MCP tools for other agents.
@@ -80,17 +82,19 @@ NICK: paste each participating team member's X handle here.
 
 ### Any feedback on building with Coingecko API? (optional)
 
-- The keyless tier was enough to build and demo end to end. `/coins/list?include_platform=true` (about 4 MB) is the one
+- We built on the keyless tier first, then moved to a Demo key for the official `/onchain` endpoints; the switch was
+  one environment variable. `/coins/list?include_platform=true` (about 4 MB) is the one
   call that makes "only Solana-native tokens" possible, and it deserves a mention in the Solana docs.
 - `/onchain/*` returns 401 without a key, while the GeckoTerminal public API answers with the same JSON shape. A sentence
-  in the docs saying so would save builders time.
-- Under load, the keyless tier answers 429 in bursts. A `Retry-After` header would let clients back off precisely.
+  in the docs saying so would save keyless builders time.
+- Under load, the public tiers answer 429 in bursts. A `Retry-After` header would let clients back off precisely.
 
 ---
 
 Before submitting:
-- [ ] Claim the Analyst key by **12 Dec, 23:59 UTC** (https://tally.so/r/4arjxO). Then put `COINGECKO_API_KEY` and
-      `COINGECKO_PLAN=pro` in `/opt/hk/xorr-radar/deploy/radar/.env` on the VPS and redeploy (see the compose file
-      header). Never commit it.
+- [x] The CoinGecko Demo key is set on the hosted API (`/opt/hk/xorr-radar/deploy/radar/.env`, mode 600) and locally
+      in `.env` (gitignored).
+- [ ] Optional: claim the Analyst key by **12 Dec, 23:59 UTC** (https://tally.so/r/4arjxO). To use it, set
+      `COINGECKO_API_KEY` and `COINGECKO_PLAN=pro` in that `.env`, then redeploy (see the compose file header).
 - [ ] Fill in the X handles above.
 - [ ] Submit on Superteam Earn. Accepting the platform's terms is Nick's click.

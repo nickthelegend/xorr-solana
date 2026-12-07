@@ -13,7 +13,7 @@ Manage the risk on a leveraged position and trade YES or NO from one wallet. The
 > [CoinGecko](https://www.coingecko.com/en/api).
 
 **Try it live, no account needed: [xorr-radar.vercel.app](https://xorr-radar.vercel.app)** (API:
-[xorr-radar-api.201-18-198-162.sslip.io](https://xorr-radar-api.201-18-198-162.sslip.io/health)) · Film (2:02): [youtu.be/X0l9Xcl4LQc](https://youtu.be/X0l9Xcl4LQc) · [Submission](docs/LONGTAIL-SUBMISSION.md)
+[xorr-radar-api.201-18-198-162.sslip.io](https://xorr-radar-api.201-18-198-162.sslip.io/health)) · Film (2:12): [youtu.be/h7ADZ0G7yPI](https://youtu.be/h7ADZ0G7yPI) · [Submission](docs/LONGTAIL-SUBMISSION.md)
 
 Radar finds the Solana long-tail tokens that are moving right now and tells you whether a trade is worth taking.
 XORR's agent reads CoinGecko's trending searches, the Solana Meme and Solana Ecosystem categories and the tokens'
@@ -47,12 +47,17 @@ decimals. Each data block on the page carries a "Data provided by CoinGecko" cre
 | `/coins/{id}/market_chart?days=7` | The 7-day hourly price chart. |
 | `/onchain/networks/solana/tokens/multi/{mints}?include=top_pools` | Real depth and flow: pool liquidity, distinct buyers and sellers in the last hour, and pool age. These drive the depth score and the thin, sellers-lead and brand-new-pool flags. |
 
-**Keys.** Without a key, Radar uses CoinGecko's keyless tier. CoinGecko's `/onchain` endpoints refuse keyless callers
-(HTTP 401), so in that mode the onchain read goes to GeckoTerminal's public API: CoinGecko's own DEX product, with the
-same documents. With `COINGECKO_API_KEY` (and `COINGECKO_PLAN=pro` for Analyst), every read goes to CoinGecko's API.
-Each answer names the source that served it (`source.plan`).
+**Keys.** With `COINGECKO_API_KEY`, every read, `/onchain` included, goes to CoinGecko's official API:
+- a Demo key on `api.coingecko.com` with `x-cg-demo-api-key`, as the hosted demo and the proofs use;
+- or `COINGECKO_PLAN=pro` for an Analyst key on `pro-api.coingecko.com`.
 
-**Rate limits.** The keyless tier allows a few calls a minute. Reads are cached, spaced, and retried on HTTP 429 with
+Put the key in `.env` (gitignored; `.env.example` names it). Without a key, Radar still runs on CoinGecko's keyless
+tier. `/onchain` refuses keyless callers (HTTP 401), so in that mode the onchain read goes to GeckoTerminal's public API,
+CoinGecko's own DEX product, which serves the same documents. Each answer names the source that served it
+(`source.plan`).
+
+**Rate limits.** The Demo and keyless tiers allow 30 calls a minute, so calls to `api.coingecko.com` are spaced 2.1 s
+apart (`HTTP_HOST_SPACING_MS`). Reads are cached, and retried on HTTP 429 with
 `Retry-After`. Opening a token makes one attempt at the coin read and the chart, then falls back to the last good answer
 or the scan's row. Anything still missing is named on screen ("CoinGecko's keyless tier is rate limiting…"), and the
 page asks again. Nothing is filled in.
@@ -69,6 +74,8 @@ page asks again. Nothing is filled in.
   invoked (Jupiter v6 and the AMMs on the route) and the SHA-256 of the transaction bytes. A simulation needs a wallet
   that holds the USDC, so it runs as a public one read from the chain: the signer of a recent Jupiter swap that still
   holds USDC and SOL, rechecked with `getTokenAccountsByOwner`. The UI names that wallet. `RADAR_SIM_WALLET` pins one.
+  The standalone server finds those wallets at start and again every 20 minutes, so a visitor's first dry-run does not
+  wait on the search (`RADAR_WARM_PAYERS=0` turns that off).
 - **Solana RPC.** `getTokenSupply` reads each mint's decimals, so the quote shows whole tokens; the dry-run also uses
   `getSignaturesForAddress`, `getTransaction`, `getMultipleAccounts` and `getTokenAccountsByOwner` (keyless public RPC;
   `MAINNET_RPC` points it at another).
@@ -113,15 +120,18 @@ tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a tra
   `deploy/radar/Dockerfile`, run by `deploy/radar/docker-compose.yml` behind Traefik on a small VPS. Try
   [`/market/radar?size=25&limit=5`](https://xorr-radar-api.201-18-198-162.sslip.io/market/radar?size=25&limit=5).
 - **Limits:** 8 Ask Radar questions and 20 dry-runs per 10 minutes per visitor, plus 300 questions and 1,000 dry-runs
-  per UTC day for the whole demo. It uses the keyless CoinGecko tier until the hackathon's Analyst key is set
-  (`COINGECKO_API_KEY`, `COINGECKO_PLAN=pro`), so a busy minute can show "CoinGecko is not answering" for a few seconds.
+  per UTC day for the whole demo. It reads CoinGecko with a Demo key that lives in the server's `.env`, never in the
+  web app (`/health` shows `"plan":"demo"`).
 
 ### Proof and tests
 
 - `docs/proof/radar-scan.json`, `radar-token.json`, `radar-simulation.json` and `radar-ask.json` were written by the
-  live test against the real CoinGecko, GeckoTerminal, Jupiter, Solana mainnet and Claude APIs on Dec 7, 2026. They
-  hold a 20-row scan, one token with a 169-point chart, 8 venues and a Jupiter quote, a $25 USDC → AVA buy that
-  simulated successfully on mainnet at slot 478,555,862 (89,908 compute units, route Hadron → Raydium), and an Ask Radar answer with its tool call.
+  live test on Dec 7, 2026. It ran against CoinGecko's official REST and onchain API (Demo key), Jupiter, Solana mainnet
+  and Claude. The proofs hold:
+  - a 20-row scan;
+  - one token with a 169-point chart, 8 venues and a Jupiter quote;
+  - a $25 USDC → MET buy that simulated successfully on mainnet at slot 478,577,222 (81,831 compute units, route Deriverse → Whirlpool);
+  - an Ask Radar answer with its tool call.
 - Tests: `cd server && LIVE=1 npx vitest run src/radar`.
   - 6 scoring unit tests (`score.test.ts`, fixed inputs).
   - 5 live tests (`radar.live.test.ts`, no mocks): scan, token detail and quote, the mainnet dry-run, unknown-token
@@ -140,7 +150,8 @@ tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a tra
 **Limits.**
 - No buy was placed while building Radar: the proof is quotes, reads and mainnet simulations, with no funds spent.
 - Ask Radar needs `ANTHROPIC_API_KEY`.
-- The keyless tier is slow under load. The Analyst key (500 calls a minute) removes that limit.
+- The Demo key allows 30 calls a minute. Reads are cached and spaced to stay under it, and the Analyst key (500 a
+  minute) raises it.
 
 ## Trading proof
 
