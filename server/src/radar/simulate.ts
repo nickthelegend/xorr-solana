@@ -127,10 +127,13 @@ async function publicPayers(minUsdc: number): Promise<{ wallet: string; usdc: nu
  * wallet search. Errors are only logged: the request path still searches on its own when the list is empty.
  */
 export function warmPayers(everyMs = 20 * 60_000): void {
-  const run = () =>
+  const run = (tries = 3): Promise<void> =>
     publicPayers(100)
       .then((l) => console.log(`Radar dry-run: ${l.length} public payer(s) ready`))
-      .catch((e) => console.warn(`Radar dry-run: payer warm-up failed: ${e instanceof Error ? e.message : e}`));
+      .catch((e) => {
+        console.warn(`Radar dry-run: payer warm-up failed: ${e instanceof Error ? e.message : e}`);
+        if (tries > 1) setTimeout(() => void run(tries - 1), 60_000).unref();
+      });
   void run();
   setInterval(() => {
     payerCache = null;
