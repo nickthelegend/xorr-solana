@@ -18,6 +18,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { LuckArgs, luckCheck } from '../strategy-market/luck-check.js';
+import { solanaCoinIndex } from '../radar/coingecko.js';
+import { simulateBuy } from '../radar/simulate.js';
 
 export { luckCheck };
 
@@ -270,6 +272,29 @@ export const TOOLS: Tool[] = [
       if (!/^[A-Za-z0-9._-]{2,64}$/.test(token)) throw new ToolError('token must be a CoinGecko coin id or a Solana mint');
       const size = Math.min(10_000, Math.max(1, Number(args.sizeUsd) || 25));
       return get(`/market/radar/${encodeURIComponent(token)}?size=${size}`);
+    },
+  },
+  {
+    name: 'radar_dry_run',
+    title: 'Radar: dry-run a buy on Solana mainnet (Jupiter)',
+    description:
+      'Builds the real Jupiter swap transaction for buying sizeUsd of a Solana token with USDC and simulates it on Solana mainnet (simulateTransaction, signature check off). Nothing is signed or sent. Returns ok or the program error, the slot, compute units, programs invoked, the route and the SHA-256 of the transaction bytes. Runs as a public USDC-holding wallet that it names.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        token: { type: 'string', description: 'CoinGecko coin id (e.g. "dogwifcoin") or Solana mint.' },
+        sizeUsd: num('USDC to spend in the simulated buy.', { default: 25, minimum: 1, maximum: 1000 }),
+      },
+      required: ['token'],
+      additionalProperties: false,
+    },
+    run: async (args) => {
+      const token = String(args.token ?? '').trim();
+      if (!/^[A-Za-z0-9._-]{2,64}$/.test(token)) throw new ToolError('token must be a CoinGecko coin id or a Solana mint');
+      const index = await solanaCoinIndex();
+      const mint = index.byId.get(token) ?? (index.byMint.has(token) ? token : null);
+      if (!mint) throw new ToolError(`CoinGecko lists no Solana token for ${token}`);
+      return simulateBuy(mint, Math.min(1_000, Math.max(1, Number(args.sizeUsd) || 25)));
     },
   },
   {

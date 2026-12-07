@@ -63,6 +63,19 @@ live('Radar on live CoinGecko data', () => {
     await writeFile(`${root}docs/proof/radar-token.json`, JSON.stringify({ ...d, chart: { points: d.chart.length, first: d.chart[0], last: d.chart.at(-1) } }, null, 2) + '\n');
   }, 240_000);
 
+  it('runs the pitched buy as a real Jupiter transaction in a mainnet simulation', async () => {
+    const top = s.rows.find((r) => r.liquidityUsd != null && r.liquidityUsd > 100_000) ?? s.rows[0]!;
+    const res = await radarRoutes.request(`/market/radar/${top.mint}/simulate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ size: 25 }) });
+    expect(res.status).toBe(200);
+    const sim = (await res.json()) as { ok: boolean; error: string | null; slot: number; unitsConsumed: number | null; programs: string[]; txSha256: string; wallet: string };
+    expect(sim.error).toBeNull();
+    expect(sim.ok).toBe(true);
+    expect(sim.slot).toBeGreaterThan(0);
+    expect(sim.programs).toContain('Jupiter v6');
+    expect(sim.txSha256).toMatch(/^[0-9a-f]{64}$/);
+    await writeFile(`${root}docs/proof/radar-simulation.json`, JSON.stringify({ symbol: top.symbol, mint: top.mint, ...sim }, null, 2) + '\n');
+  }, 120_000);
+
   it('refuses an unknown token in CoinGecko\'s words', async () => {
     const res = await radarRoutes.request('/market/radar/So11111111111111111111111111111111111111113');
     expect(res.status).toBe(404);

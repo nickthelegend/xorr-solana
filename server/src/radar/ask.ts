@@ -9,6 +9,7 @@
  */
 import { detail, jupiterQuote, scan } from './radar.js';
 import { solanaCoinIndex } from './coingecko.js';
+import { simulateBuy } from './simulate.js';
 
 const MODEL = process.env.XORR_ANTHROPIC_MODEL ?? 'claude-haiku-5-5';
 const ENDPOINT = 'https://api.anthropic.com/v1/messages';
@@ -51,12 +52,23 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'jupiter_dry_run',
+    description:
+      'Build the real Jupiter swap transaction for a USDC buy of a token and simulate it on Solana mainnet (nothing signed or sent): whether it would execute right now, the slot, compute units and programs. Runs as a public USDC-holding wallet.',
+    input_schema: {
+      type: 'object',
+      properties: { token: { type: 'string', description: 'CoinGecko id, ticker or Solana mint.' }, usd: { type: 'number' } },
+      required: ['token', 'usd'],
+      additionalProperties: false,
+    },
+  },
 ] as const;
 
 const SYSTEM = `You are XORR's trading agent, answering with Radar: CoinGecko market, trending and onchain data for Solana long-tail tokens.
 Always call a tool before stating any figure, and use only figures the tools returned. Keep answers short: at most four sentences or five bullet lines.
 When a token looks good, pitch it in this form: "Take this trade: buy $N of SYMBOL." followed by the two or three strongest reasons and any risk flag.
-When it does not, say why in plain words. You cannot place trades; the person taps Buy on the ticket and signs with their own wallet.
+When it does not, say why in plain words. If asked whether a trade would go through, call jupiter_dry_run and report the result and slot. You cannot place trades; the person taps Buy on the ticket and signs with their own wallet.
 Say "CoinGecko" when you cite market or trending data. Plain text only: no markdown, no asterisks or headings; start list lines with "- ". No emojis.`;
 
 type Block = { type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> };
@@ -97,6 +109,15 @@ async function runTool(name: string, input: Record<string, unknown>): Promise<{ 
     const usd = Math.max(1, Math.min(10_000, Number(input.usd) || 25));
     const q = await jupiterQuote(index.byId.get(id)!, usd, null);
     return { result: q, summary: `$${usd} USDC → ${q.outAmount} raw units · impact ${q.priceImpactPct?.toFixed(3) ?? '?'}% · ${q.route.join(' → ')}` };
+  }
+  if (name === 'jupiter_dry_run') {
+    const id = await resolveToken(String(input.token));
+    const index = await solanaCoinIndex();
+    const usd = Math.max(1, Math.min(1_000, Number(input.usd) || 25));
+    const sim = await simulateBuy(index.byId.get(id)!, usd);
+    const { logsTail, ...result } = sim;
+    void logsTail;
+    return { result, summary: `${sim.ok ? 'executes' : `fails (${sim.error})`} on mainnet · slot ${sim.slot} · ${sim.unitsConsumed ?? '?'} CU · ${sim.route.join(' → ')}` };
   }
   throw new Error(`Unknown tool ${name}`);
 }

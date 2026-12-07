@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T10:25:34.483Z",
+  "at": "2026-12-07T10:38:00.103Z",
   "source": {
     "plan": "public",
     "market": "CoinGecko API (keyless public tier)",
@@ -7,25 +7,25 @@
     "attribution": "Data provided by CoinGecko",
     "url": "https://www.coingecko.com/en/api"
   },
-  "solUsd": 62.73,
+  "solUsd": 62.33,
   "row": {
     "coinId": "ava-ai",
     "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
     "symbol": "AVA",
     "name": "Ava AI",
     "imageUrl": "https://coin-images.coingecko.com/coins/images/51935/large/7VZQ0qhB_400x400_%282%29.jpg?1732206907",
-    "priceUsd": 0.00815743,
-    "marketCapUsd": 8150825,
-    "marketCapRank": 1165,
-    "fdvUsd": 8150825,
-    "volume24hUsd": 16907473,
-    "change1hPct": -5.48279,
-    "change24hPct": -8.38094,
-    "change7dPct": 16.23698,
+    "priceUsd": 0.0081708,
+    "marketCapUsd": 8164176,
+    "marketCapRank": 1154,
+    "fdvUsd": 8164176,
+    "volume24hUsd": 16806286,
+    "change1hPct": -3.44669,
+    "change24hPct": -7.91578,
+    "change7dPct": 16.42738,
     "trendingRank": null,
-    "liquidityUsd": 766024.9680894709,
-    "buyersH1": 60,
-    "sellersH1": 38,
+    "liquidityUsd": 767651.653447676,
+    "buyersH1": 61,
+    "sellersH1": 40,
     "topPool": {
       "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
       "dex": "raydium",
@@ -41,24 +41,24 @@
       "Binance Alpha Spotlight",
       "Made in USA"
     ],
-    "score": 33,
+    "score": 31,
     "verdict": "watch",
     "reasons": [
-      "1.6 buyers per seller this hour",
-      "$766k liquidity on Solana",
-      "trades 207% of its market cap a day",
+      "1.5 buyers per seller this hour",
+      "$768k liquidity on Solana",
+      "trades 206% of its market cap a day",
       "+16% this week"
     ],
     "flags": [],
     "points": {
-      "flow": 12,
+      "flow": 10,
       "depth": 7,
       "turnover": 10,
       "trend": 4
     },
     "pitch": {
       "sizeUsd": 25,
-      "line": "Watch AVA: 1.6 buyers per seller this hour, $766k liquidity on Solana, trades 207% of its market cap a day. Score 33; Radar pitches from 50."
+      "line": "Watch AVA: 1.5 buyers per seller this hour, $768k liquidity on Solana, trades 206% of its market cap a day. Score 31; Radar pitches from 50."
     }
   },
   "about": {
@@ -85,66 +85,66 @@
       0.007247256605175983
     ],
     "last": [
-      1796639070000,
-      0.008132291181753664
+      1796639810000,
+      0.008118752649847155
     ]
   },
   "venues": [
     {
       "market": "Raydium",
       "pair": "AVA/SOL",
-      "volumeUsd": 8090217,
+      "volumeUsd": 8123434,
       "trust": null,
-      "spreadPct": 0.603114
+      "spreadPct": 0.603118
     },
     {
       "market": "Gate",
       "pair": "AVAAI/USDT",
-      "volumeUsd": 4376291,
+      "volumeUsd": 4395863,
       "trust": null,
-      "spreadPct": 0.254576
+      "spreadPct": 0.195934
     },
     {
       "market": "LBank",
       "pair": "AVAAI/USDT",
-      "volumeUsd": 1526055,
+      "volumeUsd": 1537038,
       "trust": null,
-      "spreadPct": 0.194104
+      "spreadPct": 0.244529
     },
     {
       "market": "KuCoin",
       "pair": "AVAAI/USDT",
-      "volumeUsd": 1403751,
+      "volumeUsd": 1387440,
       "trust": null,
-      "spreadPct": 0.362757
+      "spreadPct": 0.366748
     },
     {
       "market": "Ourbit",
       "pair": "AVAAI/USDT",
-      "volumeUsd": 781679,
+      "volumeUsd": 789217,
       "trust": null,
-      "spreadPct": 0.194104
+      "spreadPct": 0.158924
     },
     {
       "market": "Kraken",
       "pair": "AVAAI/USD",
-      "volumeUsd": 289986,
+      "volumeUsd": 316709,
       "trust": null,
-      "spreadPct": 0.782944
+      "spreadPct": 0.549316
     },
     {
       "market": "KCEX",
       "pair": "AVAAI/USDT",
-      "volumeUsd": 271447,
+      "volumeUsd": 273436,
       "trust": null,
-      "spreadPct": 0.363901
+      "spreadPct": 0.293148
     },
     {
       "market": "Bitunix",
       "pair": "AVAAI/USDT",
-      "volumeUsd": 173429,
+      "volumeUsd": 174117,
       "trust": null,
-      "spreadPct": 0.303251
+      "spreadPct": 0.305399
     }
   ],
   "pools": [
@@ -152,37 +152,37 @@
       "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
       "name": "AVA / SOL",
       "dex": "raydium",
-      "liquidityUsd": 992476.585,
-      "volume24hUsd": 9798396.56402486,
+      "liquidityUsd": 989831.5725,
+      "volume24hUsd": 9809154.16572776,
       "createdAt": "2024-11-13T19:03:45Z",
-      "change1hPct": -4.932,
-      "change24hPct": -8.206,
+      "change1hPct": -3.631,
+      "change24hPct": -8.171,
       "h1": {
-        "buys": 246,
-        "sells": 253,
-        "buyers": 60,
-        "sellers": 38
+        "buys": 303,
+        "sells": 290,
+        "buyers": 61,
+        "sellers": 40
       },
       "h24": {
-        "buys": 27978,
-        "sells": 25607,
-        "buyers": 1122,
-        "sellers": 1049
+        "buys": 28042,
+        "sells": 25662,
+        "buyers": 1123,
+        "sellers": 1053
       }
     }
   ],
   "quote": {
     "inUsdc": 25,
-    "outAmount": "3073378282",
-    "outUi": 3073.378282,
-    "priceImpactPct": 0,
+    "outAmount": "3083715054",
+    "outUi": 3083.715054,
+    "priceImpactPct": 0.2550467660629934,
     "route": [
-      "GoonFi V2",
+      "Hadron",
       "Raydium"
     ],
     "slippageBps": 100,
-    "contextSlot": 478552209,
-    "at": "2026-12-07T10:25:34.483Z"
+    "contextSlot": 478555719,
+    "at": "2026-12-07T10:38:00.103Z"
   },
   "notes": []
 }

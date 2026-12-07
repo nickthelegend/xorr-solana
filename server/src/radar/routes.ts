@@ -5,6 +5,7 @@
  *   GET  /market/radar?size=25&limit=20   the ranked scan (radar.ts)
  *   GET  /market/radar/:token?size=25     one token by CoinGecko id or Solana mint, with a live Jupiter quote
  *   POST /market/radar/ask {question, history?}   the agent answering with Radar's tools (ask.ts), 8 per 10 minutes per caller
+ *   POST /market/radar/:token/simulate {size}     the pitched buy as a real Jupiter transaction, simulated on mainnet (simulate.ts)
  *
  * Errors are CoinGecko's or Jupiter's own words with their status; a missing key says "Setup required".
  */
@@ -13,6 +14,8 @@ import { z, ZodError } from 'zod';
 import { CoinGeckoError } from './coingecko.js';
 import { detail, scan } from './radar.js';
 import { ask, SetupRequired } from './ask.js';
+import { simulateBuy } from './simulate.js';
+import { solanaCoinIndex } from './coingecko.js';
 
 export const radarRoutes = new Hono();
 
@@ -41,6 +44,32 @@ radarRoutes.get('/market/radar/:token', async (c) => {
 const asked = new Map<string, number[]>();
 const ASK_WINDOW_MS = 10 * 60_000;
 const ASK_MAX = Number(process.env.RADAR_ASK_MAX ?? 8);
+const simulated = new Map<string, number[]>();
+
+/** Per-caller budget over ten minutes; null when allowed, else the seconds to wait. */
+function spend(book: Map<string, number[]>, who: string, max: number): number | null {
+  const now = Date.now();
+  const recent = (book.get(who) ?? []).filter((t) => now - t < ASK_WINDOW_MS);
+  if (recent.length >= max) return Math.ceil((recent[0]! + ASK_WINDOW_MS - now) / 1000);
+  book.set(who, [...recent, now]);
+  if (book.size > 5_000) for (const [k, v] of book) if (!v.some((t) => now - t < ASK_WINDOW_MS)) book.delete(k);
+  return null;
+}
+
+radarRoutes.post('/market/radar/:token/simulate', async (c) => {
+  const token = z.string().min(2).max(64).regex(/^[A-Za-z0-9._-]+$/).parse(c.req.param('token'));
+  const body = z.object({ size }).parse(await c.req.json().catch(() => ({})));
+  const who = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip') ?? 'local';
+  const wait = spend(simulated, who, 20);
+  if (wait != null) {
+    c.header('retry-after', String(wait));
+    return c.json({ error: 'Radar simulates 20 trades per 10 minutes per visitor; try again shortly' }, 429);
+  }
+  const index = await solanaCoinIndex();
+  const mint = index.byId.get(token) ?? (index.byMint.has(token) ? token : null);
+  if (!mint) throw new CoinGeckoError(`CoinGecko lists no Solana token for ${token}`, 404);
+  return c.json(await simulateBuy(mint, body.size));
+});
 
 radarRoutes.post('/market/radar/ask', async (c) => {
   const body = z

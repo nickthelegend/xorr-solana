@@ -15,7 +15,7 @@ import { Icon } from "@/components/Icon";
 import { Badge, Change, Empty, Failure, Skeleton, Sparkline, TokenAvatar, cx } from "@/components/ui";
 import { age, compactNumber, compactUsd, pct, price, shortAddress } from "@/lib/format";
 import { marketHref } from "@/lib/markets";
-import { VERDICT_LABEL, VERDICT_TONE, pitchInSol, radar, thin, type RadarAnswer, type RadarDetail, type RadarRow, type RadarScan, type RadarSource } from "@/lib/radar";
+import { VERDICT_LABEL, VERDICT_TONE, pitchInSol, radar, thin, type RadarAnswer, type RadarDetail, type RadarSimulation, type RadarRow, type RadarScan, type RadarSource } from "@/lib/radar";
 import { useApi } from "@/lib/useApi";
 
 const SIZES = [10, 25, 100] as const;
@@ -120,13 +120,53 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: "up
   );
 }
 
+function SimResult({ s, symbol }: { s: RadarSimulation; symbol: string }) {
+  return (
+    <div className="mt-3 rounded-md bg-bg p-2.5 text-[12px]">
+      <p className="flex items-center justify-between gap-2 font-semibold">
+        <span className={cx("inline-flex items-center gap-1.5", s.ok ? "text-up" : "text-down")}>
+          <Icon name={s.ok ? "check" : "alert"} size={12} /> {s.ok ? "Executes on mainnet" : "Would fail on mainnet"}
+        </span>
+        <span className="num text-[11px] font-normal text-faint">slot {s.slot.toLocaleString("en-US")}</span>
+      </p>
+      {s.error && <p className="mt-1 break-all text-[11px] text-down">{s.error}</p>}
+      <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px]">
+        <dt className="text-faint">Trade</dt>
+        <dd className="num min-w-0 truncate">${s.inUsdc} USDC → {symbol} · {s.route.join(" → ") || "—"}</dd>
+        <dt className="text-faint">Compute</dt>
+        <dd className="num">{s.unitsConsumed != null ? `${s.unitsConsumed.toLocaleString("en-US")} CU` : "—"}</dd>
+        <dt className="text-faint">Programs</dt>
+        <dd className="min-w-0 truncate">{s.programs.map((n) => (n.length >= 32 ? shortAddress(n) : n)).join(", ")}</dd>
+        <dt className="text-faint">As</dt>
+        <dd className="min-w-0 truncate">
+          <a href={`https://solscan.io/account/${s.wallet}`} target="_blank" rel="noreferrer" className="num text-ink-2 hover:text-ink">
+            {shortAddress(s.wallet)}
+          </a>{" "}
+          <span className="text-faint">public wallet</span>
+        </dd>
+        <dt className="text-faint">Tx sha256</dt>
+        <dd className="num min-w-0 truncate text-faint">{s.txSha256}</dd>
+      </dl>
+    </div>
+  );
+}
+
 function Detail({ mint, sizeUsd, fallback, onClose }: { mint: string; sizeUsd: number; fallback?: RadarRow; onClose?: () => void }) {
   const [partial, setPartial] = useState(false);
   const q = useApi<RadarDetail>(`radar:${mint}:${sizeUsd}`, () => radar.token(mint, sizeUsd), { staleMs: 60_000, retryMs: 15_000, refreshMs: partial ? 30_000 : undefined });
   const d = q.data;
-  useEffect(() => {
-    setPartial(Boolean(d?.notes?.length));
-  }, [d]);
+  if (d && Boolean(d.notes?.length) !== partial) setPartial(Boolean(d.notes?.length));
+  const simKey = `${mint}:${sizeUsd}`;
+  const [simState, setSim] = useState<{ key: string; busy: boolean; result?: RadarSimulation; error?: unknown }>({ key: "", busy: false });
+  const sim = simState.key === simKey ? simState : { busy: false, result: undefined, error: undefined };
+  const dryRun = async () => {
+    setSim({ key: simKey, busy: true });
+    try {
+      setSim({ key: simKey, busy: false, result: await radar.simulate(mint, sizeUsd) });
+    } catch (error) {
+      setSim({ key: simKey, busy: false, error });
+    }
+  };
   const r = d?.row ?? fallback;
   if (!r) return q.error ? <Failure error={q.error} onRetry={q.reload} /> : <Skeleton className="m-4 h-64" />;
   const sol = d ? pitchInSol(r.pitch.sizeUsd, d.solUsd) : null;
@@ -205,7 +245,7 @@ function Detail({ mint, sizeUsd, fallback, onClose }: { mint: string; sizeUsd: n
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-[12px] text-mute">No signal fired: nothing in CoinGecko's figures is pushing it today.</p>
+          <p className="mt-1 text-[12px] text-mute">No signal fired: nothing in CoinGecko&apos;s figures is pushing it today.</p>
         )}
         {r.flags.length > 0 && (
           <ul className="mt-2 space-y-1">
@@ -247,8 +287,18 @@ function Detail({ mint, sizeUsd, fallback, onClose }: { mint: string; sizeUsd: n
           >
             <Icon name="bolt" size={12} /> {r.verdict === "take" ? `Take it: buy $${r.pitch.sizeUsd}` : `Open the ticket`}
           </Link>
-          <span className="text-[11px] text-faint">{sol ? `${sol} SOL on XORR's ticket · you sign` : "You set the size and sign on the ticket"}</span>
+          <button
+            type="button"
+            onClick={dryRun}
+            disabled={sim.busy || !quote || "error" in quote}
+            className="press inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-ink-2 hover:text-ink disabled:opacity-40"
+          >
+            <Icon name="pulse" size={12} /> {sim.busy ? "Simulating…" : "Dry-run on mainnet"}
+          </button>
+          <span className="w-full text-[11px] text-faint">{sol ? `${sol} SOL on XORR's ticket · you sign` : "You set the size and sign on the ticket"}</span>
         </div>
+        {sim.error != null && <Failure compact error={sim.error} className="mt-3" />}
+        {sim.result && <SimResult s={sim.result} symbol={r.symbol} />}
       </section>
 
       {d && d.venues.length > 0 && (

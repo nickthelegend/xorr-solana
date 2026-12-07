@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-07T10:23:32.710Z",
+  "at": "2026-12-07T10:36:10.653Z",
   "source": {
     "plan": "public",
     "market": "CoinGecko API (keyless public tier)",
@@ -8,10 +8,10 @@
     "url": "https://www.coingecko.com/en/api"
   },
   "sizeUsd": 25,
-  "solUsd": 62.73,
+  "solUsd": 62.33,
   "counts": {
     "trending": 15,
-    "trendingOnSolana": 1,
+    "trendingOnSolana": 2,
     "categoryCoins": 184,
     "candidates": 30,
     "withPools": 30
@@ -23,18 +23,18 @@
       "symbol": "AVA",
       "name": "Ava AI",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/51935/large/7VZQ0qhB_400x400_%282%29.jpg?1732206907",
-      "priceUsd": 0.00806689,
-      "marketCapUsd": 8070484,
-      "marketCapRank": 1163,
-      "fdvUsd": 8070484,
-      "volume24hUsd": 16845524,
+      "priceUsd": 0.0081708,
+      "marketCapUsd": 8164176,
+      "marketCapRank": 1155,
+      "fdvUsd": 8164176,
+      "volume24hUsd": 16806286,
       "change1hPct": -1.0917,
-      "change24hPct": -9.13696,
+      "change24hPct": -7.89379,
       "change7dPct": 20.281,
       "trendingRank": null,
-      "liquidityUsd": 766024.9680894709,
-      "buyersH1": 60,
-      "sellersH1": 38,
+      "liquidityUsd": 767651.653447676,
+      "buyersH1": 61,
+      "sellersH1": 40,
       "topPool": {
         "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
         "dex": "raydium",
@@ -43,127 +43,118 @@
       "categories": [
         "solana-ecosystem"
       ],
-      "score": 34,
+      "score": 32,
       "verdict": "watch",
       "reasons": [
-        "1.6 buyers per seller this hour",
-        "$766k liquidity on Solana",
-        "trades 209% of its market cap a day",
+        "1.5 buyers per seller this hour",
+        "$768k liquidity on Solana",
+        "trades 206% of its market cap a day",
         "+20% this week"
       ],
       "flags": [],
       "points": {
-        "flow": 12,
+        "flow": 10,
         "depth": 7,
         "turnover": 10,
         "trend": 5
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Watch AVA: 1.6 buyers per seller this hour, $766k liquidity on Solana, trades 209% of its market cap a day. Score 34; Radar pitches from 50."
+        "line": "Watch AVA: 1.5 buyers per seller this hour, $768k liquidity on Solana, trades 206% of its market cap a day. Score 32; Radar pitches from 50."
       }
     },
     {
-      "coinId": "useless-3",
-      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
-      "symbol": "USELESS",
-      "name": "Useless Coin",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/55684/large/coingeckoupdate.png?1755203747",
-      "priceUsd": 0.079817,
-      "marketCapUsd": 79851764,
-      "marketCapRank": 262,
-      "fdvUsd": 79851764,
-      "volume24hUsd": 9847122,
-      "change1hPct": -1.9566,
-      "change24hPct": 0.35305,
-      "change7dPct": 5.406,
+      "coinId": "bonk",
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "symbol": "BONK",
+      "name": "Bonk",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
+      "priceUsd": 0.00000196,
+      "marketCapUsd": 172880999,
+      "marketCapRank": 155,
+      "fdvUsd": 172880999,
+      "volume24hUsd": 25119372,
+      "change1hPct": 0.1076,
+      "change24hPct": 10.06944,
+      "change7dPct": -3.8079,
       "trendingRank": null,
-      "liquidityUsd": 2051154.0581328026,
-      "buyersH1": 22,
-      "sellersH1": 15,
+      "liquidityUsd": 1310882.6718454317,
+      "buyersH1": 134,
+      "sellersH1": 110,
       "topPool": {
-        "address": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
-        "dex": "raydium",
-        "createdAt": "2026-05-01T00:03:14Z"
+        "address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+        "dex": "orca",
+        "createdAt": "2026-05-01T00:00:04Z"
       },
       "categories": [
         "solana-meme-coins",
         "solana-ecosystem"
       ],
-      "score": 24,
+      "score": 22,
       "verdict": "pass",
       "reasons": [
-        "+0.4% today",
-        "1.5 buyers per seller this hour",
-        "$2.1M liquidity on Solana",
-        "trades 12% of its market cap a day",
-        "+5.4% this week"
+        "+0.1% this hour, +10% today",
+        "1.2 buyers per seller this hour",
+        "$1.3M liquidity on Solana",
+        "trades 15% of its market cap a day"
       ],
       "flags": [],
       "points": {
-        "momentum": 0,
-        "flow": 9,
-        "depth": 12,
-        "turnover": 2,
-        "trend": 1
-      },
-      "pitch": {
-        "sizeUsd": 25,
-        "line": "Pass on USELESS for now: score 24; Radar pitches from 50."
-      }
-    },
-    {
-      "coinId": "pudgy-penguins",
-      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
-      "symbol": "PENGU",
-      "name": "Pudgy Penguins",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/52622/large/PUDGY_PENGUINS_PENGU_PFP.png?1733809110",
-      "priceUsd": 0.00356164,
-      "marketCapUsd": 223894711,
-      "marketCapRank": 133,
-      "fdvUsd": 273269388,
-      "volume24hUsd": 39805231,
-      "change1hPct": -0.7067,
-      "change24hPct": 3.57963,
-      "change7dPct": -17.4699,
-      "trendingRank": 2,
-      "liquidityUsd": 2371028.6328279837,
-      "buyersH1": 11,
-      "sellersH1": 32,
-      "topPool": {
-        "address": "FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz",
-        "dex": "orca",
-        "createdAt": "2026-05-01T00:00:46Z"
-      },
-      "categories": [
-        "solana-meme-coins",
-        "solana-ecosystem"
-      ],
-      "score": 23,
-      "verdict": "pass",
-      "reasons": [
-        "No. 2 on CoinGecko trending",
-        "+3.6% today",
-        "$2.4M liquidity on Solana",
-        "trades 18% of its market cap a day"
-      ],
-      "flags": [
-        {
-          "code": "sellers",
-          "severe": false,
-          "text": "Sellers lead: 32 sellers to 11 buyers this hour"
-        }
-      ],
-      "points": {
-        "attention": 18,
-        "momentum": 1,
-        "flow": -10,
+        "momentum": 4,
+        "flow": 4,
         "depth": 12,
         "turnover": 2
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on PENGU for now: sellers lead: 32 sellers to 11 buyers this hour."
+        "line": "Pass on BONK for now: score 22; Radar pitches from 50."
+      }
+    },
+    {
+      "coinId": "act-i-the-ai-prophecy",
+      "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+      "symbol": "ACT",
+      "name": "Act I The AI Prophecy",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/50984/large/ai_prophecy.jpg?1729653897",
+      "priceUsd": 0.00990307,
+      "marketCapUsd": 9390315,
+      "marketCapRank": 1070,
+      "fdvUsd": 9390315,
+      "volume24hUsd": 9789737,
+      "change1hPct": -0.7082,
+      "change24hPct": -4.35621,
+      "change7dPct": 1.3661,
+      "trendingRank": null,
+      "liquidityUsd": 693765.4711275873,
+      "buyersH1": 13,
+      "sellersH1": 11,
+      "topPool": {
+        "address": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX",
+        "dex": "raydium",
+        "createdAt": "2024-10-19T11:36:39Z"
+      },
+      "categories": [
+        "solana-meme-coins",
+        "solana-ecosystem"
+      ],
+      "score": 22,
+      "verdict": "pass",
+      "reasons": [
+        "1.2 buyers per seller this hour",
+        "$694k liquidity on Solana",
+        "trades 104% of its market cap a day",
+        "+1.4% this week"
+      ],
+      "flags": [],
+      "points": {
+        "flow": 4,
+        "depth": 7,
+        "turnover": 10,
+        "trend": 1
+      },
+      "pitch": {
+        "sizeUsd": 25,
+        "line": "Pass on ACT for now: down 4.4% today."
       }
     },
     {
@@ -172,16 +163,16 @@
       "symbol": "MET",
       "name": "Meteora",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/69110/large/meteora.png?1757517561",
-      "priceUsd": 0.164373,
-      "marketCapUsd": 94005236,
-      "marketCapRank": 233,
-      "fdvUsd": 163911084,
-      "volume24hUsd": 31284709,
+      "priceUsd": 0.164035,
+      "marketCapUsd": 93862054,
+      "marketCapRank": 232,
+      "fdvUsd": 163661428,
+      "volume24hUsd": 30611275,
       "change1hPct": 0.1417,
-      "change24hPct": 18.41703,
+      "change24hPct": 14.72293,
       "change7dPct": 4.4901,
       "trendingRank": null,
-      "liquidityUsd": 2937485.9364494854,
+      "liquidityUsd": 2932741.6711677057,
       "buyersH1": 6,
       "sellersH1": 1,
       "topPool": {
@@ -192,68 +183,258 @@
       "categories": [
         "solana-ecosystem"
       ],
-      "score": 22,
+      "score": 21,
       "verdict": "pass",
       "reasons": [
-        "+0.1% this hour, +18% today",
+        "+0.1% this hour, +15% today",
         "$2.9M liquidity on Solana",
         "trades 33% of its market cap a day",
         "+4.5% this week"
       ],
       "flags": [],
       "points": {
-        "momentum": 6,
+        "momentum": 5,
         "depth": 12,
         "turnover": 3,
         "trend": 1
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on MET for now: score 22; Radar pitches from 50."
+        "line": "Pass on MET for now: score 21; Radar pitches from 50."
       }
     },
     {
-      "coinId": "grass",
-      "mint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
-      "symbol": "GRASS",
-      "name": "Grass",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/40094/large/Grass.jpg?1725697048",
-      "priceUsd": 0.277234,
-      "marketCapUsd": 203517640,
-      "marketCapRank": 144,
-      "fdvUsd": 277301655,
-      "volume24hUsd": 16507295,
-      "change1hPct": -1.4258,
-      "change24hPct": 13.47779,
-      "change7dPct": -22.5986,
+      "coinId": "orca",
+      "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "symbol": "ORCA",
+      "name": "Orca",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/17547/large/Orca_Logo.png?1696517083",
+      "priceUsd": 1.096,
+      "marketCapUsd": 66658550,
+      "marketCapRank": 302,
+      "fdvUsd": 82227998,
+      "volume24hUsd": 8161795,
+      "change1hPct": -0.4273,
+      "change24hPct": 2.23551,
+      "change7dPct": -12.357,
       "trendingRank": null,
-      "liquidityUsd": 241372.70353504334,
-      "buyersH1": 41,
-      "sellersH1": 10,
+      "liquidityUsd": 1336339.9305660983,
+      "buyersH1": 16,
+      "sellersH1": 13,
       "topPool": {
-        "address": "6ScK5vYV7tbe8rR6Sc8gJwDzKkotNjRFzCe6YCw8Nfkg",
+        "address": "Hxw77h9fEx598afiiZunwHaX3vYu9UskDk9EpPNZp1mG",
         "dex": "orca",
-        "createdAt": "2026-05-01T00:06:28Z"
+        "createdAt": "2024-01-04T20:53:02Z"
       },
       "categories": [
         "solana-ecosystem"
       ],
-      "score": 22,
+      "score": 20,
       "verdict": "pass",
       "reasons": [
-        "+13% today",
-        "4.1 buyers per seller this hour",
-        "$241k liquidity on Solana"
+        "+2.2% today",
+        "1.2 buyers per seller this hour",
+        "$1.3M liquidity on Solana",
+        "trades 12% of its market cap a day"
       ],
       "flags": [],
       "points": {
-        "momentum": 4,
+        "momentum": 1,
+        "flow": 5,
+        "depth": 12,
+        "turnover": 2
+      },
+      "pitch": {
+        "sizeUsd": 25,
+        "line": "Pass on ORCA for now: score 20; Radar pitches from 50."
+      }
+    },
+    {
+      "coinId": "zebec-network",
+      "mint": "ZBCNpuD7YMXzTHB2fhGkGi78MNsHGLRXUhRewNRm9RU",
+      "symbol": "ZBCN",
+      "name": "Zebec Network",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/37052/large/zbcn.jpeg?1713168241",
+      "priceUsd": 0.00141141,
+      "marketCapUsd": 141139505,
+      "marketCapRank": 177,
+      "fdvUsd": 141139505,
+      "volume24hUsd": 8025679,
+      "change1hPct": 0.6362,
+      "change24hPct": 3.38251,
+      "change7dPct": -11.1595,
+      "trendingRank": null,
+      "liquidityUsd": 144672.06241636694,
+      "buyersH1": 10,
+      "sellersH1": 5,
+      "topPool": {
+        "address": "7U8DUKAds4SKeKU9zWNdM6iVXrsLc7fx8VUY5sw2zjWz",
+        "dex": "meteora",
+        "createdAt": "2025-10-19T14:28:27Z"
+      },
+      "categories": [
+        "solana-ecosystem"
+      ],
+      "score": 20,
+      "verdict": "pass",
+      "reasons": [
+        "+0.6% this hour, +3.4% today",
+        "2.0 buyers per seller this hour",
+        "$145k liquidity on Solana"
+      ],
+      "flags": [],
+      "points": {
+        "momentum": 2,
         "flow": 15,
         "depth": 3
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on GRASS for now: score 22; Radar pitches from 50."
+        "line": "Pass on ZBCN for now: score 20; Radar pitches from 50."
+      }
+    },
+    {
+      "coinId": "pudgy-penguins",
+      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "symbol": "PENGU",
+      "name": "Pudgy Penguins",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/52622/large/PUDGY_PENGUINS_PENGU_PFP.png?1733809110",
+      "priceUsd": 0.00351511,
+      "marketCapUsd": 220960901,
+      "marketCapRank": 135,
+      "fdvUsd": 269688595,
+      "volume24hUsd": 46378263,
+      "change1hPct": -0.7067,
+      "change24hPct": 1.84834,
+      "change7dPct": -17.4699,
+      "trendingRank": 4,
+      "liquidityUsd": 2353351.105374955,
+      "buyersH1": 12,
+      "sellersH1": 35,
+      "topPool": {
+        "address": "FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz",
+        "dex": "orca",
+        "createdAt": "2026-05-01T00:00:46Z"
+      },
+      "categories": [
+        "solana-meme-coins",
+        "solana-ecosystem"
+      ],
+      "score": 19,
+      "verdict": "pass",
+      "reasons": [
+        "No. 4 on CoinGecko trending",
+        "+1.8% today",
+        "$2.4M liquidity on Solana",
+        "trades 21% of its market cap a day"
+      ],
+      "flags": [
+        {
+          "code": "sellers",
+          "severe": false,
+          "text": "Sellers lead: 35 sellers to 12 buyers this hour"
+        }
+      ],
+      "points": {
+        "attention": 14,
+        "momentum": 1,
+        "flow": -10,
+        "depth": 12,
+        "turnover": 2
+      },
+      "pitch": {
+        "sizeUsd": 25,
+        "line": "Pass on PENGU for now: sellers lead: 35 sellers to 12 buyers this hour."
+      }
+    },
+    {
+      "coinId": "fartcoin",
+      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "symbol": "FARTCOIN",
+      "name": "Fartcoin",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/50891/large/fart.jpg?1729503972",
+      "priceUsd": 0.06304,
+      "marketCapUsd": 63034072,
+      "marketCapRank": 323,
+      "fdvUsd": 63034072,
+      "volume24hUsd": 10921414,
+      "change1hPct": 1.1678,
+      "change24hPct": 8.69247,
+      "change7dPct": -19.8836,
+      "trendingRank": null,
+      "liquidityUsd": 4431926.84829386,
+      "buyersH1": 27,
+      "sellersH1": 32,
+      "topPool": {
+        "address": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw",
+        "dex": "raydium",
+        "createdAt": "2024-10-18T06:09:47Z"
+      },
+      "categories": [
+        "solana-meme-coins",
+        "solana-ecosystem"
+      ],
+      "score": 19,
+      "verdict": "pass",
+      "reasons": [
+        "+1.2% this hour, +8.7% today",
+        "$4.4M liquidity on Solana",
+        "trades 17% of its market cap a day"
+      ],
+      "flags": [],
+      "points": {
+        "momentum": 5,
+        "depth": 12,
+        "turnover": 2
+      },
+      "pitch": {
+        "sizeUsd": 25,
+        "line": "Pass on FARTCOIN for now: score 19; Radar pitches from 50."
+      }
+    },
+    {
+      "coinId": "book-of-meme",
+      "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+      "symbol": "BOME",
+      "name": "BOOK OF MEME",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/36071/large/bome.png?1710407255",
+      "priceUsd": 0.00042622,
+      "marketCapUsd": 29409143,
+      "marketCapRank": 525,
+      "fdvUsd": 29409143,
+      "volume24hUsd": 10346872,
+      "change1hPct": -0.3194,
+      "change24hPct": 9.6244,
+      "change7dPct": -5.7696,
+      "trendingRank": null,
+      "liquidityUsd": 4324030.413868369,
+      "buyersH1": 9,
+      "sellersH1": 10,
+      "topPool": {
+        "address": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt",
+        "dex": "raydium",
+        "createdAt": "2026-05-01T00:03:46Z"
+      },
+      "categories": [
+        "solana-meme-coins",
+        "solana-ecosystem"
+      ],
+      "score": 19,
+      "verdict": "pass",
+      "reasons": [
+        "+9.6% today",
+        "$4.3M liquidity on Solana",
+        "trades 35% of its market cap a day"
+      ],
+      "flags": [],
+      "points": {
+        "momentum": 3,
+        "depth": 12,
+        "turnover": 4
+      },
+      "pitch": {
+        "sizeUsd": 25,
+        "line": "Pass on BOME for now: score 19; Radar pitches from 50."
       }
     },
     {
@@ -262,18 +443,18 @@
       "symbol": "PNUT",
       "name": "Peanut the Squirrel",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/51301/large/Peanut_the_Squirrel.png?1734941241",
-      "priceUsd": 0.02394903,
-      "marketCapUsd": 23944322,
-      "marketCapRank": 613,
-      "fdvUsd": 23944322,
-      "volume24hUsd": 8621833,
+      "priceUsd": 0.02387944,
+      "marketCapUsd": 23875630,
+      "marketCapRank": 617,
+      "fdvUsd": 23875630,
+      "volume24hUsd": 8591604,
       "change1hPct": -0.0512,
-      "change24hPct": 8.30564,
+      "change24hPct": 7.6467,
       "change7dPct": -8.2736,
       "trendingRank": null,
-      "liquidityUsd": 1793699.5185547755,
-      "buyersH1": 3,
-      "sellersH1": 3,
+      "liquidityUsd": 1789424.9330383523,
+      "buyersH1": 5,
+      "sellersH1": 4,
       "topPool": {
         "address": "4AZRPNEfCJ7iw28rJu5aUyeQhYcvdcNm8cswyL51AY9i",
         "dex": "raydium",
@@ -286,7 +467,7 @@
       "score": 19,
       "verdict": "pass",
       "reasons": [
-        "+8.3% today",
+        "+7.6% today",
         "$1.8M liquidity on Solana",
         "trades 36% of its market cap a day"
       ],
@@ -302,72 +483,27 @@
       }
     },
     {
-      "coinId": "bonk",
-      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
-      "symbol": "BONK",
-      "name": "Bonk",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587",
-      "priceUsd": 0.00000199,
-      "marketCapUsd": 174612917,
-      "marketCapRank": 155,
-      "fdvUsd": 174612917,
-      "volume24hUsd": 25467423,
-      "change1hPct": 0.1076,
-      "change24hPct": 11.41552,
-      "change7dPct": -3.8079,
+      "coinId": "useless-3",
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "symbol": "USELESS",
+      "name": "Useless Coin",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/55684/large/coingeckoupdate.png?1755203747",
+      "priceUsd": 0.078394,
+      "marketCapUsd": 78389248,
+      "marketCapRank": 265,
+      "fdvUsd": 78389248,
+      "volume24hUsd": 9667558,
+      "change1hPct": -1.9566,
+      "change24hPct": -2.40057,
+      "change7dPct": 5.406,
       "trendingRank": null,
-      "liquidityUsd": 1310545.9911157566,
-      "buyersH1": 108,
-      "sellersH1": 129,
+      "liquidityUsd": 2020164.42662075,
+      "buyersH1": 21,
+      "sellersH1": 18,
       "topPool": {
-        "address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
-        "dex": "orca",
-        "createdAt": "2026-05-01T00:00:04Z"
-      },
-      "categories": [
-        "solana-meme-coins",
-        "solana-ecosystem"
-      ],
-      "score": 18,
-      "verdict": "pass",
-      "reasons": [
-        "+0.1% this hour, +11% today",
-        "$1.3M liquidity on Solana",
-        "trades 15% of its market cap a day"
-      ],
-      "flags": [],
-      "points": {
-        "momentum": 4,
-        "depth": 12,
-        "turnover": 2
-      },
-      "pitch": {
-        "sizeUsd": 25,
-        "line": "Pass on BONK for now: score 18; Radar pitches from 50."
-      }
-    },
-    {
-      "coinId": "act-i-the-ai-prophecy",
-      "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
-      "symbol": "ACT",
-      "name": "Act I The AI Prophecy",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/50984/large/ai_prophecy.jpg?1729653897",
-      "priceUsd": 0.00983781,
-      "marketCapUsd": 9324049,
-      "marketCapRank": 1080,
-      "fdvUsd": 9324049,
-      "volume24hUsd": 9913678,
-      "change1hPct": -0.7082,
-      "change24hPct": -6.04347,
-      "change7dPct": 1.3661,
-      "trendingRank": null,
-      "liquidityUsd": 690927.6536718762,
-      "buyersH1": 12,
-      "sellersH1": 13,
-      "topPool": {
-        "address": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX",
+        "address": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
         "dex": "raydium",
-        "createdAt": "2024-10-19T11:36:39Z"
+        "createdAt": "2026-05-01T00:03:14Z"
       },
       "categories": [
         "solana-meme-coins",
@@ -376,19 +512,21 @@
       "score": 18,
       "verdict": "pass",
       "reasons": [
-        "$691k liquidity on Solana",
-        "trades 106% of its market cap a day",
-        "+1.4% this week"
+        "1.2 buyers per seller this hour",
+        "$2.0M liquidity on Solana",
+        "trades 12% of its market cap a day",
+        "+5.4% this week"
       ],
       "flags": [],
       "points": {
-        "depth": 7,
-        "turnover": 10,
+        "flow": 3,
+        "depth": 12,
+        "turnover": 2,
         "trend": 1
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on ACT for now: down 6.0% today."
+        "line": "Pass on USELESS for now: down 2.4% today."
       }
     },
     {
@@ -397,18 +535,18 @@
       "symbol": "VINE",
       "name": "Vine",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/53859/large/vine.jpg?1737613523",
-      "priceUsd": 0.0072244,
-      "marketCapUsd": 7245305,
-      "marketCapRank": 1232,
-      "fdvUsd": 7245305,
-      "volume24hUsd": 7348069,
+      "priceUsd": 0.00717308,
+      "marketCapUsd": 7172756,
+      "marketCapRank": 1231,
+      "fdvUsd": 7172756,
+      "volume24hUsd": 7324214,
       "change1hPct": 0.4145,
-      "change24hPct": -0.26436,
+      "change24hPct": -0.96602,
       "change7dPct": -18.1987,
       "trendingRank": null,
-      "liquidityUsd": 875798.1582681075,
-      "buyersH1": 11,
-      "sellersH1": 11,
+      "liquidityUsd": 871928.0050599596,
+      "buyersH1": 13,
+      "sellersH1": 12,
       "topPool": {
         "address": "58fzJMbX5PatnfJPqWWsqkVFPRKptkbb5r2vCw4Qq3z9",
         "dex": "raydium",
@@ -422,8 +560,8 @@
       "verdict": "pass",
       "reasons": [
         "+0.4% this hour",
-        "$876k liquidity on Solana",
-        "trades 101% of its market cap a day"
+        "$872k liquidity on Solana",
+        "trades 102% of its market cap a day"
       ],
       "flags": [],
       "points": {
@@ -433,7 +571,7 @@
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on VINE for now: down 0.3% today."
+        "line": "Pass on VINE for now: down 1.0% today."
       }
     },
     {
@@ -442,18 +580,18 @@
       "symbol": "WIF",
       "name": "dogwifhat",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428",
-      "priceUsd": 0.125588,
-      "marketCapUsd": 125461515,
-      "marketCapRank": 191,
-      "fdvUsd": 125461515,
-      "volume24hUsd": 37541737,
+      "priceUsd": 0.124725,
+      "marketCapUsd": 124590910,
+      "marketCapRank": 193,
+      "fdvUsd": 124590910,
+      "volume24hUsd": 37421178,
       "change1hPct": -0.5435,
-      "change24hPct": 3.31458,
+      "change24hPct": 2.54314,
       "change7dPct": -7.5527,
       "trendingRank": null,
-      "liquidityUsd": 2467429.964818517,
+      "liquidityUsd": 2462907.269864398,
       "buyersH1": 8,
-      "sellersH1": 10,
+      "sellersH1": 8,
       "topPool": {
         "address": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx",
         "dex": "raydium",
@@ -466,7 +604,7 @@
       "score": 16,
       "verdict": "pass",
       "reasons": [
-        "+3.3% today",
+        "+2.5% today",
         "$2.5M liquidity on Solana",
         "trades 30% of its market cap a day"
       ],
@@ -482,54 +620,47 @@
       }
     },
     {
-      "coinId": "raydium",
-      "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
-      "symbol": "RAY",
-      "name": "Raydium",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/13928/large/PSigc4ie_400x400.jpg?1696513668",
-      "priceUsd": 1.23,
-      "marketCapUsd": 332857500,
-      "marketCapRank": 111,
-      "fdvUsd": 684296212,
-      "volume24hUsd": 44773200,
-      "change1hPct": -1.1399,
-      "change24hPct": 9.80242,
-      "change7dPct": -5.7719,
+      "coinId": "grass",
+      "mint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
+      "symbol": "GRASS",
+      "name": "Grass",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/40094/large/Grass.jpg?1725697048",
+      "priceUsd": 0.272897,
+      "marketCapUsd": 200284963,
+      "marketCapRank": 145,
+      "fdvUsd": 272896992,
+      "volume24hUsd": 16341436,
+      "change1hPct": -1.4258,
+      "change24hPct": 9.93383,
+      "change7dPct": -22.5986,
       "trendingRank": null,
-      "liquidityUsd": 6946931.758533609,
-      "buyersH1": 12,
-      "sellersH1": 13,
+      "liquidityUsd": 241789.56499165721,
+      "buyersH1": 37,
+      "sellersH1": 25,
       "topPool": {
-        "address": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg",
-        "dex": "raydium",
-        "createdAt": "2026-05-01T00:00:01Z"
+        "address": "6ScK5vYV7tbe8rR6Sc8gJwDzKkotNjRFzCe6YCw8Nfkg",
+        "dex": "orca",
+        "createdAt": "2026-05-01T00:06:28Z"
       },
       "categories": [
         "solana-ecosystem"
       ],
-      "score": 12,
+      "score": 16,
       "verdict": "pass",
       "reasons": [
-        "+9.8% today",
-        "$6.9M liquidity on Solana",
-        "trades 13% of its market cap a day"
+        "+9.9% today",
+        "1.5 buyers per seller this hour",
+        "$242k liquidity on Solana"
       ],
-      "flags": [
-        {
-          "code": "overhang",
-          "severe": false,
-          "text": "FDV is 2.1× market cap: supply still to unlock"
-        }
-      ],
+      "flags": [],
       "points": {
         "momentum": 3,
-        "depth": 15,
-        "turnover": 2,
-        "overhang": -8
+        "flow": 10,
+        "depth": 3
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on RAY for now: FDV is 2.1× market cap: supply still to unlock."
+        "line": "Pass on GRASS for now: score 16; Radar pitches from 50."
       }
     },
     {
@@ -538,18 +669,18 @@
       "symbol": "KMNO",
       "name": "Kamino",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/35801/large/Kamino_200x200.png?1767944671",
-      "priceUsd": 0.01895538,
-      "marketCapUsd": 116721106,
-      "marketCapRank": 206,
-      "fdvUsd": 189557313,
-      "volume24hUsd": 5929656,
+      "priceUsd": 0.0188485,
+      "marketCapUsd": 116060307,
+      "marketCapRank": 207,
+      "fdvUsd": 188484162,
+      "volume24hUsd": 5939220,
       "change1hPct": -0.1919,
-      "change24hPct": -1.26194,
+      "change24hPct": -1.83629,
       "change7dPct": -17.3893,
       "trendingRank": null,
-      "liquidityUsd": 1831491.085755108,
-      "buyersH1": 60,
-      "sellersH1": 57,
+      "liquidityUsd": 1814368.1734514432,
+      "buyersH1": 64,
+      "sellersH1": 60,
       "topPool": {
         "address": "3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK",
         "dex": "orca",
@@ -569,7 +700,7 @@
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on KMNO for now: down 1.3% today."
+        "line": "Pass on KMNO for now: down 1.8% today."
       }
     },
     {
@@ -578,18 +709,18 @@
       "symbol": "JTO",
       "name": "Jito",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/33228/large/jto.png?1701137022",
-      "priceUsd": 0.162009,
-      "marketCapUsd": 89491745,
-      "marketCapRank": 241,
-      "fdvUsd": 162032002,
-      "volume24hUsd": 12233411,
+      "priceUsd": 0.159914,
+      "marketCapUsd": 88322081,
+      "marketCapRank": 242,
+      "fdvUsd": 159914231,
+      "volume24hUsd": 12635927,
       "change1hPct": -0.6325,
-      "change24hPct": 3.08952,
+      "change24hPct": 0.67584,
       "change7dPct": -28.528,
       "trendingRank": null,
-      "liquidityUsd": 635497.5821639545,
+      "liquidityUsd": 632731.6317422541,
       "buyersH1": 1,
-      "sellersH1": 6,
+      "sellersH1": 7,
       "topPool": {
         "address": "G2FiE1yn9N9ZJx5e1E2LxxMnHvb1H3hCuHLPfKJ98smA",
         "dex": "orca",
@@ -598,126 +729,22 @@
       "categories": [
         "solana-ecosystem"
       ],
-      "score": 10,
+      "score": 9,
       "verdict": "pass",
       "reasons": [
-        "+3.1% today",
-        "$635k liquidity on Solana",
+        "+0.7% today",
+        "$633k liquidity on Solana",
         "trades 14% of its market cap a day"
       ],
       "flags": [],
       "points": {
-        "momentum": 1,
+        "momentum": 0,
         "depth": 7,
         "turnover": 2
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on JTO for now: score 10; Radar pitches from 50."
-      }
-    },
-    {
-      "coinId": "fartcoin",
-      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
-      "symbol": "FARTCOIN",
-      "name": "Fartcoin",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/50891/large/fart.jpg?1729503972",
-      "priceUsd": 0.063642,
-      "marketCapUsd": 63607952,
-      "marketCapRank": 321,
-      "fdvUsd": 63607952,
-      "volume24hUsd": 10983954,
-      "change1hPct": 1.1678,
-      "change24hPct": 9.89142,
-      "change7dPct": -19.8836,
-      "trendingRank": null,
-      "liquidityUsd": 4437711.798686262,
-      "buyersH1": 24,
-      "sellersH1": 32,
-      "topPool": {
-        "address": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw",
-        "dex": "raydium",
-        "createdAt": "2024-10-18T06:09:47Z"
-      },
-      "categories": [
-        "solana-meme-coins",
-        "solana-ecosystem"
-      ],
-      "score": 9,
-      "verdict": "pass",
-      "reasons": [
-        "+1.2% this hour, +9.9% today",
-        "$4.4M liquidity on Solana",
-        "trades 17% of its market cap a day"
-      ],
-      "flags": [
-        {
-          "code": "sellers",
-          "severe": false,
-          "text": "Sellers lead: 32 sellers to 24 buyers this hour"
-        }
-      ],
-      "points": {
-        "momentum": 5,
-        "flow": -10,
-        "depth": 12,
-        "turnover": 2
-      },
-      "pitch": {
-        "sizeUsd": 25,
-        "line": "Pass on FARTCOIN for now: sellers lead: 32 sellers to 24 buyers this hour."
-      }
-    },
-    {
-      "coinId": "book-of-meme",
-      "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
-      "symbol": "BOME",
-      "name": "BOOK OF MEME",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/36071/large/bome.png?1710407255",
-      "priceUsd": 0.0004288,
-      "marketCapUsd": 29584968,
-      "marketCapRank": 523,
-      "fdvUsd": 29584968,
-      "volume24hUsd": 10292109,
-      "change1hPct": -0.3194,
-      "change24hPct": 10.68621,
-      "change7dPct": -5.7696,
-      "trendingRank": null,
-      "liquidityUsd": 4330936.384156641,
-      "buyersH1": 10,
-      "sellersH1": 17,
-      "topPool": {
-        "address": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt",
-        "dex": "raydium",
-        "createdAt": "2026-05-01T00:03:46Z"
-      },
-      "categories": [
-        "solana-meme-coins",
-        "solana-ecosystem"
-      ],
-      "score": 9,
-      "verdict": "pass",
-      "reasons": [
-        "+11% today",
-        "$4.3M liquidity on Solana",
-        "trades 35% of its market cap a day"
-      ],
-      "flags": [
-        {
-          "code": "sellers",
-          "severe": false,
-          "text": "Sellers lead: 17 sellers to 10 buyers this hour"
-        }
-      ],
-      "points": {
-        "momentum": 4,
-        "flow": -10,
-        "depth": 12,
-        "turnover": 3
-      },
-      "pitch": {
-        "sizeUsd": 25,
-        "line": "Pass on BOME for now: sellers lead: 17 sellers to 10 buyers this hour."
+        "line": "Pass on JTO for now: score 9; Radar pitches from 50."
       }
     },
     {
@@ -726,18 +753,18 @@
       "symbol": "ZEREBRO",
       "name": "Zerebro",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/51289/large/zerebro_2.png?1730588883",
-      "priceUsd": 0.0236189,
-      "marketCapUsd": 23601282,
-      "marketCapRank": 622,
-      "fdvUsd": 23601282,
-      "volume24hUsd": 6430871,
+      "priceUsd": 0.0234877,
+      "marketCapUsd": 23486419,
+      "marketCapRank": 625,
+      "fdvUsd": 23486419,
+      "volume24hUsd": 6425516,
       "change1hPct": 0.1392,
-      "change24hPct": 2.71534,
+      "change24hPct": 1.83466,
       "change7dPct": 11.4471,
       "trendingRank": null,
-      "liquidityUsd": 1533949.1453090264,
-      "buyersH1": 4,
-      "sellersH1": 11,
+      "liquidityUsd": 1527923.81757068,
+      "buyersH1": 5,
+      "sellersH1": 13,
       "topPool": {
         "address": "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp",
         "dex": "raydium",
@@ -750,7 +777,7 @@
       "score": 9,
       "verdict": "pass",
       "reasons": [
-        "+0.1% this hour, +2.7% today",
+        "+0.1% this hour, +1.8% today",
         "$1.5M liquidity on Solana",
         "trades 27% of its market cap a day",
         "+11% this week"
@@ -759,7 +786,7 @@
         {
           "code": "sellers",
           "severe": false,
-          "text": "Sellers lead: 11 sellers to 4 buyers this hour"
+          "text": "Sellers lead: 13 sellers to 5 buyers this hour"
         }
       ],
       "points": {
@@ -771,7 +798,7 @@
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on ZEREBRO for now: sellers lead: 11 sellers to 4 buyers this hour."
+        "line": "Pass on ZEREBRO for now: sellers lead: 13 sellers to 5 buyers this hour."
       }
     },
     {
@@ -780,18 +807,18 @@
       "symbol": "JELLYJELLY",
       "name": "Jelly-My-Jelly",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/54087/large/jellyjelly-logo.webp?1738218050",
-      "priceUsd": 0.03945745,
-      "marketCapUsd": 39436698,
-      "marketCapRank": 433,
-      "fdvUsd": 39436698,
-      "volume24hUsd": 6127674,
+      "priceUsd": 0.03987483,
+      "marketCapUsd": 39874799,
+      "marketCapRank": 431,
+      "fdvUsd": 39874799,
+      "volume24hUsd": 6144950,
       "change1hPct": 2.5836,
-      "change24hPct": 0.83068,
+      "change24hPct": 1.08286,
       "change7dPct": 1.9628,
       "trendingRank": null,
-      "liquidityUsd": 1985680.1488541295,
-      "buyersH1": 11,
-      "sellersH1": 24,
+      "liquidityUsd": 1996037.1490270677,
+      "buyersH1": 9,
+      "sellersH1": 25,
       "topPool": {
         "address": "3bC2e2RxcfvF9oP22LvbaNsVwoS2T98q6ErCRoayQYdq",
         "dex": "raydium",
@@ -803,16 +830,16 @@
       "score": 9,
       "verdict": "pass",
       "reasons": [
-        "+2.6% this hour, +0.8% today",
+        "+2.6% this hour, +1.1% today",
         "$2.0M liquidity on Solana",
-        "trades 16% of its market cap a day",
+        "trades 15% of its market cap a day",
         "+2.0% this week"
       ],
       "flags": [
         {
           "code": "sellers",
           "severe": false,
-          "text": "Sellers lead: 24 sellers to 11 buyers this hour"
+          "text": "Sellers lead: 25 sellers to 9 buyers this hour"
         }
       ],
       "points": {
@@ -824,7 +851,7 @@
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on JELLYJELLY for now: sellers lead: 24 sellers to 11 buyers this hour."
+        "line": "Pass on JELLYJELLY for now: sellers lead: 25 sellers to 9 buyers this hour."
       }
     },
     {
@@ -833,18 +860,18 @@
       "symbol": "PYTH",
       "name": "Pyth Network",
       "imageUrl": "https://coin-images.coingecko.com/coins/images/31924/large/pyth.png?1701245725",
-      "priceUsd": 0.042262,
-      "marketCapUsd": 333115178,
-      "marketCapRank": 110,
-      "fdvUsd": 423005671,
-      "volume24hUsd": 17728422,
+      "priceUsd": 0.04186634,
+      "marketCapUsd": 329695693,
+      "marketCapRank": 111,
+      "fdvUsd": 418663444,
+      "volume24hUsd": 17545693,
       "change1hPct": -0.7912,
-      "change24hPct": 3.83403,
+      "change24hPct": 2.45962,
       "change7dPct": -6.6603,
       "trendingRank": null,
-      "liquidityUsd": 648813.5562332803,
-      "buyersH1": 8,
-      "sellersH1": 8,
+      "liquidityUsd": 647302.6553819734,
+      "buyersH1": 9,
+      "sellersH1": 11,
       "topPool": {
         "address": "9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
         "dex": "raydium-clmm",
@@ -856,8 +883,8 @@
       "score": 8,
       "verdict": "pass",
       "reasons": [
-        "+3.8% today",
-        "$649k liquidity on Solana"
+        "+2.5% today",
+        "$647k liquidity on Solana"
       ],
       "flags": [],
       "points": {
@@ -870,96 +897,52 @@
       }
     },
     {
-      "coinId": "zebec-network",
-      "mint": "ZBCNpuD7YMXzTHB2fhGkGi78MNsHGLRXUhRewNRm9RU",
-      "symbol": "ZBCN",
-      "name": "Zebec Network",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/37052/large/zbcn.jpeg?1713168241",
-      "priceUsd": 0.00141259,
-      "marketCapUsd": 141282912,
-      "marketCapRank": 177,
-      "fdvUsd": 141282912,
-      "volume24hUsd": 8001868,
-      "change1hPct": 0.6362,
-      "change24hPct": 4.34736,
-      "change7dPct": -11.1595,
+      "coinId": "spacex-backpack-securities",
+      "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "symbol": "SPCX",
+      "name": "SpaceX (Backpack Securities)",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/102173747/large/HbrI04tM_400x400.jpg?1781237061",
+      "priceUsd": 129.53,
+      "marketCapUsd": 13660396,
+      "marketCapRank": 869,
+      "fdvUsd": 13660396,
+      "volume24hUsd": 7130895,
+      "change1hPct": -0.951,
+      "change24hPct": -2.34579,
+      "change7dPct": -2.4439,
       "trendingRank": null,
-      "liquidityUsd": 144857.77628865372,
-      "buyersH1": 7,
-      "sellersH1": 6,
+      "liquidityUsd": 4705787.43555044,
+      "buyersH1": 9,
+      "sellersH1": 37,
       "topPool": {
-        "address": "7U8DUKAds4SKeKU9zWNdM6iVXrsLc7fx8VUY5sw2zjWz",
-        "dex": "meteora",
-        "createdAt": "2025-10-19T14:28:27Z"
+        "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+        "dex": "raydium-clmm",
+        "createdAt": "2026-06-12T15:57:12Z"
       },
       "categories": [
         "solana-ecosystem"
       ],
-      "score": 8,
+      "score": 7,
       "verdict": "pass",
       "reasons": [
-        "+0.6% this hour, +4.3% today",
-        "1.2 buyers per seller this hour",
-        "$145k liquidity on Solana"
-      ],
-      "flags": [],
-      "points": {
-        "momentum": 2,
-        "flow": 3,
-        "depth": 3
-      },
-      "pitch": {
-        "sizeUsd": 25,
-        "line": "Pass on ZBCN for now: score 8; Radar pitches from 50."
-      }
-    },
-    {
-      "coinId": "jupiter-exchange-solana",
-      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-      "symbol": "JUP",
-      "name": "Jupiter",
-      "imageUrl": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
-      "priceUsd": 0.213008,
-      "marketCapUsd": 707093643,
-      "marketCapRank": 80,
-      "fdvUsd": 1461636973,
-      "volume24hUsd": 54252608,
-      "change1hPct": -0.0336,
-      "change24hPct": 7.0045,
-      "change7dPct": -13.0144,
-      "trendingRank": null,
-      "liquidityUsd": 3181977.57490422,
-      "buyersH1": 0,
-      "sellersH1": 3,
-      "topPool": {
-        "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
-        "dex": "meteora",
-        "createdAt": "2024-03-19T03:11:43Z"
-      },
-      "categories": [
-        "solana-ecosystem"
-      ],
-      "score": 6,
-      "verdict": "pass",
-      "reasons": [
-        "+7.0% today",
-        "$3.2M liquidity on Solana"
+        "$4.7M liquidity on Solana",
+        "trades 52% of its market cap a day"
       ],
       "flags": [
         {
-          "code": "overhang",
+          "code": "sellers",
           "severe": false,
-          "text": "FDV is 2.1× market cap: supply still to unlock"
+          "text": "Sellers lead: 37 sellers to 9 buyers this hour"
         }
       ],
       "points": {
-        "momentum": 2,
+        "flow": -10,
         "depth": 12,
-        "overhang": -8
+        "turnover": 5
       },
       "pitch": {
         "sizeUsd": 25,
-        "line": "Pass on JUP for now: FDV is 2.1× market cap: supply still to unlock."
+        "line": "Pass on SPCX for now: sellers lead: 37 sellers to 9 buyers this hour."
       }
     }
   ]

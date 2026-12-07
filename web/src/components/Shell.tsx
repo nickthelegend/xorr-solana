@@ -857,6 +857,9 @@ function Splash({ text }: { text: string }) {
   );
 }
 
+/** Pages a signed-out visitor may open: public market reads only, no wallet, no account. */
+const GUEST_PATHS = ["/radar"];
+
 export function Shell({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
@@ -867,10 +870,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const [keys, setKeys] = useState(false);
   const walletProblem = useWalletSync();
   const toolbar = path === "/" || path.startsWith("/m/");
+  const guest = GUEST_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
   useEffect(() => {
-    if (auth.ready && !auth.authenticated) router.replace("/login");
-  }, [auth.ready, auth.authenticated, router]);
+    if (auth.ready && !auth.authenticated && !guest) router.replace("/login");
+  }, [auth.ready, auth.authenticated, guest, router]);
   // The browser's own Reduce motion choice from Settings, on top of the system's.
   useEffect(applyMotionPref, []);
   useEffect(() => onBetaRequired(() => router.replace(`/invite?from=${encodeURIComponent(path)}`)), [router, path]);
@@ -924,7 +928,24 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     );
   if (!auth.ready) return <Splash text="Loading your session" />;
-  if (!auth.authenticated) return <Splash text="Taking you to sign in" />;
+  if (!auth.authenticated)
+    return guest ? (
+      <div className="min-h-dvh bg-bg">
+        <header className="sticky top-0 z-40 border-b border-line bg-bg/95 backdrop-blur">
+          <div className="flex h-14 items-center gap-2 px-3 sm:h-[52px] lg:px-5">
+            <Link href="/login" className="mr-3 flex h-11 shrink-0 items-center gap-2 sm:h-auto" aria-label="XORR">
+              <Wordmark height={17} />
+            </Link>
+            <Link href="/login" className="press ml-auto inline-flex h-9 items-center rounded-full bg-btn px-4 text-[13px] font-semibold text-btn-ink hover:brightness-110">
+              Sign in
+            </Link>
+          </div>
+        </header>
+        <main className="fade-in">{children}</main>
+      </div>
+    ) : (
+      <Splash text="Taking you to sign in" />
+    );
 
   const walletFailure = walletProblem ? describe(walletProblem) : null;
 

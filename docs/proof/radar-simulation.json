@@ -1,0 +1,35 @@
+{
+  "symbol": "AVA",
+  "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+  "ok": true,
+  "error": null,
+  "slot": 478555862,
+  "unitsConsumed": 89908,
+  "programs": [
+    "Compute Budget",
+    "Associated Token",
+    "SPL Token",
+    "System",
+    "Jupiter v6",
+    "HADRoNbLovyqhCsocfYQYB7QdfCAAinN9HTePvBCVDQ8",
+    "Raydium AMM"
+  ],
+  "wallet": "E4KAqxUQvxSEGnn9MKfM5zKJoFqJLmYLe6ui97rQ8VbD",
+  "inUsdc": 25,
+  "outAmount": "3084237972",
+  "route": [
+    "Hadron",
+    "Raydium"
+  ],
+  "txSha256": "6a6895f2fa063e66ee40d2aa478f6e7706e82e614edcf6ae424f6c8597f90581",
+  "logsTail": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 22160 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 68691 of 90648 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 jLzVtwAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
+  ],
+  "rpc": "api.mainnet-beta.solana.com",
+  "at": "2026-12-07T10:38:29.874Z"
+}

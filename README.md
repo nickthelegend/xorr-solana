@@ -17,16 +17,17 @@ XORR's agent reads CoinGecko's trending searches, the Solana Meme and Solana Eco
 Solana pools, then scores each token from 0 to 100 and gives a verdict: **take**, **watch**, **pass** or **avoid**. Each
 verdict comes with its reasons and risk flags in plain words, for example "No. 2 on CoinGecko trending", "1.6 buyers
 per seller this hour" or "Thin: $62k of pool liquidity". When a token clears the bar, the agent pitches a sized trade,
-backed by a live Jupiter quote on Solana mainnet. **Take it** opens XORR's own ticket for that mint, and you sign with
+backed by a live Jupiter quote on Solana mainnet. **Dry-run on mainnet** builds that exact Jupiter swap transaction
+and has Solana mainnet simulate it, so you see whether the trade would execute at this slot before you sign anything.
+**Take it** opens XORR's own ticket for that mint, and you sign with
 your own wallet. **Ask Radar** is the same agent in a chat box: Claude Haiku calls the Radar tools, and each call is
 shown above the answer.
 
-| Desktop | Phone (375 px) | Ask Radar |
+| Desktop | Ask Radar | Phone (375 px), after a dry-run |
 | --- | --- | --- |
-| ![Radar on desktop](docs/screens/radar/radar-desktop.png) | ![Radar on a phone](docs/screens/radar/radar-phone.png) | ![Ask Radar](docs/screens/radar/radar-ask.png) |
+| ![Radar on desktop](docs/screens/radar/radar-desktop.png) | ![Ask Radar](docs/screens/radar/radar-ask.png) | ![Radar on a phone](docs/screens/radar/radar-phone.png) |
 
-These screenshots come from the local run below. The red wallet banner is expected: the Radar-only server does not
-serve XORR's wallet routes.
+These screenshots come from the local run below, signed out: Radar is the one XORR page open without an account.
 
 ### How the CoinGecko API is used
 
@@ -59,7 +60,15 @@ page asks again. Nothing is filled in.
   The detail lists the token's Solana pools (Raydium, Meteora, Orca and others) with liquidity and 24h buys and sells.
 - **A live Jupiter quote on Solana mainnet.** It shows what the pitched USDC buys right now, with price impact, route
   and the slot it was priced at (`lite-api.jup.ag/swap/v1/quote`). It is a read; nothing is signed.
-- **Solana RPC.** `getTokenSupply` reads each mint's decimals, so the quote shows whole tokens.
+- **A mainnet simulation of the pitched trade.** *Dry-run on mainnet* asks Jupiter (`/swap/v1/swap`) for the real swap
+  transaction and runs `simulateTransaction` on Solana mainnet with the signature check off and the current blockhash.
+  Nothing is signed or sent. The answer gives success or the program error, the slot, the compute units, the programs
+  invoked (Jupiter v6 and the AMMs on the route) and the SHA-256 of the transaction bytes. A simulation needs a wallet
+  that holds the USDC, so it runs as a public one read from the chain: the signer of a recent Jupiter swap that still
+  holds USDC and SOL, rechecked with `getTokenAccountsByOwner`. The UI names that wallet. `RADAR_SIM_WALLET` pins one.
+- **Solana RPC.** `getTokenSupply` reads each mint's decimals, so the quote shows whole tokens; the dry-run also uses
+  `getSignaturesForAddress`, `getTransaction`, `getMultipleAccounts` and `getTokenAccountsByOwner` (keyless public RPC;
+  `MAINNET_RPC` points it at another).
 - **The trade.** *Take it* opens XORR's existing meme ticket for that mint with the pitch filled in as SOL. That is the
   same Jupiter and pump.fun buy path as Trenches: built by the executor, signed by the user's own Solana wallet (a Privy
   embedded wallet) and sent to Solana. Radar never places an order by itself.
@@ -76,39 +85,44 @@ In a second terminal:
 
 ```bash
 cd web && npm install
-NEXT_PUBLIC_API_URL=http://localhost:8798 NEXT_PUBLIC_XORR_DEV_AUTH=1 npm run dev   # open http://localhost:8736/radar
+NEXT_PUBLIC_API_URL=http://localhost:8798 npm run dev   # open http://localhost:8736/radar
 ```
 
-Choose **Developer sign-in** on the login page. For Ask Radar, start the server with `ANTHROPIC_API_KEY`; without it,
+Radar opens signed out; no XORR account is needed. For Ask Radar, start the server with `ANTHROPIC_API_KEY`; without it,
 Ask Radar answers "Setup required". With the full XORR executor (`server/`, `npm run dev`), the same routes are mounted
 at `/market/radar*`, and *Take it* opens a ticket that can trade.
 
 **Routes** (public, no user data):
 - `GET /market/radar?size=25&limit=20`
 - `GET /market/radar/:mintOrCoinId?size=25`
-- `POST /market/radar/ask {question}`
+- `POST /market/radar/:mintOrCoinId/simulate {size}` (20 per 10 minutes per visitor)
+- `POST /market/radar/ask {question}` (8 per 10 minutes per visitor)
 
-**MCP tools** at `POST /mcp`: `radar` and `radar_token`, for other agents.
+**MCP tools** at `POST /mcp`: `radar`, `radar_token` and `radar_dry_run`, for other agents. Ask Radar has the same
+tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a trade would go through.
 
 ### Proof and tests
 
-- `docs/proof/radar-scan.json`, `radar-token.json` and `radar-ask.json` were written by the live test against the real
-  CoinGecko, GeckoTerminal, Jupiter and Claude APIs on Dec 7, 2026. They hold a 20-row scan, one token with a 169-point
-  chart, 8 venues and a Jupiter quote at slot 478,552,209, and an Ask Radar answer with its tool call.
+- `docs/proof/radar-scan.json`, `radar-token.json`, `radar-simulation.json` and `radar-ask.json` were written by the
+  live test against the real CoinGecko, GeckoTerminal, Jupiter, Solana mainnet and Claude APIs on Dec 7, 2026. They
+  hold a 20-row scan, one token with a 169-point chart, 8 venues and a Jupiter quote, a $25 USDC → AVA buy that
+  simulated successfully on mainnet at slot 478,555,862 (89,908 compute units, route Hadron → Raydium), and an Ask Radar answer with its tool call.
 - Tests: `cd server && LIVE=1 npx vitest run src/radar`.
   - 6 scoring unit tests (`score.test.ts`, fixed inputs).
-  - 4 live tests (`radar.live.test.ts`, no mocks): scan, token detail and quote, unknown-token refusal, Ask Radar.
-  - The 14 MCP route tests cover the new tools.
+  - 5 live tests (`radar.live.test.ts`, no mocks): scan, token detail and quote, the mainnet dry-run, unknown-token
+    refusal, Ask Radar. All 11 pass (Dec 7, 2026).
+  - The 9 MCP route tests (`src/mcp/routes.test.ts`) pass with the three Radar tools listed.
 
 ### What is new for this hackathon
 
 - **Server:** `server/src/radar/*` (CoinGecko client, scoring, scan and detail, Ask Radar, routes, Radar-only server),
   plus the Radar mounts in `server/src/app.ts`, `server/src/auth/middleware.ts` and `server/src/mcp/routes.ts`.
-- **Web:** `web/src/app/(app)/radar/page.tsx`, `web/src/lib/radar.ts` and one nav link in `web/src/components/Shell.tsx`.
+- **Web:** `web/src/app/(app)/radar/page.tsx`, `web/src/lib/radar.ts`, and in `web/src/components/Shell.tsx` one nav
+  link plus the signed-out frame for `/radar`.
 - **Commits:** from `93038bd` (Dec 5) on.
 
 **Limits.**
-- No buy was placed while building Radar: the proof is quotes and reads, with no funds spent.
+- No buy was placed while building Radar: the proof is quotes, reads and mainnet simulations, with no funds spent.
 - Ask Radar needs `ANTHROPIC_API_KEY`.
 - The keyless tier is slow under load. The Analyst key (500 calls a minute) removes that limit.
 

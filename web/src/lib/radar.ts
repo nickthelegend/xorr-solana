@@ -74,6 +74,23 @@ export type RadarDetail = {
   notes: string[];
 };
 
+/** The pitched buy built by Jupiter and simulated on Solana mainnet as a public wallet; nothing signed or sent. */
+export type RadarSimulation = {
+  ok: boolean;
+  error: string | null;
+  slot: number;
+  unitsConsumed: number | null;
+  programs: string[];
+  wallet: string;
+  inUsdc: number;
+  outAmount: string;
+  route: string[];
+  txSha256: string;
+  logsTail: string[];
+  rpc: string;
+  at: string;
+};
+
 export type RadarToolCall = { name: string; input: Record<string, unknown>; ok: boolean; summary: string };
 export type RadarAnswer = { answer: string; toolCalls: RadarToolCall[]; model: string };
 
@@ -82,6 +99,7 @@ const enc = encodeURIComponent;
 export const radar = {
   scan: (sizeUsd: number) => api.get<RadarScan>(`/market/radar?size=${sizeUsd}&limit=20`),
   token: (mint: string, sizeUsd: number) => api.get<RadarDetail>(`/market/radar/${enc(mint)}?size=${sizeUsd}`),
+  simulate: (mint: string, sizeUsd: number) => api.post<RadarSimulation>(`/market/radar/${enc(mint)}/simulate`, { size: sizeUsd }),
   ask: (question: string, history: { role: "user" | "assistant"; text: string }[]) =>
     api.post<RadarAnswer>("/market/radar/ask", { question, history }),
 };
