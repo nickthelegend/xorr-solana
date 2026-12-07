@@ -1,188 +1,186 @@
 {
-  "at": "2026-12-07T10:38:00.103Z",
+  "at": "2026-12-07T11:54:15.169Z",
   "source": {
-    "plan": "public",
-    "market": "CoinGecko API (keyless public tier)",
-    "onchain": "GeckoTerminal public API (CoinGecko onchain data)",
+    "plan": "demo",
+    "market": "CoinGecko API (demo key)",
+    "onchain": "CoinGecko onchain API (demo key)",
     "attribution": "Data provided by CoinGecko",
     "url": "https://www.coingecko.com/en/api"
   },
-  "solUsd": 62.33,
+  "solUsd": 62.12,
   "row": {
-    "coinId": "ava-ai",
-    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
-    "symbol": "AVA",
-    "name": "Ava AI",
-    "imageUrl": "https://coin-images.coingecko.com/coins/images/51935/large/7VZQ0qhB_400x400_%282%29.jpg?1732206907",
-    "priceUsd": 0.0081708,
-    "marketCapUsd": 8164176,
-    "marketCapRank": 1154,
-    "fdvUsd": 8164176,
-    "volume24hUsd": 16806286,
-    "change1hPct": -3.44669,
-    "change24hPct": -7.91578,
-    "change7dPct": 16.42738,
+    "coinId": "meteora",
+    "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+    "symbol": "MET",
+    "name": "Meteora",
+    "imageUrl": "https://coin-images.coingecko.com/coins/images/69110/large/meteora.png?1757517561",
+    "priceUsd": 0.167974,
+    "marketCapUsd": 96116112,
+    "marketCapRank": 229,
+    "fdvUsd": 167591689,
+    "volume24hUsd": 18097102,
+    "change1hPct": 1.6361,
+    "change24hPct": 0.80794,
+    "change7dPct": 7.39287,
     "trendingRank": null,
-    "liquidityUsd": 767651.653447676,
-    "buyersH1": 61,
-    "sellersH1": 40,
+    "liquidityUsd": 2924816.425411635,
+    "buyersH1": 11,
+    "sellersH1": 0,
     "topPool": {
-      "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
-      "dex": "raydium",
-      "createdAt": "2024-11-13T19:03:45Z"
+      "address": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
+      "dex": "meteora-damm-v2",
+      "createdAt": "2025-11-13T01:26:00Z"
     },
     "categories": [
-      "Artificial Intelligence (AI)",
+      "Decentralized Exchange (DEX)",
+      "Exchange-based Tokens",
+      "Decentralized Finance (DeFi)",
       "Solana Ecosystem",
-      "Meme",
-      "AI Meme",
-      "AI Agents",
-      "Pump.fun Ecosystem",
-      "Binance Alpha Spotlight",
-      "Made in USA"
+      "Launchpad",
+      "Binance Alpha Spotlight"
     ],
-    "score": 31,
+    "score": 34,
     "verdict": "watch",
     "reasons": [
-      "1.5 buyers per seller this hour",
-      "$768k liquidity on Solana",
-      "trades 206% of its market cap a day",
-      "+16% this week"
+      "+1.6% this hour, +0.8% today",
+      "11.0 buyers per seller this hour",
+      "$2.9M liquidity on Solana",
+      "trades 19% of its market cap a day",
+      "+7.4% this week"
     ],
     "flags": [],
     "points": {
-      "flow": 10,
-      "depth": 7,
-      "turnover": 10,
-      "trend": 4
+      "momentum": 3,
+      "flow": 15,
+      "depth": 12,
+      "turnover": 2,
+      "trend": 2
     },
     "pitch": {
       "sizeUsd": 25,
-      "line": "Watch AVA: 1.5 buyers per seller this hour, $768k liquidity on Solana, trades 206% of its market cap a day. Score 31; Radar pitches from 50."
+      "line": "Watch MET: +1.6% this hour, +0.8% today, 11.0 buyers per seller this hour, $2.9M liquidity on Solana. Score 34; Radar pitches from 50."
     }
   },
   "about": {
     "categories": [
-      "Artificial Intelligence (AI)",
+      "Decentralized Exchange (DEX)",
+      "Exchange-based Tokens",
+      "Decentralized Finance (DeFi)",
       "Solana Ecosystem",
-      "Meme",
-      "AI Meme",
-      "AI Agents",
-      "Pump.fun Ecosystem",
-      "Binance Alpha Spotlight",
-      "Made in USA"
+      "Launchpad",
+      "Binance Alpha Spotlight"
     ],
-    "homepage": "https://www.holoworld.com/",
-    "twitter": "AVA_holo",
-    "sentimentUpPct": 75,
-    "watchlists": 6631,
-    "description": "Ava is the first AI Agent to be built on HoloworldAI."
+    "homepage": "https://www.meteora.ag/",
+    "twitter": "MeteoraAG",
+    "sentimentUpPct": 33.33,
+    "watchlists": 7960,
+    "description": null
   },
   "chart": {
     "points": 169,
     "first": [
-      1796036400000,
-      0.007247256605175983
+      1796040000000,
+      0.15745757835849888
     ],
     "last": [
-      1796639810000,
-      0.008118752649847155
+      1796644380000,
+      0.16809938680032055
     ]
   },
   "venues": [
     {
-      "market": "Raydium",
-      "pair": "AVA/SOL",
-      "volumeUsd": 8123434,
+      "market": "Upbit",
+      "pair": "MET2/KRW",
+      "volumeUsd": 2500990,
       "trust": null,
-      "spreadPct": 0.603118
+      "spreadPct": 0.4329
     },
     {
-      "market": "Gate",
-      "pair": "AVAAI/USDT",
-      "volumeUsd": 4395863,
+      "market": "BloFin",
+      "pair": "MET/USDT",
+      "volumeUsd": 2308410,
       "trust": null,
-      "spreadPct": 0.195934
+      "spreadPct": 0.181269
     },
     {
-      "market": "LBank",
-      "pair": "AVAAI/USDT",
-      "volumeUsd": 1537038,
+      "market": "Binance",
+      "pair": "MET/USDT",
+      "volumeUsd": 2207897,
       "trust": null,
-      "spreadPct": 0.244529
+      "spreadPct": 0.059595
     },
     {
-      "market": "KuCoin",
-      "pair": "AVAAI/USDT",
-      "volumeUsd": 1387440,
+      "market": "Meteora",
+      "pair": "MET/SOL",
+      "volumeUsd": 1252511,
       "trust": null,
-      "spreadPct": 0.366748
+      "spreadPct": 0.609643
     },
     {
-      "market": "Ourbit",
-      "pair": "AVAAI/USDT",
-      "volumeUsd": 789217,
+      "market": "OKX",
+      "pair": "MET/USDT",
+      "volumeUsd": 1144033,
       "trust": null,
-      "spreadPct": 0.158924
+      "spreadPct": 0.118554
     },
     {
-      "market": "Kraken",
-      "pair": "AVAAI/USD",
-      "volumeUsd": 316709,
+      "market": "Bybit",
+      "pair": "MET/USDT",
+      "volumeUsd": 1104665,
       "trust": null,
-      "spreadPct": 0.549316
+      "spreadPct": 0.059737
     },
     {
-      "market": "KCEX",
-      "pair": "AVAAI/USDT",
-      "volumeUsd": 273436,
+      "market": "Meteora",
+      "pair": "MET/SOL",
+      "volumeUsd": 1076799,
       "trust": null,
-      "spreadPct": 0.293148
+      "spreadPct": 0.603584
     },
     {
-      "market": "Bitunix",
-      "pair": "AVAAI/USDT",
-      "volumeUsd": 174117,
+      "market": "Binance",
+      "pair": "MET/TRY",
+      "volumeUsd": 795435,
       "trust": null,
-      "spreadPct": 0.305399
+      "spreadPct": 0.350058
     }
   ],
   "pools": [
     {
-      "address": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k",
-      "name": "AVA / SOL",
-      "dex": "raydium",
-      "liquidityUsd": 989831.5725,
-      "volume24hUsd": 9809154.16572776,
-      "createdAt": "2024-11-13T19:03:45Z",
-      "change1hPct": -3.631,
-      "change24hPct": -8.171,
+      "address": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1",
+      "name": "MET / USDC",
+      "dex": "meteora-damm-v2",
+      "liquidityUsd": 2083051.6584,
+      "volume24hUsd": 211601.453370606,
+      "createdAt": "2025-11-13T01:26:00Z",
+      "change1hPct": 1.894,
+      "change24hPct": 1.004,
       "h1": {
-        "buys": 303,
-        "sells": 290,
-        "buyers": 61,
-        "sellers": 40
+        "buys": 70,
+        "sells": 0,
+        "buyers": 11,
+        "sellers": 0
       },
       "h24": {
-        "buys": 28042,
-        "sells": 25662,
-        "buyers": 1123,
-        "sellers": 1053
+        "buys": 565,
+        "sells": 386,
+        "buyers": 41,
+        "sellers": 38
       }
     }
   ],
   "quote": {
     "inUsdc": 25,
-    "outAmount": "3083715054",
-    "outUi": 3083.715054,
-    "priceImpactPct": 0.2550467660629934,
+    "outAmount": "148279561",
+    "outUi": 148.279561,
+    "priceImpactPct": 0.1524909274597345,
     "route": [
-      "Hadron",
-      "Raydium"
+      "BisonFi",
+      "Whirlpool"
     ],
     "slippageBps": 100,
-    "contextSlot": 478555719,
-    "at": "2026-12-07T10:38:00.103Z"
+    "contextSlot": 478577210,
+    "at": "2026-12-07T11:54:15.169Z"
   },
   "notes": []
 }

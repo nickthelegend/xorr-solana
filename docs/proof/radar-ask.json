@@ -1,5 +1,5 @@
 {
-  "answer": "No long-tail Solana token clears Radar's bar for a pitch right now. CoinGecko data shows the top scorer is AVA at 32, which Radar rates \"watch\" rather than \"take\" (it pitches from 50).\n\n- AVA: 1.5 buyers per seller this hour, $768k Solana liquidity, and trading at 206% of its market cap daily, but down 7.9% over 24 hours.\n- PENGU is trending No. 4 on CoinGecko, but sellers lead 35 to 12 this hour, so it's a pass.\n- Nothing else scored above 22.\n\nRadar would not pitch a $25 buy today. I can re-check the scan if you want.",
+  "answer": "No token clears Radar's pitch threshold of 50 right now, so I can't recommend a buy for $25. The strongest candidate is MET (Meteora), which scores 34 and is on watch.\n\n- MET: CoinGecko shows +1.4% this hour and +2.1% today, with 11.0 buyers per seller this hour and $2.9M liquidity on Solana.\n- Its risk flags are empty, but the score is well below the pitch threshold.\n- PENGU is the No. 1 trending token on CoinGecko, but sellers lead 32 to 8 this hour, so Radar passes on it.\n- Waiting for a higher score is the better option than forcing a $25 trade today.",
   "toolCalls": [
     {
       "name": "radar_scan",
@@ -8,7 +8,7 @@
         "sizeUsd": 25
       },
       "ok": true,
-      "summary": "8 tokens · top AVA 32, BONK 22, ACT 22"
+      "summary": "8 tokens · top MET 34, VINE 32, FARTCOIN 31"
     }
   ],
   "model": "claude-haiku-5-5"

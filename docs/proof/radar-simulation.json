@@ -1,35 +1,33 @@
 {
-  "symbol": "AVA",
-  "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+  "symbol": "MET",
+  "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
   "ok": true,
   "error": null,
-  "slot": 478555862,
-  "unitsConsumed": 89908,
+  "slot": 478577222,
+  "unitsConsumed": 81831,
   "programs": [
     "Compute Budget",
-    "Associated Token",
-    "SPL Token",
-    "System",
     "Jupiter v6",
-    "HADRoNbLovyqhCsocfYQYB7QdfCAAinN9HTePvBCVDQ8",
-    "Raydium AMM"
+    "SPL Token",
+    "DRVSpZ2YUYYKgZP8XtLhAGtT1zYSCKzeHfb4DgRnrgqD",
+    "Orca Whirlpool"
   ],
-  "wallet": "E4KAqxUQvxSEGnn9MKfM5zKJoFqJLmYLe6ui97rQ8VbD",
+  "wallet": "FDYyAvtqbwUsCweJTQ2L2fUfmG6utbXUiedBPBKBywcL",
   "inUsdc": 25,
-  "outAmount": "3084237972",
+  "outAmount": "148226302",
   "route": [
-    "Hadron",
-    "Raydium"
+    "Deriverse",
+    "Whirlpool"
   ],
-  "txSha256": "6a6895f2fa063e66ee40d2aa478f6e7706e82e614edcf6ae424f6c8597f90581",
+  "txSha256": "1ea089089e7a956aced91e235a004175150105bcd7b003309857af720138dc96",
   "logsTail": [
     "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [2]",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 22160 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 22567 compute units",
     "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
-    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 68691 of 90648 compute units",
-    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 jLzVtwAAAAA=",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 81531 of 103895 compute units",
+    "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 6sDVCAAAAAA=",
     "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
   ],
   "rpc": "api.mainnet-beta.solana.com",
-  "at": "2026-12-07T10:38:29.874Z"
+  "at": "2026-12-07T11:54:17.820Z"
 }

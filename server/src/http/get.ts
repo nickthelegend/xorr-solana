@@ -19,7 +19,20 @@
  * twenty-five seconds per call, four times over, which is not a test anyone runs. Reading them
  * lazily costs nothing and makes the behaviour reachable.
  */
-const spacingMs = () => Number(process.env.HTTP_MIN_SPACING_MS ?? 1_100);
+const spacingMs = (host?: string) => hostSpacing().get(host ?? '') ?? Number(process.env.HTTP_MIN_SPACING_MS ?? 1_100);
+/**
+ * Per-host gaps that override the default, as `host=ms,host=ms` in HTTP_HOST_SPACING_MS. CoinGecko's public and Demo
+ * tiers allow 30 calls a minute, so api.coingecko.com gets 2.1 s by default (about 28 a minute); the paid tiers live on
+ * pro-api.coingecko.com and keep the default.
+ */
+const hostSpacing = () =>
+  new Map(
+    (process.env.HTTP_HOST_SPACING_MS ?? 'api.coingecko.com=2100')
+      .split(',')
+      .map((p) => p.trim().split('='))
+      .filter(([h, ms]) => h && Number.isFinite(Number(ms)))
+      .map(([h, ms]) => [h!, Number(ms)] as const),
+  );
 const maxAttempts = () => Number(process.env.HTTP_MAX_ATTEMPTS ?? 5);
 const backoffBaseMs = () => Number(process.env.HTTP_BACKOFF_BASE_MS ?? 800);
 
@@ -157,7 +170,7 @@ async function attempt<T>(
   let lastStatus = 0;
   let lastError: Error | undefined;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const wait = spacingMs() - (Date.now() - lane.lastRequestAt);
+    const wait = spacingMs(new URL(url).host) - (Date.now() - lane.lastRequestAt);
     if (wait > 0) await sleep(wait);
     lane.lastRequestAt = Date.now();
 
