@@ -1,5 +1,6 @@
 # Radar's hosted demo API behind Coolify's Traefik on the hackathon VPS (network "coolify").
 # Redeploy: cd /opt/hk/xorr-radar && git pull --ff-only && docker compose -f deploy/radar/docker-compose.yml up -d --build
+# First deploy of the track record: mkdir -p data && chown 1000:1000 data (the app runs as node, uid 1000).
 # .env beside this file (mode 600, gitignored) holds ANTHROPIC_API_KEY and, once claimed, COINGECKO_API_KEY + COINGECKO_PLAN.
 # CORS is answered by the app itself (serve.ts reflects the caller's origin); public market reads only, no user data.
 services:
@@ -15,6 +16,9 @@ services:
     env_file:
       - path: .env
         required: false
+    # Track-record snapshots and Telegram links (data/ beside this file, owned by uid 1000, gitignored).
+    volumes:
+      - ./data:/app/data
     environment:
       RADAR_ASK_MAX: "8"
       RADAR_ASK_DAILY_MAX: "300"
