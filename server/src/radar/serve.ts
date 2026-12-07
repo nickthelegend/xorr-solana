@@ -16,6 +16,9 @@ import { cors } from 'hono/cors';
 import { radarRoutes } from './routes.js';
 import { radarSource } from './coingecko.js';
 import { warmPayers } from './simulate.js';
+import { startRecorder } from './history.js';
+import { startTelegram } from './telegram.js';
+import { scan } from './radar.js';
 
 const app = new Hono();
 app.use('*', cors({ origin: (o) => o ?? '*', allowMethods: ['GET', 'POST', 'OPTIONS'] }));
@@ -26,4 +29,6 @@ app.notFound((c) => c.json({ error: `Radar-only server: ${c.req.path} is served 
 const port = Number(process.env.PORT ?? 8798);
 serve({ fetch: app.fetch, port });
 if (process.env.RADAR_WARM_PAYERS !== '0') warmPayers();
+if (process.env.RADAR_RECORD !== '0') startRecorder(() => scan({ sizeUsd: 25, limit: 20 }));
+startTelegram();
 console.log(`Radar on http://localhost:${port} · ${radarSource().market} · ${radarSource().onchain} · Ask Radar ${process.env.ANTHROPIC_API_KEY ? 'on' : 'needs ANTHROPIC_API_KEY'}`);

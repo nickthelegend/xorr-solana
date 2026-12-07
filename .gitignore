@@ -78,3 +78,7 @@ server/keeper/.*.json
 server/keeper/*.lock
 server/keeper/state/
 server/keeper/resolutions/
+
+# Radar server state (track-record snapshots, Telegram links)
+server/data/
+deploy/radar/data/

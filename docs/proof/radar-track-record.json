@@ -1,0 +1,214 @@
+{
+  "at": "2026-12-07T13:26:24.731Z",
+  "source": {
+    "plan": "demo",
+    "market": "CoinGecko API (demo key)",
+    "onchain": "CoinGecko onchain API (demo key)",
+    "attribution": "Data provided by CoinGecko",
+    "url": "https://www.coingecko.com/en/api",
+    "ohlcv": "CoinGecko onchain OHLCV, hourly, top Solana pool per token"
+  },
+  "window": {
+    "from": "2026-12-07T10:23:32.710Z",
+    "to": "2026-12-07T11:53:57.535Z"
+  },
+  "snapshots": 3,
+  "rowsSeen": 60,
+  "horizons": [
+    1,
+    4,
+    24
+  ],
+  "stats": {
+    "h1": {
+      "top": {
+        "n": 2,
+        "medianPct": -6.76,
+        "meanPct": -6.76,
+        "upShare": 0
+      },
+      "takeOrWatch": {
+        "n": 2,
+        "medianPct": -6.76,
+        "meanPct": -6.76,
+        "upShare": 0
+      },
+      "pass": {
+        "n": 38,
+        "medianPct": -1.02,
+        "meanPct": -1.05,
+        "upShare": 0.11
+      },
+      "avoid": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "all": {
+        "n": 40,
+        "medianPct": -1.09,
+        "meanPct": -1.33,
+        "upShare": 0.1
+      }
+    },
+    "h4": {
+      "top": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "takeOrWatch": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "pass": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "avoid": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "all": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      }
+    },
+    "h24": {
+      "top": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "takeOrWatch": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "pass": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "avoid": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      },
+      "all": {
+        "n": 0,
+        "medianPct": null,
+        "meanPct": null,
+        "upShare": null
+      }
+    }
+  },
+  "recent": [
+    {
+      "at": "2026-12-07T10:36:10.653Z",
+      "rank": 1,
+      "symbol": "AVA",
+      "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+      "score": 32,
+      "verdict": "watch",
+      "entry": 0.00836711504006105,
+      "exits": {
+        "h1": 0.007801320189801048
+      },
+      "pct": {
+        "h1": -6.76
+      }
+    },
+    {
+      "at": "2026-12-07T10:36:10.653Z",
+      "rank": 2,
+      "symbol": "BONK",
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "score": 22,
+      "verdict": "pass",
+      "entry": 0.0000020030178719710825,
+      "exits": {
+        "h1": 0.000001955655792850544
+      },
+      "pct": {
+        "h1": -2.36
+      }
+    },
+    {
+      "at": "2026-12-07T10:36:10.653Z",
+      "rank": 3,
+      "symbol": "ACT",
+      "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+      "score": 22,
+      "verdict": "pass",
+      "entry": 0.009955864293769255,
+      "exits": {
+        "h1": 0.009846418597530809
+      },
+      "pct": {
+        "h1": -1.1
+      }
+    },
+    {
+      "at": "2026-12-07T10:23:32.710Z",
+      "rank": 1,
+      "symbol": "AVA",
+      "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+      "score": 34,
+      "verdict": "watch",
+      "entry": 0.00836711504006105,
+      "exits": {
+        "h1": 0.007801320189801048
+      },
+      "pct": {
+        "h1": -6.76
+      }
+    },
+    {
+      "at": "2026-12-07T10:23:32.710Z",
+      "rank": 2,
+      "symbol": "USELESS",
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "score": 24,
+      "verdict": "pass",
+      "entry": 0.08100340675317545,
+      "exits": {
+        "h1": 0.07749782869360007
+      },
+      "pct": {
+        "h1": -4.33
+      }
+    },
+    {
+      "at": "2026-12-07T10:23:32.710Z",
+      "rank": 3,
+      "symbol": "PENGU",
+      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "score": 23,
+      "verdict": "pass",
+      "entry": 0.0035708274264270126,
+      "exits": {
+        "h1": 0.0035129856499485
+      },
+      "pct": {
+        "h1": -1.62
+      }
+    }
+  ],
+  "pending": 20,
+  "ungraded": 0
+}

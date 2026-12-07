@@ -1,0 +1,92 @@
+{
+  "request": [
+    {
+      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+      "liquidityAtSave": 5821687.033120942
+    },
+    {
+      "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+      "liquidityAtSave": 2978306.68013359
+    },
+    {
+      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "liquidityAtSave": 8705625.584698832
+    }
+  ],
+  "at": "2026-12-07T13:26:20.567Z",
+  "source": {
+    "plan": "demo",
+    "market": "CoinGecko API (demo key)",
+    "onchain": "CoinGecko onchain API (demo key)",
+    "attribution": "Data provided by CoinGecko",
+    "url": "https://www.coingecko.com/en/api"
+  },
+  "items": [
+    {
+      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+      "coinId": "meteora",
+      "symbol": "MET",
+      "name": "Meteora",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/69110/large/meteora.png?1757517561",
+      "priceUsd": 0.163884,
+      "change1hPct": -3.0494,
+      "change24hPct": 3.39552,
+      "liquidityUsd": 2910843.516560471,
+      "volumeH1Usd": 19560.5479996018,
+      "volume24hUsd": 634080.637283448,
+      "athUsd": 0.686913,
+      "athDate": "2025-10-23T05:01:20.000Z",
+      "athChangePct": -76.14189,
+      "alerts": [
+        {
+          "rule": "liquidity",
+          "text": "MET liquidity down 50%: $2.91m, from $5.82m when saved"
+        }
+      ]
+    },
+    {
+      "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+      "coinId": "zerebro",
+      "symbol": "ZEREBRO",
+      "name": "Zerebro",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/51289/large/zerebro_2.png?1730588883",
+      "priceUsd": 0.02198483,
+      "change1hPct": -4.0545,
+      "change24hPct": -5.47836,
+      "liquidityUsd": 1489153.340066795,
+      "volumeH1Usd": 30199.6372533095,
+      "volume24hUsd": 685507.262295134,
+      "athUsd": 0.784071,
+      "athDate": "2025-01-01T23:41:04.000Z",
+      "athChangePct": -97.19607,
+      "alerts": [
+        {
+          "rule": "liquidity",
+          "text": "ZEREBRO liquidity down 50%: $1.49m, from $2.98m when saved"
+        }
+      ]
+    },
+    {
+      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "coinId": "fartcoin",
+      "symbol": "FARTCOIN",
+      "name": "Fartcoin",
+      "imageUrl": "https://coin-images.coingecko.com/coins/images/50891/large/fart.jpg?1729503972",
+      "priceUsd": 0.061045,
+      "change1hPct": -1.7914,
+      "change24hPct": 3.05556,
+      "liquidityUsd": 4352812.792349416,
+      "volumeH1Usd": 27546.5021631821,
+      "volume24hUsd": 655901.924635826,
+      "athUsd": 2.48,
+      "athDate": "2025-01-19T12:41:07.000Z",
+      "athChangePct": -97.5374,
+      "alerts": [
+        {
+          "rule": "liquidity",
+          "text": "FARTCOIN liquidity down 50%: $4.35m, from $8.71m when saved"
+        }
+      ]
+    }
+  ]
+}

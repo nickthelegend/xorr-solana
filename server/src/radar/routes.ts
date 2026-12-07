@@ -6,6 +6,10 @@
  *   GET  /market/radar/:token?size=25     one token by CoinGecko id or Solana mint, with a live Jupiter quote
  *   POST /market/radar/ask {question, history?}   the agent answering with Radar's tools (ask.ts), 8 per 10 minutes per caller
  *   POST /market/radar/:token/simulate {size}     the pitched buy as a real Jupiter transaction, simulated on mainnet (simulate.ts)
+ *   GET  /market/radar/track-record               how past scans did afterwards, on CoinGecko onchain OHLCV (history.ts)
+ *   POST /market/radar/watch {items}              a saved watchlist checked against CoinGecko, with the alerts that fire (alerts.ts)
+ *   GET  /market/radar/alerts/telegram            whether Telegram alerts are set up here (telegram.ts)
+ *   POST /market/radar/alerts/telegram {code, items}   link a watchlist to a Telegram chat; "Setup required" without a bot
  *
  * Errors are CoinGecko's or Jupiter's own words with their status; a missing key says "Setup required".
  */
@@ -16,12 +20,16 @@ import { detail, scan } from './radar.js';
 import { ask, SetupRequired } from './ask.js';
 import { simulateBuy } from './simulate.js';
 import { solanaCoinIndex } from './coingecko.js';
+import { trackRecord } from './history.js';
+import { ALERT_RULES, checkWatchlist, type AlertRule } from './alerts.js';
+import { linkWatchlist, telegramStatus, TelegramSetupRequired } from './telegram.js';
 
 export const radarRoutes = new Hono();
 
 radarRoutes.onError((e, c) => {
   if (e instanceof ZodError) return c.json({ error: 'Invalid Radar request', detail: e.issues[0]?.message ?? null }, 400);
   if (e instanceof SetupRequired) return c.json({ error: e.message }, 503);
+  if (e instanceof TelegramSetupRequired) return c.json({ error: e.message }, 503);
   if (e instanceof CoinGeckoError) return c.json({ error: e.message.replace(/https?:\/\/\S+/g, '').trim() }, e.status);
   return c.json({ error: e instanceof Error ? e.message.replace(/https?:\/\/\S+/g, '').trim() : 'Radar failed' }, 502);
 });
@@ -32,6 +40,28 @@ radarRoutes.get('/market/radar', async (c) => {
   const q = z.object({ size, limit: z.coerce.number().int().min(1).max(50).default(20) }).parse(c.req.query());
   c.header('cache-control', 'public, max-age=30');
   return c.json(await scan({ sizeUsd: q.size, limit: q.limit }));
+});
+
+radarRoutes.get('/market/radar/track-record', async (c) => {
+  c.header('cache-control', 'public, max-age=300');
+  return c.json(await trackRecord());
+});
+
+const mintSchema = z.string().min(32).max(44).regex(/^[1-9A-HJ-NP-Za-km-z]+$/);
+const watchItems = z
+  .array(z.object({ mint: mintSchema, liquidityAtSave: z.number().positive().nullable().optional(), rules: z.array(z.enum(ALERT_RULES as [AlertRule, ...AlertRule[]])).optional() }))
+  .max(20);
+
+radarRoutes.post('/market/radar/watch', async (c) => {
+  const body = z.object({ items: watchItems }).parse(await c.req.json().catch(() => ({})));
+  return c.json(await checkWatchlist(body.items));
+});
+
+radarRoutes.get('/market/radar/alerts/telegram', async (c) => c.json(await telegramStatus()));
+
+radarRoutes.post('/market/radar/alerts/telegram', async (c) => {
+  const body = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/), items: watchItems.min(1) }).parse(await c.req.json().catch(() => ({})));
+  return c.json(await linkWatchlist(body.code, body.items));
 });
 
 radarRoutes.get('/market/radar/:token', async (c) => {

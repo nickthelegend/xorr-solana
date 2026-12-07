@@ -76,6 +76,41 @@ live('Radar on live CoinGecko data', () => {
     await writeFile(`${root}docs/proof/radar-simulation.json`, JSON.stringify({ symbol: top.symbol, mint: top.mint, ...sim }, null, 2) + '\n');
   }, 120_000);
 
+  it('checks a watchlist against CoinGecko and names the alerts that fire', async () => {
+    const picks = s.rows.filter((r) => r.liquidityUsd != null).slice(0, 3);
+    // A baseline twice today's liquidity: the liquidity rule must fire for each, read from CoinGecko's onchain data.
+    const items = picks.map((r) => ({ mint: r.mint, liquidityAtSave: r.liquidityUsd! * 2 }));
+    const res = await radarRoutes.request('/market/radar/watch', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }) });
+    expect(res.status).toBe(200);
+    const w = (await res.json()) as { items: { mint: string; symbol: string; priceUsd: number | null; liquidityUsd: number | null; athUsd: number | null; alerts: { rule: string }[] }[] };
+    expect(w.items.map((i) => i.mint)).toEqual(picks.map((r) => r.mint));
+    for (const i of w.items) {
+      expect(i.priceUsd).toBeGreaterThan(0);
+      expect(i.liquidityUsd).toBeGreaterThan(0);
+      expect(i.athUsd).toBeGreaterThan(0);
+      expect(i.alerts.map((a) => a.rule)).toContain('liquidity');
+    }
+    await writeFile(`${root}docs/proof/radar-watch.json`, JSON.stringify({ request: items, ...w }, null, 2) + '\n');
+  }, 120_000);
+
+  it('grades past scans on CoinGecko onchain OHLCV, out of sample', async () => {
+    const res = await radarRoutes.request('/market/radar/track-record');
+    expect(res.status).toBe(200);
+    const t = (await res.json()) as { snapshots: number; window: { from: string }; stats: Record<string, { all: { n: number; medianPct: number | null } }>; recent: { entry: number }[] };
+    expect(t.snapshots).toBeGreaterThanOrEqual(3);
+    expect(t.window.from).toBe('2026-12-07T10:23:32.710Z');
+    expect(t.stats.h1!.all.n).toBeGreaterThan(20);
+    expect(t.recent.every((g) => g.entry > 0)).toBe(true);
+    await writeFile(`${root}docs/proof/radar-track-record.json`, JSON.stringify(t, null, 2) + '\n');
+  }, 600_000);
+
+  it('says Setup required for Telegram alerts when the server has no bot', async () => {
+    if (process.env.TELEGRAM_BOT_TOKEN) return;
+    const res = await radarRoutes.request('/market/radar/alerts/telegram', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 'abcdefghijklmnop', items: [{ mint: s.rows[0]!.mint }] }) });
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: string }).error).toMatch(/^Setup required: TELEGRAM_BOT_TOKEN/);
+  }, 30_000);
+
   it('refuses an unknown token in CoinGecko\'s words', async () => {
     const res = await radarRoutes.request('/market/radar/So11111111111111111111111111111111111111113');
     expect(res.status).toBe(404);

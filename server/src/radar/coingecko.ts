@@ -135,6 +135,8 @@ export type MarketRow = {
   fully_diluted_valuation: number | null;
   total_volume: number | null;
   ath_change_percentage: number | null;
+  ath?: number | null;
+  ath_date?: string | null;
   price_change_percentage_1h_in_currency?: number | null;
   price_change_percentage_24h_in_currency?: number | null;
   price_change_percentage_7d_in_currency?: number | null;
@@ -260,6 +262,7 @@ export type OnchainPool = {
   dex: string;
   liquidityUsd: number | null;
   volume24hUsd: number | null;
+  volumeH1Usd: number | null;
   createdAt: string | null;
   change1hPct: number | null;
   change24hPct: number | null;
@@ -298,6 +301,7 @@ function pool(r: Resource): OnchainPool {
     dex,
     liquidityUsd: num(a.reserve_in_usd),
     volume24hUsd: num(vol.h24),
+    volumeH1Usd: num(vol.h1),
     createdAt: typeof a.pool_created_at === 'string' ? a.pool_created_at : null,
     change1hPct: num(chg.h1),
     change24hPct: num(chg.h24),
@@ -329,4 +333,19 @@ export async function onchainTokens(mints: string[]): Promise<Map<string, Onchai
     });
   }
   return out;
+}
+
+/**
+ * Up to 1,000 hourly candles (about 41 days) for one Solana pool, priced in `mint` (the pool's base or quote token):
+ * `[unix seconds, open, high, low, close, volume]`, newest first as CoinGecko sends them.
+ */
+export async function poolOhlcvHourly(pool: string, mint: string): Promise<[number, number, number, number, number, number][]> {
+  const doc = await onchain<{ data?: { attributes?: { ohlcv_list?: [number, number, number, number, number, number][] } } }>(
+    `/networks/solana/pools/${encodeURIComponent(pool)}/ohlcv/hour?aggregate=1&limit=1000&currency=usd&token=${encodeURIComponent(mint)}`,
+    `hourly OHLCV for pool ${pool.slice(0, 6)}…`,
+    30 * 60_000,
+  );
+  const list = doc.data?.attributes?.ohlcv_list;
+  if (!Array.isArray(list)) throw new CoinGeckoError(`CoinGecko sent no OHLCV for pool ${pool}`);
+  return list;
 }

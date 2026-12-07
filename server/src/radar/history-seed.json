@@ -1,0 +1,623 @@
+[
+ {
+  "at": "2026-12-07T10:23:32.710Z",
+  "sizeUsd": 25,
+  "from": "docs/proof/radar-scan.json @ c4c8ab5",
+  "rows": [
+   {
+    "rank": 1,
+    "coinId": "ava-ai",
+    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+    "symbol": "AVA",
+    "score": 34,
+    "verdict": "watch",
+    "priceUsd": 0.00806689,
+    "pool": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k"
+   },
+   {
+    "rank": 2,
+    "coinId": "useless-3",
+    "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+    "symbol": "USELESS",
+    "score": 24,
+    "verdict": "pass",
+    "priceUsd": 0.079817,
+    "pool": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp"
+   },
+   {
+    "rank": 3,
+    "coinId": "pudgy-penguins",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "symbol": "PENGU",
+    "score": 23,
+    "verdict": "pass",
+    "priceUsd": 0.00356164,
+    "pool": "FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz"
+   },
+   {
+    "rank": 4,
+    "coinId": "meteora",
+    "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+    "symbol": "MET",
+    "score": 22,
+    "verdict": "pass",
+    "priceUsd": 0.164373,
+    "pool": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1"
+   },
+   {
+    "rank": 5,
+    "coinId": "grass",
+    "mint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
+    "symbol": "GRASS",
+    "score": 22,
+    "verdict": "pass",
+    "priceUsd": 0.277234,
+    "pool": "6ScK5vYV7tbe8rR6Sc8gJwDzKkotNjRFzCe6YCw8Nfkg"
+   },
+   {
+    "rank": 6,
+    "coinId": "peanut-the-squirrel",
+    "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+    "symbol": "PNUT",
+    "score": 19,
+    "verdict": "pass",
+    "priceUsd": 0.02394903,
+    "pool": "4AZRPNEfCJ7iw28rJu5aUyeQhYcvdcNm8cswyL51AY9i"
+   },
+   {
+    "rank": 7,
+    "coinId": "bonk",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "symbol": "BONK",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 1.99e-06,
+    "pool": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9"
+   },
+   {
+    "rank": 8,
+    "coinId": "act-i-the-ai-prophecy",
+    "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+    "symbol": "ACT",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 0.00983781,
+    "pool": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX"
+   },
+   {
+    "rank": 9,
+    "coinId": "vine",
+    "mint": "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump",
+    "symbol": "VINE",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 0.0072244,
+    "pool": "58fzJMbX5PatnfJPqWWsqkVFPRKptkbb5r2vCw4Qq3z9"
+   },
+   {
+    "rank": 10,
+    "coinId": "dogwifcoin",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "symbol": "WIF",
+    "score": 16,
+    "verdict": "pass",
+    "priceUsd": 0.125588,
+    "pool": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx"
+   },
+   {
+    "rank": 11,
+    "coinId": "raydium",
+    "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+    "symbol": "RAY",
+    "score": 12,
+    "verdict": "pass",
+    "priceUsd": 1.23,
+    "pool": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg"
+   },
+   {
+    "rank": 12,
+    "coinId": "kamino",
+    "mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+    "symbol": "KMNO",
+    "score": 12,
+    "verdict": "pass",
+    "priceUsd": 0.01895538,
+    "pool": "3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK"
+   },
+   {
+    "rank": 13,
+    "coinId": "jito-governance-token",
+    "mint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+    "symbol": "JTO",
+    "score": 10,
+    "verdict": "pass",
+    "priceUsd": 0.162009,
+    "pool": "G2FiE1yn9N9ZJx5e1E2LxxMnHvb1H3hCuHLPfKJ98smA"
+   },
+   {
+    "rank": 14,
+    "coinId": "fartcoin",
+    "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "symbol": "FARTCOIN",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.063642,
+    "pool": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw"
+   },
+   {
+    "rank": 15,
+    "coinId": "book-of-meme",
+    "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+    "symbol": "BOME",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.0004288,
+    "pool": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt"
+   },
+   {
+    "rank": 16,
+    "coinId": "zerebro",
+    "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+    "symbol": "ZEREBRO",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.0236189,
+    "pool": "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp"
+   },
+   {
+    "rank": 17,
+    "coinId": "jelly-my-jelly",
+    "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+    "symbol": "JELLYJELLY",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.03945745,
+    "pool": "3bC2e2RxcfvF9oP22LvbaNsVwoS2T98q6ErCRoayQYdq"
+   },
+   {
+    "rank": 18,
+    "coinId": "pyth-network",
+    "mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+    "symbol": "PYTH",
+    "score": 8,
+    "verdict": "pass",
+    "priceUsd": 0.042262,
+    "pool": "9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC"
+   },
+   {
+    "rank": 19,
+    "coinId": "zebec-network",
+    "mint": "ZBCNpuD7YMXzTHB2fhGkGi78MNsHGLRXUhRewNRm9RU",
+    "symbol": "ZBCN",
+    "score": 8,
+    "verdict": "pass",
+    "priceUsd": 0.00141259,
+    "pool": "7U8DUKAds4SKeKU9zWNdM6iVXrsLc7fx8VUY5sw2zjWz"
+   },
+   {
+    "rank": 20,
+    "coinId": "jupiter-exchange-solana",
+    "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "symbol": "JUP",
+    "score": 6,
+    "verdict": "pass",
+    "priceUsd": 0.213008,
+    "pool": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg"
+   }
+  ]
+ },
+ {
+  "at": "2026-12-07T10:36:10.653Z",
+  "sizeUsd": 25,
+  "from": "docs/proof/radar-scan.json @ a0f10ac",
+  "rows": [
+   {
+    "rank": 1,
+    "coinId": "ava-ai",
+    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+    "symbol": "AVA",
+    "score": 32,
+    "verdict": "watch",
+    "priceUsd": 0.0081708,
+    "pool": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k"
+   },
+   {
+    "rank": 2,
+    "coinId": "bonk",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "symbol": "BONK",
+    "score": 22,
+    "verdict": "pass",
+    "priceUsd": 1.96e-06,
+    "pool": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9"
+   },
+   {
+    "rank": 3,
+    "coinId": "act-i-the-ai-prophecy",
+    "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+    "symbol": "ACT",
+    "score": 22,
+    "verdict": "pass",
+    "priceUsd": 0.00990307,
+    "pool": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX"
+   },
+   {
+    "rank": 4,
+    "coinId": "meteora",
+    "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+    "symbol": "MET",
+    "score": 21,
+    "verdict": "pass",
+    "priceUsd": 0.164035,
+    "pool": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1"
+   },
+   {
+    "rank": 5,
+    "coinId": "orca",
+    "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+    "symbol": "ORCA",
+    "score": 20,
+    "verdict": "pass",
+    "priceUsd": 1.096,
+    "pool": "Hxw77h9fEx598afiiZunwHaX3vYu9UskDk9EpPNZp1mG"
+   },
+   {
+    "rank": 6,
+    "coinId": "zebec-network",
+    "mint": "ZBCNpuD7YMXzTHB2fhGkGi78MNsHGLRXUhRewNRm9RU",
+    "symbol": "ZBCN",
+    "score": 20,
+    "verdict": "pass",
+    "priceUsd": 0.00141141,
+    "pool": "7U8DUKAds4SKeKU9zWNdM6iVXrsLc7fx8VUY5sw2zjWz"
+   },
+   {
+    "rank": 7,
+    "coinId": "pudgy-penguins",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "symbol": "PENGU",
+    "score": 19,
+    "verdict": "pass",
+    "priceUsd": 0.00351511,
+    "pool": "FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz"
+   },
+   {
+    "rank": 8,
+    "coinId": "fartcoin",
+    "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "symbol": "FARTCOIN",
+    "score": 19,
+    "verdict": "pass",
+    "priceUsd": 0.06304,
+    "pool": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw"
+   },
+   {
+    "rank": 9,
+    "coinId": "book-of-meme",
+    "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+    "symbol": "BOME",
+    "score": 19,
+    "verdict": "pass",
+    "priceUsd": 0.00042622,
+    "pool": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt"
+   },
+   {
+    "rank": 10,
+    "coinId": "peanut-the-squirrel",
+    "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+    "symbol": "PNUT",
+    "score": 19,
+    "verdict": "pass",
+    "priceUsd": 0.02387944,
+    "pool": "4AZRPNEfCJ7iw28rJu5aUyeQhYcvdcNm8cswyL51AY9i"
+   },
+   {
+    "rank": 11,
+    "coinId": "useless-3",
+    "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+    "symbol": "USELESS",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 0.078394,
+    "pool": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp"
+   },
+   {
+    "rank": 12,
+    "coinId": "vine",
+    "mint": "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump",
+    "symbol": "VINE",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 0.00717308,
+    "pool": "58fzJMbX5PatnfJPqWWsqkVFPRKptkbb5r2vCw4Qq3z9"
+   },
+   {
+    "rank": 13,
+    "coinId": "dogwifcoin",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "symbol": "WIF",
+    "score": 16,
+    "verdict": "pass",
+    "priceUsd": 0.124725,
+    "pool": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx"
+   },
+   {
+    "rank": 14,
+    "coinId": "grass",
+    "mint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
+    "symbol": "GRASS",
+    "score": 16,
+    "verdict": "pass",
+    "priceUsd": 0.272897,
+    "pool": "6ScK5vYV7tbe8rR6Sc8gJwDzKkotNjRFzCe6YCw8Nfkg"
+   },
+   {
+    "rank": 15,
+    "coinId": "kamino",
+    "mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+    "symbol": "KMNO",
+    "score": 12,
+    "verdict": "pass",
+    "priceUsd": 0.0188485,
+    "pool": "3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK"
+   },
+   {
+    "rank": 16,
+    "coinId": "jito-governance-token",
+    "mint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+    "symbol": "JTO",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.159914,
+    "pool": "G2FiE1yn9N9ZJx5e1E2LxxMnHvb1H3hCuHLPfKJ98smA"
+   },
+   {
+    "rank": 17,
+    "coinId": "zerebro",
+    "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+    "symbol": "ZEREBRO",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.0234877,
+    "pool": "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp"
+   },
+   {
+    "rank": 18,
+    "coinId": "jelly-my-jelly",
+    "mint": "FeR8VBqNRSUD5NtXAj2n3j1dAHkZHfyDktKuLXD4pump",
+    "symbol": "JELLYJELLY",
+    "score": 9,
+    "verdict": "pass",
+    "priceUsd": 0.03987483,
+    "pool": "3bC2e2RxcfvF9oP22LvbaNsVwoS2T98q6ErCRoayQYdq"
+   },
+   {
+    "rank": 19,
+    "coinId": "pyth-network",
+    "mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+    "symbol": "PYTH",
+    "score": 8,
+    "verdict": "pass",
+    "priceUsd": 0.04186634,
+    "pool": "9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC"
+   },
+   {
+    "rank": 20,
+    "coinId": "spacex-backpack-securities",
+    "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+    "symbol": "SPCX",
+    "score": 7,
+    "verdict": "pass",
+    "priceUsd": 129.53,
+    "pool": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza"
+   }
+  ]
+ },
+ {
+  "at": "2026-12-07T11:53:57.535Z",
+  "sizeUsd": 25,
+  "from": "docs/proof/radar-scan.json @ c378fa2",
+  "rows": [
+   {
+    "rank": 1,
+    "coinId": "meteora",
+    "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+    "symbol": "MET",
+    "score": 34,
+    "verdict": "watch",
+    "priceUsd": 0.167974,
+    "pool": "BnztueWcXv93mgW7yJe8WYpnCxpz34nujPhfjQT6SLu1"
+   },
+   {
+    "rank": 2,
+    "coinId": "vine",
+    "mint": "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump",
+    "symbol": "VINE",
+    "score": 32,
+    "verdict": "watch",
+    "priceUsd": 0.00695717,
+    "pool": "58fzJMbX5PatnfJPqWWsqkVFPRKptkbb5r2vCw4Qq3z9"
+   },
+   {
+    "rank": 3,
+    "coinId": "fartcoin",
+    "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "symbol": "FARTCOIN",
+    "score": 31,
+    "verdict": "watch",
+    "priceUsd": 0.0623,
+    "pool": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw"
+   },
+   {
+    "rank": 4,
+    "coinId": "orca",
+    "mint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+    "symbol": "ORCA",
+    "score": 29,
+    "verdict": "pass",
+    "priceUsd": 1.094,
+    "pool": "Hxw77h9fEx598afiiZunwHaX3vYu9UskDk9EpPNZp1mG"
+   },
+   {
+    "rank": 5,
+    "coinId": "bonk",
+    "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "symbol": "BONK",
+    "score": 28,
+    "verdict": "pass",
+    "priceUsd": 1.96e-06,
+    "pool": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9"
+   },
+   {
+    "rank": 6,
+    "coinId": "official-trump",
+    "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "symbol": "TRUMP",
+    "score": 26,
+    "verdict": "pass",
+    "priceUsd": 0.740456,
+    "pool": "3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9"
+   },
+   {
+    "rank": 7,
+    "coinId": "pudgy-penguins",
+    "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "symbol": "PENGU",
+    "score": 24,
+    "verdict": "pass",
+    "priceUsd": 0.003499,
+    "pool": "FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz"
+   },
+   {
+    "rank": 8,
+    "coinId": "raydium",
+    "mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+    "symbol": "RAY",
+    "score": 24,
+    "verdict": "pass",
+    "priceUsd": 1.22,
+    "pool": "6UmmUiYoBjSrhakAobJw8BvkmJtDVxaeBtbt7rxWo1mg"
+   },
+   {
+    "rank": 9,
+    "coinId": "jito-governance-token",
+    "mint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+    "symbol": "JTO",
+    "score": 24,
+    "verdict": "pass",
+    "priceUsd": 0.158491,
+    "pool": "G2FiE1yn9N9ZJx5e1E2LxxMnHvb1H3hCuHLPfKJ98smA"
+   },
+   {
+    "rank": 10,
+    "coinId": "dogwifcoin",
+    "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "symbol": "WIF",
+    "score": 21,
+    "verdict": "pass",
+    "priceUsd": 0.125851,
+    "pool": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx"
+   },
+   {
+    "rank": 11,
+    "coinId": "grass",
+    "mint": "Grass7B4RdKfBCjTKgSqnXkqjwiGvQyFbuSCUJr3XXjs",
+    "symbol": "GRASS",
+    "score": 21,
+    "verdict": "pass",
+    "priceUsd": 0.267638,
+    "pool": "6ScK5vYV7tbe8rR6Sc8gJwDzKkotNjRFzCe6YCw8Nfkg"
+   },
+   {
+    "rank": 12,
+    "coinId": "circle-xstock",
+    "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
+    "symbol": "CRCLX",
+    "score": 21,
+    "verdict": "pass",
+    "priceUsd": 44.57,
+    "pool": "GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV"
+   },
+   {
+    "rank": 13,
+    "coinId": "zerebro",
+    "mint": "8x5VqbHA8D7NkD52uNuS5nnt3PwA8pLD34ymskeSo2Wn",
+    "symbol": "ZEREBRO",
+    "score": 21,
+    "verdict": "pass",
+    "priceUsd": 0.02302731,
+    "pool": "3sjNoCnkkhWPVXYGDtem8rCciHSGc9jSFZuUAzKbvRVp"
+   },
+   {
+    "rank": 14,
+    "coinId": "ava-ai",
+    "mint": "DKu9kykSfbN5LBfFXtNNDPaX35o4Fv6vJ9FKk7pZpump",
+    "symbol": "AVA",
+    "score": 20,
+    "verdict": "pass",
+    "priceUsd": 0.00756278,
+    "pool": "GjvW8JQSpKG5ogjyD3zozfaeJSShTajS5ZFrexT8L12k"
+   },
+   {
+    "rank": 15,
+    "coinId": "act-i-the-ai-prophecy",
+    "mint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+    "symbol": "ACT",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 0.00987502,
+    "pool": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX"
+   },
+   {
+    "rank": 16,
+    "coinId": "spacex-backpack-securities",
+    "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+    "symbol": "SPCX",
+    "score": 18,
+    "verdict": "pass",
+    "priceUsd": 135.23,
+    "pool": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza"
+   },
+   {
+    "rank": 17,
+    "coinId": "pyth-network",
+    "mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+    "symbol": "PYTH",
+    "score": 17,
+    "verdict": "pass",
+    "priceUsd": 0.04184527,
+    "pool": "9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC"
+   },
+   {
+    "rank": 18,
+    "coinId": "book-of-meme",
+    "mint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+    "symbol": "BOME",
+    "score": 10,
+    "verdict": "pass",
+    "priceUsd": 0.00042597,
+    "pool": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt"
+   },
+   {
+    "rank": 19,
+    "coinId": "pump-fun",
+    "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+    "symbol": "PUMP",
+    "score": 8,
+    "verdict": "pass",
+    "priceUsd": 0.00236533,
+    "pool": "2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd"
+   },
+   {
+    "rank": 20,
+    "coinId": "peanut-the-squirrel",
+    "mint": "2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump",
+    "symbol": "PNUT",
+    "score": 8,
+    "verdict": "pass",
+    "priceUsd": 0.02376896,
+    "pool": "4AZRPNEfCJ7iw28rJu5aUyeQhYcvdcNm8cswyL51AY9i"
+   }
+  ]
+ }
+]
