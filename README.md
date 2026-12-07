@@ -12,6 +12,9 @@ Manage the risk on a leveraged position and trade YES or NO from one wallet. The
 > separate feature built from December 5; everything else in this README predates it. Data provided by
 > [CoinGecko](https://www.coingecko.com/en/api).
 
+**Try it live, no account needed: [xorr-radar.vercel.app](https://xorr-radar.vercel.app)** (API:
+[xorr-radar-api.201-18-198-162.sslip.io](https://xorr-radar-api.201-18-198-162.sslip.io/health)) · Film (2:02): [youtu.be/X0l9Xcl4LQc](https://youtu.be/X0l9Xcl4LQc) · [Submission](docs/LONGTAIL-SUBMISSION.md)
+
 Radar finds the Solana long-tail tokens that are moving right now and tells you whether a trade is worth taking.
 XORR's agent reads CoinGecko's trending searches, the Solana Meme and Solana Ecosystem categories and the tokens'
 Solana pools, then scores each token from 0 to 100 and gives a verdict: **take**, **watch**, **pass** or **avoid**. Each
@@ -101,6 +104,18 @@ at `/market/radar*`, and *Take it* opens a ticket that can trade.
 **MCP tools** at `POST /mcp`: `radar`, `radar_token` and `radar_dry_run`, for other agents. Ask Radar has the same
 tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a trade would go through.
 
+### Hosted demo
+
+- **Web:** [xorr-radar.vercel.app](https://xorr-radar.vercel.app) is this `web/` app built with
+  `NEXT_PUBLIC_API_URL` pointing at the API below. It is a Vercel project of its own, separate from xorr.finance. `/`
+  opens Radar; the rest of XORR asks for an account.
+- **API:** `https://xorr-radar-api.201-18-198-162.sslip.io` is `server/src/radar/serve.ts` in the image from
+  `deploy/radar/Dockerfile`, run by `deploy/radar/docker-compose.yml` behind Traefik on a small VPS. Try
+  [`/market/radar?size=25&limit=5`](https://xorr-radar-api.201-18-198-162.sslip.io/market/radar?size=25&limit=5).
+- **Limits:** 8 Ask Radar questions and 20 dry-runs per 10 minutes per visitor, plus 300 questions and 1,000 dry-runs
+  per UTC day for the whole demo. It uses the keyless CoinGecko tier until the hackathon's Analyst key is set
+  (`COINGECKO_API_KEY`, `COINGECKO_PLAN=pro`), so a busy minute can show "CoinGecko is not answering" for a few seconds.
+
 ### Proof and tests
 
 - `docs/proof/radar-scan.json`, `radar-token.json`, `radar-simulation.json` and `radar-ask.json` were written by the
@@ -119,6 +134,7 @@ tools plus `jupiter_quote`, and calls `jupiter_dry_run` when asked whether a tra
   plus the Radar mounts in `server/src/app.ts`, `server/src/auth/middleware.ts` and `server/src/mcp/routes.ts`.
 - **Web:** `web/src/app/(app)/radar/page.tsx`, `web/src/lib/radar.ts`, and in `web/src/components/Shell.tsx` one nav
   link plus the signed-out frame for `/radar`.
+- **Deploy:** `deploy/radar/` (Dockerfile and compose for the hosted API).
 - **Commits:** from `93038bd` (Dec 5) on.
 
 **Limits.**
