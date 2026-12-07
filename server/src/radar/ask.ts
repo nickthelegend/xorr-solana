@@ -10,6 +10,7 @@
 import { detail, jupiterQuote, scan } from './radar.js';
 import { solanaCoinIndex } from './coingecko.js';
 import { simulateBuy } from './simulate.js';
+import { trackRecord } from './history.js';
 
 const MODEL = process.env.XORR_ANTHROPIC_MODEL ?? 'claude-haiku-5-5';
 const ENDPOINT = 'https://api.anthropic.com/v1/messages';
@@ -63,12 +64,18 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'radar_track_record',
+    description:
+      "How Radar's past scans did afterwards: each scan's rows graded on CoinGecko's onchain hourly OHLCV 1h, 4h and 24h later (entry and exit from finished candles only). Median move and share up for Radar's #1, Take+Watch, Pass, Avoid and every row, with the data window and how many rows are still waiting.",
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
 ] as const;
 
 const SYSTEM = `You are XORR's trading agent, answering with Radar: CoinGecko market, trending and onchain data for Solana long-tail tokens.
 Always call a tool before stating any figure, and use only figures the tools returned. Keep answers short: at most four sentences or five bullet lines.
 When a token looks good, pitch it in this form: "Take this trade: buy $N of SYMBOL." followed by the two or three strongest reasons and any risk flag.
-When it does not, say why in plain words. If asked whether a trade would go through, call jupiter_dry_run and report the result and slot. You cannot place trades; the person taps Buy on the ticket and signs with their own wallet.
+When it does not, say why in plain words. If asked whether a trade would go through, call jupiter_dry_run and report the result and slot. If asked how Radar has done, call radar_track_record and give the sample sizes and window with the figures; with few graded rows, say the sample is small. You cannot place trades; the person taps Buy on the ticket and signs with their own wallet.
 Say "CoinGecko" when you cite market or trending data. Plain text only: no markdown, no asterisks or headings; start list lines with "- ". No emojis.
 Earlier answers in the conversation start with the [tool ...] calls they made; their figures came from those calls.`;
 
@@ -119,6 +126,15 @@ async function runTool(name: string, input: Record<string, unknown>): Promise<{ 
     const { logsTail, ...result } = sim;
     void logsTail;
     return { result, summary: `${sim.ok ? 'executes' : `fails (${sim.error})`} on mainnet · slot ${sim.slot} · ${sim.unitsConsumed ?? '?'} CU · ${sim.route.join(' → ')}` };
+  }
+  if (name === 'radar_track_record') {
+    const t = await trackRecord();
+    const { recent, ...result } = t;
+    const best = (['h24', 'h4', 'h1'] as const).find((h) => t.stats[h].all.n > 0);
+    return {
+      result: { ...result, recent: recent.slice(0, 6) },
+      summary: best ? `${t.snapshots} scans · ${best.slice(1)}h: #1 median ${t.stats[best].top.medianPct ?? '—'}% (n ${t.stats[best].top.n}), every row ${t.stats[best].all.medianPct}% (n ${t.stats[best].all.n})` : `${t.snapshots} scans · nothing graded yet`,
+    };
   }
   throw new Error(`Unknown tool ${name}`);
 }

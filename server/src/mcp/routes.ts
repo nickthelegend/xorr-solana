@@ -298,6 +298,14 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'radar_track_record',
+    title: "Radar's track record (CoinGecko onchain OHLCV)",
+    description:
+      "How Radar's past scans did afterwards, out of sample: each scan is written down when made and graded later on CoinGecko's onchain hourly OHLCV for the token's top Solana pool, 1h, 4h and 24h on (entry and exit from finished candles only). Median move and share up for Radar's #1, Take+Watch, Pass, Avoid and every row, the data window, and rows still waiting. Data provided by CoinGecko.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: async (_args, { get }) => get('/market/radar/track-record'),
+  },
+  {
     name: 'research_book',
     title: "XORR's research book",
     description:
